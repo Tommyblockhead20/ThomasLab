@@ -1,6 +1,8 @@
 import { Rng } from '../rng';
 
 export const parts = {
+  hook: { source: 'Metal', machine: 'Bender', label: 'Hook', cycles: 1 },
+  rails: { source: 'Metal', machine: 'Bender', label: 'Runners', cycles: 1 },
   chassis: { source: 'Timber', machine: 'Saw', label: 'Chassis', cycles: 1 },
   wheels: { source: 'Metal', machine: 'Press', label: 'Wheels', cycles: 1 },
   boiler: { source: 'Dowel', machine: 'Lathe', label: 'Boiler', cycles: 1 },
@@ -17,19 +19,36 @@ export const recipes = {
   train: { label: 'Locomotive', needs: ['chassis', 'wheels', 'boiler'], value: 5 },
   rocket: { label: 'Rocket', needs: ['body', 'fins'], value: 3 },
   plane: { label: 'Airplane', needs: ['body', 'wing', 'prop'], value: 5 },
+  sled: { label: 'Sled', needs: ['chassis', 'rails'], value: 3 },
+  crane: { label: 'Crane', needs: ['chassis', 'wheels', 'hook'], value: 5 },
+  heli: { label: 'Helicopter', needs: ['body', 'prop', 'rails'], value: 5 },
+  rod: { label: 'Fishing rod', needs: ['body', 'hook'], value: 3 },
 } satisfies Record<string, { label: string; needs: Part[]; value: number }>;
 export type Product = keyof typeof recipes;
-const products = Object.keys(recipes) as Product[];
+// Each workshop teaches two or three part kits. Later sets use all four tools three times each.
+export const sets: { name: string; toys: Product[] }[] = [
+  { name: 'Classics', toys: ['cart', 'rocket', 'train', 'boat', 'plane'] },
+  { name: 'Rescue', toys: ['crane', 'cart', 'heli', 'boat', 'rod'] },
+  { name: 'Snow day', toys: ['sled', 'rocket', 'boat', 'heli', 'crane'] },
+  { name: 'Lakeside', toys: ['rod', 'train', 'sled', 'crane', 'rocket'] },
+  { name: 'Air show', toys: ['heli', 'sled', 'cart', 'plane', 'rod'] },
+];
 export function featuredToy(day: number) {
-  return products[(day - 1) % products.length];
+  return sets[day].toys[1];
 }
-const opening: Product[] = ['cart', 'rocket', 'train', 'boat', 'plane'];
+export function direction(f: Floor, i: number) {
+  const left = (i === 0) !== f.swapped;
+  return left !== f.reversed[i] ? 1 : -1;
+}
 const materials = Object.keys(parts) as Part[];
 export type Job = { key: string; label: string; from: string; to: string; part?: Part; bay?: number };
-type Bay = { product: Product; next: Product; serial: number; loaded: Part[]; ready: number | null };
+type Bay = { product: Product; next: Product; serial: number; index: number; loaded: Part[]; ready: number | null };
 export type Floor = {
   ids: string[];
   score: number;
+  set: number;
+  rackLeft: boolean;
+  reversed: [boolean, boolean];
   swapped: boolean;
   driver: number | null;
   featured?: Product;
@@ -42,22 +61,32 @@ export type Floor = {
   priority: number;
   seed: number;
 };
-function order(seed: number, lane: number, serial: number) {
-  const deck =
-    serial < products.length ? opening : new Rng(seed + Math.floor(serial / products.length)).shuffle(products);
-  return deck[(serial + lane * 3) % deck.length];
+function order(seed: number, lane: number, index: number, set: number) {
+  const toys = sets[set].toys;
+  const deck = index < toys.length ? toys : new Rng(seed + Math.floor(index / toys.length)).shuffle(toys);
+  return deck[(index + lane * 3) % deck.length];
 }
-function bay(seed: number, lane: number, serial: number): Bay {
-  return { product: order(seed, lane, serial), next: order(seed, lane, serial + 1), serial, loaded: [], ready: null };
+function bay(seed: number, lane: number, serial: number, set: number, index = 0): Bay {
+  return {
+    product: order(seed, lane, index, set),
+    next: order(seed, lane, index + 1, set),
+    index,
+    serial,
+    loaded: [],
+    ready: null,
+  };
 }
-export function floor(ids: string[], seed: number): Floor {
+export function floor(ids: string[], seed: number, set = 0): Floor {
   return {
     ids,
     seed,
     score: 0,
+    set,
+    rackLeft: false,
+    reversed: [false, false],
     swapped: false,
     driver: null,
-    bays: [bay(seed, 0, 0), bay(seed, 1, 0)],
+    bays: [bay(seed, 0, 0, set), bay(seed, 1, 0, set)],
     stock: [],
     rack: ['chassis'],
     running: [],
@@ -99,6 +128,11 @@ export function nextDay(f: Floor, limit: number, day: number) {
   for (const r of f.running) r.ready = Math.max(0, r.ready - limit);
   for (const b of f.bays) if (b.ready !== null) b.ready = Math.max(0, b.ready - limit);
   f.notes = {};
+  f.set = day;
+  f.bays.forEach((b, i) => {
+    b.index = -1;
+    b.next = order(f.seed, i, 0, day);
+  });
   f.featured = featuredToy(day);
 }
 function missing(b: Bay): Part[] {
@@ -133,9 +167,13 @@ export function choices(f: Floor, slot: number): Job[] {
       }
     }
   }
+  const current = new Set<Part>(
+    [...sets[f.set].toys, ...f.bays.map((b) => b.product)].flatMap((t) => recipes[t].needs),
+  );
   for (const p of materials) {
     const m = machine(p);
     if (
+      current.has(p) &&
       !taken.some((j) => j.to === m) &&
       !f.running.some((r) => machine(r.part) === m && r.ready > slot + 1) &&
       f.stock.filter((x) => machine(x) === m).length + f.running.filter((r) => machine(r.part) === m).length < 2
@@ -183,7 +221,7 @@ export function arrive(f: Floor, slot: number) {
       const i = job.bay!,
         b = f.bays[i];
       f.score += price(f, b.product);
-      f.bays[i] = bay(f.seed, i, b.serial + 1);
+      f.bays[i] = bay(f.seed, i, b.serial + 1, f.set, b.index + 1);
     } else if (job.bay !== undefined) {
       const b = f.bays[job.bay];
       b.loaded.push(p);

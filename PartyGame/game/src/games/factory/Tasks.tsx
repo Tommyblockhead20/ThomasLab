@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { direction, sets, recipes } from '../../../shared/factory/sim';
 import { blueprint } from '../../../shared/factory/work';
 import type { FactoryView } from '../../../server/games/factory';
 import { getNet } from '../../net';
@@ -113,7 +114,17 @@ export function Refit({ v, lag }: { v: FactoryView; lag: number }) {
   }
   return (
     <div className="tw-tool">
-      <strong>Choose your setup</strong>
+      <strong>{sets[v.phase === 'break' ? v.round : f.set].name} · Arrange your lines</strong>
+      <div className="tw-layout-map">
+        {(f.swapped ? [1, 0] : [0, 1]).map((i) => (
+          <div key={i}>
+            <b>
+              {i ? 'B' : 'A'} {direction(f, i) > 0 ? '→' : '←'}
+            </b>
+            <small>{recipes[f.bays[i].product].label}</small>
+          </div>
+        ))}
+      </div>
       {v.refit[0] && (
         <>
           <small>Place the assembly lines, left to right</small>
@@ -127,7 +138,34 @@ export function Refit({ v, lag }: { v: FactoryView; lag: number }) {
           </div>
         </>
       )}
+      {v.refit.map(
+        (can, i) =>
+          can && (
+            <div className="tw-control" key={i}>
+              {[false, true].map((out) => (
+                <button
+                  key={String(out)}
+                  disabled={busy}
+                  aria-pressed={f.reversed[i] === out}
+                  onClick={() => choose((i ? 'B' : 'A') + (out ? ':out' : ':in'))}
+                >
+                  {i ? 'B' : 'A'} · {out ? 'To wall' : 'To ship'} {((i === 0) !== f.swapped) !== out ? '→' : '←'}
+                </button>
+              ))}
+            </div>
+          ),
+      )}
       {v.refit[1] && (
+        <div className="tw-control">
+          <button disabled={busy} aria-pressed={f.rackLeft} onClick={() => choose('rackLeft')}>
+            Rack by saw
+          </button>
+          <button disabled={busy} aria-pressed={!f.rackLeft} onClick={() => choose('rackRight')}>
+            Rack by press
+          </button>
+        </div>
+      )}
+      {v.phase === 'break' && v.refit[1] && (
         <>
           <small>Move the power driver to skip one assembly cycle</small>
           <div className="tw-control">
@@ -139,7 +177,9 @@ export function Refit({ v, lag }: { v: FactoryView; lag: number }) {
           </div>
         </>
       )}
-      <small>{error || (busy ? 'Moving…' : 'Tools and shipping stay fixed.')}</small>
+      <small>
+        {error || (busy ? 'Moving…' : 'Rotate 180° to reverse a belt. Load at the tail, collect at the arrow.')}
+      </small>
     </div>
   );
 }

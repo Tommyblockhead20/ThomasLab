@@ -60,8 +60,15 @@ export class Factory extends BaseGame {
     this.plans.clear();
     if (this.days && this.round > 0) {
       for (const f of this.floors) nextDay(f, this.limit, this.round);
-    } else this.floors = this.teams(this.round).map((ids) => floor(ids, this.seed + this.round * 100));
+    } else this.floors = this.teams(this.round).map((ids) => floor(ids, this.seed + this.round * 100, this.round));
     this.slot = -2;
+    if (this.days && this.round > 0) this.begin();
+    else {
+      this.start = this.now() + 18000;
+      this.go('layout', 18, () => this.begin(), { fixed: true, label: 'Arrange workshop' });
+    }
+  }
+  private begin() {
     this.start = this.now() + step * 2;
     this.go('shift');
     this.arm();
@@ -148,10 +155,16 @@ export class Factory extends BaseGame {
     this.advanceDue();
     const f = this.floors.find((t) => t.ids.includes(id));
     if (type === 'factory:refit') {
-      if (!this.days || !f || this.phase !== 'break' || this.round + 1 >= this.count || data?.match !== this.match)
+      const overnight = this.days && this.phase === 'break' && this.round + 1 < this.count;
+      if (!f || (!overnight && this.phase !== 'layout') || data?.match !== this.match || typeof data.key !== 'string')
         throw new GameError('The workshop is closed.');
       if (this.canRefit(f, id, 0) && ['normal', 'swap'].includes(data.key)) f.swapped = data.key === 'swap';
-      else if (this.canRefit(f, id, 1) && ['A', 'B'].includes(data.key)) f.driver = data.key === 'A' ? 0 : 1;
+      else if (/^[AB]:(in|out)$/.test(data.key) && this.canRefit(f, id, data.key.startsWith('A') ? 0 : 1))
+        f.reversed[data.key.startsWith('A') ? 0 : 1] = data.key.endsWith('out');
+      else if (this.canRefit(f, id, 1) && ['rackLeft', 'rackRight'].includes(data.key))
+        f.rackLeft = data.key === 'rackLeft';
+      else if (overnight && this.canRefit(f, id, 1) && ['A', 'B'].includes(data.key))
+        f.driver = data.key === 'A' ? 0 : 1;
       else throw new GameError('That tool belongs to your partner.');
       return;
     }
@@ -213,6 +226,7 @@ export class Factory extends BaseGame {
       count: this.count,
       limit: this.limit,
       slot: this.slot,
+      layoutMs: this.start - this.now(),
       remaining: this.start + this.limit * step - this.now(),
       floors,
       days: this.days,

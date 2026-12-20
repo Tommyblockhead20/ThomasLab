@@ -2,7 +2,7 @@ import * as T from 'three';
 import { type Kit, group, pi, paint, trim, ink, steel, ivory, gold, coral } from './models';
 
 export const platforms = [-5, 5];
-export function workshop(k: Kit, world: T.Scene, i: number) {
+export function workshop(k: Kit, world: T.Scene, i: number, expanded: boolean) {
   const main = paint[i],
     dark = trim[i];
   const { box, cyl, finish } = k.make(world);
@@ -69,7 +69,14 @@ export function workshop(k: Kit, world: T.Scene, i: number) {
       bulb.box(color, bx, 2.63, 3.78, 1.1, 0.16, 0.24);
       return bulb.finish();
     };
-    lines.push({ belt: belt.finish(), amber: lamp(0xffac14), green: lamp(0x68ff7b), d });
+    const arrows = group(world, bx, 0.96, 4.59);
+    const marks = k.make(arrows);
+    for (const x of [-2.1, 2.1]) {
+      marks.box(ivory, x - 0.14, 0, 0, 1.1, 0.035, 0.2, 0);
+      for (const sign of [-1, 1]) marks.box(gold, x + 0.22, 0, 0.24 * sign, 0.8, 0.05, 0.21, 0, 0, sign * 0.72);
+    }
+    marks.finish();
+    lines.push({ arrows, belt: belt.finish(), amber: lamp(0xffac14), green: lamp(0x68ff7b), d });
     k.shadow(world, bx, 4.67, 8, 3.9);
   }
   // Turn a wooden blank between two chucks.
@@ -85,14 +92,17 @@ export function workshop(k: Kit, world: T.Scene, i: number) {
   for (const x of [-0.46, 0.46]) wood.cyl(0xffcf74, x, 0, 0, 0.41, 0.21, 'x');
   wood.box(0x94481f, 0, 0.33, 0, 0.72, 0.04, 0.08);
   wood.finish();
-  box(0x97542f, -2.43, 0.48, -4.79, 2, 0.96, 2.12, 0.09);
+  const stores = group(world);
+  const bins = k.make(stores);
+  bins.box(0x97542f, -2.43, 0.48, -4.79, 2, 0.96, 2.12, 0.09);
   for (let n = 0; n < 3; n++)
     for (let j = 0; j < 3 - n; j++)
-      cyl(n === 1 ? 0xb56a31 : 0xffbc64, -2.43, 1.21 + n * 0.41, -5.29 + j * 0.54 + n * 0.27, 0.26, 1.87, 'x');
+      bins.cyl(n === 1 ? 0xb56a31 : 0xffbc64, -2.43, 1.21 + n * 0.41, -5.29 + j * 0.54 + n * 0.27, 0.26, 1.87, 'x');
   // Rack.
-  box(ink, 2.43, 0.42, -4.85, 1.92, 0.83, 1.98);
-  for (let n = -2; n <= 2; n++) box(0xbd7b44, 2.43 + n * 0.38, 0.89, -4.85, 0.35, 0.17, 2.05);
-  for (const x of [1.53, 3.33]) box(gold, x, 1, -4.85, 0.11, 0.2, 2.11);
+  bins.box(ink, 2.43, 0.42, -4.85, 1.92, 0.83, 1.98);
+  for (let n = -2; n <= 2; n++) bins.box(0xbd7b44, 2.43 + n * 0.38, 0.89, -4.85, 0.35, 0.17, 2.05);
+  for (const x of [1.53, 3.33]) bins.box(gold, x, 1, -4.85, 0.11, 0.2, 2.11);
+  bins.finish();
   // Saw, guard and teeth.
   box(dark, -4.9, 1.57, -5.27, 2.01, 0.9, 0.5, 0.14);
   const wheel = group(world, -4.9, 1.6, -4.85);
@@ -115,14 +125,28 @@ export function workshop(k: Kit, world: T.Scene, i: number) {
   piston.cyl(steel, 0, 0.23, 0, 0.33, 0.91);
   piston.box(coral, 0, -0.25, 0, 1.58, 0.3, 1.24, 0.07);
   piston.finish();
+  // A rotating arm wraps strip metal around the fixed die.
+  const arm = group(world, -7.35, 1.53, 0.36);
+  if (expanded) {
+    box(ink, -7.35, 0.45, 0.36, 2.25, 0.9, 2.1, 0.15);
+    box(main, -7.35, 0.96, 0.36, 2.29, 0.44, 2.2, 0.12);
+    cyl(steel, -7.35, 1.26, 0.36, 0.91, 0.2);
+    cyl(ink, -7.35, 1.62, 0.36, 0.32, 0.68);
+    cyl(gold, -7.35, 1.97, 0.36, 0.25, 0.08);
+    const handle = k.make(arm);
+    handle.box(coral, 0.44, 0, 0, 1, 0.21, 0.32);
+    handle.cyl(ivory, 0.77, 0.08, 0, 0.18, 0.48);
+    handle.finish();
+  }
   // Outbound rollers.
   box(ink, 0, 0.33, 5.12, 2.83, 0.68, 3.47, 0.12);
   for (const x of [-1.33, 1.33]) box(gold, x, 0.82, 5.12, 0.21, 0.36, 3.43);
   for (let n = 0; n < 10; n++) cyl(n % 2 ? steel : 0x53617a, 0, 0.7, 3.65 + n * 0.32, 0.14, 2.48, 'x', 10);
-  for (const x of [-0.25, 0.25]) box(ivory, x, 0.87, 5.48, 0.74, 0.06, 0.19, 0.02, 0, Math.sign(x) * 0.63);
+  for (const z of [4.12, 6.34])
+    for (const x of [-0.27, 0.27]) box(ivory, x, 0.88, z, 0.86, 0.06, 0.2, 0.02, 0, Math.sign(x) * 0.72);
   box(ink, 7.65, 0.45, 0.72, 1.19, 0.91, 1.4, 0.15);
   box(0x7db344, 7.65, 0.97, 0.72, 1.28, 0.16, 1.43);
   box(ink, 7.65, 1.05, 0.72, 0.85, 0.08, 0.77);
   finish();
-  return { wheel, ram, spindle, lines };
+  return { wheel, ram, spindle, lines, arm, stores };
 }

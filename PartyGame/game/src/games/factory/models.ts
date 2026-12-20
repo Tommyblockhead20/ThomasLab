@@ -137,7 +137,39 @@ export type Kit = ReturnType<typeof kit>;
 
 export function item(k: Kit, parent: T.Object3D, kind: string) {
   const { box, cyl, finish } = k.make(parent);
-  if (kind === 'Dowel' || kind === 'body') {
+  if (kind === 'rails' || kind === 'sled' || kind === 'heli') {
+    for (const z of [-0.34, 0.34]) {
+      box(ink, 0, 0.11, z, 1.51, 0.12, 0.12);
+      box(steel, 0.75, 0.22, z, 0.34, 0.13, 0.12, 0.03, 0.77);
+      for (const x of [-0.4, 0.4]) box(steel, x, 0.24, z, 0.1, 0.32, 0.1);
+    }
+    if (kind === 'sled') {
+      for (const z of [-0.32, 0, 0.32]) box(coral, 0, 0.42, z, 1.33, 0.14, 0.28);
+    } else if (kind === 'heli') {
+      box(coral, 0.12, 0.74, 0, 1.2, 0.77, 0.8, 0.26);
+      box(0x68d9ec, 0.5, 0.79, 0, 0.52, 0.54, 0.75, 0.15);
+      box(coral, -0.75, 0.8, 0, 0.91, 0.2, 0.18);
+      box(gold, -1.1, 1, 0, 0.18, 0.51, 0.14);
+      cyl(ink, 0, 1.21, 0, 0.08, 0.31);
+      box(ink, 0, 1.38, 0, 1.96, 0.09, 0.17, 0.03, 0, 0.28);
+    }
+  } else if (kind === 'rod' || kind === 'hook' || kind === 'crane') {
+    const x = kind === 'hook' ? 0 : 0.68;
+    if (kind === 'crane') {
+      box(gold, -0.08, 0.44, 0, 1.43, 0.36, 0.72);
+      box(0x29b6c6, -0.41, 0.81, 0, 0.54, 0.55, 0.63);
+      for (const z of [-0.39, 0.39]) for (const dx of [-0.53, 0.33]) cyl(ink, dx, 0.23, z, 0.23, 0.16, 'z');
+      box(gold, 0.16, 1.06, 0, 1.41, 0.16, 0.22, 0.04, 0.61);
+    }
+    if (kind === 'rod') {
+      box(0xbe692d, 0, 0.81, 0, 2, 0.11, 0.12, 0.04, 0.78);
+      cyl(0x38bcbe, -0.38, 0.45, 0, 0.23, 0.23, 'z');
+    }
+    const y = kind === 'hook' ? 0.1 : 0.76;
+    box(steel, x, y + 0.38, 0, 0.11, 0.74, 0.11);
+    box(ink, x + 0.13, y, 0, 0.38, 0.11, 0.11);
+    box(ink, x + 0.28, y + 0.12, 0, 0.1, 0.3, 0.11);
+  } else if (kind === 'Dowel' || kind === 'body') {
     cyl(kind === 'body' ? 0xffd67b : 0xba7138, 0, 0.29, 0, 0.29, 1.31, 'x');
     for (const x of [-0.54, 0.54]) cyl(0xffbb58, x, 0.29, 0, 0.31, 0.14, 'x');
   } else if (kind === 'hull') {

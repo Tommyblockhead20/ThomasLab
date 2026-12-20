@@ -25,6 +25,19 @@ try {
   await host.getByText('+3 bots', { exact: true }).click();
   await host.getByRole('button', { name: 'Close', exact: true }).click();
   await host.getByText('Start Toy Works', { exact: true }).press('Enter');
+  await phone.getByText(/Classics · Arrange/).waitFor();
+  await phone.getByRole('button', { name: 'Rack by saw' }).click();
+  await phone.getByRole('button', { name: 'B · A' }).click();
+  await phone.getByRole('button', { name: /A · To wall/ }).click();
+  await phone.locator('.tw-layout-map b').filter({ hasText: 'A →' }).waitFor();
+  if (process.env.FACTORY_SHOTS) {
+    await phone.screenshot({ path: process.env.FACTORY_SHOTS + '/toy-layout.png' });
+    await host.screenshot({ path: process.env.FACTORY_SHOTS + '/toy-arrange.png' });
+  }
+  await phone.getByRole('button', { name: /A · To ship/ }).click();
+  await phone.getByRole('button', { name: 'A · B' }).click();
+  await phone.getByRole('button', { name: 'Rack by press' }).click();
+  await host.getByRole('button', { name: 'Skip ahead' }).click();
   await phone.getByText('Make Wheels', { exact: false }).first().waitFor();
   await phone.locator('.tw-lag select').selectOption('2000');
   await phone.getByRole('button', { name: /Make Wheels/ }).click();

@@ -1,17 +1,18 @@
 import * as T from 'three';
 import type { FactoryView } from '../../../server/games/factory';
-import { parts, type Floor } from '../../../shared/factory/sim';
+import { direction, parts, type Floor } from '../../../shared/factory/sim';
 import { group, kit, item, person, helmets, pi, ink, steel, type Kit } from './models';
 import { workshop, platforms as pads } from './workshop';
 
 type Point = [number, number];
-const ports: Record<string, Point> = {
+const fixedPorts: Record<string, Point> = {
   Timber: [-7.34, -2.44],
   Dowel: [-2.43, -2.44],
   Metal: [7.34, -2.44],
   Saw: [-4.9, -2.44],
   Lathe: [0, -2.44],
   Press: [4.9, -2.44],
+  Bender: [-5.44, 0.36],
   Rack: [2.43, -2.44],
   'Bay A': [-5, 2.51],
   'Bay B': [5, 2.51],
@@ -23,8 +24,10 @@ const ease = (n: number) => {
   return v * v * (3 - 2 * v);
 };
 function board(k: Kit, index: number, v0: FactoryView) {
+  const ports = structuredClone(fixedPorts);
   const floor = v0.floors[index];
-  const platforms = floor.swapped ? [...pads].reverse() : pads;
+  const platforms = [...pads];
+  if (floor.swapped) platforms.reverse();
   const scene = new T.Scene(),
     camera = new T.OrthographicCamera(-8, 8, 5, -5, 0.1, 80);
   camera.position.set(0, 16.5, 14);
@@ -39,7 +42,7 @@ function board(k: Kit, index: number, v0: FactoryView) {
   sun.shadow.normalBias = 0.038;
   sun.shadow.intensity = 0.55;
   scene.add(sun, new T.HemisphereLight(0xfffaff, 0xffd4b6, 1.55));
-  const { wheel, ram, spindle, lines } = workshop(k, scene, index);
+  const { wheel, ram, spindle, lines, arm, stores } = workshop(k, scene, index, floor.set > 0);
   if (floor.driver !== null) {
     const tool = k.make(scene),
       x = platforms[floor.driver] + 0.62;
@@ -87,8 +90,13 @@ function board(k: Kit, index: number, v0: FactoryView) {
     lastScore = 0;
   const outgoing: string[] = [];
   function refresh(f: Floor, v: FactoryView) {
-    const key = v.match + '/' + v.slot;
+    const key = [v.match, v.slot, f.swapped, f.rackLeft, ...f.reversed].join('/');
+    platforms[0] = pads[Number(f.swapped)];
+    platforms[1] = -platforms[0];
     if (serial === key) return;
+    stores.scale.x = f.rackLeft ? -1 : 1;
+    ports.Rack[0] = 2.43 * stores.scale.x;
+    ports.Dowel[0] = -ports.Rack[0];
     const first = !serial.startsWith(v.match + '/');
     serial = key;
     display.clear();
@@ -100,16 +108,21 @@ function board(k: Kit, index: number, v0: FactoryView) {
       });
     lastScore = f.score;
     outgoing.length = 0;
-    const bins: Record<string, number> = { Saw: 0, Press: 0, Lathe: 0 };
+    const bins: Record<string, number> = { Saw: 0, Press: 0, Lathe: 0, Bender: 0 };
     f.stock.forEach((p) => {
       const m = parts[p].machine;
+      if (m === 'Bender') {
+        load(display, p, -7.35 + (bins[m]++ ? 0.51 : -0.51), 1.22, 1.16, 0.75);
+        return;
+      }
       load(display, p, ports[m][0] + (bins[m]++ ? 0.62 : -0.62), 1.21, -3.84, 0.9);
     });
     f.rack.forEach((p, n) => load(display, p, ports.Rack[0], 1 + n * 0.57, -4.77, 1.1));
     f.bays.forEach((b, i) => {
       const center = platforms[i],
-        d = Math.sign(center);
-      const line = lines.find((l) => l.d === d)!;
+        d = -direction(f, i);
+      const line = lines.find((l) => l.d === Math.sign(center))!;
+      line.arrows.rotation.y = d === 1 ? pi : 0;
       const fast = f.driver === i && v.slot > 0 && b.ready === v.slot;
       const active = b.ready !== null && (b.ready > v.slot || fast);
       const toy = b.ready === null ? null : load(display, b.product, center - d * 2.08, 0.95, 4.59, 1.18);
@@ -158,8 +171,9 @@ function board(k: Kit, index: number, v0: FactoryView) {
       }
       const at = (s: string) =>
         new T.Vector3(
-          (s.startsWith('Bay ') ? platforms[job.bay!] * (job.to === 'Dock' ? 0.59 : 1.41) : ports[s][0]) +
-            (n ? 0.69 : -0.69),
+          (s.startsWith('Bay ')
+            ? platforms[job.bay!] + direction(f, job.bay!) * (job.to === 'Dock' ? 2.05 : -2.05)
+            : ports[s][0]) + (n ? 0.69 : -0.69),
           0,
           ports[s][1] + (n ? 0.18 : -0.18),
         );
@@ -169,7 +183,16 @@ function board(k: Kit, index: number, v0: FactoryView) {
       if (job.to === 'Dock') outgoing.push(kind);
       else if (job.part && !job.key.startsWith('make:')) {
         const [x] = ports[job.from];
-        pickups.push(load(display, kind, x, 1.26, job.from === 'Rack' ? -4.73 : -3.81, 1));
+        pickups.push(
+          load(
+            display,
+            kind,
+            job.from === 'Bender' ? -7.35 : x,
+            1.26,
+            job.from === 'Bender' ? 1.16 : job.from === 'Rack' ? -4.73 : -3.81,
+            1,
+          ),
+        );
       }
       load(w.cargo, kind, 0, 0, 0, job.to === 'Dock' ? 0.87 : 1.11);
     });
@@ -179,6 +202,8 @@ function board(k: Kit, index: number, v0: FactoryView) {
     refresh(f, v);
     const cutting = f.running.some((r) => parts[r.part].machine === 'Saw');
     const pressing = f.running.some((r) => parts[r.part].machine === 'Press');
+    arm.rotation.y =
+      !reduced && f.running.some((r) => parts[r.part].machine === 'Bender') ? Math.sin(progress * pi * 2) * 2.5 : 0;
     spindle.rotation.x =
       !reduced && f.running.some((r) => parts[r.part].machine === 'Lathe') ? progress * 24 * pi : 0;
     wheel.rotation.z = reduced ? 0 : cutting ? progress * 32 * pi : 0;
@@ -233,6 +258,7 @@ function board(k: Kit, index: number, v0: FactoryView) {
     });
     for (const name of ['Saw', 'Lathe', 'Rack', 'Press'])
       label(name === 'Rack' ? '.tw-stock' : '.tw-' + name.toLowerCase(), new T.Vector3(ports[name][0], 3.1, -5.66));
+    if (f.set) label('.tw-bender', new T.Vector3(-7.35, 2.48, -0.16));
     label('.tw-dock', new T.Vector3(0, 1, 5.75));
     platforms.forEach((x, n) => label('.tw-bench-' + n, new T.Vector3(x, 2.59, 4.74)));
   }

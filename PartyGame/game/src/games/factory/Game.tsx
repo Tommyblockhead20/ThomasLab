@@ -1,7 +1,16 @@
 import { useEffect, useRef, useState } from 'react';
 import type { GameViewProps } from '..';
 import type { FactoryView, Plan } from '../../../server/games/factory';
-import { parts, recipes, price, featuredToy, type Floor, type Part } from '../../../shared/factory/sim';
+import {
+  parts,
+  recipes,
+  price,
+  featuredToy,
+  direction,
+  sets,
+  type Floor,
+  type Part,
+} from '../../../shared/factory/sim';
 import { getNet } from '../../net';
 import './factory.css';
 import { FloorView, Toy, PartIcon } from './FloorView';
@@ -11,8 +20,29 @@ import { blueprint, checkWork } from '../../../shared/factory/work';
 import { Tool, Refit } from './Tasks';
 
 type Props = Omit<GameViewProps, 'view'> & { view: FactoryView };
-const icons = { cart: '🛒', train: '🚂', boat: '🚢', rocket: '🚀', plane: '✈️' };
-const glyph = { chassis: '▰', wheels: '⚙', boiler: '◉', hull: '⏝', body: '⬭', wing: '✈', prop: '✣', fins: '◢' };
+const icons = {
+  sled: '🛷',
+  crane: '🏗️',
+  heli: '🚁',
+  rod: '🎣',
+  cart: '🛒',
+  train: '🚂',
+  boat: '🚢',
+  rocket: '🚀',
+  plane: '✈️',
+};
+const glyph = {
+  rails: '⛷',
+  hook: '⚓',
+  chassis: '▰',
+  wheels: '⚙',
+  boiler: '◉',
+  hull: '⏝',
+  body: '⬭',
+  wing: '✈',
+  prop: '✣',
+  fins: '◢',
+};
 function worker(p: Props, id: string) {
   return p.snap.players.find((t) => t.id === id)?.name ?? 'Worker';
 }
@@ -30,6 +60,25 @@ function useElapsed(key: string, paused: boolean) {
     return () => clearInterval(timer);
   }, [paused]);
   return Math.max(0, time - at.current.t);
+}
+function Layout(p: Props & { lag: number }) {
+  const v = p.view,
+    f = v.floors[0];
+  const elapsed = useElapsed(String(p.snap.serverNow), p.snap.paused);
+  return (
+    <section className="tw tw-pad">
+      <strong>
+        {v.crewIndex ? '◆ Copper' : '● Mint'} · Setup {clock(v.layoutMs - elapsed)}
+      </strong>
+      <Refit v={v} lag={p.lag} />
+      <small>
+        {f.set
+          ? 'Bender online · bend metal into hooks and runners.'
+          : 'Align both outputs with the center shipping belt.'}
+      </small>
+      <small>This shift · {sets[f.set].toys.map((t) => recipes[t].label).join(' · ')}</small>
+    </section>
+  );
 }
 function Summary(p: Props & { lag?: number }) {
   const v = p.view;
@@ -84,7 +133,7 @@ function Bays({ f, slot }: { f: Floor; slot: number }) {
       {f.bays.map((b, i) => (
         <div className="tw-bay" style={{ order: f.swapped ? 1 - i : i }} key={i}>
           <small>
-            Bay {i ? 'B' : 'A'}
+            Bay {i ? 'B' : 'A'} {direction(f, i) > 0 ? '→' : '←'}
             {f.driver === i ? ' ⚡' : ''} · +{price(f, b.product)}
           </small>
           <strong>
@@ -126,7 +175,7 @@ function Workshop({ p, f, i }: { p: Props; f: Floor; i: number }) {
         <b>{f.score}</b>
       </header>
       <div className="tw-stations">
-        {['Saw', 'Lathe', 'Press'].map((m) => (
+        {(f.set ? ['Saw', 'Lathe', 'Bender', 'Press'] : ['Saw', 'Lathe', 'Press']).map((m) => (
           <div key={m}>
             <small>
               {m === 'Saw' ? 'Timber' : m === 'Lathe' ? 'Dowel' : 'Metal'} → {m}
@@ -166,7 +215,12 @@ export function FactoryScreen(props: GameViewProps) {
   const elapsed = useElapsed(String(p.snap.serverNow), p.snap.paused);
   if (v.phase === 'break') return <Summary {...p} />;
   const left = v.remaining - elapsed;
-  const time = left > v.limit * 6000 ? 'Plan · ' + clock(left - v.limit * 6000) : clock(left);
+  const time =
+    v.phase === 'layout'
+      ? 'Arrange · ' + clock(v.layoutMs - elapsed)
+      : left > v.limit * 6000
+        ? 'Plan · ' + clock(left - v.limit * 6000)
+        : clock(left);
   return (
     <FloorView
       key={v.match}
@@ -341,7 +395,9 @@ export function FactoryPhone(props: GameViewProps) {
   return (
     <>
       {snapshot?.view.match === props.view.match ? (
-        snapshot!.view.phase === 'break' ? (
+        snapshot!.view.phase === 'layout' ? (
+          <Layout {...snapshot!} lag={lag} />
+        ) : snapshot!.view.phase === 'break' ? (
           <Summary {...snapshot!} lag={lag} />
         ) : (
           <Controller key={props.view.match} {...snapshot!} lag={lag} />

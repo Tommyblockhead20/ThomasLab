@@ -10,11 +10,17 @@ A standalone 2v2 lab for the existing party pack. The regular picker and deploye
 4. Use **Setup** to pick 3–5 minutes per match, 3–5 matches, and one of three series modes. Pick **Same teams**, **Rotate partners** or **Next day · same teams**. Defaults are three four-minute matches with fixed teams. Press **Start Toy Works**. Stop the lab with Ctrl+C.
 5. To compare delays, change **Test delay each way** on a phone. It delays the Factory view and outgoing job submissions by 0, 500, 1000 or 2000 ms each. It does not throttle unrelated room traffic or simulate packet loss.
 
+## Arrange the workshop
+
+Fresh matches open with 18 seconds of setup before the normal planning clock. The first worker can swap the two assembly lines and reverse A. The second can reverse B and swap the storage rack with the dowel bin. A lone human can do both jobs. Tap **To ship** to point the output toward the center or **To wall** to turn the line 180°. Arrows show where products travel. Workers load at the tail and collect at the head. A swap keeps the selected destination relative to the dock. The machines and shipping dock stay fixed.
+
+The default layout points both outputs inward. There is no artificial speed bonus for the shortest route. Test whether moving the rack helps partners follow their own work. If the layout feels cosmetic, try a single dock-side holding slot that can free an inward-facing line for the next kit while a worker still has to ship the previous toy. Watch for an overwhelming advantage before expanding automation.
+
 ## First order
 
 Try **Make Wheels** while your partner takes the rack chassis to Bay A. Choose the wheels for Bay A once offered. Each part needs its own fitting job. Watch the parts travel into the enclosure, then ship the cart from the end nearest the dock. Amber means assembling. Green means ready. The phone highlights jobs for open orders after accounting for expected stock. Open **All parts, storage & recycling** to prepare the next toy early.
 
-## Toy kits
+## Round one · Classics
 
 | Toy | Saw · timber | Lathe · wooden dowel | Press · sheet metal | Revenue |
 | --- | --- | --- | --- | --- |
@@ -26,7 +32,22 @@ Try **Make Wheels** while your partner takes the rack chassis to Bay A. Choose t
 
 These are miniature toys. The boiler is a turned wooden imitation, the wheels are stamped discs and the enclosure supplies paint, axles and fasteners. Each two-tool pairing occurs once. The two larger kits share no parts with each other. Each tool has four operations per complete set of five orders. Each bay deals all five before reshuffling. A free chassis saves one saw job at opening.
 
-In 100 bot simulations per duration (seeds 0–99, two workers per floor, no refit), make jobs split 700/800/800 over three minutes, 941/1017/1011 over four and 1166/1263/1235 over five, in saw/lathe/press order. These count starts, including unfinished trips. Check human completion times and mistakes separately, especially on the lathe. Before adding a fourth tool, try a wooden race car with chassis, body and wheels as a rotating substitute for the locomotive. This keeps demand level while testing whether crews anticipate body shortages.
+In 100 Classics bot simulations per duration (seeds 0–99, two workers per floor, no refit), make jobs split 700/800/800 over three minutes, 941/1017/1011 over four and 1166/1263/1235 over five, in saw/lathe/press order. These count starts, including unfinished trips. Check human completion times and mistakes separately, especially on the lathe.
+
+## Later rounds
+
+The bender wraps metal strip around a die. Tap its three numbered positions in order on the phone. Hooks serve the crane (chassis, wheels, hook) and fishing rod (body, hook). Runners act as sled rails (chassis, runners) and helicopter landing skids (body, propeller, runners). Three-part kits pay five, two-part kits pay three.
+
+| Round | Set | Toys |
+| --- | --- | --- |
+| 2 | Rescue | Crane, cart, helicopter, tugboat, fishing rod |
+| 3 | Snow day | Sled, rocket, tugboat, helicopter, crane |
+| 4 | Lakeside | Fishing rod, locomotive, sled, crane, rocket |
+| 5 | Air show | Helicopter, sled, cart, airplane, fishing rod |
+
+Both teams get the same set. Each full set from round two uses each machine three times. Actual demand depends on order sequence, starter inventory and player choices. In **Next day**, the overnight refit replaces the fresh setup. Open orders stay in place until shipped, then each line starts the new set. Parts for unfinished kits remain available.
+
+## Manual work
 
 Each worker keeps their number and helmet for the whole series. Match the phone badge to the worker on the TV. Choose a job, then mark two cuts on the timber, match three dowel widths on the lathe, set the three press pins or tighten three bolts in the indicated order. Lathe taps cycle widths from 1 through 3. On other tools, tap again to undo. Only the committed pattern travels over the network. If the timer rolls over, continue the same task while it remains possible. A wrong pattern can be revised within the window. Otherwise it costs one trip and leaves the parts intact. Shipping, recycling and storage are direct buttons. Practice bots do not have to solve patterns.
 

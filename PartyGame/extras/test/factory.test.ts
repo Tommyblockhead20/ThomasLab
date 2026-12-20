@@ -4,6 +4,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   lanes,
+  sets,
+  direction,
   floor,
   award,
   arrive,
@@ -61,16 +63,27 @@ test('one load, one claim, rotating priority and recovery', () => {
   arrive(f, 5);
   assert.deepEqual(f.rack, []);
 });
-test('distinct toy kits distribute twelve operations evenly across three tools', () => {
-  const counts = { Saw: 0, Lathe: 0, Press: 0 };
-  const kits = new Set<string>();
-  for (const { needs } of Object.values(recipes)) {
-    kits.add([...needs].sort().join('/'));
-    assert.equal(new Set(needs).size, needs.length);
-    for (const p of needs) counts[parts[p].machine as keyof typeof counts]++;
+test('each round has five distinct kits and equal work per active machine', () => {
+  const kits = Object.values(recipes).map((r) => [...r.needs].sort().join('/'));
+  assert.equal(new Set(kits).size, kits.length);
+  for (const [i, set] of sets.entries()) {
+    const counts: Record<string, number> = {};
+    assert.equal(new Set(set.toys).size, 5);
+    for (const toy of set.toys)
+      for (const part of recipes[toy].needs) {
+        const m = parts[part].machine;
+        counts[m] = (counts[m] ?? 0) + 1;
+      }
+    assert.deepEqual(counts, i ? { Saw: 3, Press: 3, Lathe: 3, Bender: 3 } : { Saw: 4, Lathe: 4, Press: 4 });
   }
-  assert.equal(kits.size, Object.keys(recipes).length);
-  assert.deepEqual(counts, { Saw: 4, Lathe: 4, Press: 4 });
+});
+test('bending requires ordered work and unlocks with rescue orders', () => {
+  assert(!choices(floor(seats, 1), 0).some((j) => j.to === 'Bender'));
+  assert(choices(floor(seats, 1, 1), 0).some((j) => j.key === 'make:hook'));
+  const key = 'make:hook',
+    work = blueprint(key, 2)!.marks;
+  assert.equal(checkWork(key, 2, work.join('')), 'ok');
+  assert.equal(checkWork(key, 2, [...work].reverse().join('')), 'mistake');
 });
 test('lathe accepts matching repeated widths and distinguishes a miscut from malformed work', () => {
   assert.equal(checkWork('make:boiler', 1, '331'), 'ok');
@@ -79,20 +92,22 @@ test('lathe accepts matching repeated widths and distinguishes a miscut from mal
   assert.equal(checkWork('make:wheels', 1, '111'), 'invalid');
 });
 test('starter rack and work in progress reduce demand, and bots can build the whole catalog', () => {
-  const f = floor(['a', 'b'], 72);
-  assert.deepEqual(demand(f), ['wheels', 'hull', 'boiler']);
-  const shipped = new Set();
-  for (let s = 0; s < 50; s++) {
-    arrive(f, s);
-    for (const id of f.ids) {
-      const job = botChoice(f, s);
-      if (!job) continue;
-      if (job.to === 'Dock') shipped.add(f.bays[job.bay!].product);
-      depart(f, s, { [id]: job.key });
+  for (const [index, set] of sets.entries()) {
+    const f = floor(['a', 'b'], 72, index);
+    if (!index) assert.deepEqual(demand(f), ['wheels', 'hull', 'boiler']);
+    const shipped = new Set();
+    for (let s = 0; s < 50; s++) {
+      arrive(f, s);
+      for (const id of f.ids) {
+        const job = botChoice(f, s);
+        if (!job) continue;
+        if (job.to === 'Dock') shipped.add(f.bays[job.bay!].product);
+        depart(f, s, { [id]: job.key });
+      }
+      if (!index && s === 0) assert.deepEqual(demand(f), ['hull', 'boiler']);
     }
-    if (s === 0) assert.deepEqual(demand(f), ['hull', 'boiler']);
+    assert.deepEqual(shipped, new Set(set.toys));
   }
-  assert.deepEqual(shipped, new Set(Object.keys(recipes)));
 });
 test('each recipe assembles, ships once and invalidates stale orders', () => {
   for (const product of Object.keys(recipes) as (keyof typeof recipes)[]) {
@@ -134,6 +149,27 @@ function setup(humans = 0, minutes = 3, matches = 3, rotate: boolean | 'days' = 
   room.start();
   return { room, players, view: () => room.snapshot(null).view as FactoryView };
 }
+test('layout respects crew roles and locks both line positions and feed direction before planning', (t) => {
+  t.mock.timers.enable({ apis: ['Date', 'setTimeout'], now: 10000 });
+  const { room, players, view } = setup(4);
+  const edit = (i: number, key: string) => room.action(players[i], 'factory:refit', { match: view().match, key });
+  assert.equal(view().phase, 'layout');
+  assert.throws(() => edit(1, 'swap'));
+  assert.throws(() => edit(0, 'B:out'));
+  assert.throws(() => edit(0, 'A'));
+  assert.throws(() => edit(0, 'rackLeft'));
+  edit(1, 'rackLeft');
+  assert(view().floors[0].rackLeft);
+  edit(0, 'swap');
+  edit(1, 'B:out');
+  assert.equal(direction(view().floors[0], 0), -1);
+  assert.equal(direction(view().floors[0], 1), -1);
+  assert.equal(view().floors[1].swapped, false);
+  t.mock.timers.tick(18000);
+  assert.equal(view().phase, 'shift');
+  assert.throws(() => edit(0, 'normal'));
+  room.dispose();
+});
 test('losing a spectator keeps the shift alive, losing a seat cancels without wins', () => {
   const { room, players } = setup(4);
   room.trackWins = true;
@@ -156,6 +192,7 @@ test('all 18 series configurations settle once with identical bot output and cle
         for (let m = 0; m < matches; m++) {
           const v = view();
           tokens.add(v.match);
+          t.mock.timers.tick(18000);
           assert(v.floors.every((f) => !f.score && !f.stock.length));
           assert.equal(v.round, m + 1);
           for (let i = 0; i < minutes * 10 + 2; i++) t.mock.timers.tick(6000);
@@ -178,6 +215,7 @@ test('a real Room executes delayed plans identically, pauses, resumes and reject
   t.mock.timers.enable({ apis: ['Date', 'setTimeout'], now: 1000 });
   for (const lag of [0, 250, 1000, 2000]) {
     const { room, players, view } = setup(4);
+    t.mock.timers.tick(18000);
     const [a, b] = players;
     const match = view().match;
     const edit = (key: string, revision: number) =>
@@ -217,6 +255,7 @@ test('opposing crews ship together with fast and slow connections swapped', (t) 
   t.mock.timers.enable({ apis: ['Date', 'setTimeout'], now: 10000 });
   for (const slow of [0, 2]) {
     const { room, players, view } = setup(4);
+    t.mock.timers.tick(18000);
     const match = view().match;
     for (const [slot, key] of [
       [0, 'make:wheels'],
@@ -251,6 +290,7 @@ test('opposing crews ship together with fast and slow connections swapped', (t) 
 test('the last scheduled shipment counts, a job after closing does not', (t) => {
   t.mock.timers.enable({ apis: ['Date', 'setTimeout'], now: 2000 });
   const { room, players, view } = setup(4);
+  t.mock.timers.tick(18000);
   const match = view().match;
   function job(slot: number, key: string, i = 0) {
     room.action(players[i], 'factory:plan', { match, slot, key, revision: 1, work: proof(key) });
@@ -272,6 +312,7 @@ test('the last scheduled shipment counts, a job after closing does not', (t) => 
 test('manual work rejects missing steps and a bad press setup loses a trip without consuming stock', (t) => {
   t.mock.timers.enable({ apis: ['Date', 'setTimeout'], now: 10000 });
   const { room, view, players } = setup(4);
+  t.mock.timers.tick(18000);
   const key = 'make:wheels',
     match = view().match;
   const plan = { match, slot: 0, key, revision: 1 };
@@ -290,6 +331,7 @@ test('manual work rejects missing steps and a bad press setup loses a trip witho
 test('a revised blueprint rescues a mistake, and bolts must be tightened in order', (t) => {
   t.mock.timers.enable({ apis: ['Date', 'setTimeout'], now: 10000 });
   const { room, view, players } = setup(4);
+  t.mock.timers.tick(18000);
   const key = 'fit:0:0:chassis',
     match = view().match;
   const work = proof(key)!;
@@ -304,6 +346,7 @@ test('a revised blueprint rescues a mistake, and bolts must be tightened in orde
 test('next day carries production, refits and revenue, without leaking old commands', (t) => {
   t.mock.timers.enable({ apis: ['Date', 'setTimeout'], now: 10000 });
   const { room, players, view } = setup(4, 3, 3, 'days');
+  t.mock.timers.tick(18000);
   const match = view().match;
   const refit = (i: number, key: string) => room.action(players[i], 'factory:refit', { match, key });
   assert.throws(() => refit(0, 'swap'));

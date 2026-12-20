@@ -23,6 +23,8 @@ export function blueprint(key: string, round: number) {
     Array.from({ length: size }, (_, i) => i + 1),
     saw ? 2 : 3,
   );
+  if (machine === 'Bender')
+    return { size, marks, ordered: true, title: 'Follow the bend sequence', verb: 'Bend metal' };
   if (!fit) marks.sort();
   return {
     size,

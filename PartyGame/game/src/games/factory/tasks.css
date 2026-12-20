@@ -8,6 +8,28 @@
 .tw-color-3 {
   --cap: #ff91af;
 }
+.tw-layout-map {
+  display: grid;
+  grid-template-columns: 1fr 4em 1fr;
+  gap: 6px;
+  align-items: center;
+}
+.tw-layout-map::before {
+  content: 'Ship ↓';
+  grid-area: 1 / 2;
+  color: #ffce55;
+  font-weight: 900;
+}
+.tw-layout-map div {
+  display: grid;
+  border-radius: 8px;
+  background: #294459;
+  padding: 6px;
+}
+.tw-layout-map b {
+  font-size: 22px;
+  color: #82ead2;
+}
 .tw-tool {
   background: #102334;
   color: #fff5da;
@@ -98,4 +120,11 @@
 .tw-sign.tw-fast {
   background: #ffce55;
   color: #162439;
+}
+
+.host.game-factory:has(.tw-theatre) .audio-hint {
+  top: auto;
+  bottom: 12px;
+  left: 1vw;
+  transform: none;
 }

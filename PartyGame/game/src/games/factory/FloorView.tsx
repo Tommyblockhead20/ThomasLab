@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { FactoryView } from '../../../server/games/factory';
-import { parts, recipes, price, type Part, type Product } from '../../../shared/factory/sim';
+import { parts, recipes, price, sets, type Part, type Product } from '../../../shared/factory/sim';
 
 export function Toy({ kind }: { kind: Product }) {
   return (
@@ -12,7 +12,32 @@ export function Toy({ kind }: { kind: Product }) {
       strokeWidth="3.2"
       strokeLinejoin="round"
     >
-      {kind === 'rocket' ? (
+      {kind === 'sled' ? (
+        <>
+          <path d="M8 23H62V32H8Z" fill="#ee5836" />
+          <path d="M18 33V45M53 33V45M5 46H61Q75 46 72 32" strokeWidth="6" fill="none" />
+        </>
+      ) : kind === 'crane' ? (
+        <>
+          <path d="M5 44H64V32H32V21H11Z" fill="#ffc242" />
+          <path d="M23 30L62 6" strokeWidth="9" />
+          <path d="M62 6V25Q72 35 75 24" fill="none" />
+          <circle cx="17" cy="49" r="8" fill="#516575" />
+          <circle cx="52" cy="49" r="8" fill="#516575" />
+        </>
+      ) : kind === 'heli' ? (
+        <>
+          <path d="M14 9H70M44 10V21M25 52H68M37 43V52M56 43V52" strokeWidth="5" />
+          <path d="M5 16L15 25H32Q62 10 71 37Q71 47 35 43L8 32Z" fill="#ef5538" />
+          <path d="M49 22V35H69Q65 23 49 22" fill="#7de4f9" />
+        </>
+      ) : kind === 'rod' ? (
+        <>
+          <path d="M8 56L55 7" stroke="#a86431" strokeWidth="8" />
+          <circle cx="26" cy="45" r="9" fill="#fcba2e" />
+          <path d="M55 6V42Q68 57 72 40L67 44" fill="none" strokeWidth="4" />
+        </>
+      ) : kind === 'rocket' ? (
         <g transform="rotate(32 40 32)">
           <path fill="#ec5836" d="M32 32L20 45V56L40 49L60 56V45L48 32Z" />
           <path fill="#fff3d6" d="M40 2Q23 15 31 49H49Q57 15 40 2Z" />
@@ -74,7 +99,11 @@ export function PartIcon({ part }: { part: Part }) {
       strokeWidth="2.3"
       strokeLinejoin="round"
     >
-      {part === 'body' ? (
+      {part === 'rails' ? (
+        <path strokeWidth="4" fill="none" d="M3 11H24Q30 11 30 4M3 24H24Q30 24 30 17" />
+      ) : part === 'hook' ? (
+        <path fill="none" strokeWidth="4" d="M12 3V18Q17 31 27 18V12L22 16" />
+      ) : part === 'body' ? (
         <rect x="2" y="7" width="30" height="14" rx="7" fill="#ffda8e" />
       ) : part === 'hull' ? (
         <path fill="#48bfda" d="M2 7H32L25 22H9Z" />
@@ -156,7 +185,7 @@ function Panel({ view: v, names, i }: { view: FactoryView; names: Record<string,
         <strong className="tw-score">{f.score}</strong>
       </div>
       <div className="tw-world">
-        {['Saw', 'Lathe', 'Rack', 'Press'].map((m) => {
+        {(f.set ? ['Saw', 'Lathe', 'Bender', 'Press', 'Rack'] : ['Saw', 'Lathe', 'Rack', 'Press']).map((m) => {
           const running = f.running.find((r) => parts[r.part].machine === m);
           const stock = m === 'Rack' ? f.rack : f.stock.filter((x) => parts[x].machine === m);
           return (
@@ -164,7 +193,7 @@ function Panel({ view: v, names, i }: { view: FactoryView; names: Record<string,
               key={m}
               className={'tw-sign tw-' + (m === 'Rack' ? 'stock' : m.toLowerCase()) + (running ? ' working' : '')}
             >
-              {running ? parts[running.part].label + '…' : m}
+              {running ? (running.part === 'prop' ? 'Prop' : parts[running.part].label) + '…' : m}
               {stock.length > 0 ? ' ×' + stock.length : ''}
             </div>
           );
@@ -256,7 +285,11 @@ export function FloorView({ view, paused, stamp, names, time, fallback }: Props)
       <div className="tw-marquee">
         {view.days ? 'Day' : 'Match'} {view.round} / {view.count} <b>{time}</b>
         <span>
-          {view.floors[0].featured ? recipes[view.floors[0].featured].label + ' bonus +1' : 'Make • Fit • Ship'}
+          {view.phase === 'layout'
+            ? sets[view.floors[0].set].name
+            : view.floors[0].featured
+              ? recipes[view.floors[0].featured].label + ' bonus +1'
+              : 'Make • Fit • Ship'}
         </span>
       </div>
       {!failed && <canvas aria-label="Two toy workshops" ref={canvas} />}
