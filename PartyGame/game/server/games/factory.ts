@@ -170,6 +170,7 @@ export class Factory extends BaseGame {
       slot: this.slot,
       remaining: this.start + this.limit * step - this.now(),
       floors,
+      crewIndex: id ? this.floors.indexOf(floors[0]) : undefined,
       points: this.points,
       options,
       nextTeams: this.round + 1 < this.count ? this.teams(this.round + 1) : [],

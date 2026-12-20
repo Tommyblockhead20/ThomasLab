@@ -1,0 +1,271 @@
+import * as T from 'three';
+import type { FactoryView } from '../../../server/games/factory';
+import { parts, type Floor } from '../../../shared/factory/sim';
+import { group, kit, item, person, helmets, pi, type Kit } from './models';
+import { workshop, platforms } from './workshop';
+
+type Point = [number, number];
+const ports: Record<string, Point> = {
+  Timber: [-6, -1.28],
+  Metal: [6, -1.28],
+  Saw: [-3.17, -1.28],
+  Press: [3.17, -1.28],
+  Rack: [0, -1.28],
+  'Bay A': [-4.25, 1.65],
+  'Bay B': [4.25, 1.65],
+  Dock: [0, 1.65],
+  Recycle: [5.3, 0.75],
+};
+const ease = (n: number) => {
+  const v = Math.min(1, Math.max(0, n));
+  return v * v * (3 - 2 * v);
+};
+function board(k: Kit, index: number) {
+  const scene = new T.Scene(),
+    camera = new T.OrthographicCamera(-8, 8, 5, -5, 0.1, 80);
+  camera.position.set(0, 16.5, 14);
+  camera.lookAt(0, 0.5, 0);
+  const sun = new T.DirectionalLight(0xfff3d3, 2.15);
+  sun.position.set(-6, 12, 4);
+  sun.castShadow = true;
+  Object.assign(sun.shadow.camera, { left: -10, right: 10, top: 10, bottom: -10, near: 1, far: 30 });
+  sun.shadow.camera.updateProjectionMatrix();
+  sun.shadow.mapSize.set(1024, 1024);
+  sun.shadow.bias = -0.00045;
+  sun.shadow.normalBias = 0.038;
+  sun.shadow.intensity = 0.55;
+  scene.add(sun, new T.HemisphereLight(0xfffaff, 0xffd4b6, 1.55));
+  const { wheel, ram } = workshop(k, scene, index);
+  const models = new Map<string, T.Mesh>();
+  function load(parent: T.Object3D, kind: string, x: number, y: number, z: number, scale = 1) {
+    if (!models.has(kind)) models.set(kind, item(k, new T.Group(), kind));
+    const mesh = models.get(kind)!.clone();
+    mesh.position.set(x, y, z);
+    mesh.scale.setScalar(scale);
+    parent.add(mesh);
+    return mesh;
+  }
+  const workers = [0, 1].map((n) => {
+    const w = person(k, scene, index, n);
+    w.root.position.set(n ? 2 : -2, 0, 0.2);
+    const cargo = group(w.body, 0, 0.83, 0.83);
+    const ring = k.make(w.root);
+    ring.cyl(helmets[n], 0, 0.034, 0, 0.72, 0.026);
+    ring.cyl(0x394251, 0, 0.056, 0, 0.592, 0.023);
+    ring.finish();
+    const dots = Array.from({ length: 9 }, () => {
+      const b = k.make(scene);
+      b.cyl(helmets[n], 0, 0, 0, 0.09, 0.026, 'y', 8);
+      return b.finish();
+    });
+    return { ...w, cargo, dots, origin: new T.Vector3(), pickup: new T.Vector3(), end: new T.Vector3() };
+  });
+  const display = group(scene),
+    toys: T.Object3D[] = [];
+  const pickups: T.Object3D[] = [];
+  const dispatched: T.Object3D[] = [];
+  const built: { mesh: T.Object3D; x: number; center: number }[] = [];
+  const puffs = Array.from({ length: 10 }, (_, n) => {
+    const b = k.make(scene);
+    b.box(n % 2 ? 0xffc533 : 0xfff4ad, 0, 0, 0, 0.11, 0.19, 0.11, 0);
+    return b.finish();
+  });
+  let serial = '',
+    lastScore = 0;
+  const outgoing: string[] = [];
+  function refresh(f: Floor, v: FactoryView) {
+    const key = v.match + '/' + v.slot;
+    if (serial === key) return;
+    const first = !serial.startsWith(v.match + '/');
+    serial = key;
+    display.clear();
+    toys.length = 0;
+    pickups.length = dispatched.length = built.length = 0;
+    if (!first && f.score > lastScore)
+      outgoing.forEach((kind, n) => {
+        dispatched.push(load(display, kind, 0, 0.9, 2.7 - n * 1.3, 1.24));
+      });
+    lastScore = f.score;
+    outgoing.length = 0;
+    const bins: Record<string, number> = { Saw: 0, Press: 0 };
+    f.stock.forEach((p) => {
+      const m = parts[p].machine;
+      load(display, p, ports[m][0] + (bins[m]++ ? 0.62 : -0.62), 1.21, -2.53, 0.92);
+    });
+    f.rack.forEach((p, n) => load(display, p, 0, 1 + n * 0.57, -3.48, 1.3));
+    f.bays.forEach((b, i) => {
+      if (b.ready !== null && b.ready <= v.slot) {
+        const toy = load(display, b.product, platforms[i], 1.1, 3.55, 1.65);
+        toys.push(toy);
+        if (Object.values(f.trips).some((j) => j.bay === i && j.to === 'Dock')) pickups.push(toy);
+      } else
+        b.loaded.forEach((p, n) => {
+          const x = platforms[i] + (n - (b.loaded.length - 1) / 2) * 1.12;
+          const mesh = load(display, p, x, 1.09, 3.56, 1);
+          if (b.ready !== null) built.push({ mesh, x, center: platforms[i] });
+        });
+    });
+    workers.forEach((w, n) => {
+      w.cargo.clear();
+      const job = f.trips[f.ids[n]];
+      w.origin.copy(w.root.position);
+      if (!first) w.origin.copy(w.end);
+      if (!job) {
+        w.end.copy(w.origin);
+        w.pickup.copy(w.origin);
+        return;
+      }
+      const at = (s: string) => new T.Vector3(ports[s][0] + (n ? 0.69 : -0.69), 0, ports[s][1] + (n ? 0.18 : -0.18));
+      w.pickup.copy(at(job.from));
+      w.end.copy(at(job.to));
+      const kind = job.to === 'Dock' ? f.bays[job.bay!].product : job.key.startsWith('make:') ? job.from : job.part!;
+      if (job.to === 'Dock') outgoing.push(kind);
+      else if (job.part && !job.key.startsWith('make:')) {
+        const [x] = ports[job.from];
+        pickups.push(load(display, kind, x, 1.26, job.from === 'Rack' ? -3.44 : -2.52, 1));
+      }
+      load(w.cargo, kind, 0, 0, 0, job.to === 'Dock' ? 0.87 : 1.11);
+    });
+  }
+  function draw(v: FactoryView, progress: number, time: number, reduced: boolean, panel: HTMLElement) {
+    const f = v.floors[index];
+    refresh(f, v);
+    const cutting = f.running.some((r) => parts[r.part].machine === 'Saw');
+    const pressing = f.running.some((r) => parts[r.part].machine === 'Press');
+    wheel.rotation.z = reduced ? 0 : cutting ? progress * 32 * pi : 0;
+    ram.position.y = 2.04 - (pressing && !reduced ? 0.52 * Math.sin(progress * 4 * pi) ** 2 : 0);
+    puffs.forEach((mesh, n) => {
+      mesh.visible = !reduced && (cutting || pressing);
+      const t = (progress * 6 + n * 0.37) % 1;
+      const x = cutting && (!pressing || n % 2) ? -3.17 : 3.17;
+      mesh.position.set(x + Math.sin(n * 23) * t * 1.45, 1.4 + Math.sin(t * pi) * 1.13, -2.8 + t * 0.48);
+      mesh.rotation.z = t * 6 + n;
+      mesh.scale.setScalar(1 - t);
+    });
+    pickups.forEach((mesh) => (mesh.visible = progress < 0.38));
+    dispatched.forEach((mesh, n) => {
+      mesh.visible = progress < 0.46 + n * 0.2;
+      mesh.position.z = 2.7 + progress * 6 - n * 1.27;
+      mesh.rotation.y = progress * 0.5;
+    });
+    built.forEach(({ mesh, x, center }) => {
+      const t = reduced ? 0 : ease(progress);
+      mesh.position.x = x + (center - x) * t * 0.72;
+      mesh.position.y = 1.1 + 0.32 * Math.sin(t * pi);
+      mesh.rotation.y = t * pi * 0.5;
+    });
+    toys.forEach((m) => (m.rotation.y = reduced ? 0 : Math.sin(time * 2) * 0.18));
+    function label(selector: string, point: T.Vector3) {
+      const node = panel.querySelector<HTMLElement>(selector);
+      if (!node) return;
+      const pos = point.clone().project(camera);
+      node.style.left = 50 + 50 * pos.x + '%';
+      node.style.top = 50 - 50 * pos.y + '%';
+    }
+    workers.forEach((w, n) => {
+      const job = f.trips[f.ids[n]];
+      const carrying = !!job && progress >= 0.38;
+      const from = carrying ? w.pickup : w.origin,
+        to = carrying ? w.end : w.pickup;
+      const step = carrying ? ease((progress - 0.42) / 0.49) : ease(progress / 0.34);
+      const moving = !!job && step > 0 && step < 1 && from.distanceTo(to) > 0.1;
+      w.root.position.lerpVectors(from, to, step);
+      if (moving) w.root.position.z += Math.sin(step * pi) * (n ? 0.38 : -0.38);
+      const heading = Math.atan2(to.x - from.x, to.z - from.z);
+      w.root.rotation.y = moving ? heading * (0.94 - 0.18 * Math.abs(Math.sin(heading))) : 0;
+      const stride = moving && !reduced ? Math.sin(time * 16) : 0;
+      w.body.position.y = Math.abs(stride) * 0.11;
+      w.body.rotation.z = stride * 0.055;
+      w.feet.forEach((leg, i) => (leg.rotation.x = (i ? 1 : -1) * stride * 0.62));
+      w.cargo.visible = carrying;
+      w.cargo.position.y = 0.78 + (carrying ? ease((progress - 0.39) / 0.12) * 0.22 : 0);
+      w.dots.forEach((dot, j) => {
+        dot.visible = !!job;
+        dot.position.lerpVectors(w.root.position, to, (j + 1) / 10);
+        dot.position.y = 0.085;
+      });
+      label('.tw-tag-' + n, w.root.position.clone().add(new T.Vector3(0, 2.4, 0)));
+    });
+    label('.tw-saw', new T.Vector3(-3.17, 3.2, -4.37));
+    label('.tw-press', new T.Vector3(3.17, 3.2, -4.37));
+    label('.tw-stock', new T.Vector3(0, 3.2, -4.37));
+    label('.tw-dock', new T.Vector3(0, 1, 4.53));
+    platforms.forEach((x, n) => label('.tw-bench-' + n, new T.Vector3(x - 1.64, 1.2, 3.97)));
+  }
+  return { scene, camera, draw, dispose: () => sun.shadow.dispose() };
+}
+
+export function startScene(
+  canvas: HTMLCanvasElement,
+  panels: HTMLElement[],
+  get: () => { view: FactoryView; at: number; paused: boolean },
+  fail: () => void,
+) {
+  const gl = canvas.getContext('webgl2', { alpha: true, antialias: true });
+  if (!gl) throw Error('WebGL 2 unavailable');
+  const renderer = new T.WebGLRenderer({ canvas, context: gl, alpha: true, antialias: true });
+  const k = kit();
+  const boards = panels.map((_, i) => board(k, i));
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = T.PCFShadowMap;
+  renderer.setScissorTest(true);
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+  let raf = 0,
+    dirty = true,
+    last = -1;
+  const observer = new ResizeObserver(() => (dirty = true));
+  observer.observe(canvas);
+  panels.forEach((p) => observer.observe(p));
+  let rects: { x: number; y: number; w: number; h: number }[] = [];
+  function frame(now: number) {
+    raf = requestAnimationFrame(frame);
+    const { view: v, at, paused } = get();
+    if (paused && !dirty && last >= at) return;
+    if (!dirty && now - last < 1000 / 60 - 1) return;
+    last = now;
+    if (dirty) {
+      const box = canvas.getBoundingClientRect();
+      if (!box.width || !box.height) return;
+      renderer.setSize(box.width, box.height, false);
+      rects = panels.map((panel) => {
+        const r = panel.getBoundingClientRect();
+        return { x: r.left - box.left, y: box.bottom - r.bottom, w: r.width, h: r.height };
+      });
+      dirty = false;
+    }
+    const passed = (v.limit - v.slot) * 6000 - v.remaining + (paused ? 0 : Math.max(0, now - at));
+    const progress = Math.max(0, Math.min(1, passed / 6000));
+    boards.forEach((b, i) => {
+      const { x, y, w, h } = rects[i];
+      if (!w || !h) return;
+      const width = Math.max(16.1, (11.35 * w) / h),
+        height = (width * h) / w;
+      const c = b.camera;
+      c.left = -width / 2;
+      c.right = width / 2;
+      c.top = height / 2;
+      c.bottom = -height / 2;
+      c.updateProjectionMatrix();
+      c.updateMatrixWorld();
+      b.draw(v, progress, now / 1000, reduce.matches, panels[i]);
+      renderer.setViewport(x, y, w, h);
+      renderer.setScissor(x, y, w, h);
+      renderer.render(b.scene, c);
+    });
+  }
+  const lost = (e: Event) => {
+    e.preventDefault();
+    fail();
+  };
+  canvas.addEventListener('webglcontextlost', lost);
+  raf = requestAnimationFrame(frame);
+  return () => {
+    cancelAnimationFrame(raf);
+    observer.disconnect();
+    canvas.removeEventListener('webglcontextlost', lost);
+    boards.forEach((b) => b.dispose());
+    k.dispose();
+    renderer.dispose();
+  };
+}

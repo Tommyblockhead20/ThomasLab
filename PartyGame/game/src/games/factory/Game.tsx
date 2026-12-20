@@ -4,6 +4,8 @@ import type { FactoryView, Plan } from '../../../server/games/factory';
 import { parts, recipes, type Floor, type Part } from '../../../shared/factory/sim';
 import { getNet } from '../../net';
 import './factory.css';
+import { FloorView, Toy, PartIcon } from './FloorView';
+import './theatre.css';
 
 type Props = Omit<GameViewProps, 'view'> & { view: FactoryView };
 const icons = { cart: '🛒', train: '🚂', boat: '🚢' };
@@ -65,14 +67,20 @@ function Bays({ f, slot }: { f: Floor; slot: number }) {
             Bay {i ? 'B' : 'A'} · +{recipes[b.product].value}
           </small>
           <strong>
-            {icons[b.product]} {recipes[b.product].label}
+            <Toy kind={b.product} /> {recipes[b.product].label}
           </strong>
           {b.ready !== null ? (
-            <b>{b.ready <= slot ? 'Ready to ship' : 'Assembling…'}</b>
+            <b>
+              {Object.values(f.trips).some((j) => j.to === 'Dock' && j.bay === i)
+                ? 'Shipping…'
+                : b.ready <= slot
+                  ? 'Ready to ship'
+                  : 'Assembling…'}
+            </b>
           ) : (
             recipes[b.product].needs.map((k) => (
               <span className={b.loaded.includes(k) ? 'fitted' : ''} key={k}>
-                {b.loaded.includes(k) ? '✓' : glyph[k]} {parts[k].label}
+                <PartIcon part={k} /> {parts[k].label} {b.loaded.includes(k) ? '✓' : ''}
               </span>
             ))
           )}
@@ -137,21 +145,29 @@ export function FactoryScreen(props: GameViewProps) {
   const elapsed = useElapsed(String(p.snap.serverNow), p.snap.paused);
   if (v.phase === 'break') return <Summary {...p} />;
   const left = v.remaining - elapsed;
+  const time = left > v.limit * 6000 ? 'Plan · ' + clock(left - v.limit * 6000) : clock(left);
   return (
-    <div className="tw tw-tv">
-      <div className="tw-head">
-        Match {v.round} / {v.count}
-        <strong>
-          {left > v.limit * 6000 ? 'Plan your first jobs · ' + clock(left - v.limit * 6000) : clock(left)}
-        </strong>
-        <span>Make → Fit → Ship</span>
-      </div>
-      <div className="tw-floors">
-        {v.floors.map((f, i) => (
-          <Workshop p={p} f={f} i={i} key={i} />
-        ))}
-      </div>
-    </div>
+    <FloorView
+      key={v.match}
+      view={v}
+      paused={p.snap.paused}
+      stamp={p.snap.serverNow}
+      names={Object.fromEntries(p.snap.players.map((t) => [t.id, t.name]))}
+      time={time}
+      fallback={
+        <div className="tw tw-tv">
+          <div className="tw-head">
+            Match {v.round} / {v.count}
+            <strong>{time}</strong>
+          </div>
+          <div className="tw-floors">
+            {v.floors.map((f, i) => (
+              <Workshop p={p} f={f} i={i} key={i} />
+            ))}
+          </div>
+        </div>
+      }
+    />
   );
 }
 const wait = (ms: number) => new Promise<void>((done) => setTimeout(done, ms));
@@ -190,11 +206,16 @@ function Controller(p: Props & { lag: number }) {
   return (
     <div className="tw tw-pad">
       <div className="tw-head">
-        <b>{f.ids.map((x) => worker(p, x)).join(' + ')}</b>
+        <b style={{ color: v.crewIndex ? '#ffab79' : '#74e1bf' }}>
+          {v.crewIndex ? '◆ Copper' : '● Mint'}{' '}
+          <em className={'tw-color-' + f.ids.indexOf(id)}>{f.ids.indexOf(id) + 1}</em> {worker(p, id)}
+        </b>
         <span>Revenue {f.score}</span>
       </div>
       <Bays f={f} slot={v.slot} />
       <div className="tw-status">
+        Partner · {worker(p, f.ids.find((t) => t !== id)!)}
+        <br />
         Now · {f.trips[id]?.label ?? f.notes[id] ?? 'Standing by'}
         <br />
         Next · {v.plans.find((a) => a.id === id && a.slot === slot - 1)?.label || '—'}
@@ -224,7 +245,7 @@ function Controller(p: Props & { lag: number }) {
             aria-pressed={selected === j.key}
             onClick={() => void send(selected === j.key ? '' : j.key)}
           >
-            {j.part ? glyph[j.part] : '🚚'} {j.label}
+            {j.part ? <PartIcon part={j.part} /> : '🚚'} {j.label}
             {other?.key === j.key ? ' · partner' : ''}
           </button>
         ))}

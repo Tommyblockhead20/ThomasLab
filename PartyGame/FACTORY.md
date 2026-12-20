@@ -1,4 +1,4 @@
-# Toy Works · Phase 1
+# Toy Works · First 3D playtest
 
 A standalone 2v2 lab for the existing party pack. The regular picker and deployed site do not include the prototype.
 
@@ -22,13 +22,13 @@ Shipping before or exactly at closing earns the toy’s value. A match win pays 
 
 - `game/shared/factory/sim.ts` owns the part catalog, recipes, order sequence, capacity checks, job resolution, teams, standings and bots. Time is measured in integer trips. Add new ingredients with unique IDs. Current recipes take one of each listed part.
 - `game/server/games/factory.ts` adapts the rules to the pack’s Room, including pausable deadlines, projections, scoped revisions, snapshots and one finish per series. Match IDs change on reset. Score comes only from server settlement.
-- `game/src/games/factory/` contains the temporary TV and phone views. The controller offers legal job buttons. The TV shows progress on a route strip per worker.
+- `game/src/games/factory/` contains the temporary TV and phone views. The controller offers legal job buttons. The TV loads Three.js on demand. FloorView supplies score and order cards, scene drives two camera views on one canvas, and models and workshop build the characters, cargo and machines. The numbered worker badge and crew emblem match the phone. Hosts without WebGL 2 fall back to the route strips.
 - `extras/tools/factory-lab.ts`, `game/factory-lab/` and `game/shared/factory/lab.ts` install the lab catalog in isolated processes. Never call the lab registration function in a normal pack process. The launcher builds into `build/factory-lab/` and uses the pack server and UI.
 - Run `node --import tsx --test extras/test/factory.test.ts` for fast rules and fake-clock Room tests. Run `npm run check` and `npm test` for regression checks. With a running lab, `node --import tsx extras/tools/factory-browser.ts` drives Edge using Playwright Core. Set `FACTORY_BROWSER` to another Chromium executable if needed. Set `FACTORY_SHOTS` to an existing directory to capture screen and phone images.
 
 ## Next playtest
 
-The four-seat lab is the only playable lineup. Other counts have grouping tests only. The visuals are intentionally schematic. There is no practice tutorial, 3D scene, sound design pass or alternative cadence yet. The lab uses fixed six-second starts regardless of the pack's general pace and accessibility settings. Bots use one simple strategy.
+The four-seat lab is the only playable lineup. Other counts have grouping tests only. The 3D workshops are a first visual pass. There is no practice tutorial, sound design pass or alternative cadence yet. The lab uses fixed six-second starts regardless of the pack's general pace and accessibility settings. Bots use one simple strategy.
 
 Test three short matches with four people, one delayed phone per crew. Swap delays for the second game. Record the first unaided shipment time, blocked trips, missed choices and whether people follow their worker on the TV. Ask what they would do differently next match. Decide whether to keep the twelve-second lead before investing in art.
 

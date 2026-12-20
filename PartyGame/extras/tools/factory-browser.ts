@@ -39,10 +39,22 @@ try {
   assert.equal(await host.locator('.tw-floor').count(), 2);
   assert.equal(await phone.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
   await host.locator('.tw-trip').filter({ hasText: 'Alex' }).filter({ hasText: 'Press' }).waitFor();
+  await host.locator('.tw-theatre canvas').waitFor();
+  assert.equal(await host.locator('.tw-tag').count(), 4);
+  assert.equal(await phone.locator('.tw-theatre canvas').count(), 0);
+  await host.waitForFunction(() => [...document.querySelectorAll<HTMLElement>('.tw-tag')].every((t) => t.style.left));
   if (process.env.FACTORY_SHOTS) {
+    await host.waitForTimeout(3300);
     await host.screenshot({ path: process.env.FACTORY_SHOTS + '/toy-host.png' });
     await phone.screenshot({ path: process.env.FACTORY_SHOTS + '/toy-phone.png' });
+    await host.setViewportSize({ width: 1920, height: 1080 });
+    await host.waitForTimeout(900);
+    await host.screenshot({ path: process.env.FACTORY_SHOTS + '/toy-host-hd.png' });
   }
+  await host
+    .locator('.tw-theatre canvas')
+    .evaluate((canvas) => canvas.dispatchEvent(new Event('webglcontextlost', { cancelable: true })));
+  await host.locator('.tw-tv .tw-floors').waitFor();
   await phone.reload();
   await phone.locator('.tw-pad').waitFor();
   assert.equal(await phone.locator('.tw-lag select').inputValue(), '2000');
