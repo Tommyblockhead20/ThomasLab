@@ -7,6 +7,7 @@ import {
   botChoice,
   choices,
   depart,
+  demand,
   floor,
   nextDay,
   lanes,
@@ -197,10 +198,9 @@ export class Factory extends BaseGame {
   private view(id?: string) {
     const floors = this.floors.filter((f) => !id || f.ids.includes(id));
     const next = this.slot + 2;
-    const options =
-      id && floors.length && this.phase === 'shift' && next < this.limit
-        ? choices(this.project(floors[0], next), next)
-        : [];
+    const projected =
+      id && floors.length && this.phase === 'shift' && next < this.limit ? this.project(floors[0], next) : null;
+    const options = projected ? choices(projected, next) : [];
     const plans = Array.from(this.plans.values()).flatMap((group) =>
       Object.entries(group)
         .filter(([seat]) => !id || floors[0]?.ids.includes(seat))
@@ -221,6 +221,7 @@ export class Factory extends BaseGame {
       crewIndex: id ? this.floors.indexOf(floors[0]) : undefined,
       points: this.points,
       options,
+      needed: projected ? demand(projected) : [],
       nextTeams: this.round + 1 < this.count ? this.teams(this.round + 1) : [],
       plans,
     };

@@ -137,7 +137,36 @@ export type Kit = ReturnType<typeof kit>;
 
 export function item(k: Kit, parent: T.Object3D, kind: string) {
   const { box, cyl, finish } = k.make(parent);
-  if (kind === 'wheels') {
+  if (kind === 'Dowel' || kind === 'body') {
+    cyl(kind === 'body' ? 0xffd67b : 0xba7138, 0, 0.29, 0, 0.29, 1.31, 'x');
+    for (const x of [-0.54, 0.54]) cyl(0xffbb58, x, 0.29, 0, 0.31, 0.14, 'x');
+  } else if (kind === 'hull') {
+    box(0x2992c0, 0, 0.18, 0, 1, 0.34, 0.63);
+    box(0x52daf7, 0, 0.39, 0, 1.48, 0.16, 0.78);
+  } else if (kind === 'plane' || kind === 'wing') {
+    const plane = kind === 'plane';
+    box(0x23b6ce, 0, 0.12, 0, plane ? 0.56 : 1.5, 0.19, plane ? 1.65 : 0.45);
+    if (plane) {
+      cyl(gold, 0, 0.43, 0, 0.28, 1.56, 'x');
+      box(coral, -0.63, 0.69, 0, 0.3, 0.45, 0.13);
+      box(coral, -0.63, 0.43, 0, 0.33, 0.12, 0.81);
+      box(ink, 0.82, 0.43, 0, 0.1, 0.86, 0.14);
+      cyl(coral, 0.89, 0.43, 0, 0.14, 0.19, 'x');
+    }
+  } else if (kind === 'fins' || kind === 'rocket') {
+    const rocket = kind === 'rocket';
+    for (const d of [-1, 1]) box(coral, d * 0.38, 0.33, 0, 0.26, 0.68, 0.24, 0.04, d * 0.47);
+    if (rocket) {
+      cyl(ivory, 0, 0.78, 0, 0.35, 1.03);
+      cyl(gold, 0, 0.28, 0, 0.37, 0.15);
+      cyl(ink, 0, 0.92, 0.32, 0.2, 0.08, 'z');
+      cyl(0x47cdec, 0, 0.92, 0.37, 0.14, 0.07, 'z');
+      for (let n = 0; n < 5; n++) cyl(coral, 0, 1.32 + n * 0.09, 0, 0.35 - 0.069 * n, 0.11);
+    }
+  } else if (kind === 'prop') {
+    for (const d of [-1, 1]) box(ink, 0, 0.49, 0, 1.22, 0.17, 0.15, 0.07, d * 0.74);
+    cyl(gold, 0, 0.49, 0, 0.2, 0.23, 'z');
+  } else if (kind === 'wheels') {
     for (const x of [-0.28, 0.28]) {
       cyl(ink, x, 0.33, 0, 0.34, 0.26, 'z');
       cyl(gold, x, 0.33, 0.14, 0.21, 0.06, 'z');

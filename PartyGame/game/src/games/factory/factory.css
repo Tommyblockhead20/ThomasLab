@@ -150,6 +150,17 @@
 .tw-jobs {
   gap: 8px;
 }
+.tw-stations {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.tw-more {
+  background: transparent;
+  color: #ffdc89;
+  border: 1px solid #8696ab;
+  border-radius: 12px;
+  padding: 12px;
+  font: inherit;
+}
 .tw-jobs button {
   border: 0;
   border-radius: 12px;

@@ -3,16 +3,27 @@ import { Rng } from '../rng';
 export const parts = {
   chassis: { source: 'Timber', machine: 'Saw', label: 'Chassis', cycles: 1 },
   wheels: { source: 'Metal', machine: 'Press', label: 'Wheels', cycles: 1 },
-  boiler: { source: 'Metal', machine: 'Press', label: 'Boiler', cycles: 1 },
+  boiler: { source: 'Dowel', machine: 'Lathe', label: 'Boiler', cycles: 1 },
+  hull: { source: 'Timber', machine: 'Saw', label: 'Hull', cycles: 1 },
+  wing: { source: 'Timber', machine: 'Saw', label: 'Wings', cycles: 1 },
+  body: { source: 'Dowel', machine: 'Lathe', label: 'Body', cycles: 1 },
+  fins: { source: 'Metal', machine: 'Press', label: 'Fins', cycles: 1 },
+  prop: { source: 'Metal', machine: 'Press', label: 'Propeller', cycles: 1 },
 };
 export type Part = keyof typeof parts;
 export const recipes = {
   cart: { label: 'Cart', needs: ['chassis', 'wheels'], value: 3 },
-  boat: { label: 'Tugboat', needs: ['chassis', 'boiler'], value: 3 },
+  boat: { label: 'Tugboat', needs: ['hull', 'boiler'], value: 3 },
   train: { label: 'Locomotive', needs: ['chassis', 'wheels', 'boiler'], value: 5 },
+  rocket: { label: 'Rocket', needs: ['body', 'fins'], value: 3 },
+  plane: { label: 'Airplane', needs: ['body', 'wing', 'prop'], value: 5 },
 } satisfies Record<string, { label: string; needs: Part[]; value: number }>;
 export type Product = keyof typeof recipes;
 const products = Object.keys(recipes) as Product[];
+export function featuredToy(day: number) {
+  return products[(day - 1) % products.length];
+}
+const opening: Product[] = ['cart', 'rocket', 'train', 'boat', 'plane'];
 const materials = Object.keys(parts) as Part[];
 export type Job = { key: string; label: string; from: string; to: string; part?: Part; bay?: number };
 type Bay = { product: Product; next: Product; serial: number; loaded: Part[]; ready: number | null };
@@ -33,8 +44,8 @@ export type Floor = {
 };
 function order(seed: number, lane: number, serial: number) {
   const deck =
-    serial < products.length ? products : new Rng(seed + Math.floor(serial / products.length)).shuffle(products);
-  return deck[(serial + lane) % deck.length];
+    serial < products.length ? opening : new Rng(seed + Math.floor(serial / products.length)).shuffle(products);
+  return deck[(serial + lane * 3) % deck.length];
 }
 function bay(seed: number, lane: number, serial: number): Bay {
   return { product: order(seed, lane, serial), next: order(seed, lane, serial + 1), serial, loaded: [], ready: null };
@@ -88,9 +99,9 @@ export function nextDay(f: Floor, limit: number, day: number) {
   for (const r of f.running) r.ready = Math.max(0, r.ready - limit);
   for (const b of f.bays) if (b.ready !== null) b.ready = Math.max(0, b.ready - limit);
   f.notes = {};
-  f.featured = products[(day - 1) % products.length];
+  f.featured = featuredToy(day);
 }
-export function missing(b: Bay): Part[] {
+function missing(b: Bay): Part[] {
   return recipes[b.product].needs.filter((p) => !b.loaded.includes(p));
 }
 const name = (i: number) => (i === 0 ? 'Bay A' : 'Bay B');
@@ -184,8 +195,7 @@ export function arrive(f: Floor, slot: number) {
   for (const r of f.running) if (r.ready <= slot) f.stock.push(r.part);
   f.running = f.running.filter((r) => r.ready > slot);
 }
-export function botChoice(f: Floor, slot: number) {
-  const options = choices(f, slot);
+export function demand(f: Floor) {
   const needs = f.bays.flatMap(missing);
   for (const p of [
     ...f.stock,
@@ -196,6 +206,11 @@ export function botChoice(f: Floor, slot: number) {
     const i = needs.indexOf(p);
     if (i >= 0) needs.splice(i, 1);
   }
+  return needs;
+}
+export function botChoice(f: Floor, slot: number) {
+  const options = choices(f, slot),
+    needs = demand(f);
   return (
     options.find((j) => j.bay !== undefined) ??
     options.find((j) => j.part && needs.includes(j.part) && j.key.startsWith('make:')) ??

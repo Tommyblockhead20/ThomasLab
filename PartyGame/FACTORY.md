@@ -12,9 +12,23 @@ A standalone 2v2 lab for the existing party pack. The regular picker and deploye
 
 ## First order
 
-Try **Make Wheels** while your partner takes the rack chassis to Bay A. Choose the wheels for Bay A once offered, then ship the cart. The alternative tugboat needs a boiler. Locomotives need all three parts. The press makes wheels or boilers, so tell your partner which one you plan to make.
+Try **Make Wheels** while your partner takes the rack chassis to Bay A. Choose the wheels for Bay A once offered. Each part needs its own fitting job. Watch the parts travel into the enclosure, then ship the cart from the end nearest the dock. Amber means assembling. Green means ready. The phone highlights jobs for open orders after accounting for expected stock. Open **All parts, storage & recycling** to prepare the next toy early.
 
-Each worker keeps their number and helmet for the whole series. Match the phone badge to the worker on the TV. Choose a job, then mark two cuts on the timber, set the three press pins or tighten three bolts in the indicated order. Tap a position again to undo. Only the committed pattern travels over the network. If the timer rolls over, continue the same task while it remains possible. A wrong pattern can be revised within the window. Otherwise it costs one trip and leaves the parts intact. Shipping, recycling and storage are direct buttons. Practice bots do not have to solve patterns.
+## Toy kits
+
+| Toy | Saw · timber | Lathe · wooden dowel | Press · sheet metal | Revenue |
+| --- | --- | --- | --- | --- |
+| Cart | Chassis | — | Wheels | 3 |
+| Tugboat | Hull | Boiler | — | 3 |
+| Rocket | — | Body | Fins | 3 |
+| Locomotive | Chassis | Boiler | Wheels | 5 |
+| Airplane | Wings | Body | Propeller | 5 |
+
+These are miniature toys. The boiler is a turned wooden imitation, the wheels are stamped discs and the enclosure supplies paint, axles and fasteners. Each two-tool pairing occurs once. The two larger kits share no parts with each other. Each tool has four operations per complete set of five orders. Each bay deals all five before reshuffling. A free chassis saves one saw job at opening.
+
+In 100 bot simulations per duration (seeds 0–99, two workers per floor, no refit), make jobs split 700/800/800 over three minutes, 941/1017/1011 over four and 1166/1263/1235 over five, in saw/lathe/press order. These count starts, including unfinished trips. Check human completion times and mistakes separately, especially on the lathe. Before adding a fourth tool, try a wooden race car with chassis, body and wheels as a rotating substitute for the locomotive. This keeps demand level while testing whether crews anticipate body shortages.
+
+Each worker keeps their number and helmet for the whole series. Match the phone badge to the worker on the TV. Choose a job, then mark two cuts on the timber, match three dowel widths on the lathe, set the three press pins or tighten three bolts in the indicated order. Lathe taps cycle widths from 1 through 3. On other tools, tap again to undo. Only the committed pattern travels over the network. If the timer rolls over, continue the same task while it remains possible. A wrong pattern can be revised within the window. Otherwise it costs one trip and leaves the parts intact. Shipping, recycling and storage are direct buttons. Practice bots do not have to solve patterns.
 
 Each six-second window edits a trip that starts twelve seconds after that window opens. Tap another choice to replace it or tap the selected job again to cancel. Look at **Now** and **Next** before choosing the following trip. The available actions include projected machine output. A conflicting job may be blocked when the crews depart. The server rotates priority on conflicts. Bots take their jobs after the human choices.
 
@@ -22,7 +36,7 @@ Shipping before or exactly at closing earns the toy’s value. In the first two 
 
 ## Next day
 
-Keep the same crew, stock, unfinished production, open orders and cumulative revenue over 3–5 days. The higher lifetime revenue wins. Between days the crew gets 24 seconds to refit. One player positions the two benches left to right. Their partner places a power driver that saves one assembly cycle on that bench. A lone human controls both. The driver becomes available after day one. The saw, press and dock stay put. The physical bench swap changes where the worker goes and where the orders appear. Travel time stays fixed. A different featured toy pays one extra point each day starting on day two.
+Keep the same crew, stock, unfinished production, open orders and cumulative revenue over 3–5 days. The higher lifetime revenue wins. Between days the crew gets 24 seconds to refit. One player positions the two assembly lines left to right. Their partner places a power driver that saves one assembly cycle on that line. A lone human controls both. The driver becomes available after day one. The saw, lathe, press and dock stay put. The line swap changes where the worker goes and where the orders appear. Travel time stays fixed. A different featured toy pays one extra point each day starting on day two.
 
 ## Developer map
 

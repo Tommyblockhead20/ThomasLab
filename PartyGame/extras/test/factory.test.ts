@@ -1,8 +1,19 @@
-import { blueprint } from '../../game/shared/factory/work';
+import { blueprint, checkWork } from '../../game/shared/factory/work';
 const proof = (key: string) => blueprint(key, 1)?.marks.join('');
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { lanes, floor, award, arrive, depart, choices, recipes } from '../../game/shared/factory/sim';
+import {
+  lanes,
+  floor,
+  award,
+  arrive,
+  depart,
+  choices,
+  recipes,
+  parts,
+  demand,
+  botChoice,
+} from '../../game/shared/factory/sim';
 import { registerLab } from '../../game/shared/factory/lab';
 import { Room } from '../../game/server/framework/room';
 import { MODULES } from '../../game/server/games';
@@ -32,12 +43,12 @@ test('every partnership in three matches, complete lineups through 16 seats', ()
 });
 test('one load, one claim, rotating priority and recovery', () => {
   const f = floor(seats.slice(0, 2), 1);
-  const plan = { b: 'fit:1:0:chassis', a: 'fit:0:0:chassis' };
+  const plan = { b: 'fit:0:0:chassis', a: 'fit:0:0:chassis' };
   depart(f, 0, plan);
   assert.deepEqual(Object.keys(f.trips), ['a']);
   assert.equal(f.rack.length, 0);
   arrive(f, 1);
-  depart(f, 1, { a: 'make:wheels', b: 'make:boiler' });
+  depart(f, 1, { a: 'make:body', b: 'make:boiler' });
   assert.deepEqual(Object.keys(f.trips), ['b']);
   arrive(f, 2);
   assert.equal(f.stock.length, 0);
@@ -49,6 +60,39 @@ test('one load, one claim, rotating priority and recovery', () => {
   depart(f, 4, { a: 'clear:boiler' });
   arrive(f, 5);
   assert.deepEqual(f.rack, []);
+});
+test('distinct toy kits distribute twelve operations evenly across three tools', () => {
+  const counts = { Saw: 0, Lathe: 0, Press: 0 };
+  const kits = new Set<string>();
+  for (const { needs } of Object.values(recipes)) {
+    kits.add([...needs].sort().join('/'));
+    assert.equal(new Set(needs).size, needs.length);
+    for (const p of needs) counts[parts[p].machine as keyof typeof counts]++;
+  }
+  assert.equal(kits.size, Object.keys(recipes).length);
+  assert.deepEqual(counts, { Saw: 4, Lathe: 4, Press: 4 });
+});
+test('lathe accepts matching repeated widths and distinguishes a miscut from malformed work', () => {
+  assert.equal(checkWork('make:boiler', 1, '331'), 'ok');
+  assert.equal(checkWork('make:boiler', 1, '232'), 'mistake');
+  assert.equal(checkWork('make:body', 1, '234'), 'invalid');
+  assert.equal(checkWork('make:wheels', 1, '111'), 'invalid');
+});
+test('starter rack and work in progress reduce demand, and bots can build the whole catalog', () => {
+  const f = floor(['a', 'b'], 72);
+  assert.deepEqual(demand(f), ['wheels', 'hull', 'boiler']);
+  const shipped = new Set();
+  for (let s = 0; s < 50; s++) {
+    arrive(f, s);
+    for (const id of f.ids) {
+      const job = botChoice(f, s);
+      if (!job) continue;
+      if (job.to === 'Dock') shipped.add(f.bays[job.bay!].product);
+      depart(f, s, { [id]: job.key });
+    }
+    if (s === 0) assert.deepEqual(demand(f), ['hull', 'boiler']);
+  }
+  assert.deepEqual(shipped, new Set(Object.keys(recipes)));
 });
 test('each recipe assembles, ships once and invalidates stale orders', () => {
   for (const product of Object.keys(recipes) as (keyof typeof recipes)[]) {

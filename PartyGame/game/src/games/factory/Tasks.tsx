@@ -18,6 +18,39 @@ export function Tool({
 }) {
   const pattern = blueprint(job.key, round)!;
   const [picked, set] = useState<number[]>([]);
+  if (pattern.size === 3) {
+    const profile = [0, 1, 2].map((i) => picked[i] ?? 0);
+    return (
+      <section className="tw-tool">
+        <strong>{job.label} · Match the wood profile</strong>
+        <div className="tw-profile">
+          {pattern.marks.map((n, i) => (
+            <span key={i} style={{ height: 14 * n }}>
+              {n}
+            </span>
+          ))}
+        </div>
+        <div className="tw-profile">
+          {profile.map((n, i) => (
+            <button
+              key={i}
+              aria-label={`Section ${i + 1}, width ${n}`}
+              onClick={() => set(profile.map((v, j) => (i === j ? (v % 3) + 1 : v)))}
+            >
+              <span style={{ height: n ? 14 * n : 18 }}>{n || '+'}</span>
+            </button>
+          ))}
+        </div>
+        <small>Tap each section to change its width. Wrong profile costs one trip.</small>
+        <div className="tw-control">
+          <button onClick={onClose}>Back</button>
+          <button disabled={!open || profile.includes(0)} onClick={() => onCommit(profile.join(''))}>
+            {pattern.verb}
+          </button>
+        </div>
+      </section>
+    );
+  }
   const cells = Array.from({ length: pattern.size }, (_, i) => i + 1);
   return (
     <section className="tw-tool">
@@ -83,7 +116,7 @@ export function Refit({ v, lag }: { v: FactoryView; lag: number }) {
       <strong>Choose your setup</strong>
       {v.refit[0] && (
         <>
-          <small>Place the benches, left to right</small>
+          <small>Place the assembly lines, left to right</small>
           <div className="tw-control">
             <button disabled={busy} aria-pressed={!f.swapped} onClick={() => choose('normal')}>
               A · B
@@ -106,7 +139,7 @@ export function Refit({ v, lag }: { v: FactoryView; lag: number }) {
           </div>
         </>
       )}
-      <small>{error || (busy ? 'Moving…' : 'Saw, press and shipping stay fixed.')}</small>
+      <small>{error || (busy ? 'Moving…' : 'Tools and shipping stay fixed.')}</small>
     </div>
   );
 }

@@ -12,7 +12,23 @@ export function Toy({ kind }: { kind: Product }) {
       strokeWidth="3.2"
       strokeLinejoin="round"
     >
-      {kind === 'boat' ? (
+      {kind === 'rocket' ? (
+        <g transform="rotate(32 40 32)">
+          <path fill="#ec5836" d="M32 32L20 45V56L40 49L60 56V45L48 32Z" />
+          <path fill="#fff3d6" d="M40 2Q23 15 31 49H49Q57 15 40 2Z" />
+          <path fill="#ed533e" d="M40 2Q34 6 31 15H49Q46 6 40 2Z" />
+          <circle cx="40" cy="27" r="6" fill="#40bfda" />
+          <path fill="#ffb428" d="M35 50L40 61L45 50Z" />
+        </g>
+      ) : kind === 'plane' ? (
+        <>
+          <path fill="#e74734" d="M9 36V14H17L26 32Z" />
+          <path fill="#ffbc30" d="M6 28L63 21V41L8 37Z" />
+          <path fill="#30acca" d="M39 28L22 5H36L55 26L55 38L32 58H19L39 37Z" />
+          <path strokeWidth="6" d="M68 13V49" />
+          <circle fill="#ed4930" cx="68" cy="31" r="6" />
+        </>
+      ) : kind === 'boat' ? (
         <>
           <path fill="#ef6245" d="M28 26V7h12v19z" />
           <path fill="#ffbb39" d="M15 38V19h38l9 19z" />
@@ -58,7 +74,20 @@ export function PartIcon({ part }: { part: Part }) {
       strokeWidth="2.3"
       strokeLinejoin="round"
     >
-      {part === 'wheels' ? (
+      {part === 'body' ? (
+        <rect x="2" y="7" width="30" height="14" rx="7" fill="#ffda8e" />
+      ) : part === 'hull' ? (
+        <path fill="#48bfda" d="M2 7H32L25 22H9Z" />
+      ) : part === 'wing' ? (
+        <path fill="#42bdd6" d="M2 18L14 6H20L32 18V23L17 15L2 23Z" />
+      ) : part === 'fins' ? (
+        <path fill="#ef5833" d="M2 24L14 4V24ZM19 24L31 4V24Z" />
+      ) : part === 'prop' ? (
+        <>
+          <path strokeWidth="6" d="M7 4L27 24M7 24L27 4" />
+          <circle fill="#ffbe35" cx="17" cy="14" r="5" />
+        </>
+      ) : part === 'wheels' ? (
         [10, 24].map((x) => (
           <g key={x}>
             <circle cx={x} cy="14" r="9" fill="#53657a" />
@@ -127,11 +156,14 @@ function Panel({ view: v, names, i }: { view: FactoryView; names: Record<string,
         <strong className="tw-score">{f.score}</strong>
       </div>
       <div className="tw-world">
-        {['Saw', 'Press', 'Rack'].map((m, n) => {
+        {['Saw', 'Lathe', 'Rack', 'Press'].map((m) => {
           const running = f.running.find((r) => parts[r.part].machine === m);
-          const stock = n === 2 ? f.rack : f.stock.filter((x) => parts[x].machine === m);
+          const stock = m === 'Rack' ? f.rack : f.stock.filter((x) => parts[x].machine === m);
           return (
-            <div key={m} className={'tw-sign tw-' + ['saw', 'press', 'stock'][n] + (running ? ' working' : '')}>
+            <div
+              key={m}
+              className={'tw-sign tw-' + (m === 'Rack' ? 'stock' : m.toLowerCase()) + (running ? ' working' : '')}
+            >
               {running ? parts[running.part].label + '…' : m}
               {stock.length > 0 ? ' ×' + stock.length : ''}
             </div>
@@ -156,7 +188,7 @@ function Panel({ view: v, names, i }: { view: FactoryView; names: Record<string,
           <div
             key={n}
             style={{ order: f.swapped ? 1 - n : n }}
-            className={'tw-order' + (b.ready !== null ? ' ready' : '')}
+            className={'tw-order' + (b.ready !== null && b.ready <= v.slot ? ' ready' : '')}
           >
             <Toy kind={b.product} />
             <div>

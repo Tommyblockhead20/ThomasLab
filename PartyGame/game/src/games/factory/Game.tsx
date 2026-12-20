@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { GameViewProps } from '..';
 import type { FactoryView, Plan } from '../../../server/games/factory';
-import { parts, recipes, price, type Floor, type Part } from '../../../shared/factory/sim';
+import { parts, recipes, price, featuredToy, type Floor, type Part } from '../../../shared/factory/sim';
 import { getNet } from '../../net';
 import './factory.css';
 import { FloorView, Toy, PartIcon } from './FloorView';
@@ -11,8 +11,8 @@ import { blueprint, checkWork } from '../../../shared/factory/work';
 import { Tool, Refit } from './Tasks';
 
 type Props = Omit<GameViewProps, 'view'> & { view: FactoryView };
-const icons = { cart: '🛒', train: '🚂', boat: '🚢' };
-const glyph = { chassis: '▰', wheels: '⚙', boiler: '◉' };
+const icons = { cart: '🛒', train: '🚂', boat: '🚢', rocket: '🚀', plane: '✈️' };
+const glyph = { chassis: '▰', wheels: '⚙', boiler: '◉', hull: '⏝', body: '⬭', wing: '✈', prop: '✣', fins: '◢' };
 function worker(p: Props, id: string) {
   return p.snap.players.find((t) => t.id === id)?.name ?? 'Worker';
 }
@@ -47,7 +47,7 @@ function Summary(p: Props & { lag?: number }) {
       {v.days && v.nextTeams.length > 0 && (
         <>
           <h3>Overnight refit</h3>
-          <p>Tomorrow · {[recipes.cart, recipes.boat, recipes.train][(v.round - 1) % 3].label} +1</p>
+          <p>Tomorrow · {recipes[featuredToy(v.round)].label} +1</p>
           {v.floors.map((f) => (
             <div key={f.ids[0]}>
               {worker(p, f.ids[0])} · {f.swapped ? 'B → A' : 'A → B'} · Power driver on {f.driver ? 'B' : 'A'}
@@ -126,10 +126,10 @@ function Workshop({ p, f, i }: { p: Props; f: Floor; i: number }) {
         <b>{f.score}</b>
       </header>
       <div className="tw-stations">
-        {['Saw', 'Press'].map((m) => (
+        {['Saw', 'Lathe', 'Press'].map((m) => (
           <div key={m}>
             <small>
-              {m === 'Saw' ? 'Timber' : 'Metal'} → {m}
+              {m === 'Saw' ? 'Timber' : m === 'Lathe' ? 'Dowel' : 'Metal'} → {m}
             </small>
             <strong>{inventory(f.stock.filter((x) => parts[x].machine === m))}</strong>
             {f.running.some((x) => parts[x.part].machine === m) && <em>Working…</em>}
@@ -227,6 +227,12 @@ function Controller(p: Props & { lag: number }) {
   };
   const other = v.plans.find((a) => a.id !== id && a.slot === slot && a.key);
   const options = v.options.filter((j) => (v.days && v.round < v.count) || slot < v.limit - 1 || j.to === 'Dock');
+  const [all, setAll] = useState(false);
+  const needed = new Set(v.needed);
+  const urgent = options.filter(
+    (j) => j.key === selected || j.bay !== undefined || (j.key.startsWith('make:') && j.part && needed.has(j.part)),
+  );
+  const shown = all || !urgent.length ? options : urgent;
   const job = options.find((j) => j.key === draft);
   useEffect(() => {
     if (!job && draft) {
@@ -283,7 +289,7 @@ function Controller(p: Props & { lag: number }) {
         />
       ) : (
         <div className="tw-jobs">
-          {options.map((j) => (
+          {shown.map((j) => (
             <button
               key={j.key}
               disabled={!open}
@@ -301,6 +307,11 @@ function Controller(p: Props & { lag: number }) {
             </button>
           ))}
         </div>
+      )}
+      {!job && urgent.length > 0 && urgent.length < options.length && (
+        <button className="tw-more" onClick={() => setAll(!all)}>
+          {all ? 'Show order jobs' : 'All parts, storage & recycling'}
+        </button>
       )}
       {!job && <small>Copy the blueprint to make or fit parts. Fill a bay, then ship.</small>}
     </div>

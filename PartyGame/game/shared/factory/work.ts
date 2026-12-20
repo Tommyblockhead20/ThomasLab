@@ -1,3 +1,4 @@
+import { parts, type Part } from './sim';
 import { Rng } from '../rng';
 
 // Same blueprint on both crews. Independent of slot so a half-finished operation
@@ -5,10 +6,19 @@ import { Rng } from '../rng';
 export function blueprint(key: string, round: number) {
   const fit = key.startsWith('fit:');
   if (!fit && !key.startsWith('make:')) return null;
-  const saw = key === 'make:chassis';
+  const machine = fit ? null : parts[key.slice(5) as Part]?.machine;
+  const saw = machine === 'Saw';
   const size = fit ? 4 : saw ? 5 : 6;
   let seed = round;
   for (const c of key) seed = Math.imul(seed, 31) + c.charCodeAt(0);
+  if (machine === 'Lathe')
+    return {
+      size: 3,
+      marks: key === 'make:boiler' ? [3, 3, 1] : [2, 3, 2],
+      ordered: true,
+      title: 'Turn to profile',
+      verb: 'Turn wood',
+    };
   const marks = new Rng(seed).sample(
     Array.from({ length: size }, (_, i) => i + 1),
     saw ? 2 : 3,
@@ -29,7 +39,7 @@ export function checkWork(key: string, round: number, work: unknown) {
   if (
     typeof work !== 'string' ||
     work.length !== pattern.marks.length ||
-    new Set(work).size !== work.length ||
+    (pattern.size !== 3 && new Set(work).size !== work.length) ||
     !/^[1-6]+$/.test(work) ||
     [...work].some((x) => Number(x) > pattern.size)
   )

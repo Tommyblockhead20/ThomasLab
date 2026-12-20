@@ -28,6 +28,26 @@
   grid-template-columns: repeat(5, 1fr);
   background: #ab7039;
 }
+.tw-profile {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  align-items: center;
+  min-height: 44px;
+}
+.tw-profile span {
+  display: block;
+  line-height: 1;
+  background: #ffcf78;
+  color: #432b21;
+  border-radius: 4px;
+  font-weight: 900;
+}
+.tw-profile button {
+  min-height: 56px;
+}
+.tw-profile button span {
+  background: #8ae6d9;
+}
 .jig-6 {
   grid-template-columns: repeat(3, 1fr);
 }
