@@ -4,7 +4,7 @@ import { Rng } from '../rng';
 // Same blueprint on both crews. Independent of slot so a half-finished operation
 // survives a departure or a slow link. Order serials change the fastener pattern.
 export function blueprint(key: string, round: number) {
-  const fit = key.startsWith('fit:');
+  const fit = key.startsWith('build:');
   if (!fit && !key.startsWith('make:')) return null;
   const machine = fit ? null : parts[key.slice(5) as Part]?.machine;
   const saw = machine === 'Saw';
@@ -41,7 +41,8 @@ export function checkWork(key: string, round: number, work: unknown) {
   if (
     typeof work !== 'string' ||
     work.length !== pattern.marks.length ||
-    (pattern.size !== 3 && new Set(work).size !== work.length) ||
+    (!pattern.ordered && new Set(work).size !== work.length) ||
+    (pattern.size === 4 && new Set(work).size !== work.length) ||
     !/^[1-6]+$/.test(work) ||
     [...work].some((x) => Number(x) > pattern.size)
   )

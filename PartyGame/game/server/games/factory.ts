@@ -8,7 +8,6 @@ import {
   botChoice,
   choices,
   depart,
-  demand,
   floor,
   nextDay,
   lanes,
@@ -204,7 +203,8 @@ export class Factory extends BaseGame {
       if (voting) {
         const options = this.proposals(f);
         if (options.length < 2 || !options.some((o) => o.key === key)) throw new GameError('Choose a crew layout.');
-      } else if (!(overnight ? /^[01]{5}$/ : /^[01]{4}-$/).test(key)) throw new GameError('Invalid layout.');
+      } else if (!(overnight ? /^[01]{5}[012]{2}$/ : /^[01]{4}-[012]{2}$/).test(key))
+        throw new GameError('Invalid layout.');
       const changes = voting ? this.votes : this.drafts;
       if (!Number.isSafeInteger(revision) || revision < 1 || revision <= (changes.get(id)?.revision ?? 0))
         throw new GameError('Choice superseded.');
@@ -251,7 +251,7 @@ export class Factory extends BaseGame {
       match,
       work: data.work,
       mistake: result === 'mistake',
-      label: result === 'mistake' ? 'Misfit · correct the pattern' : (job?.label ?? 'Cancelled'),
+      label: job?.label ?? 'Cancelled',
     };
     this.plans.set(slot, records);
   }
@@ -271,7 +271,13 @@ export class Factory extends BaseGame {
     const plans = Array.from(this.plans.values()).flatMap((group) =>
       Object.entries(group)
         .filter(([seat]) => !id || floors[0]?.ids.includes(seat))
-        .map(([seat, plan]) => ({ ...plan, id: seat })),
+        .map(([seat, plan]) => ({
+          slot: plan.slot,
+          key: plan.key,
+          revision: plan.revision,
+          label: plan.label,
+          id: seat,
+        })),
     );
     return {
       phase: this.phase,
@@ -291,9 +297,10 @@ export class Factory extends BaseGame {
       decisions: floors.map((f) => this.results.get(f)),
       crewIndex: id ? this.floors.indexOf(floors[0]) : undefined,
       points: this.points,
+      surfaces: projected?.bays,
       busyUntil,
       options,
-      needed: projected ? demand(projected) : [],
+
       nextTeams: this.round + 1 < this.count ? this.teams(this.round + 1) : [],
       plans,
     };

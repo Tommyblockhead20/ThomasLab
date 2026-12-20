@@ -1,9 +1,8 @@
-import { counters } from '../../../shared/factory/travel';
 import * as T from 'three';
 import { type Kit, group, pi, paint, trim, ink, steel, ivory, gold, coral } from './models';
 
 export const platforms = [-5, 5];
-export function workshop(k: Kit, world: T.Scene, i: number, expanded: boolean) {
+export function workshop(k: Kit, world: T.Scene, i: number, expanded: boolean, counters: number[]) {
   const main = paint[i],
     dark = trim[i];
   const { box, cyl, finish } = k.make(world);

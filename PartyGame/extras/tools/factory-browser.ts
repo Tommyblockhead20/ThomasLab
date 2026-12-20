@@ -27,15 +27,16 @@ try {
   await host.getByText('Start Toy Works', { exact: true }).press('Enter');
   await phone.getByText(/Your workshop/).waitFor();
   await phone.getByRole('button', { name: /Move rack/ }).click();
-  await phone.getByRole('button', { name: /Move lines/ }).click();
-  await phone.getByRole('button', { name: /Rotate A/ }).click();
-  await phone.getByRole('img', { name: /Rack by saw, B right, A right/ }).waitFor();
+  await phone.getByRole('button', { name: /Left counter/ }).click();
+  await phone.getByRole('button', { name: /Flip both/ }).click();
+  await phone.getByRole('button', { name: /Rotate right/ }).click();
+  await phone.getByRole('img', { name: /Rack by saw, Left left, Right left/ }).waitFor();
   if (process.env.FACTORY_SHOTS) {
     await phone.screenshot({ path: process.env.FACTORY_SHOTS + '/toy-layout.png' });
     await host.screenshot({ path: process.env.FACTORY_SHOTS + '/toy-arrange.png' });
   }
-  await phone.getByRole('button', { name: /Rotate A/ }).click();
-  await phone.getByRole('button', { name: /Move lines/ }).click();
+  await phone.getByRole('button', { name: /Rotate right/ }).click();
+  await phone.getByRole('button', { name: /Flip both/ }).click();
   await phone.getByRole('button', { name: /Move rack/ }).click();
   await host.getByRole('button', { name: 'Skip ahead' }).click();
   await phone.getByText('Make Wheels', { exact: false }).first().waitFor();
@@ -48,6 +49,7 @@ try {
     .evaluateAll((nodes) => nodes.flatMap((el, i) => (el.classList.contains('mark') ? [i] : [])));
   assert.equal(pins.length, 3);
   for (const pin of pins) await phone.locator('.tw-jig button').nth(pin).click();
+  await phone.locator('.tw-tool input[type=range]').press('End');
   await phone.getByRole('button', { name: 'Stamp metal' }).click();
   await phone
     .getByText(/Sending/)

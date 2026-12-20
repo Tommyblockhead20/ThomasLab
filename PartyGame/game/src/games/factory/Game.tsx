@@ -1,13 +1,22 @@
 import { useEffect, useRef, useState } from 'react';
 import type { GameViewProps } from '..';
 import type { FactoryView, Plan } from '../../../server/games/factory';
-import { parts, recipes, payout, queue, featuredToy, type Floor, type Part } from '../../../shared/factory/sim';
+import {
+  parts,
+  recipes,
+  payout,
+  patience,
+  name,
+  featuredToy,
+  type Floor,
+  type Part,
+} from '../../../shared/factory/sim';
 import { getNet } from '../../net';
 import './factory.css';
 import { FloorView, Toy, PartIcon } from './FloorView';
 import './theatre.css';
 import './tasks.css';
-import { blueprint, checkWork } from '../../../shared/factory/work';
+import { blueprint } from '../../../shared/factory/work';
 import { Tool } from './Tasks';
 import { WorkshopSetup } from './Layout';
 
@@ -99,38 +108,30 @@ function Summary(p: Props & { lag?: number }) {
 function Bays({ f, slot }: { f: Floor; slot: number }) {
   return (
     <div className="tw-bays">
-      {queue(f).map((i, rank) => {
-        const b = f.bays[i];
-        return (
-          <div className={'tw-bay' + (!rank ? ' tw-first' : '')} key={i}>
-            <strong>
-              <Toy kind={b.product} />
-              {'ABCD'[i]} · {recipes[b.product].label}
-            </strong>
-            <small>
-              #{b.ticket} {!rank ? '★ First ' : ''}+{payout(f, i)}
-            </small>
-            {b.ready !== null ? (
-              <b>
-                {Object.values(f.trips).some((j) => j.to === 'Dock' && j.bay === i)
-                  ? 'Shipping…'
-                  : b.ready <= slot
-                    ? 'Ready to ship'
-                    : 'Assembling…'}
-              </b>
-            ) : (
-              <div>
-                {recipes[b.product].needs.map((k) => (
-                  <span key={k} className={b.loaded.includes(k) ? 'fitted' : ''} title={parts[k].label}>
-                    <PartIcon part={k} />
-                    {b.loaded.includes(k) ? '✓' : ''}
-                  </span>
-                ))}
-              </div>
-            )}
+      {f.orders.map((t, i) => (
+        <div className={'tw-bay' + (!i ? ' tw-first' : '')} key={t.ticket}>
+          <strong>
+            <Toy kind={t.product} />
+            {recipes[t.product].label} +{payout(f, i, slot)}
+          </strong>
+          <div>
+            {recipes[t.product].needs.map((k) => (
+              <span key={k} title={parts[k].label}>
+                <PartIcon part={k} />
+              </span>
+            ))}
           </div>
-        );
-      })}
+          <meter
+            aria-label="Customer patience"
+            min={0}
+            max={1}
+            low={0.28}
+            high={0.55}
+            optimum={1}
+            value={patience(t, slot)}
+          />
+        </div>
+      ))}
     </div>
   );
 }
@@ -236,11 +237,12 @@ function Controller(p: Props & { lag: number }) {
   useEffect(() => setError(''), [slot]);
   const send = async (key: string, work?: string) => {
     setDraft('');
+    pick('');
     const n = Math.max(revision.current, plan?.revision ?? 0) + 1;
     revision.current = n;
     const cmd = { match: v.match, slot, revision: n, key, work };
     setPending(cmd);
-    setError(checkWork(key, v.round, work) === 'mistake' ? 'Misfit · fix before departure' : '');
+    setError('');
     try {
       await wait(p.lag);
       await getNet().act('factory:plan', cmd);
@@ -253,20 +255,17 @@ function Controller(p: Props & { lag: number }) {
     }
   };
   const other = v.plans.find((a) => a.id !== id && a.slot === slot && a.key);
-  const options = v.options.filter((j) => (v.days && v.round < v.count) || slot < v.limit - 1 || j.to === 'Dock');
-  const [all, setAll] = useState(false);
-  const needed = new Set(v.needed);
-  const urgent = options.filter(
-    (j) => j.key === selected || j.bay !== undefined || (j.key.startsWith('make:') && j.part && needed.has(j.part)),
+  const options = v.options;
+  const [tab, setTab] = useState('Make');
+  const [source, pick] = useState('');
+  const transfers = options.filter((j) => j.part && !j.key.startsWith('make:'));
+  const origin = (j: (typeof options)[number]) => j.from + '/' + j.part;
+  const sources = [...new Map(transfers.map((j) => [origin(j), j])).values()];
+  const held = sources.find((j) => origin(j) === source);
+  const shown = options.filter((j) =>
+    tab === 'Make' ? j.key.startsWith('make:') : tab === 'Carry' ? held && origin(j) === source : !j.part,
   );
-  const order = queue(f);
-  const shown =
-    all || !urgent.length
-      ? options
-      : urgent.sort(
-          (a, b) =>
-            (a.bay === undefined ? 4 : order.indexOf(a.bay)) - (b.bay === undefined ? 4 : order.indexOf(b.bay)),
-        );
+  const surfaces = v.surfaces ?? f.bays;
   const job = options.find((j) => j.key === draft);
   useEffect(() => {
     if (!job && draft) {
@@ -289,13 +288,16 @@ function Controller(p: Props & { lag: number }) {
         </strong>
       )}
       <Bays f={f} slot={v.slot} />
-      <div className="tw-status">
-        Partner · {worker(p, f.ids.find((t) => t !== id)!)}
-        <br />
-        Now · {f.trips[id]?.label ?? f.notes[id] ?? 'Standing by'}
-        <br />
-        Next · {v.plans.find((a) => a.id === id && a.slot === slot - 1)?.label || '—'}
-      </div>
+      {f.feedback[id] && <b role="status">{f.feedback[id]}</b>}
+      {!held && (
+        <div className="tw-status">
+          Partner · {worker(p, f.ids.find((t) => t !== id)!)}
+          <br />
+          Now · {f.trips[id]?.label ?? f.notes[id] ?? 'Standing by'}
+          <br />
+          Next · {v.plans.find((a) => a.id === id && a.slot === slot - 1)?.label || '—'}
+        </div>
+      )}
       <b>
         {slot >= v.limit
           ? 'Last jobs in progress'
@@ -306,23 +308,54 @@ function Controller(p: Props & { lag: number }) {
               : 'Departure locked'}
       </b>
       <div aria-live="polite">
-        {job
-          ? 'Keep working if the timer rolls over.'
-          : err ||
-            (sending
-              ? 'Sending…'
-              : selected
-                ? plan?.mistake
-                  ? 'Misfit · fix before departure'
-                  : '✓ Queued · tap again to cancel'
-                : other
-                  ? 'Partner · ' + other.label
-                  : v.busyUntil
-                    ? 'A longer route needs more time.'
-                    : !options.length
-                      ? 'No more jobs can finish before closing.'
-                      : '★ Ship the oldest first for +1')}
+        {err ||
+          (sending ? 'Sending…' : selected ? '✓ Queued · ' + plan?.label : other ? 'Partner · ' + other.label : '')}
       </div>
+      {!job && (
+        <>
+          <div className="tw-tabs">
+            {['Make', 'Carry', 'Belts'].map((t) => (
+              <button
+                key={t}
+                aria-pressed={tab === t}
+                onClick={() => {
+                  setTab(t);
+                  pick('');
+                }}
+              >
+                {t}
+              </button>
+            ))}
+          </div>
+          {tab === 'Carry' && !held && (
+            <div className="tw-jobs">
+              {sources.map((j) => (
+                <button key={origin(j)} disabled={!open} onClick={() => pick(origin(j))}>
+                  <PartIcon part={j.part!} /> {parts[j.part!].label} <small>· {j.from}</small>
+                </button>
+              ))}
+              {!sources.length && <small>No loose parts</small>}
+            </div>
+          )}
+          {tab === 'Carry' && held && (
+            <button className="tw-more" onClick={() => pick('')}>
+              ‹ {parts[held.part!].label} from {held.from}
+            </button>
+          )}
+          {tab !== 'Make' && !held && (
+            <div className="tw-contents">
+              {surfaces.map((surface, i) => (
+                <span key={i}>
+                  {name(f, i)} ·{' '}
+                  {surface.product
+                    ? recipes[surface.product].label
+                    : surface.loaded.map((p) => parts[p].label).join(' + ') || '—'}
+                </span>
+              ))}
+            </div>
+          )}
+        </>
+      )}
       {job ? (
         <Tool
           key={job.key}
@@ -340,25 +373,19 @@ function Controller(p: Props & { lag: number }) {
               disabled={!open}
               aria-pressed={selected === j.key}
               onClick={() => {
-                if (selected === j.key && !plan?.mistake && !err) void send('');
+                if (selected === j.key && !err) void send('');
                 else if (blueprint(j.key, v.round)) {
                   setDraft(j.key);
                   setError('');
                 } else void send(j.key);
               }}
             >
-              {j.part ? <PartIcon part={j.part} /> : '🚚'} {j.label} <small>{j.duration * 6}s</small>
+              {j.part ? <PartIcon part={j.part} /> : null} {held ? j.to : j.label} <small>{j.duration * 6}s</small>
               {other?.key === j.key ? ' · partner' : ''}
             </button>
           ))}
         </div>
       )}
-      {!job && urgent.length > 0 && urgent.length < options.length && (
-        <button className="tw-more" onClick={() => setAll(!all)}>
-          {all ? 'Show order jobs' : 'All parts, storage & recycling'}
-        </button>
-      )}
-      {!job && <small>Copy the blueprint to make or fit parts. Fill a bay, then ship.</small>}
     </div>
   );
 }

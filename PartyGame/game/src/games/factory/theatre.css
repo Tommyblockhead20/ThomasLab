@@ -313,3 +313,44 @@
 .tw-jobs button {
   line-height: 1.2;
 }
+
+.tw meter {
+  display: block;
+  width: 100%;
+  height: 10px;
+  margin: 0;
+}
+.tw-tabs {
+  display: flex;
+  gap: 6px;
+}
+.tw-tabs button {
+  flex: 1;
+  padding: 12px 0;
+  border-radius: 10px;
+  background: #233c50;
+  border: 1px solid #62809b;
+  color: white;
+  font: inherit;
+  font-weight: 800;
+}
+.tw-tabs button[aria-pressed='true'] {
+  color: #172839;
+  background: #75ddca;
+}
+.tw-contents {
+  display: grid;
+  gap: 3px;
+  font-size: 14px;
+}
+.tw-contents span {
+  padding: 3px 7px;
+  background: #173044;
+  border-radius: 5px;
+}
+.tw-pad .tw-status {
+  font-size: 14px;
+}
+.tw-pad [aria-live]:empty {
+  display: none;
+}

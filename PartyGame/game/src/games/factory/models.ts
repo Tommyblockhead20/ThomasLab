@@ -257,8 +257,6 @@ export function person(k: Kit, parent: T.Object3D, crew: number, index: number) 
   for (const sign of [-1, 1]) {
     face.box(ink, sign * 0.21, 0.02, 0.46, 0.12, 0.22, 0.06, 0.03);
     face.ball(ink, sign * 0.5, 0, 0, 0.17);
-    box(trim[crew], sign * 0.49, 0.96, 0, 0.27, 0.45, 0.47, 0.12);
-    ball(ivory, sign * 0.49, 0.79, 0.25, 0.19);
   }
   face.box(ink, 0, -0.19, 0.46, 0.18, 0.05, 0.05, 0.018);
   face.cyl(hat, 0, 0.53, 0, 0.6, 0.34);
@@ -274,5 +272,13 @@ export function person(k: Kit, parent: T.Object3D, crew: number, index: number) 
     m.finish();
     return leg;
   });
-  return { root, body, feet };
+  const arms = [-1, 1].map((sign) => {
+    const shoulder = group(body, sign * 0.49, 1.12, 0);
+    const arm = k.make(shoulder);
+    arm.box(trim[crew], 0, -0.21, 0, 0.29, 0.52, 0.36, 0.13);
+    arm.ball(ivory, 0, -0.52, 0.09, 0.19);
+    arm.finish();
+    return shoulder;
+  });
+  return { root, body, feet, arms, head };
 }

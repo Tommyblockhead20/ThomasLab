@@ -4,7 +4,7 @@ import { direction, parts, type Floor } from '../../../shared/factory/sim';
 import { group, kit, item, person, helmets, pi, ink, steel, type Kit } from './models';
 import { workshop, platforms as pads } from './workshop';
 
-import { counters, distance, station, type Point, type Trip } from '../../../shared/factory/travel';
+import { counterX, distance, station, type Point, type Trip } from '../../../shared/factory/travel';
 function elapsed(job: Trip, slot: number, progress: number) {
   return (slot - job.start + progress) * 6;
 }
@@ -29,6 +29,7 @@ const ease = (n: number) => {
 };
 function board(k: Kit, index: number, v0: FactoryView) {
   const floor = v0.floors[index];
+  const counters = [counterX(floor, 0), counterX(floor, 1)];
   const platforms = [...pads];
   if (floor.swapped) platforms.reverse();
   const scene = new T.Scene(),
@@ -45,7 +46,7 @@ function board(k: Kit, index: number, v0: FactoryView) {
   sun.shadow.normalBias = 0.038;
   sun.shadow.intensity = 0.55;
   scene.add(sun, new T.HemisphereLight(0xfffaff, 0xffd4b6, 1.55));
-  const { wheel, ram, spindle, lines, arm, stores } = workshop(k, scene, index, floor.set > 0);
+  const { wheel, ram, spindle, lines, arm, stores } = workshop(k, scene, index, floor.set > 0, counters);
   if (floor.driver !== null) {
     const tool = k.make(scene),
       x = platforms[floor.driver] + 0.62;
@@ -123,19 +124,9 @@ function board(k: Kit, index: number, v0: FactoryView) {
     f.bays.forEach((b, i) => {
       const shipping = Object.values(f.trips).find((j) => j.bay === i && j.to === 'Dock');
       if (i >= 2) {
-        const x = counters[i - 2];
-        if (b.ready !== null && b.ready <= v.slot) {
-          const toy = load(display, b.product, x, 1.07, 0, 1.1);
-          toys.push(toy);
-          if (shipping) pickups.push({ mesh: toy, job: shipping });
-        } else
-          b.loaded.forEach((p, n) => {
-            const mesh = load(display, p, x + (n - (b.loaded.length - 1) / 2) * 0.83, 1.07, 0, 0.7);
-            if (b.ready !== null)
-              animations.push((progress, reduced) => {
-                if (!reduced) mesh.position.y = 1.07 + 0.2 * Math.abs(Math.sin(progress * pi * 4));
-              });
-          });
+        b.loaded.forEach((part, n) =>
+          load(display, part, counters[i - 2] + (n - (b.loaded.length - 1) / 2) * 0.83, 1.07, 0, 0.72),
+        );
         return;
       }
       const center = platforms[i],
@@ -144,7 +135,7 @@ function board(k: Kit, index: number, v0: FactoryView) {
       line.arrows.rotation.y = d === 1 ? pi : 0;
       const fast = f.driver === i && v.slot > 0 && b.ready === v.slot;
       const active = b.ready !== null && (b.ready > v.slot || fast);
-      const toy = b.ready === null ? null : load(display, b.product, center - d * 2.08, 0.95, 4.59, 1.18);
+      const toy = b.ready === null ? null : load(display, b.product!, center - d * 2.08, 0.95, 4.59, 1.18);
       if (toy) {
         toys.push(toy);
         if (shipping) pickups.push({ mesh: toy, job: shipping });
@@ -184,10 +175,17 @@ function board(k: Kit, index: number, v0: FactoryView) {
       const pos = f.positions[f.ids[n]];
       w.root.position.set(pos[0], 0, pos[1]);
       if (!job) return;
-      const kind = job.to === 'Dock' ? f.bays[job.bay!].product : job.key.startsWith('make:') ? job.from : job.part!;
+      if (job.key.startsWith('build:')) return;
+      const kind = job.to === 'Dock' ? f.bays[job.bay!].product! : job.key.startsWith('make:') ? job.from : job.part!;
       if (job.to === 'Dock') {
         if (job.arrival === v.slot + 1) outgoing.push(kind);
       } else if (job.part && !job.key.startsWith('make:')) {
+        if (job.sourceBay !== undefined) {
+          const i = job.sourceBay;
+          const x = i >= 2 ? counters[i - 2] : platforms[i] - direction(f, i) * 2.05;
+          pickups.push({ job, mesh: load(display, kind, x, 1.05, i >= 2 ? 0 : 4.59, 0.8) });
+          return;
+        }
         const [x] = station(f, job.from);
         pickups.push({
           job,
@@ -255,15 +253,15 @@ function board(k: Kit, index: number, v0: FactoryView) {
       else w.root.position.x = f.positions[f.ids[n]][0];
       w.root.position.x += n ? 0.32 : -0.32;
       const heading = Math.atan2(to.x - from.x, to.z - from.z);
-      w.root.rotation.y = moving ? heading * (0.94 - 0.18 * Math.abs(Math.sin(heading))) : 0;
+      let target = moving ? heading : 0;
       const stride = moving && !reduced ? Math.sin(time * 16) : 0;
       w.body.position.y = Math.abs(stride) * 0.11;
       w.body.rotation.z = stride * 0.055;
       w.feet.forEach((leg, i) => (leg.rotation.x = (i ? 1 : -1) * stride * 0.62));
       const working = job && timeInTrip >= job.seconds;
       if (working) {
-        w.root.rotation.y =
-          job.to === 'Dock' || job.to.startsWith('Bay ')
+        target =
+          job.to === 'Dock' || job.to.endsWith('belt')
             ? 0
             : job.to === 'Bender'
               ? -pi / 2
@@ -272,8 +270,23 @@ function board(k: Kit, index: number, v0: FactoryView) {
                 : pi;
         if (!reduced) w.body.rotation.z = 0.09 * Math.sin(time * 10);
       }
-      w.cargo.visible = carrying;
-      w.cargo.position.y = 0.78 + (carrying ? ease((timeInTrip - job.pickup) / 0.4) * 0.22 : 0);
+      const delta = target - w.root.rotation.y;
+      w.root.rotation.y += reduced ? delta : Math.atan2(Math.sin(delta), Math.cos(delta)) * 0.27;
+      const holding = !!job && !job.key.startsWith('build:');
+      const lift = job && holding ? ease((timeInTrip - job.pickup + 0.22) / 0.45) : 0;
+      const drop = job ? ease((timeInTrip - (job.arrival - job.start) * 6 + 0.5) / 0.5) : 0;
+      const reach = lift * (1 - drop);
+      const wrench = working && !holding && !reduced ? Math.sin(time * 12) : 0;
+      w.arms.forEach((arm, i) => {
+        const swing = (i ? 1 : -1) * stride * 0.56;
+        arm.rotation.x =
+          working && !holding ? -1.2 + wrench * 0.43 * (i ? 1 : -1) : swing * (1 - reach) - 1.53 * reach;
+        arm.rotation.z = (i ? -1 : 1) * reach * 0.14;
+      });
+      w.head.rotation.x = -0.43 + 0.19 * reach + 0.08 * wrench;
+      w.cargo.visible = carrying && holding;
+      w.cargo.position.set(0, 0.59 + 0.45 * reach, 0.75 + 0.31 * drop);
+      w.cargo.rotation.z = -w.body.rotation.z * 0.85;
       w.dots.forEach((dot, j) => {
         dot.visible = moving;
         dot.position.lerpVectors(w.root.position, to, (j + 1) / 10);

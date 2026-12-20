@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { FactoryView } from '../../../server/games/factory';
-import { parts, recipes, payout, queue, sets, type Part, type Product } from '../../../shared/factory/sim';
+import { parts, recipes, payout, patience, sets, type Part, type Product } from '../../../shared/factory/sim';
 
 export function Toy({ kind }: { kind: Product }) {
   return (
@@ -148,7 +148,7 @@ type Props = {
 };
 function Panel({ view: v, names, i }: { view: FactoryView; names: Record<string, string>; i: number }) {
   const f = v.floors[i];
-  const order = queue(f);
+
   const last = useRef(f.score);
   const [gain, setGain] = useState(0);
   useEffect(() => {
@@ -180,7 +180,7 @@ function Panel({ view: v, names, i }: { view: FactoryView; names: Record<string,
                       ? v.decisions[i]?.tie
                         ? 'Won tie-break'
                         : 'Layout chosen'
-                      : (job?.label ?? f.notes[id] ?? 'Standing by')}
+                      : (f.feedback[id] ?? job?.label ?? f.notes[id] ?? 'Standing by')}
                 </span>
                 {job && (
                   <span className="tw-sr">
@@ -208,12 +208,14 @@ function Panel({ view: v, names, i }: { view: FactoryView; names: Record<string,
           );
         })}
         <div className="tw-sign tw-dock">Ship</div>
-        {[0, 1, 2, 3].map((n) => (
-          <div key={n} className={'tw-sign tw-bench-' + n + (f.driver === n ? ' tw-fast' : '')}>
-            {'ABCD'[n]}
-            {f.driver === n ? ' ⚡' : ''}
-          </div>
-        ))}
+        {f.bays.map((b, n) =>
+          b.loaded.length || f.driver === n ? (
+            <div key={n} className={'tw-sign tw-bench-' + n + (f.driver === n ? ' tw-fast' : '')}>
+              {f.driver === n ? '⚡' : ''}
+              {b.ready !== null ? (b.ready <= v.slot ? 'Ready' : 'Working') : b.loaded.length + '/3'}
+            </div>
+          ) : null,
+        )}
         {f.ids.map((id, n) => (
           <div key={id} className={'tw-tag tw-tag-' + n + ' tw-color-' + v.seats.indexOf(id)}>
             {v.seats.indexOf(id) + 1}
@@ -222,42 +224,32 @@ function Panel({ view: v, names, i }: { view: FactoryView; names: Record<string,
         {gain > 0 && <div className="tw-gain">Shipped +{gain}</div>}
       </div>
       <div className="tw-orders">
-        {f.bays.map((b, n) => (
-          <div
-            key={n}
-            style={{ order: b.ticket }}
-            className={
-              'tw-order' +
-              (order[0] === n ? ' tw-first' : '') +
-              (b.ready !== null && b.ready <= v.slot ? ' ready' : '')
-            }
-          >
-            <Toy kind={b.product} />
+        {f.orders.map((t, i) => (
+          <div key={t.ticket} className={'tw-order' + (!i ? ' tw-first' : '')}>
+            <Toy kind={t.product} />
             <div>
               <b>
-                {'ABCD'[n]} · {recipes[b.product].label}{' '}
+                {recipes[t.product].label}
                 <span>
-                  {order[0] === n ? '★ ' : ''}+{payout(f, n)}
+                  {!i ? '★ ' : ''}+{payout(f, i, v.slot)}
                 </span>
               </b>
-              {b.ready !== null ? (
-                <strong>
-                  {Object.values(f.trips).some((j) => j.to === 'Dock' && j.bay === n)
-                    ? 'Shipping…'
-                    : b.ready <= v.slot
-                      ? 'Ready to ship'
-                      : 'Assembling…'}
-                </strong>
-              ) : (
-                <div className="tw-needs">
-                  {recipes[b.product].needs.map((p) => (
-                    <span key={p} className={b.loaded.includes(p) ? 'done' : ''}>
-                      <PartIcon part={p} />
-                      {b.loaded.includes(p) ? '✓' : ''}
-                    </span>
-                  ))}
-                </div>
-              )}
+              <div className="tw-needs">
+                {recipes[t.product].needs.map((p) => (
+                  <span key={p}>
+                    <PartIcon part={p} />
+                  </span>
+                ))}
+              </div>
+              <meter
+                aria-label="Customer patience"
+                min={0}
+                max={1}
+                low={0.28}
+                high={0.55}
+                optimum={1}
+                value={patience(t, v.slot)}
+              />
             </div>
           </div>
         ))}

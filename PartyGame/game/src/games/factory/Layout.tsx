@@ -1,11 +1,11 @@
 import { useId, useRef, useState } from 'react';
 import type { FactoryView } from '../../../server/games/factory';
-import { direction, layoutKey, readLayout, recipes, type Floor, type Layout } from '../../../shared/factory/sim';
+import { direction, layoutKey, readLayout, type Layout } from '../../../shared/factory/sim';
 import { getNet } from '../../net';
 import './layout.css';
 
 type Props = { v: FactoryView; names: Record<string, string>; time: string; lag?: number };
-function MapView({ plan, f, expanded, copper }: { plan: Layout; f: Floor; expanded: boolean; copper: boolean }) {
+function MapView({ plan, expanded, copper }: { plan: Layout; expanded: boolean; copper: boolean }) {
   const grid = useId();
   const tint = copper ? '#ff9461' : '#57e4c5';
   const stations = [
@@ -23,7 +23,7 @@ function MapView({ plan, f, expanded, copper }: { plan: Layout; f: Floor; expand
       className="tw-map"
       viewBox="0 0 364 202"
       role="img"
-      aria-label={`Rack by ${plan.rackLeft ? 'saw' : 'press'}, ${order.map((i) => (i ? 'B' : 'A') + (direction(plan, i) > 0 ? ' right' : ' left')).join(', ')}`}
+      aria-label={`Rack by ${plan.rackLeft ? 'saw' : 'press'}, ${order.map((i, pos) => (pos ? 'Right' : 'Left') + (direction(plan, i) > 0 ? ' right' : ' left')).join(', ')}`}
     >
       <defs>
         <pattern id={grid} width="26" height="26" patternUnits="userSpaceOnUse">
@@ -73,10 +73,10 @@ function MapView({ plan, f, expanded, copper }: { plan: Layout; f: Floor; expand
         </g>
       )}
       {[2, 3].map((i) => (
-        <g key={i} transform={`translate(${i === 2 ? 112 : 252} 87)`}>
-          <rect x="-40" y="-15" width="80" height="30" rx="5" fill="#ffca7e" />
+        <g key={i} transform={`translate(${182 + (i === 2 ? -1 : 1) * (52 + plan.counterPos[i - 2] * 15)} 87)`}>
+          <rect x="-32" y="-15" width="64" height="30" rx="5" fill="#ffca7e" />
           <text y="5" fill="#182f44" fontSize="13">
-            Counter {'ABCD'[i]}
+            Counter
           </text>
         </g>
       ))}
@@ -100,7 +100,7 @@ function MapView({ plan, f, expanded, copper }: { plan: Layout; f: Floor; expand
           ))}
           <rect x="-25" y="-27" width="50" height="54" rx="8" fill={tint} />
           <text y="9" fontSize="26" fill="#102234">
-            {i ? 'B' : 'A'}
+            {direction(plan, i) > 0 ? '→' : '←'}
           </text>
           {plan.driver === i && (
             <text x="21" y="-15" fontSize="20">
@@ -108,7 +108,7 @@ function MapView({ plan, f, expanded, copper }: { plan: Layout; f: Floor; expand
             </text>
           )}
           <text y="46" fill="#fff9e1" fontSize="15">
-            {recipes[f.bays[i].product].label}
+            {pos ? 'Right belt' : 'Left belt'}
           </text>
         </g>
       ))}
@@ -155,7 +155,7 @@ export function WorkshopSetup({ v, names, time, lag }: Props) {
           const copper = (v.crewIndex ?? n) === 1;
           const plan = readLayout(key ?? layoutKey(f));
           const expanded = f.set > 0 || v.phase === 'break' || (voting && v.days && f.driver !== null);
-          const map = (p: Layout) => <MapView f={f} plan={p} expanded={expanded} copper={copper} />;
+          const map = (p: Layout) => <MapView plan={p} expanded={expanded} copper={copper} />;
           const change = (patch: Partial<Layout>) => send(layoutKey({ ...plan, ...patch }));
           const options = v.ballots[n];
           return (
@@ -186,7 +186,21 @@ export function WorkshopSetup({ v, names, time, lag }: Props) {
                 <>
                   {map(plan)}
                   <div className="tw-edit">
-                    <button onClick={() => change({ swapped: !plan.swapped })}>⇄ Move lines</button>
+                    <button onClick={() => change({ reversed: [!plan.reversed[0], !plan.reversed[1]] })}>
+                      ⇄ Flip both
+                    </button>
+                    {[0, 1].map((i) => (
+                      <button
+                        key={'counter' + i}
+                        onClick={() => {
+                          const counterPos: [number, number] = [...plan.counterPos];
+                          counterPos[i] = (counterPos[i] + 1) % 3;
+                          change({ counterPos });
+                        }}
+                      >
+                        ↔ {i ? 'Right' : 'Left'} counter
+                      </button>
+                    ))}
                     <button onClick={() => change({ rackLeft: !plan.rackLeft })}>⇄ Move rack</button>
                     {(plan.swapped ? [1, 0] : [0, 1]).map((i) => (
                       <button
@@ -197,7 +211,7 @@ export function WorkshopSetup({ v, names, time, lag }: Props) {
                           change({ reversed });
                         }}
                       >
-                        ↻ Rotate {i ? 'B' : 'A'}
+                        ↻ Rotate {(i === 0) !== plan.swapped ? 'left' : 'right'}
                       </button>
                     ))}
                     {plan.driver !== null && (
