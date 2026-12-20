@@ -11,6 +11,8 @@ import {
   floor,
   nextDay,
   lanes,
+  layoutKey,
+  readLayout,
   type Floor,
 } from '../../shared/factory/sim';
 
@@ -32,8 +34,40 @@ export class Factory extends BaseGame {
   private get days() {
     return this.ctx.settings.mode === 'days';
   }
-  private canRefit(f: Floor, id: string, part: number) {
-    return f.ids[part] === id || this.ctx.isBot(f.ids[part]);
+  private drafts = new Map<string, { key: string; revision: number }>();
+  private votes = new Map<string, { key: string; revision: number }>();
+  private results = new Map<Floor, { winner: string; tie: boolean }>();
+  private proposals(f: Floor) {
+    const unique = new Map<string, string>();
+    for (const id of f.ids) {
+      if (this.ctx.isBot(id)) continue;
+      const key = this.drafts.get(id)?.key ?? layoutKey(f);
+      if (!unique.has(key)) unique.set(key, id);
+    }
+    return [...unique].map(([key, owner]) => ({ key, owner }));
+  }
+  private decide(next: () => void) {
+    const finish = () => {
+      for (const f of this.floors) {
+        const options = this.proposals(f);
+        if (!options.length) continue;
+        const scored = options.map((o) => ({
+          ...o,
+          count: f.ids.filter((id) => this.votes.get(id)?.key === o.key).length,
+        }));
+        const best = Math.max(...scored.map((o) => o.count));
+        const leaders = scored.filter((o) => o.count === best);
+        const choice = leaders.length === 1 ? leaders[0] : this.ctx.rng.pick(leaders);
+        Object.assign(f, readLayout(choice.key));
+        if (options.length > 1) this.results.set(f, { winner: choice.owner, tie: leaders.length > 1 });
+      }
+      this.drafts.clear();
+      this.votes.clear();
+      next();
+    };
+    if (!this.floors.some((f) => this.proposals(f).length > 1)) return finish();
+    this.start = this.now() + 10000;
+    this.go('vote', 10, finish, { fixed: true, label: 'Choose a layout' });
   }
   private slot = -2;
   private round = 0;
@@ -65,7 +99,8 @@ export class Factory extends BaseGame {
     if (this.days && this.round > 0) this.begin();
     else {
       this.start = this.now() + 18000;
-      this.go('layout', 18, () => this.begin(), { fixed: true, label: 'Arrange workshop' });
+      this.results.clear();
+      this.go('layout', 18, () => this.decide(() => this.begin()), { fixed: true, label: 'Arrange workshop' });
     }
   }
   private begin() {
@@ -113,15 +148,14 @@ export class Factory extends BaseGame {
             if (f.driver === null && this.round + 1 < this.count) f.driver = 0;
           }
         } else award(this.floors, this.points);
-        this.go(
-          'break',
-          this.days && this.round + 1 < this.count ? 24 : 12,
-          () => {
-            if (++this.round < this.count) this.reset();
-            else this.finish();
-          },
-          { fixed: true },
-        );
+        const overnight = this.days && this.round + 1 < this.count;
+        this.results.clear();
+        const next = () => {
+          if (++this.round < this.count) this.reset();
+          else this.finish();
+        };
+        if (overnight) this.start = this.now() + 24000;
+        this.go('break', overnight ? 24 : 12, () => (overnight ? this.decide(next) : next()), { fixed: true });
       }
       this.ctx.update();
     }
@@ -154,18 +188,26 @@ export class Factory extends BaseGame {
   action(id: string, type: string, data: Plan) {
     this.advanceDue();
     const f = this.floors.find((t) => t.ids.includes(id));
-    if (type === 'factory:refit') {
+    if (type === 'factory:refit' || type === 'factory:vote') {
+      const voting = type === 'factory:vote';
       const overnight = this.days && this.phase === 'break' && this.round + 1 < this.count;
-      if (!f || (!overnight && this.phase !== 'layout') || data?.match !== this.match || typeof data.key !== 'string')
+      if (
+        !f ||
+        this.ctx.isBot(id) ||
+        data?.match !== this.match ||
+        typeof data.key !== 'string' ||
+        (voting ? this.phase !== 'vote' : !overnight && this.phase !== 'layout')
+      )
         throw new GameError('The workshop is closed.');
-      if (this.canRefit(f, id, 0) && ['normal', 'swap'].includes(data.key)) f.swapped = data.key === 'swap';
-      else if (/^[AB]:(in|out)$/.test(data.key) && this.canRefit(f, id, data.key.startsWith('A') ? 0 : 1))
-        f.reversed[data.key.startsWith('A') ? 0 : 1] = data.key.endsWith('out');
-      else if (this.canRefit(f, id, 1) && ['rackLeft', 'rackRight'].includes(data.key))
-        f.rackLeft = data.key === 'rackLeft';
-      else if (overnight && this.canRefit(f, id, 1) && ['A', 'B'].includes(data.key))
-        f.driver = data.key === 'A' ? 0 : 1;
-      else throw new GameError('That tool belongs to your partner.');
+      const { key, revision } = data;
+      if (voting) {
+        const options = this.proposals(f);
+        if (options.length < 2 || !options.some((o) => o.key === key)) throw new GameError('Choose a crew layout.');
+      } else if (!(overnight ? /^[01]{5}$/ : /^[01]{4}-$/).test(key)) throw new GameError('Invalid layout.');
+      const changes = voting ? this.votes : this.drafts;
+      if (!Number.isSafeInteger(revision) || revision < 1 || revision <= (changes.get(id)?.revision ?? 0))
+        throw new GameError('Choice superseded.');
+      changes.set(id, { key, revision });
       return;
     }
     if (
@@ -231,7 +273,10 @@ export class Factory extends BaseGame {
       floors,
       days: this.days,
       seats: this.ids,
-      refit: id && floors[0] ? [0, 1].map((n) => this.canRefit(floors[0], id, n)) : [],
+      draft: id ? this.drafts.get(id) : undefined,
+      vote: id ? this.votes.get(id) : undefined,
+      ballots: floors.map((f) => (this.phase === 'vote' ? this.proposals(f) : [])),
+      decisions: floors.map((f) => this.results.get(f)),
       crewIndex: id ? this.floors.indexOf(floors[0]) : undefined,
       points: this.points,
       options,

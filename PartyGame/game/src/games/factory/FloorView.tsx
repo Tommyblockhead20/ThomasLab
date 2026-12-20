@@ -172,7 +172,15 @@ function Panel({ view: v, names, i }: { view: FactoryView; names: Record<string,
                   <em className={'tw-color-' + v.seats.indexOf(id)}>{v.seats.indexOf(id) + 1}</em>
                   {names[id]}
                 </strong>
-                <span>{job?.label ?? f.notes[id] ?? 'Standing by'}</span>
+                <span>
+                  {v.phase === 'layout'
+                    ? 'Design on phone'
+                    : v.slot < 0 && v.decisions[i]?.winner === id
+                      ? v.decisions[i]?.tie
+                        ? 'Won tie-break'
+                        : 'Layout chosen'
+                      : (job?.label ?? f.notes[id] ?? 'Standing by')}
+                </span>
                 {job && (
                   <span className="tw-sr">
                     {job.from} to {job.to}

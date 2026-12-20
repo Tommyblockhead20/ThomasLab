@@ -149,26 +149,68 @@ function setup(humans = 0, minutes = 3, matches = 3, rotate: boolean | 'days' = 
   room.start();
   return { room, players, view: () => room.snapshot(null).view as FactoryView };
 }
-test('layout respects crew roles and locks both line positions and feed direction before planning', (t) => {
+test('private drafts, vote isolation, revision ordering and synchronized start', (t) => {
   t.mock.timers.enable({ apis: ['Date', 'setTimeout'], now: 10000 });
   const { room, players, view } = setup(4);
-  const edit = (i: number, key: string) => room.action(players[i], 'factory:refit', { match: view().match, key });
-  assert.equal(view().phase, 'layout');
-  assert.throws(() => edit(1, 'swap'));
-  assert.throws(() => edit(0, 'B:out'));
-  assert.throws(() => edit(0, 'A'));
-  assert.throws(() => edit(0, 'rackLeft'));
-  edit(1, 'rackLeft');
-  assert(view().floors[0].rackLeft);
-  edit(0, 'swap');
-  edit(1, 'B:out');
-  assert.equal(direction(view().floors[0], 0), -1);
-  assert.equal(direction(view().floors[0], 1), -1);
-  assert.equal(view().floors[1].swapped, false);
+  const match = view().match;
+  const edit = (i: number, key: string, revision = 1) =>
+    room.action(players[i], 'factory:refit', { match, key, revision });
+  const vote = (i: number, key: string, revision = 1) =>
+    room.action(players[i], 'factory:vote', { match, key, revision });
+  assert.throws(() => edit(1, '10001'));
+  edit(0, '1001-', 2);
+  assert.throws(() => edit(0, '0000-'));
+  edit(1, '0010-');
+  assert.equal(room.snapshot(players[0]).view.draft.key, '1001-');
+  assert.equal(room.snapshot(players[1]).view.draft.key, '0010-');
+  assert(!view().floors[0].rackLeft);
+  assert.throws(() => vote(0, '1001-'));
   t.mock.timers.tick(18000);
+  assert.equal(view().phase, 'vote');
+  assert.equal(room.snapshot(players[2]).view.ballots[0].length, 1);
+  assert.throws(() => vote(2, '1001-'));
+  assert.throws(() => vote(0, '0000-'));
+  assert.throws(() => edit(1, '0000-', 3));
+  vote(0, '0010-');
+  vote(0, '1001-', 2);
+  vote(1, '1001-');
+  assert.throws(() => vote(0, '0010-'));
+  t.mock.timers.tick(10000);
   assert.equal(view().phase, 'shift');
-  assert.throws(() => edit(0, 'normal'));
+  assert.equal(view().slot, -2);
+  assert.equal(direction(view().floors[0], 0), -1);
+  assert(view().floors[0].rackLeft);
+  assert.equal(view().decisions[0]?.tie, false);
+  assert(!view().floors[1].swapped);
+  assert.throws(() => vote(0, '0010-', 3));
   room.dispose();
+});
+test('split and empty ballots pick a tied proposal once, agreement skips voting', (t) => {
+  t.mock.timers.enable({ apis: ['Date', 'setTimeout'], now: 10000 });
+  for (const mode of ['split', 'empty', 'agree']) {
+    const { room, players, view } = setup(4);
+    const match = view().match;
+    const act = (seat: number, type: string, key: string) =>
+      room.action(players[seat], type, { key, revision: 1, match });
+    act(0, 'factory:refit', '1000-');
+    if (mode === 'agree') act(1, 'factory:refit', '1000-');
+    t.mock.timers.tick(18000);
+    if (mode === 'agree') {
+      assert.equal(view().phase, 'shift');
+      assert(view().floors[0].swapped);
+    } else {
+      if (mode === 'split') {
+        act(0, 'factory:vote', '1000-');
+        act(1, 'factory:vote', '0000-');
+      }
+      t.mock.timers.tick(10000);
+      const winner = view().decisions[0]!;
+      assert(winner.tie);
+      assert(players.slice(0, 2).some((p) => p.id === winner.winner));
+      assert.equal(view().floors[0].swapped, winner.winner === players[0].id);
+    }
+    room.dispose();
+  }
 });
 test('losing a spectator keeps the shift alive, losing a seat cancels without wins', () => {
   const { room, players } = setup(4);
@@ -348,7 +390,7 @@ test('next day carries production, refits and revenue, without leaking old comma
   const { room, players, view } = setup(4, 3, 3, 'days');
   t.mock.timers.tick(18000);
   const match = view().match;
-  const refit = (i: number, key: string) => room.action(players[i], 'factory:refit', { match, key });
+  const refit = (i: number, key: string) => room.action(players[i], 'factory:refit', { match, key, revision: 1 });
   assert.throws(() => refit(0, 'swap'));
   const job = (slot: number, key: string, i = 0) =>
     room.action(players[i], 'factory:plan', { match, slot, key, revision: 1, work: proof(key) });
@@ -362,11 +404,12 @@ test('next day carries production, refits and revenue, without leaking old comma
   job(29, 'make:boiler');
   t.mock.timers.tick(18000);
   assert.equal(view().phase, 'break');
-  assert.throws(() => refit(1, 'swap'));
-  assert.throws(() => refit(0, 'B'));
-  refit(0, 'swap');
-  refit(1, 'B');
+  refit(0, '10001');
+  refit(1, '00000');
   t.mock.timers.tick(24000);
+  assert.equal(view().phase, 'vote');
+  room.action(players[1], 'factory:vote', { match, key: '10001', revision: 1 });
+  t.mock.timers.tick(10000);
   const f = view().floors[0];
   assert.equal(view().round, 2);
   assert.equal(f.swapped, true);

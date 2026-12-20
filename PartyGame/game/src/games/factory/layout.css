@@ -1,0 +1,106 @@
+.tw-design {
+  display: grid;
+  gap: 12px;
+  font-size: 16px;
+}
+.tw-design header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 1.25em;
+}
+.tw-design header b {
+  color: #ffcf61;
+}
+.tw-design-crews > div,
+.tw-ballots {
+  display: grid;
+  gap: 10px;
+}
+.tw-design .tw-map {
+  display: block;
+  width: 100%;
+  height: auto;
+  font: 900 14px system-ui;
+  text-anchor: middle;
+}
+.tw-edit {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 9px;
+}
+.tw-design button {
+  background: #28465c;
+  border: 1px solid #557692;
+  color: #fff8e3;
+  font: inherit;
+  font-weight: 800;
+  border-radius: 12px;
+  min-height: 52px;
+  touch-action: manipulation;
+}
+.tw-design button:active {
+  background: #42637e;
+}
+.tw-edit button:last-child:nth-child(odd) {
+  grid-column: 1/-1;
+}
+.tw-design small {
+  text-align: center;
+  color: #c8d9e4;
+}
+.tw-ballots button {
+  min-width: 0;
+  padding: 6px;
+  border: 3px solid transparent;
+}
+.tw-ballots button b {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  margin-bottom: 4px;
+}
+.tw-ballots button[aria-pressed='true'] {
+  border-color: #ffce59;
+  color: #ffce59;
+}
+.tw-design.is-tv {
+  font-size: min(2vw, 3vh);
+  margin: 0 auto;
+  width: 92%;
+}
+.tw-design.is-tv .tw-design-crews {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 3vw;
+  text-align: center;
+  align-items: start;
+}
+
+.tw-design.is-tv .tw-ballots button {
+  opacity: 1;
+}
+.tw-design.is-tv .tw-ballots {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.host.game-factory:has(.tw-design.is-tv) :is(.stage-top, .presenter, .bd-layer) {
+  display: none;
+}
+.host.game-factory:has(.tw-design.is-tv) .stage-main {
+  padding: 2vh 1vw 0;
+}
+.host.game-factory:has(.tw-design.is-tv) .audio-hint {
+  top: auto;
+  bottom: 12px;
+  left: 1vw;
+  transform: none;
+}
+.tw-design.is-tv .tw-map {
+  max-height: 29vh;
+}
+.tw-design:not(.is-tv) header b,
+.tw-design + .tw-lag {
+  display: none;
+}

@@ -12,7 +12,9 @@ A standalone 2v2 lab for the existing party pack. The regular picker and deploye
 
 ## Arrange the workshop
 
-Fresh matches open with 18 seconds of setup before the normal planning clock. The first worker can swap the two assembly lines and reverse A. The second can reverse B and swap the storage rack with the dowel bin. A lone human can do both jobs. Tap **To ship** to point the output toward the center or **To wall** to turn the line 180°. Arrows show where products travel. Workers load at the tail and collect at the head. A swap keeps the selected destination relative to the dock. The machines and shipping dock stay fixed.
+Fresh matches give each player 18 seconds to edit their own map. **Move lines** swaps the two assembly lines. **Move rack** swaps the storage rack and the dowel bin. Rotate either line 180° to reverse its belt. Arrows point toward the finished toy. Workers load at the tail and collect at the head. The machines and shipping dock stay fixed. Each edit immediately updates the phone and sends a complete proposal. The TV shows the starting layout during editing.
+
+Identical layouts skip voting. When a crew has different proposals, the TV and phones show the choices for ten seconds. Tap a map to vote or change your vote. The server chooses randomly among tied leaders, including when nobody votes. Bots defer to their human teammate. Both factories start together. The winner appears during the planning countdown.
 
 The default layout points both outputs inward. There is no artificial speed bonus for the shortest route. Test whether moving the rack helps partners follow their own work. If the layout feels cosmetic, try a single dock-side holding slot that can free an inward-facing line for the next kit while a worker still has to ship the previous toy. Watch for an overwhelming advantage before expanding automation.
 
@@ -57,7 +59,7 @@ Shipping before or exactly at closing earns the toy’s value. In the first two 
 
 ## Next day
 
-Keep the same crew, stock, unfinished production, open orders and cumulative revenue over 3–5 days. The higher lifetime revenue wins. Between days the crew gets 24 seconds to refit. One player positions the two assembly lines left to right. Their partner places a power driver that saves one assembly cycle on that line. A lone human controls both. The driver becomes available after day one. The saw, lathe, press and dock stay put. The line swap changes where the worker goes and where the orders appear. Travel time stays fixed. A different featured toy pays one extra point each day starting on day two.
+Keep the same crew, stock, unfinished production, open orders and cumulative revenue over 3–5 days. The higher lifetime revenue wins. Between days the crew gets 24 seconds to refit. Each teammate can also place a power driver that saves one assembly cycle on the selected line. The same proposal and voting rules apply. The driver becomes available after day one. The saw, lathe, press and dock stay put. The line swap changes where the worker goes and where the orders appear. Travel time stays fixed. A different featured toy pays one extra point each day starting on day two.
 
 ## Developer map
 

@@ -36,7 +36,20 @@ export const sets: { name: string; toys: Product[] }[] = [
 export function featuredToy(day: number) {
   return sets[day].toys[1];
 }
-export function direction(f: Floor, i: number) {
+export type Layout = Pick<Floor, 'swapped' | 'reversed' | 'rackLeft' | 'driver'>;
+// A complete, canonical proposal lets the server compare layouts and ignore late edits.
+export function layoutKey(f: Layout) {
+  return [f.swapped, ...f.reversed, f.rackLeft].map(Number).join('') + (f.driver ?? '-');
+}
+export function readLayout(key: string): Layout {
+  return {
+    swapped: key[0] === '1',
+    reversed: [key[1] === '1', key[2] === '1'],
+    rackLeft: key[3] === '1',
+    driver: key[4] === '-' ? null : Number(key[4]),
+  };
+}
+export function direction(f: Layout, i: number) {
   const left = (i === 0) !== f.swapped;
   return left !== f.reversed[i] ? 1 : -1;
 }

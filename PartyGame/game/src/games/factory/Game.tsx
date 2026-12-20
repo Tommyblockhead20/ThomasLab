@@ -1,23 +1,15 @@
 import { useEffect, useRef, useState } from 'react';
 import type { GameViewProps } from '..';
 import type { FactoryView, Plan } from '../../../server/games/factory';
-import {
-  parts,
-  recipes,
-  price,
-  featuredToy,
-  direction,
-  sets,
-  type Floor,
-  type Part,
-} from '../../../shared/factory/sim';
+import { parts, recipes, price, featuredToy, direction, type Floor, type Part } from '../../../shared/factory/sim';
 import { getNet } from '../../net';
 import './factory.css';
 import { FloorView, Toy, PartIcon } from './FloorView';
 import './theatre.css';
 import './tasks.css';
 import { blueprint, checkWork } from '../../../shared/factory/work';
-import { Tool, Refit } from './Tasks';
+import { Tool } from './Tasks';
+import { WorkshopSetup } from './Layout';
 
 type Props = Omit<GameViewProps, 'view'> & { view: FactoryView };
 const icons = {
@@ -61,23 +53,16 @@ function useElapsed(key: string, paused: boolean) {
   }, [paused]);
   return Math.max(0, time - at.current.t);
 }
-function Layout(p: Props & { lag: number }) {
-  const v = p.view,
-    f = v.floors[0];
+function Layout(p: Props & { lag?: number }) {
   const elapsed = useElapsed(String(p.snap.serverNow), p.snap.paused);
   return (
-    <section className="tw tw-pad">
-      <strong>
-        {v.crewIndex ? '◆ Copper' : '● Mint'} · Setup {clock(v.layoutMs - elapsed)}
-      </strong>
-      <Refit v={v} lag={p.lag} />
-      <small>
-        {f.set
-          ? 'Bender online · bend metal into hooks and runners.'
-          : 'Align both outputs with the center shipping belt.'}
-      </small>
-      <small>This shift · {sets[f.set].toys.map((t) => recipes[t].label).join(' · ')}</small>
-    </section>
+    <WorkshopSetup
+      key={p.view.match + p.view.phase}
+      v={p.view}
+      lag={p.lag}
+      time={clock(p.view.layoutMs - elapsed)}
+      names={Object.fromEntries(p.snap.players.map((t) => [t.id, t.name]))}
+    />
   );
 }
 function Summary(p: Props & { lag?: number }) {
@@ -97,12 +82,7 @@ function Summary(p: Props & { lag?: number }) {
         <>
           <h3>Overnight refit</h3>
           <p>Tomorrow · {recipes[featuredToy(v.round)].label} +1</p>
-          {v.floors.map((f) => (
-            <div key={f.ids[0]}>
-              {worker(p, f.ids[0])} · {f.swapped ? 'B → A' : 'A → B'} · Power driver on {f.driver ? 'B' : 'A'}
-            </div>
-          ))}
-          {p.snap.you && <Refit v={v} lag={p.lag ?? 0} />}
+          <p>Arrange your workshop on your phone.</p>
           <small>Revenue, parts and open orders carry over.</small>
         </>
       )}
@@ -213,6 +193,7 @@ export function FactoryScreen(props: GameViewProps) {
   const p: Props = props,
     v = p.view;
   const elapsed = useElapsed(String(p.snap.serverNow), p.snap.paused);
+  if (v.phase === 'vote') return <Layout {...p} />;
   if (v.phase === 'break') return <Summary {...p} />;
   const left = v.remaining - elapsed;
   const time =
@@ -303,6 +284,11 @@ function Controller(p: Props & { lag: number }) {
         </b>
         <span>Revenue {f.score}</span>
       </div>
+      {v.slot < 0 && v.decisions[0] && (
+        <strong>
+          {v.decisions[0].tie ? 'Random tie-break' : 'Vote winner'} · {worker(p, v.decisions[0].winner)}
+        </strong>
+      )}
       <Bays f={f} slot={v.slot} />
       <div className="tw-status">
         Partner · {worker(p, f.ids.find((t) => t !== id)!)}
@@ -395,7 +381,9 @@ export function FactoryPhone(props: GameViewProps) {
   return (
     <>
       {snapshot?.view.match === props.view.match ? (
-        snapshot!.view.phase === 'layout' ? (
+        snapshot!.view.phase === 'layout' ||
+        snapshot!.view.phase === 'vote' ||
+        (snapshot!.view.phase === 'break' && snapshot!.view.days && snapshot!.view.round < snapshot!.view.count) ? (
           <Layout {...snapshot!} lag={lag} />
         ) : snapshot!.view.phase === 'break' ? (
           <Summary {...snapshot!} lag={lag} />

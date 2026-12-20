@@ -1,8 +1,5 @@
 import { useState } from 'react';
-import { direction, sets, recipes } from '../../../shared/factory/sim';
 import { blueprint } from '../../../shared/factory/work';
-import type { FactoryView } from '../../../server/games/factory';
-import { getNet } from '../../net';
 
 export function Tool({
   job,
@@ -93,93 +90,5 @@ export function Tool({
         </button>
       </div>
     </section>
-  );
-}
-export function Refit({ v, lag }: { v: FactoryView; lag: number }) {
-  const f = v.floors[0];
-  const [error, setError] = useState('');
-  const [busy, setBusy] = useState(false);
-  async function choose(key: string) {
-    setBusy(true);
-    setError('');
-    try {
-      await new Promise((done) => setTimeout(done, lag));
-      await getNet().act('factory:refit', { match: v.match, key });
-      await new Promise((done) => setTimeout(done, lag));
-    } catch (e) {
-      setError((e as Error).message);
-    } finally {
-      setBusy(false);
-    }
-  }
-  return (
-    <div className="tw-tool">
-      <strong>{sets[v.phase === 'break' ? v.round : f.set].name} · Arrange your lines</strong>
-      <div className="tw-layout-map">
-        {(f.swapped ? [1, 0] : [0, 1]).map((i) => (
-          <div key={i}>
-            <b>
-              {i ? 'B' : 'A'} {direction(f, i) > 0 ? '→' : '←'}
-            </b>
-            <small>{recipes[f.bays[i].product].label}</small>
-          </div>
-        ))}
-      </div>
-      {v.refit[0] && (
-        <>
-          <small>Place the assembly lines, left to right</small>
-          <div className="tw-control">
-            <button disabled={busy} aria-pressed={!f.swapped} onClick={() => choose('normal')}>
-              A · B
-            </button>
-            <button disabled={busy} aria-pressed={f.swapped} onClick={() => choose('swap')}>
-              B · A
-            </button>
-          </div>
-        </>
-      )}
-      {v.refit.map(
-        (can, i) =>
-          can && (
-            <div className="tw-control" key={i}>
-              {[false, true].map((out) => (
-                <button
-                  key={String(out)}
-                  disabled={busy}
-                  aria-pressed={f.reversed[i] === out}
-                  onClick={() => choose((i ? 'B' : 'A') + (out ? ':out' : ':in'))}
-                >
-                  {i ? 'B' : 'A'} · {out ? 'To wall' : 'To ship'} {((i === 0) !== f.swapped) !== out ? '→' : '←'}
-                </button>
-              ))}
-            </div>
-          ),
-      )}
-      {v.refit[1] && (
-        <div className="tw-control">
-          <button disabled={busy} aria-pressed={f.rackLeft} onClick={() => choose('rackLeft')}>
-            Rack by saw
-          </button>
-          <button disabled={busy} aria-pressed={!f.rackLeft} onClick={() => choose('rackRight')}>
-            Rack by press
-          </button>
-        </div>
-      )}
-      {v.phase === 'break' && v.refit[1] && (
-        <>
-          <small>Move the power driver to skip one assembly cycle</small>
-          <div className="tw-control">
-            {['A', 'B'].map((key, i) => (
-              <button key={key} disabled={busy} aria-pressed={f.driver === i} onClick={() => choose(key)}>
-                Bay {key}
-              </button>
-            ))}
-          </div>
-        </>
-      )}
-      <small>
-        {error || (busy ? 'Moving…' : 'Rotate 180° to reverse a belt. Load at the tail, collect at the arrow.')}
-      </small>
-    </div>
   );
 }
