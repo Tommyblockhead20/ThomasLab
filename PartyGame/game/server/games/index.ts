@@ -24,6 +24,7 @@ function notReady(id: GameId): GameModule {
 }
 
 export const MODULES: Record<GameId, GameModule> = {
+  factory: notReady('factory'), // Replaced only by the standalone lab.
   seektopia,
   whoknew,
   barelydrawn,

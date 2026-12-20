@@ -321,6 +321,7 @@ export const GAMES: GameMeta[] = [
  *  n = 0 (nobody joined yet) gives undefined so screens can show the full range instead. */
 export function estMinutes(g: GameMeta, n: number, settings?: Record<string, unknown>): number | undefined {
   if (n <= 0) return undefined;
+  if (g.id === 'factory') return Math.ceil((Number(settings?.minutes) || 4) * (Number(settings?.matches) || 3) + (Number(settings?.matches) || 3) * 0.4);
   const [lo, hi] = g.players;
   const t = hi > lo ? Math.min(1, Math.max(0, (n - lo) / (hi - lo))) : 0;
   const base = g.minutes[0] + t * (g.minutes[1] - g.minutes[0]);
@@ -340,6 +341,7 @@ export function roundsLabel(g: GameMeta, n: number, settings: Record<string, unk
   const num = (k: string) => Number(s[k]) || 0;
   const pl = (k: number, w: string) => `${k} ${w}${k === 1 ? '' : 's'}`;
   switch (g.id) {
+    case 'factory': return num('matches') + ' matches';
     case 'seektopia': return pl(p, 'round');
     case 'whoknew': return `${num('questions')} questions`;
     case 'barelydrawn': return pl(num('rounds') || ({ live: 2, classic: 3 } as Record<string, number>)[String(s.mode)] || 4, 'round');

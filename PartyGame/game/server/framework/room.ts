@@ -268,6 +268,7 @@ export class Room {
       sfx: (name, to) => room.sfx(name, to),
       pads: this.pads,
       finish: (info) => room.finish(info),
+      cancelGame: () => room.toLobby(),
       playtest: this.playtest,
       profiles: room.profiles,
       used: (key) => room.used_(key),

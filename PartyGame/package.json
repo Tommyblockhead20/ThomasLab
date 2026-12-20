@@ -5,6 +5,7 @@
   "type": "module",
   "description": "Rumpus Room: an eight-game phone-controlled party pack.",
   "scripts": {
+    "factory": "tsx extras/tools/factory-lab.ts",
     "dev": "concurrently -k -n server,client \"tsx watch game/server/index.ts\" \"vite --configLoader native --host 0.0.0.0\"",
     "dev:server": "tsx watch game/server/index.ts",
     "dev:client": "vite --configLoader native --host 0.0.0.0",

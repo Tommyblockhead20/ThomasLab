@@ -10,6 +10,7 @@ import { GameError } from './framework/game';
 import { MAX_PLAYERS, Room, type PlayerRec } from './framework/room';
 import { playtestFactory } from './framework/playtest';
 import { lanAddresses } from './lan';
+import { GAME_BY_ID } from '../shared/games';
 import { packSeektopiaSnapshot } from '../shared/seektopia-wire';
 import type { Snapshot } from '../shared/types';
 import { searchPlaces } from './places';
@@ -17,6 +18,7 @@ import { profileForEditing } from './games/whoknew-profile';
 import type { HostCommand } from '../shared/types';
 
 export interface ServerOptions {
+  initialGame?: Snapshot['gameId'];
   port: number;
   allowedOrigins: string[];
   maxRooms: number;
@@ -172,6 +174,10 @@ export function createPartyServer(opts: ServerOptions) {
       leaveCurrent();
       const code = newCode();
       const room = new Room(code, { emitTo, playtest }, opts.devTools, opts.seed);
+      if (opts.initialGame) {
+        room.gameId = opts.initialGame;
+        room.maxPlayers = GAME_BY_ID[room.gameId].players[1];
+      }
       if (opts.localAtlas) {
         room.gameId = 'seektopia';
         room.maxPlayers = 6;

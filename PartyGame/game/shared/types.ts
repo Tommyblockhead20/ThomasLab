@@ -1,6 +1,7 @@
 // Wire protocol shared by the server and both client roles (presentation screen and phone).
 
 export type GameId =
+  | 'factory'
   | 'whoknew'
   | 'barelydrawn'
   | 'chain'

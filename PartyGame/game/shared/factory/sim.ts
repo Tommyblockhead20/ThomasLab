@@ -1,0 +1,189 @@
+import { Rng } from '../rng';
+
+export const parts = {
+  chassis: { source: 'Timber', machine: 'Saw', label: 'Chassis', cycles: 1 },
+  wheels: { source: 'Metal', machine: 'Press', label: 'Wheels', cycles: 1 },
+  boiler: { source: 'Metal', machine: 'Press', label: 'Boiler', cycles: 1 },
+};
+export type Part = keyof typeof parts;
+export const recipes = {
+  cart: { label: 'Cart', needs: ['chassis', 'wheels'], value: 3 },
+  boat: { label: 'Tugboat', needs: ['chassis', 'boiler'], value: 3 },
+  train: { label: 'Locomotive', needs: ['chassis', 'wheels', 'boiler'], value: 5 },
+} satisfies Record<string, { label: string; needs: Part[]; value: number }>;
+export type Product = keyof typeof recipes;
+const products = Object.keys(recipes) as Product[];
+const materials = Object.keys(parts) as Part[];
+export type Job = { key: string; label: string; from: string; to: string; part?: Part; bay?: number };
+type Bay = { product: Product; next: Product; serial: number; loaded: Part[]; ready: number | null };
+export type Floor = {
+  ids: string[];
+  score: number;
+  bays: Bay[];
+  stock: Part[];
+  rack: Part[];
+  running: { part: Part; ready: number }[];
+  trips: Record<string, Job>;
+  notes: Record<string, string>;
+  priority: number;
+  seed: number;
+};
+function order(seed: number, lane: number, serial: number) {
+  const deck =
+    serial < products.length ? products : new Rng(seed + Math.floor(serial / products.length)).shuffle(products);
+  return deck[(serial + lane) % deck.length];
+}
+function bay(seed: number, lane: number, serial: number): Bay {
+  return { product: order(seed, lane, serial), next: order(seed, lane, serial + 1), serial, loaded: [], ready: null };
+}
+export function floor(ids: string[], seed: number): Floor {
+  return {
+    ids,
+    seed,
+    score: 0,
+    bays: [bay(seed, 0, 0), bay(seed, 1, 0)],
+    stock: [],
+    rack: ['chassis'],
+    running: [],
+    trips: {},
+    notes: {},
+    priority: 0,
+  };
+}
+export function lanes(ids: string[], size: number, rotate: boolean, match: number) {
+  if (
+    !Number.isInteger(size) ||
+    size < 1 ||
+    ids.length % size ||
+    ids.length < size * 2 ||
+    ids.length > 16 ||
+    new Set(ids).size !== ids.length
+  )
+    throw Error('Use complete teams of equal size');
+  const n = ids.length / size;
+  // Round-robin partnerships for four seats. Rotate columns for larger practice lineups.
+  if (rotate && ids.length === 4 && size === 2) {
+    const partner = 1 + (match % 3);
+    return [[ids[0], ids[partner]], ids.filter((_, i) => i !== 0 && i !== partner)];
+  }
+  return Array.from({ length: n }, (_, t) =>
+    Array.from({ length: size }, (_, i) => ids[((t + (rotate ? match * i : 0)) % n) * size + i]),
+  );
+}
+export function award(floors: Floor[], points: Record<string, number>) {
+  const high = Math.max(...floors.map((f) => f.score));
+  const value = floors.filter((f) => f.score === high).length === 1 ? 2 : 1;
+  for (const f of floors) for (const id of f.ids) points[id] = (points[id] ?? 0) + (f.score === high ? value : 0);
+}
+export function missing(b: Bay): Part[] {
+  return recipes[b.product].needs.filter((p) => !b.loaded.includes(p));
+}
+const name = (i: number) => (i === 0 ? 'Bay A' : 'Bay B');
+const machine = (p: Part) => parts[p].machine;
+export function choices(f: Floor, slot: number): Job[] {
+  const jobs: Job[] = [];
+  const taken = Object.values(f.trips);
+  const available = [...f.stock, ...f.rack];
+  for (const [i, b] of f.bays.entries()) {
+    if (b.ready !== null && b.ready <= slot && !taken.some((j) => j.bay === i)) {
+      jobs.push({
+        key: 'ship:' + i + ':' + b.serial,
+        label: 'Ship ' + recipes[b.product].label,
+        from: name(i),
+        to: 'Dock',
+        bay: i,
+      });
+    }
+    for (const p of missing(b)) {
+      if (available.includes(p) && !taken.some((j) => j.bay === i && j.part === p)) {
+        jobs.push({
+          key: 'fit:' + i + ':' + b.serial + ':' + p,
+          label: parts[p].label + ' → ' + name(i),
+          from: f.rack.includes(p) ? 'Rack' : machine(p),
+          to: name(i),
+          part: p,
+          bay: i,
+        });
+      }
+    }
+  }
+  for (const p of materials) {
+    const m = machine(p);
+    if (
+      !taken.some((j) => j.to === m) &&
+      !f.running.some((r) => machine(r.part) === m && r.ready > slot + 1) &&
+      f.stock.filter((x) => machine(x) === m).length + f.running.filter((r) => machine(r.part) === m).length < 2
+    )
+      jobs.push({ key: 'make:' + p, label: 'Make ' + parts[p].label, from: parts[p].source, to: m, part: p });
+    if (f.stock.includes(p) && f.rack.length + taken.filter((j) => j.to === 'Rack').length < 3)
+      jobs.push({ key: 'store:' + p, label: 'Store ' + parts[p].label, from: m, to: 'Rack', part: p });
+    if (available.includes(p))
+      jobs.push({
+        key: 'clear:' + p,
+        label: 'Recycle ' + parts[p].label,
+        from: f.stock.includes(p) ? m : 'Rack',
+        to: 'Recycle',
+        part: p,
+      });
+  }
+  return jobs;
+}
+// Only the reducer removes stock. Recompute legal choices after every claim.
+export function depart(f: Floor, slot: number, plans: Record<string, string>) {
+  f.notes = {};
+  let conflict = false;
+  for (let i = 0; i < f.ids.length; i++) {
+    const id = f.ids[(f.priority + i) % f.ids.length],
+      key = plans[id];
+    if (!key) continue;
+    const job = choices(f, slot).find((j) => j.key === key);
+    if (!job) {
+      f.notes[id] = 'Blocked · pick another job';
+      conflict = true;
+      continue;
+    }
+    if (job.part && !key.startsWith('make:')) {
+      const bin = job.from === 'Rack' ? f.rack : f.stock;
+      bin.splice(bin.indexOf(job.part), 1);
+    }
+    f.trips[id] = job;
+  }
+  if (conflict) f.priority = (f.priority + 1) % f.ids.length;
+}
+export function arrive(f: Floor, slot: number) {
+  for (const job of Object.values(f.trips)) {
+    const p = job.part!;
+    if (job.to === 'Dock') {
+      const i = job.bay!,
+        b = f.bays[i];
+      f.score += recipes[b.product].value;
+      f.bays[i] = bay(f.seed, i, b.serial + 1);
+    } else if (job.bay !== undefined) {
+      const b = f.bays[job.bay];
+      b.loaded.push(p);
+      if (!missing(b).length) b.ready = slot + 1;
+    } else if (job.to === 'Rack') f.rack.push(p);
+    else if (job.to !== 'Recycle') f.running.push({ part: p, ready: slot + parts[p].cycles });
+  }
+  f.trips = {};
+  for (const r of f.running) if (r.ready <= slot) f.stock.push(r.part);
+  f.running = f.running.filter((r) => r.ready > slot);
+}
+export function botChoice(f: Floor, slot: number) {
+  const options = choices(f, slot);
+  const needs = f.bays.flatMap(missing);
+  for (const p of [
+    ...f.stock,
+    ...f.rack,
+    ...f.running.map((r) => r.part),
+    ...Object.values(f.trips).flatMap((j) => (j.part ? [j.part] : [])),
+  ]) {
+    const i = needs.indexOf(p);
+    if (i >= 0) needs.splice(i, 1);
+  }
+  return (
+    options.find((j) => j.bay !== undefined) ??
+    options.find((j) => j.part && needs.includes(j.part) && j.key.startsWith('make:')) ??
+    options.find((j) => j.key.startsWith('store:') && !needs.includes(j.part!))
+  );
+}

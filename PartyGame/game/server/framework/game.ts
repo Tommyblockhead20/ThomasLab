@@ -42,6 +42,8 @@ export interface GameContext {
   sfx(name: SfxName, to?: string): void;
   pads: Pads;
   finish(info: FinishInfo): void;
+  /** End an unplayable lineup without awarding wins. */
+  cancelGame?(): void;
   /** Local balance measurements. Pass seat numbers, catalog IDs and counts only. */
   playtest?: PlaytestContext;
   /** Who Knew? answers (in memory only). */

@@ -34,6 +34,7 @@ export interface ClientGame {
 const notReady: ClientGame = { Screen: NotReadyScreen, Phone: NotReadyPhone };
 
 export const CLIENT_GAMES: Record<GameId, ClientGame> = {
+  factory: notReady, // Replaced only by the standalone lab.
   seektopia: { Screen: SeektopiaScreen, Phone: SeektopiaPhone },
   whoknew: { Screen: WhoKnewScreen, Phone: WhoKnewPhone },
   barelydrawn: { Screen: BarelyDrawnScreen, Phone: BarelyDrawnPhone },
