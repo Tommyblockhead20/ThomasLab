@@ -1,0 +1,978 @@
+{
+  "category": "science",
+  "questions": [
+    {
+      "id": "science-001",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Which force primarily pulls a falling apple toward Earth's surface?",
+      "options": [
+        "Buoyancy",
+        "Surface tension",
+        "Gravity",
+        "Electrostatic attraction",
+        "Friction",
+        "Magnetism"
+      ],
+      "answer": 2
+    },
+    {
+      "id": "science-002",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Which part of an atom has a negative electrical charge?",
+      "options": [
+        "Electron",
+        "Proton",
+        "Nucleus",
+        "Neutron"
+      ],
+      "answer": 0
+    },
+    {
+      "id": "science-003",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "What is the process called when liquid water turns into water vapor from its surface?",
+      "options": [
+        "Sublimation",
+        "Condensation",
+        "Deposition",
+        "Evaporation",
+        "Freezing",
+        "Melting"
+      ],
+      "answer": 3
+    },
+    {
+      "id": "science-004",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Which material is attracted most strongly to an ordinary magnet?",
+      "options": [
+        "Glass",
+        "Iron",
+        "Brass",
+        "Wood",
+        "Copper",
+        "Aluminum"
+      ],
+      "answer": 1
+    },
+    {
+      "id": "science-005",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "What form of energy reaches Earth from the Sun through empty space?",
+      "options": [
+        "Seismic waves",
+        "Mechanical vibrations",
+        "Sound waves",
+        "Electrical current",
+        "Water currents",
+        "Electromagnetic radiation"
+      ],
+      "answer": 5
+    },
+    {
+      "id": "science-006",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "What does a prism spread white light into?",
+      "options": [
+        "A uniform band of ultraviolet light",
+        "An image of the light source",
+        "A beam of sound",
+        "A shadow of a single color",
+        "A spectrum of colors",
+        "A magnetic field"
+      ],
+      "answer": 4
+    },
+    {
+      "id": "science-007",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Which is the outermost of Earth's four main layers?",
+      "options": [
+        "Mantle",
+        "Inner core",
+        "Crust",
+        "Outer core"
+      ],
+      "answer": 2
+    },
+    {
+      "id": "science-008",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "What do scientists call preserved remains or traces of prehistoric life?",
+      "options": [
+        "Sediment",
+        "Fossils",
+        "Crystals",
+        "Geodes",
+        "Minerals",
+        "Concretions"
+      ],
+      "answer": 1
+    },
+    {
+      "id": "science-009",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "What kind of simple machine is a seesaw?",
+      "options": [
+        "Wedge",
+        "Screw",
+        "Pulley",
+        "Inclined plane",
+        "Lever",
+        "Wheel and axle"
+      ],
+      "answer": 4
+    },
+    {
+      "id": "science-010",
+      "difficulty": "easy",
+      "type": "typed",
+      "q": "What element does the symbol O represent on the periodic table?",
+      "answers": [
+        "Oxygen"
+      ],
+      "exact": false
+    },
+    {
+      "id": "science-011",
+      "difficulty": "easy",
+      "type": "typed",
+      "q": "What is the usual name for water in its solid state?",
+      "answers": [
+        "Ice"
+      ],
+      "exact": false
+    },
+    {
+      "id": "science-012",
+      "difficulty": "easy",
+      "type": "typed",
+      "q": "What lab instrument uses lenses to magnify samples on a slide?",
+      "answers": [
+        "Microscope",
+        "Light microscope",
+        "Optical microscope",
+        "Compound microscope"
+      ],
+      "exact": false
+    },
+    {
+      "id": "science-013",
+      "difficulty": "easy",
+      "type": "typed",
+      "q": "What is the positive particle inside an atom's nucleus called?",
+      "answers": [
+        "Proton"
+      ],
+      "exact": false
+    },
+    {
+      "id": "science-014",
+      "difficulty": "easy",
+      "type": "typed",
+      "q": "What is the name of the force that slows a sliding book along a tabletop?",
+      "answers": [
+        "Friction",
+        "Kinetic friction",
+        "Sliding friction",
+        "Dynamic friction"
+      ],
+      "exact": false
+    },
+    {
+      "id": "science-015",
+      "difficulty": "easy",
+      "type": "closest",
+      "kind": "number",
+      "q": "How many atoms are in one molecule of water?",
+      "answer": 3,
+      "unit": "atoms",
+      "min": 0,
+      "max": 12
+    },
+    {
+      "id": "science-016",
+      "difficulty": "easy",
+      "type": "closest",
+      "kind": "number",
+      "q": "How many poles does a simple bar magnet have?",
+      "answer": 2,
+      "unit": "poles",
+      "min": 0,
+      "max": 10
+    },
+    {
+      "id": "science-017",
+      "difficulty": "easy",
+      "type": "closest",
+      "kind": "number",
+      "q": "At 25°C, what is the pH of a neutral solution, rounded to a whole number?",
+      "answer": 7,
+      "unit": "pH",
+      "min": 0,
+      "max": 14
+    },
+    {
+      "id": "science-018",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "percent",
+      "q": "To the nearest whole percent, how much of dry air near Earth's surface is nitrogen by volume?",
+      "answer": 78,
+      "min": 0,
+      "max": 100
+    },
+    {
+      "id": "science-019",
+      "difficulty": "easy",
+      "type": "closest",
+      "kind": "order",
+      "q": "Order these lengths from shortest to longest.",
+      "items": [
+        "Millimeter",
+        "Centimeter",
+        "Meter",
+        "Kilometer"
+      ]
+    },
+    {
+      "id": "science-020",
+      "difficulty": "easy",
+      "type": "closest",
+      "kind": "order",
+      "q": "Order these materials by density at room temperature, lowest first.",
+      "items": [
+        "Air",
+        "Liquid water",
+        "Granite",
+        "Iron"
+      ]
+    },
+    {
+      "id": "science-021",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "What do scientists call a testable proposed explanation for an observation?",
+      "options": [
+        "A data set",
+        "A constant",
+        "A conclusion",
+        "A control group",
+        "A measurement",
+        "A hypothesis"
+      ],
+      "answer": 5
+    },
+    {
+      "id": "science-022",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "Which of the three main rock groups forms when lava or magma cools?",
+      "options": [
+        "Igneous",
+        "Sedimentary",
+        "Metamorphic"
+      ],
+      "answer": 0
+    },
+    {
+      "id": "science-023",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "Which unit measures electrical resistance?",
+      "options": [
+        "Watt",
+        "Ampere",
+        "Volt",
+        "Ohm",
+        "Farad",
+        "Joule"
+      ],
+      "answer": 3
+    },
+    {
+      "id": "science-024",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "Which layer absorbs most of the Sun's harmful ultraviolet radiation before it reaches the ground?",
+      "options": [
+        "Ionosphere",
+        "Mesosphere",
+        "Tropopause",
+        "Cloud layer",
+        "Ozone layer",
+        "Troposphere"
+      ],
+      "answer": 4
+    },
+    {
+      "id": "science-025",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "What kind of energy does an object have because it's moving?",
+      "options": [
+        "Kinetic",
+        "Chemical",
+        "Elastic potential",
+        "Gravitational potential",
+        "Nuclear",
+        "Electrical"
+      ],
+      "answer": 0
+    },
+    {
+      "id": "science-026",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "Which element is the main component of diamond?",
+      "options": [
+        "Oxygen",
+        "Carbon",
+        "Sulfur",
+        "Phosphorus",
+        "Aluminum",
+        "Silicon"
+      ],
+      "answer": 1
+    },
+    {
+      "id": "science-027",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "What makes a carbon-14 atom different from a carbon-12 atom?",
+      "options": [
+        "It has a different chemical symbol",
+        "It has more protons",
+        "It has more electrons when neutral",
+        "It has more neutrons",
+        "It has fewer neutrons"
+      ],
+      "answer": 3
+    },
+    {
+      "id": "science-028",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Which type of electromagnetic waves is commonly used to make a radiograph of bones?",
+      "options": [
+        "Infrared",
+        "Ultraviolet",
+        "Radio waves",
+        "Gamma rays",
+        "Visible light",
+        "X-rays"
+      ],
+      "answer": 5
+    },
+    {
+      "id": "science-029",
+      "difficulty": "medium",
+      "type": "typed",
+      "q": "What is the process in which water vapor cools into liquid droplets?",
+      "answers": [
+        "Condensation"
+      ],
+      "exact": false
+    },
+    {
+      "id": "science-030",
+      "difficulty": "medium",
+      "type": "typed",
+      "q": "What SI unit measures force?",
+      "answers": [
+        "Newton",
+        "N"
+      ],
+      "exact": false
+    },
+    {
+      "id": "science-031",
+      "difficulty": "medium",
+      "type": "typed",
+      "q": "What property is calculated by dividing mass by volume?",
+      "answers": [
+        "Density"
+      ],
+      "exact": false
+    },
+    {
+      "id": "science-032",
+      "difficulty": "medium",
+      "type": "typed",
+      "q": "What is the bend of light at a boundary between water and air called?",
+      "answers": [
+        "Refraction"
+      ],
+      "exact": false
+    },
+    {
+      "id": "science-033",
+      "difficulty": "medium",
+      "type": "typed",
+      "q": "Which element has the symbol Fe?",
+      "answers": [
+        "Iron"
+      ],
+      "exact": false
+    },
+    {
+      "id": "science-034",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "number",
+      "q": "How many protons are in the nucleus of a carbon atom?",
+      "answer": 6,
+      "unit": "protons",
+      "min": 0,
+      "max": 20
+    },
+    {
+      "id": "science-035",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "number",
+      "q": "In thousands of kilometers per second, how fast does light travel in a vacuum? Round to a whole number.",
+      "answer": 300,
+      "unit": "thousand km/s",
+      "min": 0,
+      "max": 700
+    },
+    {
+      "id": "science-036",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "number",
+      "q": "What is the Celsius reading at absolute zero, rounded to a whole degree?",
+      "answer": -273,
+      "unit": "degrees Celsius",
+      "min": -350,
+      "max": 0
+    },
+    {
+      "id": "science-037",
+      "difficulty": "hard",
+      "type": "closest",
+      "kind": "number",
+      "q": "How many natural isotopes does chlorine have in appreciable abundance?",
+      "answer": 2,
+      "unit": "isotopes",
+      "min": 0,
+      "max": 12
+    },
+    {
+      "id": "science-038",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "year",
+      "q": "In what year did Charles Darwin publish On the Origin of Species?",
+      "answer": 1859,
+      "min": 1700,
+      "max": 2030
+    },
+    {
+      "id": "science-039",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "year",
+      "q": "In what year did Einstein publish the paper introducing special relativity?",
+      "answer": 1905,
+      "min": 1700,
+      "max": 2030
+    },
+    {
+      "id": "science-040",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "order",
+      "q": "Order these parts of the electromagnetic spectrum by wavelength, longest first.",
+      "items": [
+        "Longwave radio waves",
+        "Microwaves",
+        "Visible light",
+        "Gamma rays"
+      ]
+    },
+    {
+      "id": "science-041",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "Which layer of the atmosphere lies between the troposphere and the mesosphere?",
+      "options": [
+        "Thermosphere",
+        "Exosphere",
+        "Stratosphere",
+        "Ionosphere"
+      ],
+      "answer": 2
+    },
+    {
+      "id": "science-042",
+      "difficulty": "hard",
+      "type": "choice",
+      "q": "Which scientist proposed a continental drift theory in the early 1900s?",
+      "options": [
+        "Charles Lyell",
+        "Marie Tharp",
+        "James Hutton",
+        "Alfred Wegener",
+        "Harry Hess",
+        "Charles Darwin"
+      ],
+      "answer": 3
+    },
+    {
+      "id": "science-043",
+      "difficulty": "hard",
+      "type": "choice",
+      "q": "What quantity is measured in the SI unit called the candela?",
+      "options": [
+        "Radiant power",
+        "Luminance",
+        "Luminous intensity",
+        "Irradiance",
+        "Luminous flux",
+        "Illuminance"
+      ],
+      "answer": 2
+    },
+    {
+      "id": "science-044",
+      "difficulty": "hard",
+      "type": "typed",
+      "q": "Which particle carries the electromagnetic force in quantum theory?",
+      "answers": [
+        "Photon"
+      ],
+      "exact": false
+    },
+    {
+      "id": "science-045",
+      "difficulty": "medium",
+      "type": "typed",
+      "q": "What alloy of copper and zinc is used to make many trumpets and trombones?",
+      "answers": [
+        "Brass",
+        "Brass alloy"
+      ],
+      "exact": false
+    },
+    {
+      "id": "science-046",
+      "difficulty": "hard",
+      "type": "typed",
+      "q": "Which mineral defines hardness 9 on the Mohs scale?",
+      "answers": [
+        "Corundum"
+      ],
+      "exact": false
+    },
+    {
+      "id": "science-047",
+      "difficulty": "hard",
+      "type": "closest",
+      "kind": "number",
+      "q": "What is the approximate acceleration of gravity near sea level on Earth, to the nearest m/s²?",
+      "answer": 10,
+      "unit": "m/s²",
+      "min": 0,
+      "max": 25
+    },
+    {
+      "id": "science-048",
+      "difficulty": "hard",
+      "type": "closest",
+      "kind": "number",
+      "q": "How many pascals is one standard atmosphere, to the nearest thousand pascals?",
+      "answer": 101000,
+      "unit": "pascals",
+      "min": 0,
+      "max": 230000
+    },
+    {
+      "id": "science-049",
+      "difficulty": "hard",
+      "type": "closest",
+      "kind": "year",
+      "q": "In what year did Marie Curie win her Nobel Prize in Chemistry?",
+      "answer": 1911,
+      "min": 1700,
+      "max": 2030
+    },
+    {
+      "id": "science-050",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "order",
+      "q": "Order these elements by atomic number, lowest first.",
+      "items": [
+        "Hydrogen",
+        "Nitrogen",
+        "Fluorine",
+        "Neon"
+      ]
+    },
+    {
+      "id": "science-051",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "What does a sound wave need in order to travel?",
+      "options": [
+        "A material medium",
+        "A shadow",
+        "A magnetic pole",
+        "A beam of light",
+        "A total vacuum",
+        "An electric charge"
+      ],
+      "answer": 0
+    },
+    {
+      "id": "science-052",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Why does oil normally float on water?",
+      "options": [
+        "It is colder",
+        "It mixes into the water",
+        "It has a higher boiling point",
+        "It is heavier per unit volume",
+        "It is more magnetic",
+        "It has lower density"
+      ],
+      "answer": 5
+    },
+    {
+      "id": "science-053",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "What makes a glass of lemonade acidic rather than alkaline?",
+      "options": [
+        "It has zero density",
+        "It has a pH below 7",
+        "It lacks water",
+        "It contains oxygen gas",
+        "It has a pH above 7",
+        "It contains baking soda"
+      ],
+      "answer": 1
+    },
+    {
+      "id": "science-054",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Which kind of energy is stored in a stretched rubber band?",
+      "options": [
+        "Kinetic energy",
+        "Thermal radiation",
+        "Nuclear energy",
+        "Sound energy",
+        "Elastic potential energy",
+        "Light energy"
+      ],
+      "answer": 4
+    },
+    {
+      "id": "science-055",
+      "difficulty": "easy",
+      "type": "typed",
+      "q": "What natural ground-shaking event is measured using seismometers?",
+      "answers": [
+        "Earthquake",
+        "Earthquakes"
+      ],
+      "exact": false
+    },
+    {
+      "id": "science-056",
+      "difficulty": "easy",
+      "type": "typed",
+      "q": "What force resists the downward motion of a skydiver through air?",
+      "answers": [
+        "Air resistance",
+        "Drag"
+      ],
+      "exact": false
+    },
+    {
+      "id": "science-057",
+      "difficulty": "easy",
+      "type": "closest",
+      "kind": "number",
+      "q": "At what temperature does pure water freeze at standard pressure, in degrees Fahrenheit?",
+      "answer": 32,
+      "unit": "degrees Fahrenheit",
+      "min": -20,
+      "max": 100
+    },
+    {
+      "id": "science-058",
+      "difficulty": "easy",
+      "type": "closest",
+      "kind": "number",
+      "q": "How many colors, including indigo, are traditionally named in a rainbow?",
+      "answer": 7,
+      "unit": "colors",
+      "min": 0,
+      "max": 20
+    },
+    {
+      "id": "science-059",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "location",
+      "q": "Pin Mount St. Helens, the Washington State volcano that erupted in 1980.",
+      "answer": {
+        "lat": 46.191,
+        "lng": -122.194
+      },
+      "label": "Mount St. Helens, Washington, USA"
+    },
+    {
+      "id": "science-060",
+      "difficulty": "easy",
+      "type": "closest",
+      "kind": "order",
+      "q": "Order these colored bands of the visible spectrum by wavelength, longest first.",
+      "items": [
+        "Red",
+        "Yellow",
+        "Green",
+        "Violet"
+      ]
+    },
+    {
+      "id": "science-061",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "What happens to the perceived pitch when the frequency of an audible sound increases?",
+      "options": [
+        "It falls",
+        "It rises",
+        "It becomes louder by definition",
+        "It turns into light",
+        "It becomes silent",
+        "It stays fixed"
+      ],
+      "answer": 1
+    },
+    {
+      "id": "science-062",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Which scientist is most closely associated with inheritance experiments using pea plants?",
+      "options": [
+        "Charles Darwin",
+        "Jane Goodall",
+        "Carl Linnaeus",
+        "Gregor Mendel",
+        "Robert Hooke",
+        "Louis Pasteur"
+      ],
+      "answer": 3
+    },
+    {
+      "id": "science-063",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "Which process happens when a solid changes directly into a gas?",
+      "options": [
+        "Melting",
+        "Precipitation",
+        "Condensation",
+        "Freezing",
+        "Sublimation",
+        "Deposition"
+      ],
+      "answer": 4
+    },
+    {
+      "id": "science-064",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Which dissolved gas makes carbonated water bubble when you open the bottle?",
+      "options": [
+        "Oxygen",
+        "Helium",
+        "Carbon dioxide",
+        "Hydrogen",
+        "Argon",
+        "Nitrogen"
+      ],
+      "answer": 2
+    },
+    {
+      "id": "science-065",
+      "difficulty": "medium",
+      "type": "typed",
+      "q": "What type of plate boundary forms where two tectonic plates slide past each other?",
+      "answers": [
+        "Transform boundary",
+        "Transform fault"
+      ],
+      "exact": false
+    },
+    {
+      "id": "science-066",
+      "difficulty": "medium",
+      "type": "typed",
+      "q": "What type of chemical bond forms when atoms share electron pairs?",
+      "answers": [
+        "Covalent bond",
+        "Covalent"
+      ],
+      "exact": false
+    },
+    {
+      "id": "science-067",
+      "difficulty": "medium",
+      "type": "typed",
+      "q": "What is the name for the distance between two successive crests of a wave?",
+      "answers": [
+        "Wavelength"
+      ],
+      "exact": false
+    },
+    {
+      "id": "science-068",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "number",
+      "q": "How many protons does a neutral gold atom's nucleus contain?",
+      "answer": 79,
+      "unit": "protons",
+      "min": 0,
+      "max": 170
+    },
+    {
+      "id": "science-069",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "percent",
+      "q": "To the nearest whole percent, what share of dry air is oxygen by volume?",
+      "answer": 21,
+      "min": 0,
+      "max": 100
+    },
+    {
+      "id": "science-070",
+      "difficulty": "hard",
+      "type": "closest",
+      "kind": "year",
+      "q": "In what year did Dmitri Mendeleev first publish his periodic table?",
+      "answer": 1869,
+      "min": 1850,
+      "max": 2030
+    },
+    {
+      "id": "science-071",
+      "difficulty": "hard",
+      "type": "choice",
+      "q": "Which physicist is associated with the exclusion principle that limits how electrons occupy atomic states?",
+      "options": [
+        "Max Born",
+        "Niels Bohr",
+        "Werner Heisenberg",
+        "Paul Dirac",
+        "Erwin Schrödinger",
+        "Wolfgang Pauli"
+      ],
+      "answer": 5
+    },
+    {
+      "id": "science-072",
+      "difficulty": "hard",
+      "type": "choice",
+      "q": "Which naturally occurring mineral marks 1 on the Mohs scale of hardness?",
+      "options": [
+        "Talc",
+        "Fluorite",
+        "Gypsum",
+        "Quartz",
+        "Calcite",
+        "Feldspar"
+      ],
+      "answer": 0
+    },
+    {
+      "id": "science-073",
+      "difficulty": "hard",
+      "type": "typed",
+      "q": "What effect makes a passing siren sound higher as it approaches and lower as it moves away?",
+      "answers": [
+        "Doppler effect",
+        "Doppler shift"
+      ],
+      "exact": false
+    },
+    {
+      "id": "science-074",
+      "difficulty": "hard",
+      "type": "closest",
+      "kind": "number",
+      "q": "How many neutrons are in an atom of deuterium?",
+      "answer": 1,
+      "unit": "neutrons",
+      "min": 0,
+      "max": 12
+    },
+    {
+      "id": "science-075",
+      "difficulty": "hard",
+      "type": "closest",
+      "kind": "year",
+      "q": "In what year did researchers announce the discovery of a particle consistent with the Higgs boson at CERN?",
+      "answer": 2012,
+      "min": 1850,
+      "max": 2030
+    },
+    {
+      "id": "science-076",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "What is the SI unit of electrical capacitance?",
+      "options": [
+        "Henry",
+        "Weber",
+        "Ohm",
+        "Tesla",
+        "Farad",
+        "Volt"
+      ],
+      "answer": 4
+    },
+    {
+      "id": "science-077",
+      "difficulty": "hard",
+      "type": "typed",
+      "q": "What point on a phase diagram is where a pure substance's solid, liquid and gas phases coexist in equilibrium?",
+      "answers": [
+        "Triple point"
+      ],
+      "exact": false
+    },
+    {
+      "id": "science-078",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "What are the individual filaments that make up a fungus's mycelium called?",
+      "options": [
+        "Spores",
+        "Gills",
+        "Asci",
+        "Hyphae",
+        "Septa",
+        "Caps"
+      ],
+      "answer": 3
+    }
+  ]
+}

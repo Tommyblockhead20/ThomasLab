@@ -1,0 +1,961 @@
+{
+  "category": "music",
+  "questions": [
+    {
+      "id": "music-001",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "What instrument is Louis Armstrong most closely associated with?",
+      "options": [
+        "Clarinet",
+        "Trumpet",
+        "Tuba",
+        "Saxophone",
+        "Trombone",
+        "Double bass"
+      ],
+      "answer": 1
+    },
+    {
+      "id": "music-002",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Which singer released Rolling in the Deep as the lead single from the album 21?",
+      "options": [
+        "Norah Jones",
+        "Duffy",
+        "Adele",
+        "Leona Lewis",
+        "Katy Perry",
+        "Amy Winehouse"
+      ],
+      "answer": 2
+    },
+    {
+      "id": "music-003",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "What band had Freddie Mercury as its lead singer?",
+      "options": [
+        "Queen",
+        "The Who",
+        "Journey",
+        "Electric Light Orchestra",
+        "ABBA",
+        "Fleetwood Mac"
+      ],
+      "answer": 0
+    },
+    {
+      "id": "music-004",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Who released the album Thriller in 1982?",
+      "options": [
+        "George Michael",
+        "James Brown",
+        "Stevie Wonder",
+        "Michael Jackson",
+        "Prince",
+        "Lionel Richie"
+      ],
+      "answer": 3
+    },
+    {
+      "id": "music-005",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Which singer is known for the songs Jolene and 9 to 5?",
+      "options": [
+        "Tammy Wynette",
+        "Loretta Lynn",
+        "Patsy Cline",
+        "Reba McEntire",
+        "Emmylou Harris",
+        "Dolly Parton"
+      ],
+      "answer": 5
+    },
+    {
+      "id": "music-006",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Which instrument has white and black keys and strings struck by tiny hammers?",
+      "options": [
+        "Harmonium",
+        "Melodica",
+        "Organ",
+        "Harpsichord",
+        "Piano",
+        "Accordion"
+      ],
+      "answer": 4
+    },
+    {
+      "id": "music-007",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Which band recorded the song Smells Like Teen Spirit?",
+      "options": [
+        "Stone Temple Pilots",
+        "Alice in Chains",
+        "Green Day",
+        "Nirvana",
+        "Pearl Jam",
+        "Soundgarden"
+      ],
+      "answer": 3
+    },
+    {
+      "id": "music-008",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Which Beatles member usually played the drums?",
+      "options": [
+        "John Lennon",
+        "Ringo Starr",
+        "Paul McCartney",
+        "George Harrison"
+      ],
+      "answer": 1
+    },
+    {
+      "id": "music-009",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Which genre is most associated with Bob Marley and the Wailers?",
+      "options": [
+        "Disco",
+        "Salsa",
+        "Bluegrass",
+        "Blues",
+        "Calypso",
+        "Reggae"
+      ],
+      "answer": 5
+    },
+    {
+      "id": "music-010",
+      "difficulty": "easy",
+      "type": "typed",
+      "q": "Who released the albums 1989 and Red?",
+      "answers": [
+        "Taylor Swift",
+        "Swift"
+      ],
+      "exact": false
+    },
+    {
+      "id": "music-011",
+      "difficulty": "easy",
+      "type": "typed",
+      "q": "What band released Dancing Queen?",
+      "answers": [
+        "ABBA"
+      ],
+      "exact": false
+    },
+    {
+      "id": "music-012",
+      "difficulty": "easy",
+      "type": "typed",
+      "q": "What performer is nicknamed the Boss and recorded Born in the U.S.A.?",
+      "answers": [
+        "Bruce Springsteen",
+        "Springsteen"
+      ],
+      "exact": false
+    },
+    {
+      "id": "music-013",
+      "difficulty": "easy",
+      "type": "typed",
+      "q": "Which rapper released the album The Marshall Mathers LP?",
+      "answers": [
+        "Eminem"
+      ],
+      "exact": false
+    },
+    {
+      "id": "music-014",
+      "difficulty": "easy",
+      "type": "typed",
+      "q": "What is Beyoncé's birth surname?",
+      "answers": [
+        "Knowles",
+        "Beyoncé Knowles"
+      ],
+      "exact": false
+    },
+    {
+      "id": "music-015",
+      "difficulty": "easy",
+      "type": "closest",
+      "kind": "number",
+      "q": "How many strings are on a standard classical guitar?",
+      "answer": 6,
+      "unit": "strings",
+      "min": 0,
+      "max": 16
+    },
+    {
+      "id": "music-016",
+      "difficulty": "easy",
+      "type": "closest",
+      "kind": "number",
+      "q": "How many musicians are in a quartet?",
+      "answer": 4,
+      "unit": "musicians",
+      "min": 0,
+      "max": 14
+    },
+    {
+      "id": "music-017",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "year",
+      "q": "In what year did Elvis Presley die?",
+      "answer": 1977,
+      "min": 1880,
+      "max": 2030
+    },
+    {
+      "id": "music-018",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "year",
+      "q": "When did the original Woodstock music festival take place in New York State?",
+      "answer": 1969,
+      "min": 1880,
+      "max": 2030
+    },
+    {
+      "id": "music-019",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "order",
+      "q": "Put these Michael Jackson albums in first-release order, oldest first.",
+      "items": [
+        "Off the Wall",
+        "Thriller",
+        "Bad",
+        "Dangerous"
+      ]
+    },
+    {
+      "id": "music-020",
+      "difficulty": "easy",
+      "type": "closest",
+      "kind": "order",
+      "q": "Order these acts by when their debut studio albums came out, earliest first.",
+      "items": [
+        "The Beatles",
+        "Led Zeppelin",
+        "The Police",
+        "Coldplay"
+      ]
+    },
+    {
+      "id": "music-021",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Which soul singer recorded the 1967 hit version of Respect?",
+      "options": [
+        "Mavis Staples",
+        "Tina Turner",
+        "Etta James",
+        "Gladys Knight",
+        "Aretha Franklin",
+        "Diana Ross"
+      ],
+      "answer": 4
+    },
+    {
+      "id": "music-022",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "On which album did Fleetwood Mac first release Dreams?",
+      "options": [
+        "Behind the Mask",
+        "Mirage",
+        "Rumours",
+        "Tango in the Night",
+        "Tusk",
+        "Fleetwood Mac"
+      ],
+      "answer": 2
+    },
+    {
+      "id": "music-023",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "Which hit is named for a girl walking along a beach in Rio?",
+      "options": [
+        "The Girl from Ipanema",
+        "Mas que Nada",
+        "Wave",
+        "Águas de Março",
+        "Corcovado",
+        "Desafinado"
+      ],
+      "answer": 0
+    },
+    {
+      "id": "music-024",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "Which London band released London Calling?",
+      "options": [
+        "Sex Pistols",
+        "The Kinks",
+        "The Damned",
+        "The Clash",
+        "The Who",
+        "The Jam"
+      ],
+      "answer": 3
+    },
+    {
+      "id": "music-025",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "What stage name belongs to Stefani Germanotta?",
+      "options": [
+        "Lorde",
+        "Halsey",
+        "P!nk",
+        "Kesha",
+        "Sia",
+        "Lady Gaga"
+      ],
+      "answer": 5
+    },
+    {
+      "id": "music-026",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "Which singer led the band No Doubt?",
+      "options": [
+        "Gwen Stefani",
+        "Dolores O'Riordan",
+        "Fiona Apple",
+        "Hayley Williams",
+        "Shirley Manson",
+        "Natalie Imbruglia"
+      ],
+      "answer": 0
+    },
+    {
+      "id": "music-027",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "Who composed the ballet The Nutcracker?",
+      "options": [
+        "Camille Saint-Saëns",
+        "Pyotr Ilyich Tchaikovsky",
+        "Nikolai Rimsky-Korsakov",
+        "Sergei Prokofiev",
+        "Igor Stravinsky",
+        "Johannes Brahms"
+      ],
+      "answer": 1
+    },
+    {
+      "id": "music-028",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "Which hip-hop group released the album The Low End Theory?",
+      "options": [
+        "De La Soul",
+        "Wu-Tang Clan",
+        "The Pharcyde",
+        "Public Enemy",
+        "A Tribe Called Quest",
+        "Outkast"
+      ],
+      "answer": 4
+    },
+    {
+      "id": "music-029",
+      "difficulty": "medium",
+      "type": "typed",
+      "q": "Which accidental raises a natural note by one semitone?",
+      "answers": [
+        "Sharp",
+        "Sharp sign"
+      ],
+      "exact": false
+    },
+    {
+      "id": "music-030",
+      "difficulty": "medium",
+      "type": "typed",
+      "q": "Who composed and recorded the jazz album A Love Supreme?",
+      "answers": [
+        "John Coltrane",
+        "Coltrane"
+      ],
+      "exact": false
+    },
+    {
+      "id": "music-031",
+      "difficulty": "medium",
+      "type": "typed",
+      "q": "What Icelandic singer released the album Homogenic?",
+      "answers": [
+        "Björk",
+        "Bjork"
+      ],
+      "exact": false
+    },
+    {
+      "id": "music-032",
+      "difficulty": "medium",
+      "type": "typed",
+      "q": "Who recorded the 1990 hit version of Nothing Compares 2 U?",
+      "answers": [
+        "Sinéad O'Connor",
+        "Sinead O'Connor",
+        "Sinead OConnor"
+      ],
+      "exact": false
+    },
+    {
+      "id": "music-033",
+      "difficulty": "medium",
+      "type": "typed",
+      "q": "Which Canadian singer had a hit with Complicated in 2002?",
+      "answers": [
+        "Avril Lavigne",
+        "Lavigne"
+      ],
+      "exact": false
+    },
+    {
+      "id": "music-034",
+      "difficulty": "easy",
+      "type": "closest",
+      "kind": "number",
+      "q": "How many keys are on a standard full-size modern piano?",
+      "answer": 88,
+      "unit": "keys",
+      "min": 0,
+      "max": 150
+    },
+    {
+      "id": "music-035",
+      "difficulty": "hard",
+      "type": "closest",
+      "kind": "number",
+      "q": "How many movements are in Vivaldi's complete set The Four Seasons?",
+      "answer": 12,
+      "unit": "movements",
+      "min": 0,
+      "max": 30
+    },
+    {
+      "id": "music-036",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "year",
+      "q": "When did MTV begin broadcasting in the US?",
+      "answer": 1981,
+      "min": 1880,
+      "max": 2030
+    },
+    {
+      "id": "music-037",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "year",
+      "q": "What year was Prince's Purple Rain album first released?",
+      "answer": 1984,
+      "min": 1880,
+      "max": 2030
+    },
+    {
+      "id": "music-038",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "year",
+      "q": "What year did Daft Punk release Random Access Memories?",
+      "answer": 2013,
+      "min": 1880,
+      "max": 2030
+    },
+    {
+      "id": "music-039",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "location",
+      "q": "Pin the city where the Beatles played the rooftop concert filmed for Let It Be.",
+      "answer": {
+        "lat": 51.51,
+        "lng": -0.14
+      },
+      "label": "London, England, UK"
+    },
+    {
+      "id": "music-040",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "order",
+      "q": "Order these women by release of the studio albums shown, earliest first.",
+      "items": [
+        "Carole King: Tapestry",
+        "Kate Bush: Hounds of Love",
+        "Lauryn Hill: The Miseducation of Lauryn Hill",
+        "Billie Eilish: Happier Than Ever"
+      ]
+    },
+    {
+      "id": "music-041",
+      "difficulty": "hard",
+      "type": "choice",
+      "q": "Which bassist led the jazz album Mingus Ah Um?",
+      "options": [
+        "Paul Chambers",
+        "Jimmy Blanton",
+        "Charles Mingus",
+        "Ray Brown",
+        "Dave Holland",
+        "Ron Carter"
+      ],
+      "answer": 2
+    },
+    {
+      "id": "music-042",
+      "difficulty": "hard",
+      "type": "choice",
+      "q": "Which band released the album Marquee Moon?",
+      "options": [
+        "Blondie",
+        "Patti Smith Group",
+        "Ramones",
+        "Television",
+        "Talking Heads",
+        "Richard Hell and the Voidoids"
+      ],
+      "answer": 3
+    },
+    {
+      "id": "music-043",
+      "difficulty": "hard",
+      "type": "choice",
+      "q": "Who composed the orchestral piece Boléro, first performed in 1928?",
+      "options": [
+        "Camille Saint-Saëns",
+        "Claude Debussy",
+        "Gabriel Fauré",
+        "Paul Dukas",
+        "Maurice Ravel",
+        "Erik Satie"
+      ],
+      "answer": 4
+    },
+    {
+      "id": "music-044",
+      "difficulty": "hard",
+      "type": "typed",
+      "q": "What surname did the Afrobeat pioneer often called Fela use?",
+      "answers": [
+        "Kuti",
+        "Fela Kuti"
+      ],
+      "exact": false
+    },
+    {
+      "id": "music-045",
+      "difficulty": "medium",
+      "type": "typed",
+      "q": "What is the title of Mozart's opera that features the Queen of the Night?",
+      "answers": [
+        "The Magic Flute",
+        "Die Zauberflöte",
+        "Magic Flute"
+      ],
+      "exact": false
+    },
+    {
+      "id": "music-046",
+      "difficulty": "hard",
+      "type": "typed",
+      "q": "Who released the album Blue in 1971?",
+      "answers": [
+        "Joni Mitchell",
+        "Mitchell"
+      ],
+      "exact": false
+    },
+    {
+      "id": "music-047",
+      "difficulty": "hard",
+      "type": "closest",
+      "kind": "year",
+      "q": "In what year was Stravinsky's The Rite of Spring first performed in Paris?",
+      "answer": 1913,
+      "min": 1880,
+      "max": 2030
+    },
+    {
+      "id": "music-048",
+      "difficulty": "hard",
+      "type": "closest",
+      "kind": "year",
+      "q": "What year was Miles Davis's album Kind of Blue first released?",
+      "answer": 1959,
+      "min": 1880,
+      "max": 2030
+    },
+    {
+      "id": "music-049",
+      "difficulty": "hard",
+      "type": "closest",
+      "kind": "number",
+      "q": "How many numbered variations did Bach write for the Goldberg Variations, excluding the aria?",
+      "answer": 30,
+      "unit": "variations",
+      "min": 0,
+      "max": 65
+    },
+    {
+      "id": "music-050",
+      "difficulty": "hard",
+      "type": "closest",
+      "kind": "order",
+      "q": "Order these Radiohead studio albums by release, earliest first.",
+      "items": [
+        "The Bends",
+        "OK Computer",
+        "Kid A",
+        "In Rainbows"
+      ]
+    },
+    {
+      "id": "music-051",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Which singer recorded I Will Always Love You for The Bodyguard soundtrack?",
+      "options": [
+        "Whitney Houston",
+        "Mariah Carey",
+        "Janet Jackson",
+        "Céline Dion",
+        "Dolly Parton",
+        "Tina Turner"
+      ],
+      "answer": 0
+    },
+    {
+      "id": "music-052",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Which instrument is a standard part of a traditional Scottish pipe band?",
+      "options": [
+        "Oboe",
+        "Bagpipes",
+        "French horn",
+        "Accordion",
+        "Clarinet",
+        "Harmonica"
+      ],
+      "answer": 1
+    },
+    {
+      "id": "music-053",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Who released the hit single Single Ladies in 2008?",
+      "options": [
+        "Rihanna",
+        "Jennifer Lopez",
+        "Alicia Keys",
+        "Mary J. Blige",
+        "Ciara",
+        "Beyoncé"
+      ],
+      "answer": 5
+    },
+    {
+      "id": "music-054",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Which group recorded Wannabe in the 1990s?",
+      "options": [
+        "Destiny's Child",
+        "The Pussycat Dolls",
+        "Spice Girls",
+        "All Saints",
+        "TLC",
+        "B*Witched"
+      ],
+      "answer": 2
+    },
+    {
+      "id": "music-055",
+      "difficulty": "easy",
+      "type": "typed",
+      "q": "Which British singer released the solo hit Shape of You?",
+      "answers": [
+        "Ed Sheeran",
+        "Sheeran"
+      ],
+      "exact": false
+    },
+    {
+      "id": "music-056",
+      "difficulty": "easy",
+      "type": "typed",
+      "q": "What do you call the stick a conductor can use to keep time for an orchestra?",
+      "answers": [
+        "Baton",
+        "Conductor's baton"
+      ],
+      "exact": false
+    },
+    {
+      "id": "music-057",
+      "difficulty": "easy",
+      "type": "closest",
+      "kind": "duration",
+      "q": "To the nearest minute, how long is Queen's original recording of Bohemian Rhapsody?",
+      "answer": 6,
+      "min": 0,
+      "max": 16
+    },
+    {
+      "id": "music-058",
+      "difficulty": "easy",
+      "type": "closest",
+      "kind": "number",
+      "q": "How many strings does a conventional electric bass have?",
+      "answer": 4,
+      "unit": "strings",
+      "min": 0,
+      "max": 14
+    },
+    {
+      "id": "music-059",
+      "difficulty": "easy",
+      "type": "closest",
+      "kind": "location",
+      "q": "Pin Graceland, the home most famously associated with Elvis Presley.",
+      "answer": {
+        "lat": 35.046,
+        "lng": -90.023
+      },
+      "label": "Graceland, Memphis, Tennessee, USA"
+    },
+    {
+      "id": "music-060",
+      "difficulty": "easy",
+      "type": "closest",
+      "kind": "order",
+      "q": "Order these dance crazes by release of the hit recordings named, earliest first.",
+      "items": [
+        "The Twist (Chubby Checker)",
+        "The Hustle (Van McCoy)",
+        "Macarena (Los del Río)",
+        "Gangnam Style (Psy)"
+      ]
+    },
+    {
+      "id": "music-061",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Which Colombian singer released Hips Don't Lie with Wyclef Jean?",
+      "options": [
+        "Gloria Estefan",
+        "Thalía",
+        "Nelly Furtado",
+        "Shakira",
+        "Paulina Rubio",
+        "Jennifer Lopez"
+      ],
+      "answer": 3
+    },
+    {
+      "id": "music-062",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "Which member of the Supremes went on to record the solo hit Upside Down?",
+      "options": [
+        "Scherrie Payne",
+        "Jean Terrell",
+        "Mary Wilson",
+        "Cindy Birdsong",
+        "Florence Ballard",
+        "Diana Ross"
+      ],
+      "answer": 5
+    },
+    {
+      "id": "music-063",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "Which composer wrote the orchestral suite The Planets?",
+      "options": [
+        "Edward Elgar",
+        "Benjamin Britten",
+        "William Walton",
+        "Jean Sibelius",
+        "Gustav Holst",
+        "Ralph Vaughan Williams"
+      ],
+      "answer": 4
+    },
+    {
+      "id": "music-064",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Which group did Stevie Nicks and Lindsey Buckingham join in 1975?",
+      "options": [
+        "Fleetwood Mac",
+        "Eagles",
+        "America",
+        "Jefferson Starship",
+        "The Doobie Brothers",
+        "Heart"
+      ],
+      "answer": 0
+    },
+    {
+      "id": "music-065",
+      "difficulty": "medium",
+      "type": "typed",
+      "q": "Which Barbadian singer released the album Anti in 2016?",
+      "answers": [
+        "Rihanna",
+        "Robyn Rihanna Fenty"
+      ],
+      "exact": false
+    },
+    {
+      "id": "music-066",
+      "difficulty": "medium",
+      "type": "typed",
+      "q": "Which longtime singer of Motörhead was known by a single nickname?",
+      "answers": [
+        "Lemmy",
+        "Lemmy Kilmister"
+      ],
+      "exact": false
+    },
+    {
+      "id": "music-067",
+      "difficulty": "medium",
+      "type": "typed",
+      "q": "What type of instrument did Ravi Shankar bring to global audiences?",
+      "answers": [
+        "Sitar"
+      ],
+      "exact": false
+    },
+    {
+      "id": "music-068",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "year",
+      "q": "In what year did the original Live Aid concerts take place?",
+      "answer": 1985,
+      "min": 1850,
+      "max": 2030
+    },
+    {
+      "id": "music-069",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "number",
+      "q": "How many members performed in BTS's original lineup at its official debut?",
+      "answer": 7,
+      "unit": "performers",
+      "min": 0,
+      "max": 18
+    },
+    {
+      "id": "music-070",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "order",
+      "q": "Order these composers by birth, earliest first.",
+      "items": [
+        "Johann Sebastian Bach",
+        "Wolfgang Amadeus Mozart",
+        "Ludwig van Beethoven",
+        "Frédéric Chopin"
+      ]
+    },
+    {
+      "id": "music-071",
+      "difficulty": "hard",
+      "type": "choice",
+      "q": "Which South African artist had an international hit with Pata Pata?",
+      "options": [
+        "Letta Mbulu",
+        "Cesária Évora",
+        "Miriam Makeba",
+        "Hugh Masekela",
+        "Yvonne Chaka Chaka",
+        "Brenda Fassie"
+      ],
+      "answer": 2
+    },
+    {
+      "id": "music-072",
+      "difficulty": "hard",
+      "type": "choice",
+      "q": "Who is credited as co-producer with David Bowie on the studio album Low?",
+      "options": [
+        "Brian Wilson",
+        "Tony Visconti",
+        "Phil Spector",
+        "Nile Rodgers",
+        "Giorgio Moroder",
+        "George Martin"
+      ],
+      "answer": 1
+    },
+    {
+      "id": "music-073",
+      "difficulty": "hard",
+      "type": "typed",
+      "q": "What musical term asks a player to take a passage at a free, flexible tempo?",
+      "answers": [
+        "Rubato",
+        "Tempo rubato"
+      ],
+      "exact": false
+    },
+    {
+      "id": "music-074",
+      "difficulty": "hard",
+      "type": "closest",
+      "kind": "number",
+      "q": "How many movements make up the symphony by Beethoven that ends with the Ode to Joy?",
+      "answer": 4,
+      "unit": "movements",
+      "min": 0,
+      "max": 14
+    },
+    {
+      "id": "music-075",
+      "difficulty": "hard",
+      "type": "closest",
+      "kind": "year",
+      "q": "What year did Maria Callas make her Metropolitan Opera debut as Norma?",
+      "answer": 1956,
+      "min": 1890,
+      "max": 2026
+    },
+    {
+      "id": "music-076",
+      "difficulty": "medium",
+      "type": "typed",
+      "q": "What name fills the blank in the title of Johnny Cash's live album At ___ Prison?",
+      "answers": [
+        "Folsom"
+      ],
+      "exact": false
+    }
+  ]
+}

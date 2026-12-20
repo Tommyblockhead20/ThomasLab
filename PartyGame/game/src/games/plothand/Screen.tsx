@@ -1,0 +1,293 @@
+// Plotpourri presentation screen (internal id: plothand).
+import { GAME_BY_ID } from '../../../shared/games';
+import { Avatar, Scoreboard, StandingsLine, useNow, usePlayers } from '../../ui/common';
+import { useEffect, useState } from 'react';
+import type { GameViewProps } from '../index';
+
+const MODE_LABEL: Record<string, string> = { teams: 'Team stories', rotate: 'Pass-along stories', owners: 'Secret owners' };
+
+export function PlotHandScreen({ snap, view }: GameViewProps) {
+  const get = usePlayers(snap);
+  const v = view ?? {};
+  const inGame = snap.players.filter((p) => p.inGame);
+  const roundChip = v.round ? (
+    <span className="ph-chip">
+      Round {v.round} of {v.rounds} · {MODE_LABEL[v.mode]}
+    </span>
+  ) : null;
+  const done = (ids: string[] = [], only?: string[]) => (
+    <div className="ph-done">
+      {inGame.filter((p) => !only || only.includes(p.id)).map((p) => (
+        <Avatar key={p.id} p={p} size="sm" dim={!ids.includes(p.id)} badge={ids.includes(p.id) ? '✓' : undefined} />
+      ))}
+    </div>
+  );
+
+  switch (v.phase) {
+    case 'intro':
+      return (
+        <div className="screen-center">
+          <h1 className="screen-title ph-logo">Plotpourri</h1>
+          <p className="screen-sub">{MODE_LABEL[v.mode]}</p>
+          <ul className="ph-rules">
+            {GAME_BY_ID.plothand.rules.map((r) => (
+              <li key={r}>{r}</li>
+            ))}
+          </ul>
+        </div>
+      );
+    case 'custom':
+      return (
+        <div className="screen-center">
+          {roundChip}
+          {v.prompt && <h1 className="screen-title ph-prompt">{v.prompt}</h1>}
+          <p className="screen-sub">Pick your plot card: a word of your own.</p>
+          {v.teams ? <Teams teams={v.teams} get={get} done={v.done ?? []} /> : done(v.done)}
+        </div>
+      );
+    case 'write':
+      if (v.mode === 'teams')
+        return (
+          <div className="ph-stage">
+            {roundChip}
+            <h1 className="ph-prompt">{v.prompt}</h1>
+            <div className="ph-columns">
+              {(v.teams ?? []).map((t: any) => (
+                <div key={t.id} className="ph-col">
+                  <div className="ph-members">
+                    {t.team.map((id: string) => (
+                      <Avatar key={id} p={get(id)} size="sm" dim={id !== t.turn} badge={id === t.turn ? '✍️' : undefined} />
+                    ))}
+                  </div>
+                  <div className="ph-count">{t.words} words</div>
+                  <p className="ph-last">{t.last ? `…${t.last}` : 'Just getting started'}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+        );
+      return (
+        <div className="screen-center">
+          {roundChip}
+          <h1 className="screen-title">
+            Turn {v.turn} of {v.turns}
+          </h1>
+          <p className="screen-sub">Writers add one word card, then the stories move on. Everyone else: win words on your phone.</p>
+          <div className="ph-mini-stories">
+            {(v.stories ?? []).map((s: any) => (
+              <div key={s.id} className="ph-mini-story">
+                <b>{s.title}</b>
+                <span>{s.words} words</span>
+              </div>
+            ))}
+          </div>
+          {done(v.done, v.writers)}
+        </div>
+      );
+    case 'read':
+      return (
+        <div className="ph-stage ph-reading">
+          <span className="ph-chip">
+            Story {v.idx} of {v.total}
+          </span>
+          <h1 className="ph-prompt">{v.story?.title}</h1>
+          {v.reader && <p className="ph-reader">🎤 {v.reader} is reading this one aloud</p>}
+          <p className="ph-text">{v.story?.text}</p>
+          {v.story?.team && (
+            <div className="ph-members">
+              {v.story.team.map((id: string) => (
+                <Avatar key={id} p={get(id)} size="sm" />
+              ))}
+            </div>
+          )}
+        </div>
+      );
+    case 'score':
+      return <Tally key={v.idx} v={v} />;
+    case 'vote':
+      return (
+        <div className="screen-center">
+          {roundChip}
+          <h1 className="screen-title">{v.kind === 'stars' ? "Rate the other team's story" : 'Vote on your phones'}</h1>
+          {v.kind === 'sentences' && <p className="screen-sub">Pick a favorite story and up to two funniest sentences. Not your own.</p>}
+          <div className="ph-mini-stories">
+            {(v.stories ?? []).map((s: any) => (
+              <div key={s.id} className="ph-mini-story">
+                <b>{s.title}</b>
+                <span>{s.words} words</span>
+              </div>
+            ))}
+          </div>
+          {done(v.done)}
+        </div>
+      );
+    case 'results': {
+      const r = v.result ?? {};
+      const title = (id: string) => v.stories?.find((s: any) => s.id === id)?.title ?? '';
+      return (
+        <div className="ph-stage">
+          {roundChip}
+          {r.empty && <h1 className="screen-title">Nobody wrote anything. Bold.</h1>}
+          {r.free && (
+            <div className="ph-free">
+              <h1 className="screen-title">Tonight's stories</h1>
+              {r.stories.map((s: any, i: number) => (
+                <div key={s.id} className="ph-free-story" style={{ animationDelay: `${i * 0.25}s` }}>
+                  <b>{s.title}</b>
+                  <p>{s.text}</p>
+                  <small>{s.by.map((id: string) => get(id)?.name).join(', ')}</small>
+                </div>
+              ))}
+            </div>
+          )}
+          {r.teams && (
+            <div className="ph-results">
+              {r.teams
+                .slice()
+                .sort((a: any, b: any) => b.pts - a.pts)
+                .map((t: any) => (
+                  <div key={t.id} className="ph-result-row">
+                    <div className="ph-members">
+                      {t.team.map((id: string) => (
+                        <Avatar key={id} p={get(id)} size="sm" />
+                      ))}
+                    </div>
+                    <div className="ph-bar" style={{ width: `${Math.max(4, (t.pts / Math.max(1, ...r.teams.map((x: any) => x.pts))) * 100)}%` }} />
+                    <b>{t.pts}</b>
+                    <TeamCalc t={t} stars={r.kind === 'stars'} />
+                  </div>
+                ))}
+            </div>
+          )}
+          {r.sentences && (
+            <>
+              <h2>Funniest lines</h2>
+              <ol className="ph-winners">
+                {r.sentences.map((s: any, i: number) => (
+                  <li key={i}>
+                    “{s.text}” <small>{s.votes} votes · {s.by.map((id: string) => get(id)?.name).join(', ')}</small>
+                  </li>
+                ))}
+              </ol>
+              {r.favorite && (
+                <p className="screen-sub">
+                  Favorite story: <b>{r.favorite.title}</b> ({r.favorite.votes} votes)
+                </p>
+              )}
+              {r.owners && (
+                <p className="ph-owners">
+                  Owners revealed:{' '}
+                  {r.owners.map((o: any) => (
+                    <span key={o.id}>
+                      {get(o.owner)?.name} owned “{title(o.id)}” (+{o.pts}){' '}
+                    </span>
+                  ))}
+                </p>
+              )}
+            </>
+          )}
+          {v.rounds > 1 && <StandingsLine snap={snap} round={v.round} rounds={v.rounds} deltas={v.deltas} />}
+          <Scoreboard snap={snap} deltas={v.deltas} limit={8} />
+        </div>
+      );
+    }
+    default:
+      return null;
+  }
+}
+
+function Teams({ teams, get, done }: { teams: string[][]; get: ReturnType<typeof usePlayers>; done: string[] }) {
+  return (
+    <div className="ph-teams">
+      {teams.map((t, i) => (
+        <div key={i} className="ph-team">
+          {t.map((id) => (
+            <Avatar key={id} p={get(id)} size="sm" dim={!done.includes(id)} badge={done.includes(id) ? '✓' : undefined} />
+          ))}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/**
+ * Stew pot: after a story is read, its scored words drop one by one into a bubbling pot and the
+ * pot's total climbs. Votes then multiply that total (shown on the results screen).
+ */
+function Tally({ v }: { v: any }) {
+  const words: { w: string; by?: string; kind: string; pts: number }[] = (v.tally?.words ?? []).filter((x: any) => x.kind !== 'free');
+  const now = useNow(80);
+  const [t0] = useState(now);
+  const step = Math.min(420, 6500 / Math.max(1, words.length));
+  const DROP = 900; // ms for a chip to fall into the pot (counted once it lands)
+  const launched = Math.min(words.length, Math.floor((now - t0) / step) + 1);
+  const landed = Math.max(0, Math.min(words.length, Math.floor((now - t0 - DROP) / step) + 1));
+  const total = words.slice(0, landed).reduce((a, b) => a + b.pts, 0);
+  const doneCooking = landed >= words.length && words.length > 0;
+  const [bump, setBump] = useState(0);
+  useEffect(() => setBump((b) => b + 1), [total]);
+  const heat = Math.min(1, landed / Math.max(8, words.length));
+  return (
+    <div className="ph-stage ph-tally">
+      <span className="ph-chip">
+        Story {v.idx} of {v.total} · into the pot
+      </span>
+      <h1 className="ph-prompt">{v.story?.title}</h1>
+      <div className="ph-stew">
+        {words.slice(Math.max(0, launched - 7), launched).map((x, k) => {
+          const i = Math.max(0, launched - 7) + k;
+          const dx = ((i * 37) % 9) - 4; // deterministic scatter, -4..4
+          return (
+            <span key={i} className={`ph-drop ${x.kind}`} style={{ ['--dx' as any]: `${dx * 22}px`, ['--rot' as any]: `${dx * 7}deg` }}>
+              {x.w}
+              {x.by && <small>{x.by}</small>}
+            </span>
+          );
+        })}
+        <svg className={`ph-pot ${doneCooking ? 'done' : ''}`} viewBox="0 0 300 230" aria-hidden>
+          <defs>
+            <linearGradient id="ph-pot-g" x1="0" x2="0" y1="0" y2="1">
+              <stop offset="0" stopColor="#5b6470" />
+              <stop offset="1" stopColor="#23272e" />
+            </linearGradient>
+            <radialGradient id="ph-stew-g" cx="0.5" cy="0.4" r="0.7">
+              <stop offset="0" stopColor="#f6c35a" />
+              <stop offset="1" stopColor="#c0612b" />
+            </radialGradient>
+          </defs>
+          {[0, 1, 2].map((k) => (
+            <path key={k} className="ph-steam" style={{ animationDelay: `${k * 0.7}s`, opacity: 0.25 + heat * 0.6 }} d={`M${110 + k * 40} 70 q-14 -22 0 -40 q14 -18 0 -36`} />
+          ))}
+          <ellipse cx="150" cy="86" rx="128" ry="26" fill="url(#ph-stew-g)" />
+          {Array.from({ length: 7 }, (_, k) => (
+            <circle key={k} className="ph-bubble" cx={60 + k * 30} cy={86 + ((k * 7) % 9) - 4} r={5 + ((k * 3) % 5)} style={{ animationDelay: `${(k * 0.37) % 1.4}s`, animationDuration: `${1.6 - heat * 0.8}s` }} />
+          ))}
+          <path d="M18 86 Q18 210 150 214 Q282 210 282 86 Z" fill="url(#ph-pot-g)" stroke="#111" strokeWidth="4" />
+          <ellipse cx="150" cy="86" rx="132" ry="28" fill="none" stroke="#8a939e" strokeWidth="8" />
+          <rect x="0" y="100" width="26" height="14" rx="7" fill="#3a4049" />
+          <rect x="274" y="100" width="26" height="14" rx="7" fill="#3a4049" />
+          <path d="M70 224 l20 -14 M230 224 l-20 -14 M150 228 v-12" stroke="#ff7b2e" strokeWidth="8" strokeLinecap="round" className="ph-flame" />
+        </svg>
+        <div key={bump} className="ph-tally-total">
+          {total}
+          <small> word pts</small>
+        </div>
+      </div>
+      <p className={`ph-stew-note ${doneCooking ? 'on' : ''}`}>
+        {words.length} words in the stew. The votes will multiply it.
+      </p>
+    </div>
+  );
+}
+
+/** Team results line: "N words × share = pts", revealed piece by piece. */
+function TeamCalc({ t, stars }: { t: any; stars: boolean }) {
+  const share = stars ? `${t.stars}★ / 5` : `${t.votes}/${t.eligible} votes`;
+  return (
+    <small className="ph-calc">
+      <span style={{ animationDelay: '0.2s' }}>🍲 {t.words ?? 0} words</span>
+      <span style={{ animationDelay: '0.9s' }}> × {share}</span>
+      <span className="eq" style={{ animationDelay: '1.6s' }}> = {t.pts}</span>
+    </small>
+  );
+}

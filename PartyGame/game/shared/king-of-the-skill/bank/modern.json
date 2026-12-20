@@ -1,0 +1,979 @@
+{
+  "category": "modern",
+  "questions": [
+    {
+      "id": "modern-001",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Which country did Nelson Mandela become president of in 1994?",
+      "options": [
+        "South Africa",
+        "Zimbabwe",
+        "Botswana",
+        "Ghana",
+        "Nigeria",
+        "Kenya"
+      ],
+      "answer": 0
+    },
+    {
+      "id": "modern-002",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Which wall divided a European capital from 1961 to 1989?",
+      "options": [
+        "Great Wall of China",
+        "Hadrian's Wall",
+        "Berlin Wall",
+        "The Maginot Line",
+        "Belfast Peace Wall",
+        "Wall of the Warsaw Ghetto"
+      ],
+      "answer": 2
+    },
+    {
+      "id": "modern-003",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "What do the initials USSR commonly refer to in English?",
+      "options": [
+        "Soviet Union",
+        "Warsaw Pact",
+        "Russian Empire",
+        "United Nations",
+        "Commonwealth of Independent States",
+        "Russian Republic"
+      ],
+      "answer": 0
+    },
+    {
+      "id": "modern-004",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Who refused to give up her seat in Montgomery and helped spark a citywide bus boycott?",
+      "options": [
+        "Mary Church Terrell",
+        "Sojourner Truth",
+        "Ida B. Wells",
+        "Fannie Lou Hamer",
+        "Harriet Tubman",
+        "Rosa Parks"
+      ],
+      "answer": 5
+    },
+    {
+      "id": "modern-005",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Who led the 1930 Salt March during India's struggle for independence?",
+      "options": [
+        "Subhas Chandra Bose",
+        "Mahatma Gandhi",
+        "B. R. Ambedkar",
+        "Rabindranath Tagore",
+        "Sardar Vallabhbhai Patel",
+        "Jawaharlal Nehru"
+      ],
+      "answer": 1
+    },
+    {
+      "id": "modern-006",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Which country attacked Pearl Harbor in 1941?",
+      "options": [
+        "Italy",
+        "Soviet Union",
+        "Germany",
+        "Hungary",
+        "Japan",
+        "United Kingdom"
+      ],
+      "answer": 4
+    },
+    {
+      "id": "modern-007",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Which country was reunified in 1990 after decades as communist East and capitalist West?",
+      "options": [
+        "Vietnam",
+        "Germany",
+        "Poland",
+        "Austria",
+        "Korea",
+        "Yemen"
+      ],
+      "answer": 1
+    },
+    {
+      "id": "modern-008",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Which war broke out in 1914 after the assassination of Archduke Franz Ferdinand?",
+      "options": [
+        "World War I",
+        "World War II",
+        "Russo-Japanese War",
+        "Crimean War",
+        "Franco-Prussian War",
+        "Second Boer War"
+      ],
+      "answer": 0
+    },
+    {
+      "id": "modern-009",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Which country offered the Louisiana Territory for sale to the United States?",
+      "options": [
+        "Russia",
+        "Portugal",
+        "France",
+        "Netherlands",
+        "Spain",
+        "Britain"
+      ],
+      "answer": 2
+    },
+    {
+      "id": "modern-010",
+      "difficulty": "easy",
+      "type": "typed",
+      "q": "Who was Britain's prime minister for most of World War II?",
+      "answers": [
+        "Winston Churchill",
+        "Churchill"
+      ],
+      "exact": false
+    },
+    {
+      "id": "modern-011",
+      "difficulty": "easy",
+      "type": "typed",
+      "q": "What was the name of the first woman to fly solo across the Atlantic?",
+      "answers": [
+        "Amelia Earhart",
+        "Earhart"
+      ],
+      "exact": false
+    },
+    {
+      "id": "modern-012",
+      "difficulty": "medium",
+      "type": "typed",
+      "q": "Which country saw the start of the Solidarity trade union in Gdańsk?",
+      "answers": [
+        "Poland"
+      ],
+      "exact": false
+    },
+    {
+      "id": "modern-013",
+      "difficulty": "easy",
+      "type": "typed",
+      "q": "What international organization founded in 1945 succeeded the League of Nations?",
+      "answers": [
+        "United Nations",
+        "The United Nations",
+        "UN"
+      ],
+      "exact": false
+    },
+    {
+      "id": "modern-014",
+      "difficulty": "easy",
+      "type": "typed",
+      "q": "Who became leader of the People's Republic of China at its founding in 1949?",
+      "answers": [
+        "Mao Zedong",
+        "Mao Tse-tung",
+        "Chairman Mao",
+        "Mao"
+      ],
+      "exact": false
+    },
+    {
+      "id": "modern-015",
+      "difficulty": "easy",
+      "type": "closest",
+      "kind": "year",
+      "q": "In what year did Robert E. Lee surrender at Appomattox Court House?",
+      "answer": 1865,
+      "min": 1800,
+      "max": 2025
+    },
+    {
+      "id": "modern-016",
+      "difficulty": "easy",
+      "type": "closest",
+      "kind": "year",
+      "q": "In what year did an earthquake and fires devastate San Francisco in the early 1900s?",
+      "answer": 1906,
+      "min": 1800,
+      "max": 2025
+    },
+    {
+      "id": "modern-017",
+      "difficulty": "easy",
+      "type": "closest",
+      "kind": "year",
+      "q": "What year did Japan formally surrender to end World War II?",
+      "answer": 1945,
+      "min": 1800,
+      "max": 2025
+    },
+    {
+      "id": "modern-018",
+      "difficulty": "easy",
+      "type": "closest",
+      "kind": "number",
+      "q": "What age was Anne Frank when she received the diary she began in 1942?",
+      "answer": 13,
+      "unit": "years old",
+      "min": 0,
+      "max": 35
+    },
+    {
+      "id": "modern-019",
+      "difficulty": "easy",
+      "type": "closest",
+      "kind": "location",
+      "q": "Pin the memorial where Martin Luther King Jr. spoke at the 1963 March on Washington.",
+      "answer": {
+        "lat": 38.889,
+        "lng": -77.05
+      },
+      "label": "Lincoln Memorial, Washington, DC, USA"
+    },
+    {
+      "id": "modern-020",
+      "difficulty": "hard",
+      "type": "closest",
+      "kind": "order",
+      "q": "Order these national founding or independence events by date, earliest first.",
+      "items": [
+        "India becomes independent",
+        "Israel declares independence",
+        "The People's Republic of China is proclaimed",
+        "Bangladesh declares independence"
+      ]
+    },
+    {
+      "id": "modern-021",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Who became Britain's first female prime minister in 1979?",
+      "options": [
+        "Shirley Williams",
+        "Theresa May",
+        "Betty Boothroyd",
+        "Barbara Wootton",
+        "Barbara Castle",
+        "Margaret Thatcher"
+      ],
+      "answer": 5
+    },
+    {
+      "id": "modern-022",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "Which European power ruled the colony of Saint-Domingue before Haiti declared independence?",
+      "options": [
+        "Denmark",
+        "Portugal",
+        "Spain",
+        "Britain",
+        "France",
+        "Netherlands"
+      ],
+      "answer": 4
+    },
+    {
+      "id": "modern-023",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "Which military alliance admitted West Germany in 1955?",
+      "options": [
+        "Arab League",
+        "CENTO",
+        "SEATO",
+        "NATO",
+        "Warsaw Pact",
+        "League of Nations"
+      ],
+      "answer": 3
+    },
+    {
+      "id": "modern-024",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "Which disease did the World Health Assembly declare eradicated in 1980?",
+      "options": [
+        "Polio",
+        "Smallpox",
+        "Tetanus",
+        "Cholera",
+        "Measles",
+        "Yellow fever"
+      ],
+      "answer": 1
+    },
+    {
+      "id": "modern-025",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "Which city hosted the trials of top Nazi leaders after World War II?",
+      "options": [
+        "Hamburg",
+        "Berlin",
+        "Munich",
+        "Dresden",
+        "Nuremberg",
+        "Frankfurt"
+      ],
+      "answer": 4
+    },
+    {
+      "id": "modern-026",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Who launched the Soviet reforms known as glasnost and perestroika?",
+      "options": [
+        "Leonid Brezhnev",
+        "Nikita Khrushchev",
+        "Mikhail Gorbachev",
+        "Boris Yeltsin",
+        "Yuri Andropov",
+        "Joseph Stalin"
+      ],
+      "answer": 2
+    },
+    {
+      "id": "modern-027",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "Which European country's Carnation Revolution overthrew its dictatorship in 1974?",
+      "options": [
+        "Greece",
+        "Romania",
+        "Italy",
+        "Spain",
+        "Hungary",
+        "Portugal"
+      ],
+      "answer": 5
+    },
+    {
+      "id": "modern-028",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Which canal did Egyptian president Gamal Abdel Nasser nationalize in 1956?",
+      "options": [
+        "Welland Canal",
+        "Panama Canal",
+        "Manchester Ship Canal",
+        "Suez Canal",
+        "Corinth Canal",
+        "Kiel Canal"
+      ],
+      "answer": 3
+    },
+    {
+      "id": "modern-029",
+      "difficulty": "medium",
+      "type": "typed",
+      "q": "What two-word name describes the restoration of imperial rule in Japan in 1868?",
+      "answers": [
+        "Meiji Restoration"
+      ],
+      "exact": false
+    },
+    {
+      "id": "modern-030",
+      "difficulty": "medium",
+      "type": "typed",
+      "q": "What was the name of the Cold War military alliance led by the Soviet Union beginning in 1955?",
+      "answers": [
+        "Warsaw Pact"
+      ],
+      "exact": false
+    },
+    {
+      "id": "modern-031",
+      "difficulty": "medium",
+      "type": "typed",
+      "q": "Which Argentine first lady was the subject of the musical Evita?",
+      "answers": [
+        "Eva Perón",
+        "Eva Peron"
+      ],
+      "exact": false
+    },
+    {
+      "id": "modern-032",
+      "difficulty": "medium",
+      "type": "typed",
+      "q": "Who became Cuba's prime minister in 1959 after the overthrow of Fulgencio Batista?",
+      "answers": [
+        "Fidel Castro",
+        "Castro"
+      ],
+      "exact": false
+    },
+    {
+      "id": "modern-033",
+      "difficulty": "medium",
+      "type": "typed",
+      "q": "What was South Africa's official system of racial segregation, dismantled in the early 1990s, called?",
+      "answers": [
+        "Apartheid"
+      ],
+      "exact": false
+    },
+    {
+      "id": "modern-034",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "year",
+      "q": "In what year did the Berlin Airlift begin during a Soviet blockade of the city?",
+      "answer": 1948,
+      "min": 1800,
+      "max": 2025
+    },
+    {
+      "id": "modern-035",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "year",
+      "q": "In what year did India and Pakistan gain independence from Britain?",
+      "answer": 1947,
+      "min": 1800,
+      "max": 2025
+    },
+    {
+      "id": "modern-036",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "year",
+      "q": "In which year did the Chernobyl disaster occur?",
+      "answer": 1986,
+      "min": 1800,
+      "max": 2025
+    },
+    {
+      "id": "modern-037",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "number",
+      "q": "How many days did the 1962 Cuban Missile Crisis last in its usual historical count?",
+      "answer": 13,
+      "unit": "days",
+      "min": 0,
+      "max": 40
+    },
+    {
+      "id": "modern-038",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "location",
+      "q": "Pin the South African island where Nelson Mandela served much of his prison sentence.",
+      "answer": {
+        "lat": -33.807,
+        "lng": 18.366
+      },
+      "label": "Robben Island, South Africa"
+    },
+    {
+      "id": "modern-039",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "location",
+      "q": "Pin the capital of Rwanda, where a memorial commemorates the 1994 genocide.",
+      "answer": {
+        "lat": -1.932,
+        "lng": 30.061
+      },
+      "label": "Kigali, Rwanda"
+    },
+    {
+      "id": "modern-040",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "order",
+      "q": "Order these revolutions by when they began, earliest first.",
+      "items": [
+        "Russia's October Revolution",
+        "Cuba's revolution against Batista",
+        "Iranian Revolution against the Shah",
+        "Germany's Peaceful Revolution"
+      ]
+    },
+    {
+      "id": "modern-041",
+      "difficulty": "hard",
+      "type": "choice",
+      "q": "Which treaty ended the Russo-Japanese War in 1905?",
+      "options": [
+        "Treaty of Portsmouth",
+        "Treaty of Versailles",
+        "Treaty of Trianon",
+        "Treaty of San Francisco",
+        "Treaty of Brest-Litovsk",
+        "Treaty of Shimonoseki"
+      ],
+      "answer": 0
+    },
+    {
+      "id": "modern-042",
+      "difficulty": "hard",
+      "type": "choice",
+      "q": "Which territory voted to leave the European Economic Community in a 1982 referendum?",
+      "options": [
+        "Gibraltar",
+        "Faroe Islands",
+        "Greenland",
+        "Canary Islands",
+        "Åland",
+        "Isle of Man"
+      ],
+      "answer": 2
+    },
+    {
+      "id": "modern-043",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "What Polish dockyard electrician became the first leader of Solidarity?",
+      "options": [
+        "Adam Michnik",
+        "Jacek Kuroń",
+        "Bronisław Geremek",
+        "Wojciech Jaruzelski",
+        "Tadeusz Mazowiecki",
+        "Lech Wałęsa"
+      ],
+      "answer": 5
+    },
+    {
+      "id": "modern-044",
+      "difficulty": "hard",
+      "type": "typed",
+      "q": "What empire was broken up by the treaties of Saint-Germain and Trianon after World War I?",
+      "answers": [
+        "Austria-Hungary",
+        "Austro-Hungary"
+      ],
+      "exact": false
+    },
+    {
+      "id": "modern-045",
+      "difficulty": "hard",
+      "type": "typed",
+      "q": "Which city gave its name to the 1955 conference of Asian and African states, hosted by Indonesia?",
+      "answers": [
+        "Bandung"
+      ],
+      "exact": false
+    },
+    {
+      "id": "modern-046",
+      "difficulty": "hard",
+      "type": "closest",
+      "kind": "year",
+      "q": "In what year was Algeria granted independence from France?",
+      "answer": 1962,
+      "min": 1800,
+      "max": 2025
+    },
+    {
+      "id": "modern-047",
+      "difficulty": "hard",
+      "type": "closest",
+      "kind": "year",
+      "q": "In what year did the Treaty of Maastricht take effect, formally creating the European Union?",
+      "answer": 1993,
+      "min": 1800,
+      "max": 2025
+    },
+    {
+      "id": "modern-048",
+      "difficulty": "hard",
+      "type": "closest",
+      "kind": "year",
+      "q": "In what year were the Camp David Accords between Egypt and Israel signed?",
+      "answer": 1978,
+      "min": 1800,
+      "max": 2025
+    },
+    {
+      "id": "modern-049",
+      "difficulty": "hard",
+      "type": "closest",
+      "kind": "location",
+      "q": "Pin the French city that served as the capital of the collaborationist government in World War II.",
+      "answer": {
+        "lat": 46.123,
+        "lng": 3.421
+      },
+      "label": "Vichy, France"
+    },
+    {
+      "id": "modern-050",
+      "difficulty": "hard",
+      "type": "closest",
+      "kind": "order",
+      "q": "Order these falls or handovers by date, earliest first.",
+      "items": [
+        "Saigon falls",
+        "German reunification",
+        "Hong Kong handover",
+        "Macau handover"
+      ]
+    },
+    {
+      "id": "modern-051",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Which city was the main starting point for the famous 1965 voting rights marches to Montgomery?",
+      "options": [
+        "Jackson",
+        "Mobile",
+        "Birmingham",
+        "Selma",
+        "Atlanta",
+        "Tuscaloosa"
+      ],
+      "answer": 3
+    },
+    {
+      "id": "modern-052",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Which continent did Roald Amundsen reach on the expedition that first reached the South Pole?",
+      "options": [
+        "Europe",
+        "Antarctica",
+        "South America",
+        "Asia",
+        "Australia",
+        "Africa"
+      ],
+      "answer": 1
+    },
+    {
+      "id": "modern-053",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "What historic route did many US settlers use to reach the Willamette Valley in the 1800s?",
+      "options": [
+        "Chisholm Trail",
+        "Great Wagon Road",
+        "Mormon Trail",
+        "Natchez Trace",
+        "Oregon Trail",
+        "Santa Fe Trail"
+      ],
+      "answer": 4
+    },
+    {
+      "id": "modern-054",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Which empire collapsed after World War I and was replaced in its core territory by the Republic of Türkiye?",
+      "options": [
+        "Austro-Hungarian Empire",
+        "German Empire",
+        "Russian Empire",
+        "Ottoman Empire",
+        "French colonial empire",
+        "British Empire"
+      ],
+      "answer": 3
+    },
+    {
+      "id": "modern-055",
+      "difficulty": "easy",
+      "type": "typed",
+      "q": "What was the first name of the woman named Nightingale who became famous for nursing during the Crimean War?",
+      "answers": [
+        "Florence",
+        "Florence Nightingale"
+      ],
+      "exact": false
+    },
+    {
+      "id": "modern-056",
+      "difficulty": "easy",
+      "type": "typed",
+      "q": "What passenger liner did a German submarine sink in May 1915, prompting outrage in the US?",
+      "answers": [
+        "Lusitania",
+        "RMS Lusitania"
+      ],
+      "exact": false
+    },
+    {
+      "id": "modern-057",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "year",
+      "q": "In what year did New York's Ellis Island immigration station first open?",
+      "answer": 1892,
+      "min": 1850,
+      "max": 2030
+    },
+    {
+      "id": "modern-058",
+      "difficulty": "easy",
+      "type": "closest",
+      "kind": "location",
+      "q": "Pin Tiananmen Square, the site of mass protests in Beijing in 1989.",
+      "answer": {
+        "lat": 39.904,
+        "lng": 116.391
+      },
+      "label": "Tiananmen Square, Beijing, China"
+    },
+    {
+      "id": "modern-059",
+      "difficulty": "easy",
+      "type": "closest",
+      "kind": "number",
+      "q": "How many Allied occupation zones was Germany divided into after World War II?",
+      "answer": 4,
+      "unit": "zones",
+      "min": 0,
+      "max": 12
+    },
+    {
+      "id": "modern-060",
+      "difficulty": "easy",
+      "type": "closest",
+      "kind": "order",
+      "q": "Order these events by date, earliest first.",
+      "items": [
+        "Opening of Ellis Island immigration station",
+        "Sinking of the Lusitania",
+        "India gains independence",
+        "Nelson Mandela is released from prison"
+      ]
+    },
+    {
+      "id": "modern-061",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "Which country took control of the canal connecting the Pacific and Caribbean on December 31, 1999?",
+      "options": [
+        "Mexico",
+        "Colombia",
+        "Costa Rica",
+        "Ecuador",
+        "Nicaragua",
+        "Panama"
+      ],
+      "answer": 5
+    },
+    {
+      "id": "modern-062",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "Which conflict led to the adoption of Mexico's 1917 constitution?",
+      "options": [
+        "Treaty of Guadalupe Hidalgo",
+        "Cristero War",
+        "The Pastry War",
+        "Mexican Revolution",
+        "Reform War",
+        "Mexican War of Independence"
+      ],
+      "answer": 3
+    },
+    {
+      "id": "modern-063",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "Which country was the first self-governing country to grant women the right to vote in national elections in 1893?",
+      "options": [
+        "New Zealand",
+        "United Kingdom",
+        "Australia",
+        "United States",
+        "Finland",
+        "Norway"
+      ],
+      "answer": 0
+    },
+    {
+      "id": "modern-064",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "Which movement organized boycotts and strikes led by César Chávez and Dolores Huerta?",
+      "options": [
+        "Railroad labor movement",
+        "Farmworker labor movement",
+        "Temperance movement",
+        "Women's suffrage movement",
+        "Populist movement",
+        "Anti-apartheid movement"
+      ],
+      "answer": 1
+    },
+    {
+      "id": "modern-065",
+      "difficulty": "medium",
+      "type": "typed",
+      "q": "What is the name of the 1884–85 conference that set rules for European colonial claims in Africa?",
+      "answers": [
+        "Berlin Conference",
+        "Berlin West Africa Conference",
+        "Congo Conference"
+      ],
+      "exact": false
+    },
+    {
+      "id": "modern-066",
+      "difficulty": "medium",
+      "type": "typed",
+      "q": "What name is given to the postwar US program that sent substantial economic aid to Western Europe?",
+      "answers": [
+        "Marshall Plan",
+        "European Recovery Program",
+        "ERP"
+      ],
+      "exact": false
+    },
+    {
+      "id": "modern-067",
+      "difficulty": "medium",
+      "type": "typed",
+      "q": "Who became the first provisional president of the Republic of China in 1912?",
+      "answers": [
+        "Sun Yat-sen",
+        "Sun Yat Sen",
+        "Sun Zhongshan"
+      ],
+      "exact": false
+    },
+    {
+      "id": "modern-068",
+      "difficulty": "hard",
+      "type": "closest",
+      "kind": "year",
+      "q": "What year saw both the first printing of the Communist Manifesto and popular upheavals across much of Europe?",
+      "answer": 1848,
+      "min": 1760,
+      "max": 2000
+    },
+    {
+      "id": "modern-069",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "number",
+      "q": "How many countries were created by the peaceful split of Czechoslovakia in 1993?",
+      "answer": 2,
+      "unit": "countries",
+      "min": 0,
+      "max": 12
+    },
+    {
+      "id": "modern-070",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "location",
+      "q": "Pin the Argentine capital from which the country's junta directed its side of the Falklands War in 1982.",
+      "answer": {
+        "lat": -34.604,
+        "lng": -58.382
+      },
+      "label": "Buenos Aires, Argentina"
+    },
+    {
+      "id": "modern-071",
+      "difficulty": "hard",
+      "type": "choice",
+      "q": "Which country overthrew Cambodia's Khmer Rouge government by taking Phnom Penh in 1979?",
+      "options": [
+        "Thailand",
+        "Indonesia",
+        "Malaysia",
+        "Laos",
+        "Vietnam",
+        "China"
+      ],
+      "answer": 4
+    },
+    {
+      "id": "modern-072",
+      "difficulty": "hard",
+      "type": "choice",
+      "q": "Which 1916 wartime agreement outlined British and French spheres of influence in former Ottoman lands?",
+      "options": [
+        "Treaty of Sèvres",
+        "Treaty of Lausanne",
+        "Sykes–Picot Agreement",
+        "Balfour Declaration",
+        "Treaty of Rapallo",
+        "San Remo Resolution"
+      ],
+      "answer": 2
+    },
+    {
+      "id": "modern-073",
+      "difficulty": "hard",
+      "type": "typed",
+      "q": "What surname belongs to the Czech playwright who became president after the 1989 Velvet Revolution?",
+      "answers": [
+        "Havel",
+        "Václav Havel",
+        "Vaclav Havel"
+      ],
+      "exact": false
+    },
+    {
+      "id": "modern-074",
+      "difficulty": "easy",
+      "type": "typed",
+      "q": "What name is given to the US era of rebuilding the South and redefining citizenship after the Civil War?",
+      "answers": [
+        "Reconstruction"
+      ],
+      "exact": false
+    },
+    {
+      "id": "modern-075",
+      "difficulty": "hard",
+      "type": "closest",
+      "kind": "number",
+      "q": "How many union republics were in the Soviet Union in 1989, before its breakup began?",
+      "answer": 15,
+      "unit": "republics",
+      "min": 0,
+      "max": 38
+    },
+    {
+      "id": "modern-076",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "Which country, whose capital is Luanda, gained independence from Portugal in 1975?",
+      "options": [
+        "Mozambique",
+        "Angola",
+        "Cabo Verde",
+        "Guinea-Bissau",
+        "Timor-Leste",
+        "São Tomé and Príncipe"
+      ],
+      "answer": 1
+    },
+    {
+      "id": "modern-077",
+      "difficulty": "hard",
+      "type": "closest",
+      "kind": "year",
+      "q": "In what year did Ghana gain independence from Britain under Kwame Nkrumah?",
+      "answer": 1957,
+      "min": 1880,
+      "max": 2000
+    }
+  ]
+}

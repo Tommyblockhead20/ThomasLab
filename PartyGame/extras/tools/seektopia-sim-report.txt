@@ -1,0 +1,191 @@
+Seektopia bot playtest: 7 atlases x 12 hiding settlements, smart hider and seeker bots.
+
+Atlas 27: 89 hiding settlements; median find 312s (regional 235s, local 75s)
+  Pinebury             297s reg  215 loc   82 q  7 towns  1 rej 0 trips 16 max wait   9s 
+  Pinemere             332s reg  215 loc  117 q  9 towns  1 rej 0 trips 14 max wait   9s 
+  Hawthorncombe        342s reg  269 loc   73 q 10 towns  1 rej 0 trips 18 max wait   9s 
+  Quarrydale           280s reg  175 loc  105 q  8 towns  1 rej 0 trips 15 max wait   7s 
+  Grovebridge          237s reg  194 loc   43 q  8 towns  2 rej 1 trips 16 max wait   0s 
+  Copperport           262s reg  189 loc   73 q  8 towns  2 rej 0 trips 10 max wait   9s 
+  Silverwick           325s reg  250 loc   75 q 10 towns  2 rej 1 trips 16 max wait   0s 
+  Northmere            270s reg  228 loc   42 q  9 towns  2 rej 1 trips 15 max wait   0s 
+  Rookgate             308s reg  245 loc   63 q 10 towns  2 rej 1 trips 24 max wait  10s 
+  Pinecroft            486s reg  276 loc  210 q 13 towns  1 rej 0 trips 17 max wait   7s HARD (1.6x)
+  Willowden            312s reg  279 loc   33 q  7 towns  1 rej 0 trips  9 max wait   9s 
+  Alderton             396s reg  235 loc  161 q 10 towns  1 rej 0 trips 19 max wait   9s 
+
+Atlas 91: 90 hiding settlements; median find 317s (regional 250s, local 74s)
+  Alderstead           334s reg  269 loc   65 q  7 towns  1 rej 0 trips  8 max wait   9s 
+  Willowcombe          317s reg  256 loc   61 q  9 towns  1 rej 0 trips 14 max wait   9s 
+  Ironford             345s reg  237 loc  108 q 10 towns  1 rej 0 trips 18 max wait   9s 
+  Rookbury             268s reg  194 loc   74 q  9 towns  1 rej 0 trips 11 max wait   9s 
+  Mosswick             291s reg  246 loc   45 q  9 towns  2 rej 1 trips 14 max wait   9s 
+  Silverford           290s reg  250 loc   40 q  9 towns  1 rej 0 trips 14 max wait   9s 
+  Willowgate           217s reg  177 loc   40 q  7 towns  1 rej 0 trips 11 max wait   0s 
+  Silverdale           453s reg  313 loc  140 q 11 towns  2 rej 1 trips 17 max wait   9s 
+  Copperhaven          543s reg  382 loc  161 q 14 towns  2 rej 1 trips 18 max wait   9s HARD (1.7x)
+  Larkhaven            425s reg  326 loc   99 q 12 towns  2 rej 1 trips 27 max wait   9s 
+  Kettleholt           313s reg  241 loc   72 q  8 towns  1 rej 0 trips 17 max wait   9s 
+  Grovefield           297s reg  220 loc   77 q  9 towns  1 rej 0 trips 14 max wait   9s 
+
+Atlas 185: 91 hiding settlements; median find 302s (regional 230s, local 85s)
+  Yewmere              344s reg  315 loc   29 q  9 towns  1 rej 0 trips 11 max wait   9s 
+  Rookford             323s reg  178 loc  145 q  9 towns  1 rej 0 trips 18 max wait  35s 
+  Oakbrook             280s reg  210 loc   70 q  9 towns  1 rej 0 trips 13 max wait   0s 
+  Ironstead            264s reg  131 loc  133 q  8 towns  1 rej 0 trips  8 max wait   9s 
+  Thistlewood          257s reg  171 loc   86 q  7 towns  1 rej 0 trips  9 max wait   9s 
+  Groveport            402s reg  284 loc  118 q  9 towns  1 rej 0 trips 24 max wait   9s 
+  Duncroft             278s reg  230 loc   48 q  9 towns  2 rej 1 trips 19 max wait   9s 
+  Northden             293s reg  242 loc   51 q  8 towns  1 rej 0 trips 12 max wait  10s 
+  Thistleton           417s reg  269 loc  148 q 12 towns  2 rej 1 trips 29 max wait  16s 
+  Junipermere          250s reg  197 loc   53 q  7 towns  1 rej 0 trips  9 max wait   9s 
+  Mosswood             302s reg  229 loc   73 q  9 towns  2 rej 1 trips 18 max wait   9s 
+  Grovecombe           356s reg  271 loc   85 q 11 towns  1 rej 0 trips 15 max wait   9s 
+
+Atlas 409: 89 hiding settlements; median find 357s (regional 302s, local 57s)
+  Northton             357s reg  308 loc   49 q  9 towns  2 rej 1 trips 16 max wait   9s 
+  Ferncroft            279s reg  222 loc   57 q  7 towns  1 rej 0 trips 11 max wait  33s 
+  Quarrygate           304s reg  299 loc    5 q  9 towns  1 rej 0 trips  6 max wait   9s 
+  Elmcroft             300s reg  171 loc  129 q  8 towns  1 rej 0 trips 17 max wait   0s 
+  Larkden              242s reg  198 loc   44 q  7 towns  2 rej 1 trips 23 max wait   0s 
+  Elmhaven             509s reg  391 loc  118 q 13 towns  3 rej 0 trips 18 max wait   7s 
+  Hawthornmere         347s reg  330 loc   17 q  9 towns  3 rej 1 trips 14 max wait   9s 
+  Dunfield             430s reg  386 loc   44 q 10 towns  2 rej 1 trips 16 max wait   9s 
+  Willowford           276s reg  188 loc   88 q 10 towns  1 rej 0 trips 14 max wait   2s 
+  Valestead            417s reg  251 loc  166 q 10 towns  1 rej 0 trips 15 max wait   9s 
+  Grovehaven           374s reg  333 loc   41 q 11 towns  1 rej 0 trips 13 max wait   9s 
+  Copperton            371s reg  302 loc   69 q 10 towns  2 rej 1 trips 11 max wait   9s 
+
+Atlas 92: 89 hiding settlements; median find 334s (regional 248s, local 79s)
+  Ironbrook            455s reg  438 loc   17 q  8 towns  1 rej 0 trips 17 max wait   9s 
+  Valestead            269s reg  248 loc   21 q  8 towns  1 rej 0 trips  7 max wait   9s 
+  Aldergate            310s reg  256 loc   54 q  9 towns  1 rej 0 trips 15 max wait   9s 
+  Fernbrook            260s reg  184 loc   76 q  9 towns  1 rej 0 trips 17 max wait   9s 
+  Coppermill           323s reg  242 loc   81 q 10 towns  2 rej 1 trips 20 max wait   9s 
+  Copperfield          525s reg  440 loc   85 q 11 towns  2 rej 1 trips 23 max wait   9s HARD (1.6x)
+  Irondale             236s reg  160 loc   76 q  7 towns  1 rej 0 trips 17 max wait   2s 
+  Larkbridge           334s reg  241 loc   93 q 10 towns  1 rej 0 trips 16 max wait   9s 
+  Pinestead            410s reg  272 loc  138 q 12 towns  1 rej 0 trips 21 max wait   9s 
+  Northgate            407s reg  328 loc   79 q  9 towns  1 rej 0 trips 23 max wait   9s 
+  Bramblehaven         374s reg  227 loc  147 q 11 towns  1 rej 0 trips 16 max wait   9s 
+  Fernwick             264s reg  223 loc   41 q  9 towns  1 rej 0 trips 14 max wait   9s 
+
+Atlas 780: 90 hiding settlements; median find 334s (regional 305s, local 53s)
+  Northmill            407s reg  350 loc   57 q 10 towns  1 rej 0 trips 13 max wait   0s 
+  Larkgate             300s reg  215 loc   85 q  9 towns  2 rej 0 trips 16 max wait  16s 
+  Rookmere             432s reg  308 loc  124 q 12 towns  3 rej 2 trips 32 max wait   9s 
+  Copperholt           334s reg  305 loc   29 q  9 towns  2 rej 1 trips 12 max wait   9s 
+  Ironford             246s reg  212 loc   34 q  7 towns  2 rej 1 trips 17 max wait   9s 
+  Junipercroft         297s reg  165 loc  132 q 10 towns  1 rej 0 trips 12 max wait   7s 
+  Larkdale             360s reg  319 loc   41 q 11 towns  1 rej 0 trips 13 max wait   0s 
+  Kettlemere           242s reg  209 loc   33 q  7 towns  2 rej 0 trips 11 max wait   9s 
+  Juniperwood          368s reg  315 loc   53 q 10 towns  2 rej 1 trips 15 max wait   9s 
+  Northford            290s reg  195 loc   95 q 10 towns  1 rej 0 trips 17 max wait   7s 
+  Bramblemere          308s reg  255 loc   53 q  9 towns  2 rej 1 trips 15 max wait  14s 
+  Hawthornwick         360s reg  327 loc   33 q  8 towns  1 rej 0 trips 11 max wait   9s 
+
+Atlas 11: 90 hiding settlements; median find 385s (regional 305s, local 81s)
+  Valeholt             411s reg  309 loc  102 q 10 towns  2 rej 1 trips 21 max wait   9s 
+  Pinecroft            453s reg  383 loc   70 q 11 towns  2 rej 1 trips 16 max wait   2s 
+  Groveholt            385s reg  338 loc   47 q 12 towns  2 rej 1 trips 18 max wait  21s 
+  Valecombe            518s reg  305 loc  213 q 12 towns  2 rej 1 trips 31 max wait  18s 
+  Ironcombe            562s reg  420 loc  142 q 13 towns  1 rej 0 trips 24 max wait  10s 
+  Copperbrook          415s reg  335 loc   80 q 10 towns  1 rej 0 trips 22 max wait   9s 
+  Kettlewood           180s reg  135 loc   45 q  6 towns  2 rej 1 trips 13 max wait   7s EASY (0.5x)
+  Copperdale           270s reg  221 loc   49 q  8 towns  1 rej 0 trips 12 max wait   9s 
+  Oakford              284s reg  171 loc  113 q  7 towns  2 rej 0 trips 14 max wait   9s 
+  Elmbridge            245s reg  148 loc   97 q  8 towns  1 rej 0 trips 11 max wait   7s 
+  Larkford             225s reg  208 loc   17 q  7 towns  1 rej 0 trips 11 max wait   6s 
+  Hawthornbury         357s reg  276 loc   81 q 11 towns  1 rej 0 trips 17 max wait  10s 
+
+Overall: 84 games, 84 finished. Median 323s; regional 248s; local 73s.
+Departure waits: median 0s, over 60s: 0 of 463 ; longest 35s
+Trip lengths: median 5s, longest 145s
+Seeker rides by mode (count, mean seconds): walk 1113 (9s), horse 81 (34s), train 74 (6s), row 36 (9s), coach 27 (10s)
+
+Questions the bots chose (asked / ruled something out). Never-split ones are the weak spots:
+  R-east                         84   82 
+  L-outer                        76   52 
+  R-same-size                    62   59 
+  R-district                     57   53 
+  R-same-country                 27   26 
+  L-roof                         24   21 
+  R-survey                       21   14 
+  R-higher                       20   19 
+  R-radius-4                     19   16 
+  R-photo-shop                   18   16 
+  R-north                        18   17 
+  R-same-bank                    15   12 
+  L-gate                         13    8 
+  L-district                     13   11 
+  R-closer-lake                  12   13 
+  R-more-mill                    12   12 
+  R-photo-mine                   11   10 
+  R-count-blacksmith             11    8 
+  R-closer-mountain              11    9 
+  R-more-inn                     11    8 
+  R-same-coach                   11    8 
+  R-survey-far                   10    8 
+  L-by-green                     10    9 
+  R-more-green                   10   10 
+  R-near-mine                     8    7 
+  R-near-station                  8    5 
+  L-gate-road                     8    6 
+  R-photo-green                   8    9 
+  R-more-market                   7    7 
+  R-photo-mill                    6    7 
+  L-near-green                    6    6 
+  R-count-church                  6    6 
+  L-same-market                   6    2   WEAK (33% useful)
+  L-survey-far                    6    6 
+  R-more-shop                     6    6 
+  L-home                          6    5 
+  R-same-port                     6    6 
+  L-waterfront                    6    5 
+  L-higher                        5    8 
+  R-count-mill                    5    5 
+  L-same-inn                      5    4 
+  R-count-green                   5    6 
+  R-near-castle                   5    5 
+  R-more-church                   5    5 
+  R-same-castle                   5    5 
+  R-count-shop                    5    5 
+  R-same-station                  4    4 
+  R-count-inn                     4    4 
+  R-count-market                  4    4 
+  L-near-market                   4    4 
+  R-closer-coast                  3    3 
+  L-crossroads                    3    3 
+  L-survey                        3    3 
+  L-same-church                   3    2 
+  L-near-church                   3    2 
+  R-radius-10                     3    3 
+  L-same-mill                     3    2 
+  R-count-square                  3    3 
+  R-direct-coach                  3    4 
+  L-coaching-stop                 2    2 
+  R-same-city                     2    1 
+  R-direct-train                  2    2 
+  R-closer-port                   2    2 
+  R-closer-castle                 2    3 
+  R-closer-abbey                  2    2 
+  R-closer-canal                  2    3 
+  R-closer-mine                   2    2 
+  R-same-college                  2    1 
+  R-same-abbey                    1    2 
+  L-east                          1    2 
+  L-radius-3                      1    1 
+  R-closer-river                  1    2 
+  R-photo-inn                     1    0   WEAK (0% useful)
+  R-closer-wood                   1    2 
+  L-shopping                      1    1 
+  L-north                         1    1 
+  L-radius-1                      1    0   WEAK (0% useful)
+  R-count-mine                    1    2 
+  R-closer-college                1    1 
+  R-closer-dock                   1    0   WEAK (0% useful)
+  L-radius-6                      1    1 
+  L-open-ground                   0    1 
+  L-green                         0    1 
+Best available question still split nothing (bot gave up asking):
+  R-higher                     1x

@@ -1,0 +1,1001 @@
+{
+  "category": "transportation",
+  "questions": [
+    {
+      "id": "transportation-001",
+      "difficulty": "easy",
+      "type": "typed",
+      "q": "Which pedal in a manual car do you press to change gears?",
+      "answers": [
+        "Clutch",
+        "The clutch",
+        "Clutch pedal"
+      ],
+      "exact": false
+    },
+    {
+      "id": "transportation-002",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "What does a red octagonal sign mean to a US driver?",
+      "options": [
+        "One way",
+        "Stop",
+        "Railroad crossing",
+        "No entry",
+        "Speed limit",
+        "Yield"
+      ],
+      "answer": 1
+    },
+    {
+      "id": "transportation-003",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Which small vehicle carries a rider on two wheels and is usually moved by pedals?",
+      "options": [
+        "Skateboard",
+        "Unicycle",
+        "Tricycle",
+        "Bicycle",
+        "Scooter",
+        "Motorcycle"
+      ],
+      "answer": 3
+    },
+    {
+      "id": "transportation-004",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "What is the name for a commercial plane's room where the pilots sit?",
+      "options": [
+        "Cockpit",
+        "Galley",
+        "Cabin",
+        "Avionics bay",
+        "Cargo hold",
+        "Passenger lavatory"
+      ],
+      "answer": 0
+    },
+    {
+      "id": "transportation-005",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Which type of vessel regularly carries passengers and their cars across water?",
+      "options": [
+        "Speedboat",
+        "Tugboat",
+        "Submarine",
+        "Ferry",
+        "Container ship",
+        "Cargo barge"
+      ],
+      "answer": 3
+    },
+    {
+      "id": "transportation-006",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "What does a car's speedometer show?",
+      "options": [
+        "Engine temperature",
+        "Battery voltage",
+        "Fuel level",
+        "Distance traveled",
+        "Tire pressure",
+        "Current speed"
+      ],
+      "answer": 5
+    },
+    {
+      "id": "transportation-007",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "What is the retractable wheel assembly on a typical passenger jet called?",
+      "options": [
+        "Air brakes",
+        "Landing gear",
+        "Wing flaps",
+        "Leading-edge slats",
+        "Thrust reversers",
+        "Tailplane"
+      ],
+      "answer": 1
+    },
+    {
+      "id": "transportation-008",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Which kind of urban transit is best known for running trains through tunnels beneath streets?",
+      "options": [
+        "Bus",
+        "Elevated railway",
+        "Gondola",
+        "Trolleybus",
+        "Ferry",
+        "Subway"
+      ],
+      "answer": 5
+    },
+    {
+      "id": "transportation-009",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "On a conventional ship, what hinged surface is moved to change its heading?",
+      "options": [
+        "Stern rail",
+        "Anchor",
+        "Propeller",
+        "Mast",
+        "Rudder",
+        "Keel"
+      ],
+      "answer": 4
+    },
+    {
+      "id": "transportation-010",
+      "difficulty": "easy",
+      "type": "typed",
+      "q": "What kind of aircraft can hover over a fixed point using a large rotor above the cabin?",
+      "answers": [
+        "Helicopter",
+        "Chopper",
+        "Helicopters"
+      ],
+      "exact": false
+    },
+    {
+      "id": "transportation-011",
+      "difficulty": "easy",
+      "type": "typed",
+      "q": "What device measures the total distance a car has traveled?",
+      "answers": [
+        "Odometer"
+      ],
+      "exact": false
+    },
+    {
+      "id": "transportation-012",
+      "difficulty": "easy",
+      "type": "typed",
+      "q": "Which maker produced the Beetle, sometimes nicknamed the Bug?",
+      "answers": [
+        "Volkswagen",
+        "VW"
+      ],
+      "exact": false
+    },
+    {
+      "id": "transportation-013",
+      "difficulty": "easy",
+      "type": "typed",
+      "q": "What circular intersection design requires entering drivers to yield to traffic already in the circle?",
+      "answers": [
+        "Roundabout",
+        "Modern roundabout"
+      ],
+      "exact": false
+    },
+    {
+      "id": "transportation-014",
+      "difficulty": "easy",
+      "type": "typed",
+      "q": "What kind of vehicle is used to push or pull larger ships in tight spaces?",
+      "answers": [
+        "Tugboat",
+        "Tug boat",
+        "Tug"
+      ],
+      "exact": false
+    },
+    {
+      "id": "transportation-015",
+      "difficulty": "easy",
+      "type": "closest",
+      "kind": "number",
+      "q": "How many wheels does a standard passenger car use to drive along the road, excluding the spare?",
+      "answer": 4,
+      "unit": "wheels",
+      "min": 0,
+      "max": 12
+    },
+    {
+      "id": "transportation-016",
+      "difficulty": "easy",
+      "type": "closest",
+      "kind": "number",
+      "q": "How many passenger decks does an original London Routemaster bus have?",
+      "answer": 2,
+      "unit": "levels",
+      "min": 0,
+      "max": 10
+    },
+    {
+      "id": "transportation-017",
+      "difficulty": "easy",
+      "type": "closest",
+      "kind": "year",
+      "q": "In what year did the Titanic sink on its first voyage?",
+      "answer": 1912,
+      "min": 1750,
+      "max": 2030
+    },
+    {
+      "id": "transportation-018",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "number",
+      "q": "How many engines did the original Boeing 737-100 have?",
+      "answer": 2,
+      "unit": "engines",
+      "min": 0,
+      "max": 10
+    },
+    {
+      "id": "transportation-019",
+      "difficulty": "easy",
+      "type": "closest",
+      "kind": "location",
+      "q": "Pin the Golden Gate Bridge, which links San Francisco and Marin County.",
+      "answer": {
+        "lat": 37.819,
+        "lng": -122.478
+      },
+      "label": "Golden Gate Bridge, California, USA"
+    },
+    {
+      "id": "transportation-020",
+      "difficulty": "easy",
+      "type": "closest",
+      "kind": "order",
+      "q": "Order the normal steps of an airline flight, earliest first.",
+      "items": [
+        "Push back from gate",
+        "Take off",
+        "Cruise at altitude",
+        "Land on runway"
+      ]
+    },
+    {
+      "id": "transportation-021",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "What does the term 'draft' mean for a ship at rest?",
+      "options": [
+        "Depth of its hull below the waterline",
+        "Distance from bow to stern",
+        "Width at the waterline",
+        "Height of its biggest mast",
+        "Total cargo weight",
+        "Distance between decks"
+      ],
+      "answer": 0
+    },
+    {
+      "id": "transportation-022",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Which car was Ford already making when it introduced its moving assembly line in 1913?",
+      "options": [
+        "Escort",
+        "Model T",
+        "Fairlane",
+        "Model A",
+        "Thunderbird",
+        "Mustang"
+      ],
+      "answer": 1
+    },
+    {
+      "id": "transportation-023",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "Which country launched the original Shinkansen high-speed rail line?",
+      "options": [
+        "Germany",
+        "South Korea",
+        "Japan",
+        "Spain",
+        "China",
+        "France"
+      ],
+      "answer": 2
+    },
+    {
+      "id": "transportation-024",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "Which kind of aviation instrument shows altitude?",
+      "options": [
+        "Airspeed indicator",
+        "Turn coordinator",
+        "Altimeter",
+        "Compass",
+        "Gyroscope",
+        "Vertical speed indicator"
+      ],
+      "answer": 2
+    },
+    {
+      "id": "transportation-025",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "What does it mean when a plane flies at Mach 2?",
+      "options": [
+        "Two knots",
+        "Twice its stall speed",
+        "Two miles per second",
+        "Twice the speed of sound",
+        "Half the speed of sound",
+        "Twice the speed of light"
+      ],
+      "answer": 3
+    },
+    {
+      "id": "transportation-026",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Which road is known as the Mother Road that once ran from Chicago to Southern California?",
+      "options": [
+        "US Route 50",
+        "US Route 66",
+        "Pacific Coast Highway",
+        "Interstate 80",
+        "Interstate 10",
+        "US Route 1"
+      ],
+      "answer": 1
+    },
+    {
+      "id": "transportation-027",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "What canal structures raise or lower a boat by changing the water level in a chamber?",
+      "options": [
+        "Slipways",
+        "Dry docks",
+        "Mooring buoys",
+        "Breakwaters",
+        "Locks",
+        "Jetties"
+      ],
+      "answer": 4
+    },
+    {
+      "id": "transportation-028",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "Which body of water does the Channel Tunnel run beneath?",
+      "options": [
+        "English Channel",
+        "Strait of Gibraltar",
+        "Irish Sea",
+        "Celtic Sea",
+        "North Sea",
+        "Bay of Biscay"
+      ],
+      "answer": 0
+    },
+    {
+      "id": "transportation-029",
+      "difficulty": "medium",
+      "type": "typed",
+      "q": "What is the name for a train that floats above its guideway using magnetic forces?",
+      "answers": [
+        "Maglev",
+        "Maglev train"
+      ],
+      "exact": false
+    },
+    {
+      "id": "transportation-030",
+      "difficulty": "medium",
+      "type": "typed",
+      "q": "What is the ship's left side called when you're facing the bow?",
+      "answers": [
+        "Port",
+        "Port side"
+      ],
+      "exact": false
+    },
+    {
+      "id": "transportation-031",
+      "difficulty": "medium",
+      "type": "typed",
+      "q": "What hinged surfaces near the outer trailing edge of a conventional airplane's wings make it roll?",
+      "answers": [
+        "Aileron",
+        "Ailerons"
+      ],
+      "exact": false
+    },
+    {
+      "id": "transportation-032",
+      "difficulty": "medium",
+      "type": "typed",
+      "q": "What car engine type is named for the inventor Rudolf and ignites fuel by compression?",
+      "answers": [
+        "Diesel",
+        "Diesel engine"
+      ],
+      "exact": false
+    },
+    {
+      "id": "transportation-033",
+      "difficulty": "medium",
+      "type": "typed",
+      "q": "Which luxury rail service made its inaugural trip from Paris toward Constantinople in October 1883?",
+      "answers": [
+        "Orient Express",
+        "The Orient Express"
+      ],
+      "exact": false
+    },
+    {
+      "id": "transportation-034",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "year",
+      "q": "In what year did the Wright brothers achieve their first powered flights at Kill Devil Hills, North Carolina?",
+      "answer": 1903,
+      "min": 1750,
+      "max": 2030
+    },
+    {
+      "id": "transportation-035",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "year",
+      "q": "In what year did the Panama Canal open to commercial shipping?",
+      "answer": 1914,
+      "min": 1750,
+      "max": 2030
+    },
+    {
+      "id": "transportation-036",
+      "difficulty": "hard",
+      "type": "closest",
+      "kind": "year",
+      "q": "What year did the first Boeing 747 passenger service begin?",
+      "answer": 1970,
+      "min": 1750,
+      "max": 2030
+    },
+    {
+      "id": "transportation-037",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "number",
+      "q": "How many engines did production Concorde airliners use?",
+      "answer": 4,
+      "unit": "engines",
+      "min": 0,
+      "max": 12
+    },
+    {
+      "id": "transportation-038",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "number",
+      "q": "How many hours did Lindbergh's New York to Paris flight take, rounded down to a whole hour?",
+      "answer": 33,
+      "unit": "hours",
+      "min": 0,
+      "max": 80
+    },
+    {
+      "id": "transportation-039",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "location",
+      "q": "Pin Grand Central Terminal, the railway station in New York City.",
+      "answer": {
+        "lat": 40.753,
+        "lng": -73.977
+      },
+      "label": "Grand Central Terminal, Manhattan, USA"
+    },
+    {
+      "id": "transportation-040",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "order",
+      "q": "Order these types of transport by when commercial service started, earliest first.",
+      "items": [
+        "Steam passenger railway",
+        "London Underground",
+        "Boeing 707 jet service",
+        "Concorde passenger service"
+      ]
+    },
+    {
+      "id": "transportation-041",
+      "difficulty": "hard",
+      "type": "choice",
+      "q": "Which ship laid the first lasting transatlantic telegraph cable in 1866?",
+      "options": [
+        "HMS Challenger",
+        "RMS Lusitania",
+        "HMS Beagle",
+        "SS Great Western",
+        "RMS Persia",
+        "SS Great Eastern"
+      ],
+      "answer": 5
+    },
+    {
+      "id": "transportation-042",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "Which city is the eastern terminus of the main Trans-Siberian Railway from Moscow?",
+      "options": [
+        "Yekaterinburg",
+        "Novosibirsk",
+        "Omsk",
+        "Vladivostok",
+        "Khabarovsk",
+        "Irkutsk"
+      ],
+      "answer": 3
+    },
+    {
+      "id": "transportation-043",
+      "difficulty": "hard",
+      "type": "choice",
+      "q": "What name describes a 2-6-0 steam locomotive with two leading wheels and six driving wheels?",
+      "options": [
+        "Hudson",
+        "Consolidation",
+        "Prairie",
+        "Pacific",
+        "Mikado",
+        "Mogul"
+      ],
+      "answer": 5
+    },
+    {
+      "id": "transportation-044",
+      "difficulty": "hard",
+      "type": "typed",
+      "q": "Who developed the steam turbines demonstrated aboard the experimental ship Turbinia?",
+      "answers": [
+        "Charles Parsons",
+        "Charles A. Parsons",
+        "Parsons"
+      ],
+      "exact": false
+    },
+    {
+      "id": "transportation-045",
+      "difficulty": "hard",
+      "type": "typed",
+      "q": "Which Egyptian city sits on the west bank of the Suez Canal at its Mediterranean entrance?",
+      "answers": [
+        "Port Said",
+        "Port Saïd",
+        "Port-Saïd"
+      ],
+      "exact": false
+    },
+    {
+      "id": "transportation-046",
+      "difficulty": "hard",
+      "type": "closest",
+      "kind": "year",
+      "q": "In what year did London's first underground passenger railway open?",
+      "answer": 1863,
+      "min": 1750,
+      "max": 2030
+    },
+    {
+      "id": "transportation-047",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "year",
+      "q": "In what year did the English Channel Tunnel officially open?",
+      "answer": 1994,
+      "min": 1750,
+      "max": 2030
+    },
+    {
+      "id": "transportation-048",
+      "difficulty": "hard",
+      "type": "closest",
+      "kind": "number",
+      "q": "What is the standard railway track gauge in millimeters in countries using 'standard gauge'?",
+      "answer": 1435,
+      "unit": "millimeters",
+      "min": 0,
+      "max": 3200
+    },
+    {
+      "id": "transportation-049",
+      "difficulty": "hard",
+      "type": "closest",
+      "kind": "number",
+      "q": "In feet, what is the cargo container unit represented by 'TEU' based on?",
+      "answer": 20,
+      "unit": "feet",
+      "min": 0,
+      "max": 60
+    },
+    {
+      "id": "transportation-050",
+      "difficulty": "hard",
+      "type": "closest",
+      "kind": "order",
+      "q": "Order these US passenger and shipping landmarks by their official openings, earliest first.",
+      "items": [
+        "Erie Canal",
+        "Brooklyn Bridge",
+        "Grand Central Terminal",
+        "San Francisco–Oakland Bay Bridge"
+      ]
+    },
+    {
+      "id": "transportation-051",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Which US railroad operates the Acela passenger service?",
+      "options": [
+        "Norfolk Southern",
+        "Union Pacific",
+        "Amtrak",
+        "Canadian Pacific",
+        "CSX",
+        "BNSF Railway"
+      ],
+      "answer": 2
+    },
+    {
+      "id": "transportation-052",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Which small boat is traditionally propelled by a double-bladed paddle?",
+      "options": [
+        "Kayak",
+        "Rowboat",
+        "Sailboat",
+        "Gondola",
+        "Raft",
+        "Tugboat"
+      ],
+      "answer": 0
+    },
+    {
+      "id": "transportation-053",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "What device tracks a car's engine revolutions per minute?",
+      "options": [
+        "Altimeter",
+        "Thermometer",
+        "Odometer",
+        "Speedometer",
+        "Tachometer",
+        "Barometer"
+      ],
+      "answer": 4
+    },
+    {
+      "id": "transportation-054",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Which type of airship uses internal pressure to hold its shape without a rigid frame?",
+      "options": [
+        "Helicopter",
+        "Blimp",
+        "Gyrocopter",
+        "Glider",
+        "Hot-air balloon",
+        "Quadcopter"
+      ],
+      "answer": 1
+    },
+    {
+      "id": "transportation-055",
+      "difficulty": "easy",
+      "type": "typed",
+      "q": "What do you call the paved strip aircraft use to take off and land at an airport?",
+      "answers": [
+        "Runway",
+        "Airstrip",
+        "Landing strip",
+        "Takeoff runway"
+      ],
+      "exact": false
+    },
+    {
+      "id": "transportation-056",
+      "difficulty": "easy",
+      "type": "typed",
+      "q": "What are the crosspieces under railroad rails called?",
+      "answers": [
+        "Railroad ties",
+        "Ties",
+        "Sleepers"
+      ],
+      "exact": false
+    },
+    {
+      "id": "transportation-057",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "number",
+      "q": "How many axles does a conventional US 18-wheeler with a tandem tractor and tandem trailer have?",
+      "answer": 5,
+      "unit": "axles",
+      "min": 0,
+      "max": 16
+    },
+    {
+      "id": "transportation-058",
+      "difficulty": "easy",
+      "type": "closest",
+      "kind": "number",
+      "q": "In a single-joint 'bendy bus,' how many main passenger sections are linked by the joint?",
+      "answer": 2,
+      "unit": "sections",
+      "min": 0,
+      "max": 12
+    },
+    {
+      "id": "transportation-059",
+      "difficulty": "easy",
+      "type": "closest",
+      "kind": "location",
+      "q": "Pin the Gare du Nord railway station in Paris.",
+      "answer": {
+        "lat": 48.881,
+        "lng": 2.356
+      },
+      "label": "Gare du Nord, Paris, France"
+    },
+    {
+      "id": "transportation-060",
+      "difficulty": "easy",
+      "type": "closest",
+      "kind": "order",
+      "q": "Order these steps on a typical passenger rail journey, from before departure to getting off.",
+      "items": [
+        "Check the departure board",
+        "Board the train",
+        "Travel to the destination",
+        "Exit at the destination"
+      ]
+    },
+    {
+      "id": "transportation-061",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Which US city is famous for streetcars pulled along by moving cables beneath the street?",
+      "options": [
+        "Philadelphia",
+        "Los Angeles",
+        "New Orleans",
+        "Seattle",
+        "Boston",
+        "San Francisco"
+      ],
+      "answer": 5
+    },
+    {
+      "id": "transportation-062",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "In the classic name 'four-wheel drive,' what does the 'four' count?",
+      "options": [
+        "Engine cylinders",
+        "Forward gears",
+        "Turns of the steering wheel",
+        "Axles",
+        "Wheels that can receive engine power",
+        "Drive cycles per minute"
+      ],
+      "answer": 4
+    },
+    {
+      "id": "transportation-063",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "Which vessel design is named for the underwater lifting surfaces that raise its hull as it moves?",
+      "options": [
+        "Flat-bottomed barge",
+        "Trawler",
+        "Hydrofoil",
+        "Dhow",
+        "Clipper",
+        "Sternwheeler"
+      ],
+      "answer": 2
+    },
+    {
+      "id": "transportation-064",
+      "difficulty": "hard",
+      "type": "choice",
+      "q": "Which company introduced the Jeep-branded original Cherokee as a production SUV in the 1970s?",
+      "options": [
+        "American Motors",
+        "Toyota",
+        "Ford",
+        "Studebaker",
+        "Nissan",
+        "General Motors"
+      ],
+      "answer": 0
+    },
+    {
+      "id": "transportation-065",
+      "difficulty": "medium",
+      "type": "typed",
+      "q": "What is the raised walkway called that connects an airport gate to a boarding airplane?",
+      "answers": [
+        "Jet bridge",
+        "Jetway",
+        "Boarding bridge",
+        "Airbridge",
+        "Air bridge"
+      ],
+      "exact": false
+    },
+    {
+      "id": "transportation-066",
+      "difficulty": "medium",
+      "type": "typed",
+      "q": "What type of early bicycle had a very large front wheel and a much smaller rear wheel?",
+      "answers": [
+        "Penny-farthing",
+        "Penny farthing",
+        "High-wheeler",
+        "High wheeler",
+        "High-wheel bicycle"
+      ],
+      "exact": false
+    },
+    {
+      "id": "transportation-067",
+      "difficulty": "medium",
+      "type": "typed",
+      "q": "What is the forward end of a boat or ship called?",
+      "answers": [
+        "Bow",
+        "Ship’s bow",
+        "The boat’s bow"
+      ],
+      "exact": false
+    },
+    {
+      "id": "transportation-068",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "number",
+      "q": "How many seconds did the Wright brothers' first powered flight last?",
+      "answer": 12,
+      "unit": "seconds",
+      "min": 0,
+      "max": 60
+    },
+    {
+      "id": "transportation-069",
+      "difficulty": "hard",
+      "type": "closest",
+      "kind": "duration",
+      "q": "How many minutes, to the nearest minute, did the Concorde flight from New York JFK to London Heathrow take on February 7, 1996?",
+      "answer": 173,
+      "min": 0,
+      "max": 360
+    },
+    {
+      "id": "transportation-070",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "year",
+      "q": "In what year did the first aircraft fly nonstop across the Atlantic, with Alcock and Brown?",
+      "answer": 1919,
+      "min": 1850,
+      "max": 2030
+    },
+    {
+      "id": "transportation-071",
+      "difficulty": "hard",
+      "type": "choice",
+      "q": "Who drove Locomotion No. 1 at the 1825 opening of the Stockton and Darlington Railway?",
+      "options": [
+        "Timothy Hackworth",
+        "George Stephenson",
+        "Richard Trevithick",
+        "Daniel Gooch",
+        "Isambard Kingdom Brunel",
+        "Robert Stephenson"
+      ],
+      "answer": 1
+    },
+    {
+      "id": "transportation-072",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "Which US railroad completed the first transcontinental line by joining the Union Pacific in Utah?",
+      "options": [
+        "Santa Fe Railway",
+        "Central Pacific Railroad",
+        "Northern Pacific Railway",
+        "Southern Pacific Railroad",
+        "Great Northern Railway",
+        "Pennsylvania Railroad"
+      ],
+      "answer": 1
+    },
+    {
+      "id": "transportation-073",
+      "difficulty": "hard",
+      "type": "typed",
+      "q": "What name is given to the mark on a ship's hull that shows how low the ship may safely sit when loaded?",
+      "answers": [
+        "Plimsoll line",
+        "Load line",
+        "Plimsoll mark"
+      ],
+      "exact": false
+    },
+    {
+      "id": "transportation-074",
+      "difficulty": "hard",
+      "type": "typed",
+      "q": "Which Japanese company began selling its first mass-produced vehicle on four wheels, the T360, in 1963?",
+      "answers": [
+        "Honda",
+        "Honda Motor"
+      ],
+      "exact": false
+    },
+    {
+      "id": "transportation-075",
+      "difficulty": "hard",
+      "type": "closest",
+      "kind": "location",
+      "q": "Pin the place in Utah where the rails of the first US transcontinental railroad were joined in 1869.",
+      "answer": {
+        "lat": 41.618,
+        "lng": -112.548
+      },
+      "label": "Promontory Summit, Utah, USA"
+    },
+    {
+      "id": "transportation-076",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "Which pair of movable rails selects the route through a railway turnout?",
+      "options": [
+        "Guard rails",
+        "Switch points",
+        "Rail joints",
+        "Stock rails",
+        "Sleepers",
+        "Ballast"
+      ],
+      "answer": 1
+    },
+    {
+      "id": "transportation-077",
+      "difficulty": "medium",
+      "type": "typed",
+      "q": "What is the term for a steep railway with two cable-linked cars that counterbalance each other?",
+      "answers": [
+        "Funicular",
+        "Funicular railway"
+      ],
+      "exact": false
+    },
+    {
+      "id": "transportation-078",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "year",
+      "q": "In what year did New York City's first IRT subway line open to passengers?",
+      "answer": 1904,
+      "min": 1800,
+      "max": 2030
+    }
+  ]
+}

@@ -1,0 +1,969 @@
+{
+  "category": "food",
+  "questions": [
+    {
+      "id": "food-001",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Which fruit is the base of guacamole?",
+      "options": [
+        "Papaya",
+        "Mango",
+        "Green tomato",
+        "Lime",
+        "Avocado",
+        "Tomatillo"
+      ],
+      "answer": 4
+    },
+    {
+      "id": "food-002",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Which seed paste gives traditional chickpea hummus much of its nutty flavor?",
+      "options": [
+        "Miso",
+        "Cashew butter",
+        "Tahini",
+        "Harissa",
+        "Sunflower seed butter",
+        "Pesto"
+      ],
+      "answer": 2
+    },
+    {
+      "id": "food-003",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Which common pasta shape is a tube with both ends cut at a slant?",
+      "options": [
+        "Orecchiette",
+        "Penne",
+        "Farfalle",
+        "Fusilli",
+        "Orzo",
+        "Bucatini"
+      ],
+      "answer": 1
+    },
+    {
+      "id": "food-004",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "What's the main grain in a bowl of plain risotto?",
+      "options": [
+        "Wheat",
+        "Oats",
+        "Millet",
+        "Barley",
+        "Rye",
+        "Rice"
+      ],
+      "answer": 5
+    },
+    {
+      "id": "food-005",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "What high-fat layer is separated from milk and churned to make most commercial butter?",
+      "options": [
+        "Cream",
+        "Cream cheese",
+        "Sour milk",
+        "Cottage cheese",
+        "Condensed milk",
+        "Yogurt"
+      ],
+      "answer": 0
+    },
+    {
+      "id": "food-006",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Which spirit is mixed with lime and mint in a classic mojito?",
+      "options": [
+        "Whiskey",
+        "Brandy",
+        "Tequila",
+        "Rum",
+        "Vodka",
+        "Gin"
+      ],
+      "answer": 3
+    },
+    {
+      "id": "food-007",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Which kind of chocolate contains cocoa butter but no nonfat cocoa solids?",
+      "options": [
+        "Milk chocolate",
+        "White chocolate",
+        "Semisweet chocolate",
+        "Dark chocolate"
+      ],
+      "answer": 1
+    },
+    {
+      "id": "food-008",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Which country is most closely associated with the dish paella?",
+      "options": [
+        "France",
+        "Morocco",
+        "Italy",
+        "Greece",
+        "Spain",
+        "Portugal"
+      ],
+      "answer": 4
+    },
+    {
+      "id": "food-009",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Which cheese is a common topping for a margherita pizza?",
+      "options": [
+        "Mozzarella",
+        "Cheddar",
+        "Gorgonzola",
+        "Brie",
+        "Fontina",
+        "Gouda"
+      ],
+      "answer": 0
+    },
+    {
+      "id": "food-010",
+      "difficulty": "easy",
+      "type": "typed",
+      "q": "What vegetable is traditionally the main ingredient in hash browns?",
+      "answers": [
+        "Potato",
+        "Potatoes"
+      ],
+      "exact": false
+    },
+    {
+      "id": "food-011",
+      "difficulty": "easy",
+      "type": "typed",
+      "q": "What red condiment is commonly made from tomatoes, vinegar, sugar and spices?",
+      "answers": [
+        "Ketchup",
+        "Catsup",
+        "Tomato ketchup"
+      ],
+      "exact": false
+    },
+    {
+      "id": "food-012",
+      "difficulty": "easy",
+      "type": "typed",
+      "q": "What kind of food is brioche?",
+      "answers": [
+        "Bread",
+        "Enriched bread",
+        "French bread",
+        "Brioche bread"
+      ],
+      "exact": false
+    },
+    {
+      "id": "food-013",
+      "difficulty": "easy",
+      "type": "typed",
+      "q": "What long French loaf gets its name from a word for a stick or wand?",
+      "answers": [
+        "Baguette"
+      ],
+      "exact": false
+    },
+    {
+      "id": "food-014",
+      "difficulty": "easy",
+      "type": "typed",
+      "q": "What meat is traditionally used to make Italian prosciutto?",
+      "answers": [
+        "Pork",
+        "Ham",
+        "Pig",
+        "Pork leg"
+      ],
+      "exact": false
+    },
+    {
+      "id": "food-015",
+      "difficulty": "easy",
+      "type": "closest",
+      "kind": "number",
+      "q": "How many eggs would you get in a baker's dozen?",
+      "answer": 13,
+      "unit": "eggs",
+      "min": 0,
+      "max": 32
+    },
+    {
+      "id": "food-016",
+      "difficulty": "easy",
+      "type": "closest",
+      "kind": "number",
+      "q": "How many teaspoons are in one US tablespoon?",
+      "answer": 3,
+      "unit": "teaspoons",
+      "min": 0,
+      "max": 12
+    },
+    {
+      "id": "food-017",
+      "difficulty": "easy",
+      "type": "closest",
+      "kind": "number",
+      "q": "At what temperature does pure water boil at standard sea-level pressure, in degrees Celsius?",
+      "answer": 100,
+      "unit": "degrees Celsius",
+      "min": 0,
+      "max": 240
+    },
+    {
+      "id": "food-018",
+      "difficulty": "easy",
+      "type": "closest",
+      "kind": "number",
+      "q": "How many slices come from cutting a pizza into quarters and then cutting each quarter in half?",
+      "answer": 8,
+      "unit": "slices",
+      "min": 0,
+      "max": 22
+    },
+    {
+      "id": "food-019",
+      "difficulty": "easy",
+      "type": "closest",
+      "kind": "order",
+      "q": "Order these ways to buy milk by the fat content on a typical US label, lowest to highest.",
+      "items": [
+        "Skim milk",
+        "1% milk",
+        "2% milk",
+        "Whole milk"
+      ]
+    },
+    {
+      "id": "food-020",
+      "difficulty": "easy",
+      "type": "closest",
+      "kind": "location",
+      "q": "Pin Naples, the Italian city associated with pizza Napoletana.",
+      "answer": {
+        "lat": 40.852,
+        "lng": 14.269
+      },
+      "label": "Naples, Italy"
+    },
+    {
+      "id": "food-021",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Which herb is the main leafy ingredient in traditional pesto alla genovese?",
+      "options": [
+        "Sage",
+        "Cilantro",
+        "Basil",
+        "Parsley",
+        "Mint",
+        "Oregano"
+      ],
+      "answer": 2
+    },
+    {
+      "id": "food-022",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "What coats the vegetables or seafood in traditional Japanese tempura before it's fried?",
+      "options": [
+        "Breadcrumbs",
+        "A yeast-raised bread dough",
+        "A light flour batter thinned with cold water",
+        "A potato starch crust",
+        "An egg-white meringue",
+        "A puff pastry dough"
+      ],
+      "answer": 2
+    },
+    {
+      "id": "food-023",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "What's the Korean dish made by rolling rice and fillings in seaweed and slicing the roll?",
+      "options": [
+        "Bulgogi",
+        "Tteokbokki",
+        "Onigiri",
+        "Gimbap",
+        "Ssam",
+        "Bibimbap"
+      ],
+      "answer": 3
+    },
+    {
+      "id": "food-024",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "Which drink is traditionally made by fermenting tea with a culture of yeast and bacteria?",
+      "options": [
+        "Kefir",
+        "Tepache",
+        "Cider",
+        "Kombucha",
+        "Ginger beer",
+        "Kvass"
+      ],
+      "answer": 3
+    },
+    {
+      "id": "food-025",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "In a traditional Greek salad, which cheese is usually served alongside tomatoes and olives?",
+      "options": [
+        "Feta",
+        "Ricotta",
+        "Pecorino Romano",
+        "Manchego",
+        "Pecorino Sardo",
+        "Halloumi"
+      ],
+      "answer": 0
+    },
+    {
+      "id": "food-026",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Which fruit is dried to make prunes?",
+      "options": [
+        "Pears",
+        "Plums",
+        "Peaches",
+        "Figs",
+        "Cherries",
+        "Apricots"
+      ],
+      "answer": 1
+    },
+    {
+      "id": "food-027",
+      "difficulty": "hard",
+      "type": "choice",
+      "q": "What kind of beans are used in a classic Japanese red bean paste?",
+      "options": [
+        "Black beans",
+        "Soybeans",
+        "Adzuki beans",
+        "Lima beans",
+        "Kidney beans",
+        "Fava beans"
+      ],
+      "answer": 2
+    },
+    {
+      "id": "food-028",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "Which spice is harvested from the stigmas of a crocus?",
+      "options": [
+        "Turmeric",
+        "Cumin",
+        "Paprika",
+        "Cardamom",
+        "Nutmeg",
+        "Saffron"
+      ],
+      "answer": 5
+    },
+    {
+      "id": "food-029",
+      "difficulty": "medium",
+      "type": "typed",
+      "q": "What is the term for pasta cooked so it is still firm to the bite?",
+      "answers": [
+        "Al dente"
+      ],
+      "exact": false
+    },
+    {
+      "id": "food-030",
+      "difficulty": "easy",
+      "type": "typed",
+      "q": "Which Italian dessert layers coffee-soaked ladyfingers and mascarpone?",
+      "answers": [
+        "Tiramisù",
+        "Tiramisu"
+      ],
+      "exact": false
+    },
+    {
+      "id": "food-031",
+      "difficulty": "medium",
+      "type": "typed",
+      "q": "Which Mexican spirit made with blue agave takes its name from a town in Jalisco?",
+      "answers": [
+        "Tequila"
+      ],
+      "exact": false
+    },
+    {
+      "id": "food-032",
+      "difficulty": "medium",
+      "type": "typed",
+      "q": "What is the dried version of the poblano pepper usually called?",
+      "answers": [
+        "Ancho",
+        "Ancho chile",
+        "Ancho chili"
+      ],
+      "exact": false
+    },
+    {
+      "id": "food-033",
+      "difficulty": "medium",
+      "type": "typed",
+      "q": "What name is given to the Ethiopian sour flatbread traditionally made from teff?",
+      "answers": [
+        "Injera"
+      ],
+      "exact": false
+    },
+    {
+      "id": "food-034",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "number",
+      "q": "How many US fluid ounces are in a US liquid pint?",
+      "answer": 16,
+      "unit": "fluid ounces",
+      "min": 0,
+      "max": 40
+    },
+    {
+      "id": "food-035",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "number",
+      "q": "To the nearest gram, how much does one standard kitchen ounce weigh?",
+      "answer": 28,
+      "unit": "grams",
+      "min": 0,
+      "max": 65
+    },
+    {
+      "id": "food-036",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "percent",
+      "q": "If a bread recipe uses 500 g flour and 350 g water, what's the baker's percentage for the water?",
+      "answer": 70,
+      "min": 0,
+      "max": 100
+    },
+    {
+      "id": "food-037",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "percent",
+      "q": "A drink labeled 80 proof in the US is what percent alcohol by volume?",
+      "answer": 40,
+      "min": 0,
+      "max": 100
+    },
+    {
+      "id": "food-038",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "number",
+      "q": "A standard Champagne bottle holds how many milliliters?",
+      "answer": 750,
+      "unit": "milliliters",
+      "min": 0,
+      "max": 1600
+    },
+    {
+      "id": "food-039",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "location",
+      "q": "Pin Dijon, the French city that lends its name to a style of mustard.",
+      "answer": {
+        "lat": 47.322,
+        "lng": 5.041
+      },
+      "label": "Dijon, France"
+    },
+    {
+      "id": "food-040",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "order",
+      "q": "Order the stages of whipped egg whites, from barely beaten to most beaten before overbeating.",
+      "items": [
+        "Foamy whites",
+        "Soft peaks",
+        "Medium peaks",
+        "Stiff peaks"
+      ]
+    },
+    {
+      "id": "food-041",
+      "difficulty": "hard",
+      "type": "choice",
+      "q": "Which Sicilian pastry is traditionally a fried shell filled with sweet ricotta?",
+      "options": [
+        "Torrone",
+        "Cornetto",
+        "Biscotto",
+        "Sfogliatella",
+        "Cannolo",
+        "Babà"
+      ],
+      "answer": 4
+    },
+    {
+      "id": "food-042",
+      "difficulty": "hard",
+      "type": "choice",
+      "q": "Which French mother sauce starts with milk thickened with a white roux?",
+      "options": [
+        "Velouté",
+        "Espagnole",
+        "Tomato sauce",
+        "Hollandaise",
+        "Béchamel"
+      ],
+      "answer": 4
+    },
+    {
+      "id": "food-043",
+      "difficulty": "hard",
+      "type": "typed",
+      "q": "Which grape variety is used to make the Italian wine Barolo?",
+      "answers": [
+        "Nebbiolo"
+      ],
+      "exact": false
+    },
+    {
+      "id": "food-044",
+      "difficulty": "medium",
+      "type": "typed",
+      "q": "What is the culinary term for cooking food sealed in a bag in a controlled water bath?",
+      "answers": [
+        "Sous vide",
+        "Sous-vide"
+      ],
+      "exact": false
+    },
+    {
+      "id": "food-045",
+      "difficulty": "hard",
+      "type": "choice",
+      "q": "Which sheep's milk cheese does the traditional Roman recipe for cacio e pepe call for?",
+      "options": [
+        "Manchego",
+        "Pecorino Romano",
+        "Pecorino Sardo",
+        "Pecorino Toscano",
+        "Roquefort",
+        "Idiazabal"
+      ],
+      "answer": 1
+    },
+    {
+      "id": "food-046",
+      "difficulty": "hard",
+      "type": "closest",
+      "kind": "year",
+      "q": "In what year did the first Michelin guide appear in France?",
+      "answer": 1900,
+      "min": 1840,
+      "max": 2030
+    },
+    {
+      "id": "food-047",
+      "difficulty": "hard",
+      "type": "closest",
+      "kind": "percent",
+      "q": "Under the US food standard in 2026, what minimum percentage of milkfat was required for heavy cream?",
+      "answer": 36,
+      "min": 0,
+      "max": 85
+    },
+    {
+      "id": "food-048",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "number",
+      "q": "A single magnum of wine holds how many standard 750 mL bottles' worth?",
+      "answer": 2,
+      "unit": "bottles",
+      "min": 0,
+      "max": 12
+    },
+    {
+      "id": "food-049",
+      "difficulty": "hard",
+      "type": "closest",
+      "kind": "percent",
+      "q": "Under the US food standard in 2026, what minimum percentage of mayonnaise by weight was vegetable oil?",
+      "answer": 65,
+      "min": 0,
+      "max": 100
+    },
+    {
+      "id": "food-050",
+      "difficulty": "hard",
+      "type": "closest",
+      "kind": "location",
+      "q": "Pin the Peruvian capital closely associated with the dish ceviche.",
+      "answer": {
+        "lat": -12.046,
+        "lng": -77.043
+      },
+      "label": "Lima, Peru"
+    },
+    {
+      "id": "food-051",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Which sandwich traditionally layers corned beef, Swiss cheese and sauerkraut on rye?",
+      "options": [
+        "Club sandwich",
+        "Po'boy",
+        "Monte Cristo",
+        "BLT",
+        "Muffuletta",
+        "Reuben"
+      ],
+      "answer": 5
+    },
+    {
+      "id": "food-052",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Which seasoning is traditionally served alongside sushi as a pungent green paste?",
+      "options": [
+        "Harissa",
+        "Salsa verde",
+        "Wasabi",
+        "Mayonnaise",
+        "Chimichurri",
+        "Pesto"
+      ],
+      "answer": 2
+    },
+    {
+      "id": "food-053",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "Which fruit is pressed to make the traditional alcoholic drink perry?",
+      "options": [
+        "Pears",
+        "Peaches",
+        "Grapes",
+        "Apricots",
+        "Apples",
+        "Plums"
+      ],
+      "answer": 0
+    },
+    {
+      "id": "food-054",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Which classic cocktail blends rum, coconut and pineapple?",
+      "options": [
+        "Mojito",
+        "Mai tai",
+        "Paloma",
+        "Piña colada",
+        "Margarita",
+        "Daiquiri"
+      ],
+      "answer": 3
+    },
+    {
+      "id": "food-055",
+      "difficulty": "easy",
+      "type": "typed",
+      "q": "What breakfast dish is made by dipping bread into beaten eggs and pan-frying it?",
+      "answers": [
+        "French toast",
+        "Eggy bread",
+        "Pain perdu"
+      ],
+      "exact": false
+    },
+    {
+      "id": "food-056",
+      "difficulty": "medium",
+      "type": "typed",
+      "q": "What fruit is the traditional main ingredient in a tarte Tatin?",
+      "answers": [
+        "Apple",
+        "Apples"
+      ],
+      "exact": false
+    },
+    {
+      "id": "food-057",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "number",
+      "q": "How many fluid ounces are in one US customary gallon?",
+      "answer": 128,
+      "unit": "fluid ounces",
+      "min": 0,
+      "max": 260
+    },
+    {
+      "id": "food-058",
+      "difficulty": "easy",
+      "type": "closest",
+      "kind": "location",
+      "q": "Pin the Belgian capital that lends its name to a light rectangular style of waffle.",
+      "answer": {
+        "lat": 50.847,
+        "lng": 4.352
+      },
+      "label": "Brussels, Belgium"
+    },
+    {
+      "id": "food-059",
+      "difficulty": "easy",
+      "type": "closest",
+      "kind": "order",
+      "q": "Order the basic steps of making lemonade from whole lemons, from the uncut fruit to a served glass.",
+      "items": [
+        "Slice the lemons",
+        "Squeeze out the juice",
+        "Mix the juice with water and sugar",
+        "Pour into serving glasses"
+      ]
+    },
+    {
+      "id": "food-060",
+      "difficulty": "easy",
+      "type": "closest",
+      "kind": "percent",
+      "q": "If 3 of the 12 slices in a pizza are pepperoni, what percent of the pizza slices are pepperoni?",
+      "answer": 25,
+      "min": 0,
+      "max": 100
+    },
+    {
+      "id": "food-061",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "Which dish from the Philippines usually braises meat with vinegar, soy sauce and garlic?",
+      "options": [
+        "Adobo",
+        "Kare-kare",
+        "Sinigang",
+        "Lumpia",
+        "Pancit",
+        "Lechon"
+      ],
+      "answer": 0
+    },
+    {
+      "id": "food-062",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "Which drink from South America is brewed from yerba leaves and often sipped through a metal straw?",
+      "options": [
+        "Tepache",
+        "Pulque",
+        "Chicha morada",
+        "Agua de panela",
+        "Mate",
+        "Horchata"
+      ],
+      "answer": 4
+    },
+    {
+      "id": "food-063",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "Which North African paste gets its heat from chili peppers and often includes garlic and spices?",
+      "options": [
+        "Chermoula",
+        "Ras el hanout",
+        "Za'atar",
+        "Dukkah",
+        "Tahini",
+        "Harissa"
+      ],
+      "answer": 5
+    },
+    {
+      "id": "food-064",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "Which Korean side dish typically involves fermented vegetables such as napa cabbage or radish?",
+      "options": [
+        "Dakgalbi",
+        "Kimchi",
+        "Bulgogi",
+        "Tteokbokki",
+        "Japchae",
+        "Gimbap"
+      ],
+      "answer": 1
+    },
+    {
+      "id": "food-065",
+      "difficulty": "medium",
+      "type": "typed",
+      "q": "What Spanish term describes a small snack or appetizer served as part of an assortment?",
+      "answers": [
+        "Tapas",
+        "Tapa"
+      ],
+      "exact": false
+    },
+    {
+      "id": "food-066",
+      "difficulty": "medium",
+      "type": "typed",
+      "q": "What is the name of the clarified butter traditionally used in many Indian dishes?",
+      "answers": [
+        "Ghee"
+      ],
+      "exact": false
+    },
+    {
+      "id": "food-067",
+      "difficulty": "medium",
+      "type": "typed",
+      "q": "Which English cheese takes its name from a village in Somerset?",
+      "answers": [
+        "Cheddar",
+        "Cheddar cheese"
+      ],
+      "exact": false
+    },
+    {
+      "id": "food-068",
+      "difficulty": "hard",
+      "type": "closest",
+      "kind": "number",
+      "q": "How many milliliters are in an Australian metric cooking cup?",
+      "answer": 250,
+      "unit": "milliliters",
+      "min": 0,
+      "max": 550
+    },
+    {
+      "id": "food-069",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "location",
+      "q": "Pin the Vietnamese capital where the drink called egg coffee became a local specialty.",
+      "answer": {
+        "lat": 21.035,
+        "lng": 105.853
+      },
+      "label": "Hanoi, Vietnam"
+    },
+    {
+      "id": "food-070",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "order",
+      "q": "Order these stages in making coffee with a drip brewer, from whole green beans to the cup.",
+      "items": [
+        "Roast the beans",
+        "Grind the roasted beans",
+        "Brew with hot water",
+        "Pour the coffee"
+      ]
+    },
+    {
+      "id": "food-071",
+      "difficulty": "hard",
+      "type": "choice",
+      "q": "Which flour is traditionally used in the dough for Breton kouign-amann?",
+      "options": [
+        "Cornmeal",
+        "Buckwheat groats",
+        "Rice flour",
+        "Wheat flour",
+        "Tapioca flour",
+        "Potato starch"
+      ],
+      "answer": 3
+    },
+    {
+      "id": "food-072",
+      "difficulty": "hard",
+      "type": "choice",
+      "q": "Which Japanese word names the soy sauce typically brewed with soybeans and wheat?",
+      "options": [
+        "Mirin",
+        "Miso",
+        "Shoyu",
+        "Ponzu",
+        "Yuzu kosho",
+        "Oyster sauce"
+      ],
+      "answer": 2
+    },
+    {
+      "id": "food-073",
+      "difficulty": "hard",
+      "type": "typed",
+      "q": "What spice blend named for the words 'hot mixture' in Hindi is used in many Indian dishes?",
+      "answers": [
+        "Garam masala"
+      ],
+      "exact": false
+    },
+    {
+      "id": "food-074",
+      "difficulty": "hard",
+      "type": "typed",
+      "q": "What French term describes cooking duck slowly in its own fat?",
+      "answers": [
+        "Confit",
+        "Duck confit"
+      ],
+      "exact": false
+    },
+    {
+      "id": "food-075",
+      "difficulty": "hard",
+      "type": "closest",
+      "kind": "number",
+      "q": "How many liters does a jeroboam of Champagne contain?",
+      "answer": 3,
+      "unit": "liters",
+      "min": 0,
+      "max": 12
+    },
+    {
+      "id": "food-076",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "Which fresh herb forms the base of classic gremolata with lemon zest and garlic?",
+      "options": [
+        "Basil",
+        "Mint",
+        "Cilantro",
+        "Parsley",
+        "Oregano",
+        "Tarragon"
+      ],
+      "answer": 3
+    }
+  ]
+}

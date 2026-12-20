@@ -1,0 +1,993 @@
+{
+  "category": "art",
+  "questions": [
+    {
+      "id": "art-001",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Who painted The Last Supper on a wall in Milan?",
+      "options": [
+        "Sandro Botticelli",
+        "Leonardo da Vinci",
+        "Andrea del Verrocchio",
+        "Michelangelo",
+        "Titian",
+        "Raphael"
+      ],
+      "answer": 1
+    },
+    {
+      "id": "art-002",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Which building in Washington, DC, has a large dome topped by the Statue of Freedom?",
+      "options": [
+        "US Capitol",
+        "White House",
+        "Lincoln Memorial",
+        "National Archives Building",
+        "Library of Congress",
+        "Jefferson Memorial"
+      ],
+      "answer": 0
+    },
+    {
+      "id": "art-003",
+      "difficulty": "easy",
+      "type": "typed",
+      "q": "Which sportswear brand uses the swoosh logo?",
+      "answers": [
+        "Nike"
+      ],
+      "exact": false
+    },
+    {
+      "id": "art-004",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Which artist painted melting clocks in The Persistence of Memory?",
+      "options": [
+        "Max Ernst",
+        "René Magritte",
+        "Giorgio de Chirico",
+        "Joan Miró",
+        "Pablo Picasso",
+        "Salvador Dalí"
+      ],
+      "answer": 5
+    },
+    {
+      "id": "art-005",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "What material did Michelangelo use to carve his famous statue of David?",
+      "options": [
+        "Basalt",
+        "Alabaster",
+        "Marble",
+        "Limestone",
+        "Sandstone",
+        "Granite"
+      ],
+      "answer": 2
+    },
+    {
+      "id": "art-006",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Which type of paint is typically sold in dry cakes that artists wet with a brush?",
+      "options": [
+        "Encaustic",
+        "Oil paint",
+        "Casein paint",
+        "Acrylic paint",
+        "Watercolor",
+        "Egg tempera"
+      ],
+      "answer": 4
+    },
+    {
+      "id": "art-007",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "What color do yellow and blue paint normally make when mixed?",
+      "options": [
+        "Green",
+        "Orange",
+        "Gray",
+        "Red",
+        "Purple",
+        "Brown"
+      ],
+      "answer": 0
+    },
+    {
+      "id": "art-008",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "What is the name for a painting of arranged objects like fruit in a bowl?",
+      "options": [
+        "Landscape",
+        "History painting",
+        "Trompe-l'œil mural",
+        "Seascape",
+        "Self-portrait",
+        "Still life"
+      ],
+      "answer": 5
+    },
+    {
+      "id": "art-009",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "A sculpture of a head and shoulders is usually called what?",
+      "options": [
+        "A frieze",
+        "A mobile",
+        "A bas-relief",
+        "A bust",
+        "A statue in contrapposto",
+        "An engraving"
+      ],
+      "answer": 3
+    },
+    {
+      "id": "art-010",
+      "difficulty": "easy",
+      "type": "typed",
+      "q": "Who painted The Starry Night, with its swirling blue sky?",
+      "answers": [
+        "Vincent van Gogh",
+        "Van Gogh"
+      ],
+      "exact": false
+    },
+    {
+      "id": "art-011",
+      "difficulty": "easy",
+      "type": "typed",
+      "q": "Which automaker's logo consists of four interlocking rings?",
+      "answers": [
+        "Audi"
+      ],
+      "exact": false
+    },
+    {
+      "id": "art-012",
+      "difficulty": "easy",
+      "type": "typed",
+      "q": "What is the name for art made from small colored tiles or pieces of glass?",
+      "answers": [
+        "Mosaic",
+        "Mosaics",
+        "Mosaic art"
+      ],
+      "exact": false
+    },
+    {
+      "id": "art-013",
+      "difficulty": "easy",
+      "type": "typed",
+      "q": "What term means a portrait an artist makes of themselves?",
+      "answers": [
+        "Self-portrait",
+        "Self portrait"
+      ],
+      "exact": false
+    },
+    {
+      "id": "art-014",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "What species does the World Wildlife Fund's black-and-white logo depict?",
+      "options": [
+        "Sloth bear",
+        "Red panda",
+        "Sun bear",
+        "Giant panda",
+        "Polar bear",
+        "Spectacled bear"
+      ],
+      "answer": 3
+    },
+    {
+      "id": "art-015",
+      "difficulty": "easy",
+      "type": "closest",
+      "kind": "number",
+      "q": "How many stars form the ring in the European Union flag's design?",
+      "answer": 12,
+      "unit": "stars",
+      "min": 0,
+      "max": 32
+    },
+    {
+      "id": "art-016",
+      "difficulty": "easy",
+      "type": "closest",
+      "kind": "number",
+      "q": "How many sides does each regular cell have in a honeycomb-pattern mosaic?",
+      "answer": 6,
+      "unit": "sides",
+      "min": 0,
+      "max": 16
+    },
+    {
+      "id": "art-017",
+      "difficulty": "easy",
+      "type": "closest",
+      "kind": "location",
+      "q": "Pin the Louvre, the museum that houses the Mona Lisa.",
+      "answer": {
+        "lat": 48.861,
+        "lng": 2.337
+      },
+      "label": "The Louvre, Paris, France"
+    },
+    {
+      "id": "art-018",
+      "difficulty": "easy",
+      "type": "closest",
+      "kind": "location",
+      "q": "Pin the Statue of Liberty on its island in New York Harbor.",
+      "answer": {
+        "lat": 40.689,
+        "lng": -74.044
+      },
+      "label": "Liberty Island, New York Harbor, USA"
+    },
+    {
+      "id": "art-019",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "order",
+      "q": "Order these building styles by when they began, earliest first.",
+      "items": [
+        "Romanesque",
+        "Gothic",
+        "Baroque",
+        "Art Deco"
+      ]
+    },
+    {
+      "id": "art-020",
+      "difficulty": "easy",
+      "type": "closest",
+      "kind": "order",
+      "q": "Order these artists by birth, oldest first.",
+      "items": [
+        "Rembrandt",
+        "Francisco Goya",
+        "Claude Monet",
+        "Frida Kahlo"
+      ]
+    },
+    {
+      "id": "art-021",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Who painted the large anti-war canvas Guernica?",
+      "options": [
+        "Salvador Dalí",
+        "Pablo Picasso",
+        "Diego Rivera",
+        "Francisco Goya",
+        "Joan Miró",
+        "Henri Matisse"
+      ],
+      "answer": 1
+    },
+    {
+      "id": "art-022",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "Which artist repeatedly painted large flowers and the landscapes of New Mexico?",
+      "options": [
+        "Berthe Morisot",
+        "Helen Frankenthaler",
+        "Mary Cassatt",
+        "Frida Kahlo",
+        "Georgia O'Keeffe",
+        "Hilma af Klint"
+      ],
+      "answer": 4
+    },
+    {
+      "id": "art-023",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Which Dutch painter made Girl with a Pearl Earring?",
+      "options": [
+        "Frans Hals",
+        "Judith Leyster",
+        "Johannes Vermeer",
+        "Rembrandt",
+        "Jan Steen",
+        "Pieter de Hooch"
+      ],
+      "answer": 2
+    },
+    {
+      "id": "art-024",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "Who created the print known as The Great Wave off Kanagawa?",
+      "options": [
+        "Yayoi Kusama",
+        "Tōshūsai Sharaku",
+        "Utagawa Hiroshige",
+        "Kawanabe Kyōsai",
+        "Katsushika Hokusai",
+        "Kitagawa Utamaro"
+      ],
+      "answer": 4
+    },
+    {
+      "id": "art-025",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "Who designed the spiral-shaped Guggenheim Museum in New York?",
+      "options": [
+        "Louis Kahn",
+        "Frank Lloyd Wright",
+        "I. M. Pei",
+        "Frank Gehry",
+        "Philip Johnson",
+        "Le Corbusier"
+      ],
+      "answer": 1
+    },
+    {
+      "id": "art-026",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "Which style is associated with the Chrysler Building in New York?",
+      "options": [
+        "Rococo",
+        "Brutalism",
+        "Art Deco",
+        "Beaux-Arts",
+        "Gothic Revival",
+        "International Style"
+      ],
+      "answer": 2
+    },
+    {
+      "id": "art-027",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "Which artist made polka dots central to many of her Infinity Mirror Rooms?",
+      "options": [
+        "Yayoi Kusama",
+        "Barbara Kruger",
+        "Jenny Holzer",
+        "Louise Bourgeois",
+        "Georgia O'Keeffe",
+        "Yoko Ono"
+      ],
+      "answer": 0
+    },
+    {
+      "id": "art-028",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "Which designer introduced the New Look with a cinched waist and full skirts in 1947?",
+      "options": [
+        "Pierre Balmain",
+        "Hubert de Givenchy",
+        "Elsa Schiaparelli",
+        "Christian Dior",
+        "Coco Chanel",
+        "Cristóbal Balenciaga"
+      ],
+      "answer": 3
+    },
+    {
+      "id": "art-029",
+      "difficulty": "easy",
+      "type": "typed",
+      "q": "Who painted the ceiling of the Sistine Chapel with a scene showing the creation of Adam?",
+      "answers": [
+        "Michelangelo",
+        "Michelangelo Buonarroti"
+      ],
+      "exact": false
+    },
+    {
+      "id": "art-030",
+      "difficulty": "medium",
+      "type": "typed",
+      "q": "What artist painted The Scream with red skies and a figure holding its face?",
+      "answers": [
+        "Edvard Munch",
+        "Munch"
+      ],
+      "exact": false
+    },
+    {
+      "id": "art-031",
+      "difficulty": "medium",
+      "type": "typed",
+      "q": "What Austrian artist painted The Kiss, showing two lovers wrapped in gold?",
+      "answers": [
+        "Gustav Klimt",
+        "Klimt"
+      ],
+      "exact": false
+    },
+    {
+      "id": "art-032",
+      "difficulty": "medium",
+      "type": "typed",
+      "q": "What painting technique uses pigment on freshly laid wet plaster?",
+      "answers": [
+        "Fresco",
+        "Buon fresco",
+        "True fresco"
+      ],
+      "exact": false
+    },
+    {
+      "id": "art-033",
+      "difficulty": "medium",
+      "type": "typed",
+      "q": "What is the name of Antoni Gaudí's basilica in Barcelona?",
+      "answers": [
+        "Sagrada Família",
+        "Sagrada Familia",
+        "La Sagrada Família",
+        "La Sagrada Familia"
+      ],
+      "exact": false
+    },
+    {
+      "id": "art-034",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "year",
+      "q": "When did the Eiffel Tower open for the Paris World's Fair?",
+      "answer": 1889,
+      "min": 1700,
+      "max": 2030
+    },
+    {
+      "id": "art-035",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "year",
+      "q": "What year did the Sydney Opera House officially open?",
+      "answer": 1973,
+      "min": 1700,
+      "max": 2030
+    },
+    {
+      "id": "art-036",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "year",
+      "q": "When did the Guggenheim Museum Bilbao open to the public?",
+      "answer": 1997,
+      "min": 1700,
+      "max": 2030
+    },
+    {
+      "id": "art-037",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "number",
+      "q": "How many colors were in the rainbow flag design that Gilbert Baker unveiled in 1978?",
+      "answer": 8,
+      "unit": "colors",
+      "min": 0,
+      "max": 20
+    },
+    {
+      "id": "art-038",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "location",
+      "q": "Pin the Taj Mahal, the marble mausoleum built for Mumtaz Mahal.",
+      "answer": {
+        "lat": 27.175,
+        "lng": 78.042
+      },
+      "label": "Agra, India"
+    },
+    {
+      "id": "art-039",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "location",
+      "q": "Pin the Florentine museum that displays Botticelli's The Birth of Venus.",
+      "answer": {
+        "lat": 43.768,
+        "lng": 11.255
+      },
+      "label": "Uffizi Gallery, Florence, Italy"
+    },
+    {
+      "id": "art-040",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "order",
+      "q": "Order these art movements by emergence, earliest first.",
+      "items": [
+        "Neoclassicism",
+        "Impressionism",
+        "Fauvism",
+        "Pop art"
+      ]
+    },
+    {
+      "id": "art-041",
+      "difficulty": "hard",
+      "type": "choice",
+      "q": "Who designed the glass and steel main building at the Bauhaus school in Dessau?",
+      "options": [
+        "Ludwig Mies van der Rohe",
+        "Marcel Breuer",
+        "Peter Behrens",
+        "Bruno Taut",
+        "Hannes Meyer",
+        "Walter Gropius"
+      ],
+      "answer": 5
+    },
+    {
+      "id": "art-042",
+      "difficulty": "hard",
+      "type": "choice",
+      "q": "Who sculpted the marble Ecstasy of Saint Teresa in Rome?",
+      "options": [
+        "Benvenuto Cellini",
+        "Gian Lorenzo Bernini",
+        "Alessandro Algardi",
+        "Donatello",
+        "Giambologna",
+        "Antonio Canova"
+      ],
+      "answer": 1
+    },
+    {
+      "id": "art-043",
+      "difficulty": "hard",
+      "type": "choice",
+      "q": "Which London designer popularized the miniskirt through her Bazaar boutique?",
+      "options": [
+        "Barbara Hulanicki",
+        "Stella McCartney",
+        "Katharine Hamnett",
+        "Zandra Rhodes",
+        "Vivienne Westwood",
+        "Mary Quant"
+      ],
+      "answer": 5
+    },
+    {
+      "id": "art-044",
+      "difficulty": "hard",
+      "type": "typed",
+      "q": "What surname belongs to the British furniture designer who published The Gentleman and Cabinet-Maker's Director?",
+      "answers": [
+        "Chippendale",
+        "Thomas Chippendale"
+      ],
+      "exact": false
+    },
+    {
+      "id": "art-045",
+      "difficulty": "hard",
+      "type": "typed",
+      "q": "Who painted Las Meninas, the large Spanish court scene?",
+      "answers": [
+        "Diego Velázquez",
+        "Diego Velazquez",
+        "Velázquez",
+        "Velazquez"
+      ],
+      "exact": false
+    },
+    {
+      "id": "art-046",
+      "difficulty": "hard",
+      "type": "closest",
+      "kind": "year",
+      "q": "What year did the first Impressionist exhibition take place in Paris?",
+      "answer": 1874,
+      "min": 1700,
+      "max": 2030
+    },
+    {
+      "id": "art-047",
+      "difficulty": "hard",
+      "type": "closest",
+      "kind": "number",
+      "q": "How many figures make up Rodin's group sculpture The Burghers of Calais?",
+      "answer": 6,
+      "unit": "figures",
+      "min": 0,
+      "max": 18
+    },
+    {
+      "id": "art-048",
+      "difficulty": "hard",
+      "type": "closest",
+      "kind": "number",
+      "q": "How many paintings made up Warhol's original Campbell's Soup Cans series?",
+      "answer": 32,
+      "unit": "paintings",
+      "min": 0,
+      "max": 70
+    },
+    {
+      "id": "art-049",
+      "difficulty": "hard",
+      "type": "closest",
+      "kind": "location",
+      "q": "Pin Fallingwater, the Pennsylvania house designed by Frank Lloyd Wright.",
+      "answer": {
+        "lat": 39.906,
+        "lng": -79.468
+      },
+      "label": "Mill Run, Pennsylvania, USA"
+    },
+    {
+      "id": "art-050",
+      "difficulty": "hard",
+      "type": "closest",
+      "kind": "order",
+      "q": "Order these buildings by the start of their original construction, earliest first.",
+      "items": [
+        "Parthenon",
+        "Notre-Dame de Paris",
+        "St. Peter's Basilica (present building)",
+        "Palace of Westminster (present building)"
+      ]
+    },
+    {
+      "id": "art-051",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Which painting by Grant Wood shows a pitchfork held by a man standing beside a woman?",
+      "options": [
+        "Nighthawks",
+        "Paris Street; Rainy Day",
+        "The Gleaners",
+        "American Gothic",
+        "The Hay Wain",
+        "Christina's World"
+      ],
+      "answer": 3
+    },
+    {
+      "id": "art-052",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "The logo with three parallel stripes is most strongly associated with which sports brand?",
+      "options": [
+        "Under Armour",
+        "Reebok",
+        "Adidas",
+        "Puma",
+        "Nike",
+        "New Balance"
+      ],
+      "answer": 2
+    },
+    {
+      "id": "art-053",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "What tool lets a painter mix different colors before applying them to a canvas?",
+      "options": [
+        "Chisel",
+        "Easel",
+        "Burnisher",
+        "Loom",
+        "Palette",
+        "T-square"
+      ],
+      "answer": 4
+    },
+    {
+      "id": "art-054",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Which fashion designer is known for shoes with bright red soles?",
+      "options": [
+        "Christian Louboutin",
+        "Salvatore Ferragamo",
+        "Jimmy Choo",
+        "Giuseppe Zanotti",
+        "Manolo Blahnik",
+        "Stuart Weitzman"
+      ],
+      "answer": 0
+    },
+    {
+      "id": "art-055",
+      "difficulty": "easy",
+      "type": "typed",
+      "q": "Who painted the water lilies in a series inspired by his garden at Giverny?",
+      "answers": [
+        "Claude Monet",
+        "Monet"
+      ],
+      "exact": false
+    },
+    {
+      "id": "art-056",
+      "difficulty": "easy",
+      "type": "typed",
+      "q": "What curved structure can support the weight of a wall over a doorway?",
+      "answers": [
+        "Arch"
+      ],
+      "exact": false
+    },
+    {
+      "id": "art-057",
+      "difficulty": "easy",
+      "type": "closest",
+      "kind": "number",
+      "q": "How many sculpted presidential faces are on Mount Rushmore?",
+      "answer": 4,
+      "unit": "faces",
+      "min": 0,
+      "max": 15
+    },
+    {
+      "id": "art-058",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "location",
+      "q": "Pin the Petronas Twin Towers in Malaysia.",
+      "answer": {
+        "lat": 3.158,
+        "lng": 101.712
+      },
+      "label": "Petronas Twin Towers, Kuala Lumpur, Malaysia"
+    },
+    {
+      "id": "art-059",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "order",
+      "q": "Order these drawing pencils from the hardest lead to the softest.",
+      "items": [
+        "2H",
+        "H",
+        "HB",
+        "2B"
+      ]
+    },
+    {
+      "id": "art-060",
+      "difficulty": "easy",
+      "type": "closest",
+      "kind": "location",
+      "q": "Pin the Paris monument named for the military triumphs of Napoleon that stands at the top of the Champs-Élysées.",
+      "answer": {
+        "lat": 48.874,
+        "lng": 2.295
+      },
+      "label": "Arc de Triomphe, Paris, France"
+    },
+    {
+      "id": "art-061",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "What was the subject of Edward Hopper's Nighthawks?",
+      "options": [
+        "Workers entering a factory",
+        "Children heading to school",
+        "A flock of birds above a city",
+        "Passengers on a night train",
+        "An audience at an outdoor movie",
+        "People sitting late at night in a diner"
+      ],
+      "answer": 5
+    },
+    {
+      "id": "art-062",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "What is the name of the Japanese technique of repairing broken pottery with lacquer and powdered gold?",
+      "options": [
+        "Origami",
+        "Raku",
+        "Ikebana",
+        "Sumi-e",
+        "Kintsugi",
+        "Bonsai"
+      ],
+      "answer": 4
+    },
+    {
+      "id": "art-063",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "Which architect designed many of the government buildings in the planned capital of Brasília?",
+      "options": [
+        "Lina Bo Bardi",
+        "Oscar Niemeyer",
+        "Frank Gehry",
+        "Lúcio Costa",
+        "Antoni Gaudí",
+        "Le Corbusier"
+      ],
+      "answer": 1
+    },
+    {
+      "id": "art-064",
+      "difficulty": "hard",
+      "type": "choice",
+      "q": "Which designer redesigned the Bell System logo in 1969 and made title sequences for Alfred Hitchcock films?",
+      "options": [
+        "Paul Rand",
+        "Milton Glaser",
+        "Saul Bass",
+        "Ivan Chermayeff",
+        "Herb Lubalin",
+        "Michael Bierut"
+      ],
+      "answer": 2
+    },
+    {
+      "id": "art-065",
+      "difficulty": "medium",
+      "type": "typed",
+      "q": "Who painted a man in a bowler hat with an apple in front of his face in The Son of Man?",
+      "answers": [
+        "René Magritte",
+        "Rene Magritte",
+        "Magritte"
+      ],
+      "exact": false
+    },
+    {
+      "id": "art-066",
+      "difficulty": "medium",
+      "type": "typed",
+      "q": "What term describes an artwork made in one color and its lighter or darker shades?",
+      "answers": [
+        "Monochromatic",
+        "Monochrome"
+      ],
+      "exact": false
+    },
+    {
+      "id": "art-067",
+      "difficulty": "medium",
+      "type": "typed",
+      "q": "What is the name for an arrangement of type and letters that shapes how text looks?",
+      "answers": [
+        "Typography"
+      ],
+      "exact": false
+    },
+    {
+      "id": "art-068",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "year",
+      "q": "In what year did Maya Lin's Vietnam Veterans Memorial open in Washington, DC?",
+      "answer": 1982,
+      "min": 1850,
+      "max": 2030
+    },
+    {
+      "id": "art-069",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "number",
+      "q": "How many exterior sides does the main structure of the Florence Baptistery have?",
+      "answer": 8,
+      "unit": "sides",
+      "min": 0,
+      "max": 22
+    },
+    {
+      "id": "art-070",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "order",
+      "q": "Order these paintings by when they were made, earliest first.",
+      "items": [
+        "The Arnolfini Portrait",
+        "The Night Watch",
+        "The Third of May 1808",
+        "American Gothic"
+      ]
+    },
+    {
+      "id": "art-071",
+      "difficulty": "hard",
+      "type": "choice",
+      "q": "Which architect is credited with designing the Barcelona chair for the German Pavilion at the 1929 exhibition?",
+      "options": [
+        "Alvar Aalto",
+        "Marcel Breuer",
+        "Le Corbusier",
+        "Ludwig Mies van der Rohe",
+        "Eero Saarinen",
+        "Walter Gropius"
+      ],
+      "answer": 3
+    },
+    {
+      "id": "art-072",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "Who photographed the 1936 image known as Migrant Mother?",
+      "options": [
+        "Gordon Parks",
+        "Walker Evans",
+        "Dorothea Lange",
+        "Cindy Sherman",
+        "Berenice Abbott",
+        "Margaret Bourke-White"
+      ],
+      "answer": 2
+    },
+    {
+      "id": "art-073",
+      "difficulty": "hard",
+      "type": "typed",
+      "q": "Which sculptor created the tall, slender bronze called Walking Man I in 1960?",
+      "answers": [
+        "Alberto Giacometti",
+        "Giacometti"
+      ],
+      "exact": false
+    },
+    {
+      "id": "art-074",
+      "difficulty": "hard",
+      "type": "typed",
+      "q": "What is the name of the Indian miniature painting tradition that flourished under Emperor Akbar's court?",
+      "answers": [
+        "Mughal painting",
+        "Mughal miniature"
+      ],
+      "exact": false
+    },
+    {
+      "id": "art-075",
+      "difficulty": "hard",
+      "type": "closest",
+      "kind": "location",
+      "q": "Pin the Cambodian temple complex whose silhouette appears on the country's national flag.",
+      "answer": {
+        "lat": 13.412,
+        "lng": 103.867
+      },
+      "label": "Angkor Wat, Cambodia"
+    },
+    {
+      "id": "art-076",
+      "difficulty": "medium",
+      "type": "typed",
+      "q": "Which printmaking technique uses oil and water to keep ink on the drawn parts of a flat limestone surface?",
+      "answers": [
+        "Lithography"
+      ],
+      "exact": false
+    },
+    {
+      "id": "art-077",
+      "difficulty": "hard",
+      "type": "choice",
+      "q": "In which US state did the Gee's Bend quilting tradition develop?",
+      "options": [
+        "Mississippi",
+        "Georgia",
+        "Louisiana",
+        "South Carolina",
+        "Alabama",
+        "Tennessee"
+      ],
+      "answer": 4
+    }
+  ]
+}

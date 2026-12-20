@@ -1,0 +1,989 @@
+{
+  "category": "space",
+  "questions": [
+    {
+      "id": "space-001",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Which planet's rings were first seen by Galileo through a telescope in 1610?",
+      "options": [
+        "Mercury",
+        "Saturn",
+        "Uranus",
+        "Mars",
+        "Venus",
+        "Jupiter"
+      ],
+      "answer": 1
+    },
+    {
+      "id": "space-002",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Which planet is the largest in the solar system?",
+      "options": [
+        "Jupiter",
+        "Saturn",
+        "Neptune",
+        "Uranus",
+        "Earth",
+        "Mars"
+      ],
+      "answer": 0
+    },
+    {
+      "id": "space-003",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "What directly provides most of the light we see from the full Moon?",
+      "options": [
+        "Light from distant stars",
+        "Earth's reflected sunlight",
+        "Heat from the Moon's interior",
+        "Sunlight hitting the Moon's surface",
+        "Auroras in Earth's atmosphere",
+        "Light reflected by Venus"
+      ],
+      "answer": 3
+    },
+    {
+      "id": "space-004",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "What's the name for a rocky object that survives its fall and hits the ground from space?",
+      "options": [
+        "Comet",
+        "Planet",
+        "Meteoroid",
+        "Meteor",
+        "Meteorite",
+        "Asteroid"
+      ],
+      "answer": 4
+    },
+    {
+      "id": "space-005",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Which shape describes a crescent Moon?",
+      "options": [
+        "A thin curved sliver",
+        "A full circle",
+        "Half a disk",
+        "A disk with only a sliver missing",
+        "A completely dark disk",
+        "Four equal bright quadrants"
+      ],
+      "answer": 0
+    },
+    {
+      "id": "space-006",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Which star sits close to the north celestial pole and helps travelers find north?",
+      "options": [
+        "Vega",
+        "Sirius",
+        "Deneb",
+        "Capella",
+        "Betelgeuse",
+        "Polaris"
+      ],
+      "answer": 5
+    },
+    {
+      "id": "space-007",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Which planet is closest to the Sun?",
+      "options": [
+        "Mercury",
+        "Jupiter",
+        "Venus",
+        "Saturn",
+        "Earth",
+        "Mars"
+      ],
+      "answer": 0
+    },
+    {
+      "id": "space-008",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "What happens when the Moon blocks our view of the Sun?",
+      "options": [
+        "A lunar eclipse",
+        "A transit of Venus",
+        "A meteor shower",
+        "An aurora",
+        "A rainbow",
+        "A solar eclipse"
+      ],
+      "answer": 5
+    },
+    {
+      "id": "space-009",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "What kind of object typically grows a bright tail when approaching the Sun?",
+      "options": [
+        "Moon",
+        "Space telescope",
+        "Black hole",
+        "Planet orbiting another star",
+        "Comet",
+        "Dwarf planet"
+      ],
+      "answer": 4
+    },
+    {
+      "id": "space-010",
+      "difficulty": "easy",
+      "type": "typed",
+      "q": "What galaxy contains our solar system?",
+      "answers": [
+        "Milky Way",
+        "Milky Way Galaxy"
+      ],
+      "exact": false
+    },
+    {
+      "id": "space-011",
+      "difficulty": "easy",
+      "type": "typed",
+      "q": "What word refers to the curved path a satellite follows around Earth?",
+      "answers": [
+        "Orbit"
+      ],
+      "exact": false
+    },
+    {
+      "id": "space-012",
+      "difficulty": "easy",
+      "type": "typed",
+      "q": "What name did Soviet scientists give the first artificial satellite?",
+      "answers": [
+        "Sputnik 1",
+        "Sputnik",
+        "Sputnik One"
+      ],
+      "exact": false
+    },
+    {
+      "id": "space-013",
+      "difficulty": "easy",
+      "type": "typed",
+      "q": "What do astronomers call the boundary of a black hole beyond which light cannot escape?",
+      "answers": [
+        "Event horizon"
+      ],
+      "exact": false
+    },
+    {
+      "id": "space-014",
+      "difficulty": "easy",
+      "type": "typed",
+      "q": "What is the name of Earth's only permanent natural satellite?",
+      "answers": [
+        "The Moon",
+        "Moon",
+        "Luna"
+      ],
+      "exact": false
+    },
+    {
+      "id": "space-015",
+      "difficulty": "easy",
+      "type": "closest",
+      "kind": "number",
+      "q": "What number planet is Uranus counting outward from the Sun?",
+      "answer": 7,
+      "unit": "planet position",
+      "min": 0,
+      "max": 16
+    },
+    {
+      "id": "space-016",
+      "difficulty": "easy",
+      "type": "closest",
+      "kind": "number",
+      "q": "How many planets are in the solar system under the definition adopted by astronomers in 2006?",
+      "answer": 8,
+      "unit": "planets",
+      "min": 0,
+      "max": 16
+    },
+    {
+      "id": "space-017",
+      "difficulty": "easy",
+      "type": "closest",
+      "kind": "year",
+      "q": "In what year did Apollo astronauts first walk on the Moon?",
+      "answer": 1969,
+      "min": 1900,
+      "max": 2030
+    },
+    {
+      "id": "space-018",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "year",
+      "q": "In what year did NASA's Hubble Space Telescope launch?",
+      "answer": 1990,
+      "min": 1900,
+      "max": 2030
+    },
+    {
+      "id": "space-019",
+      "difficulty": "easy",
+      "type": "closest",
+      "kind": "location",
+      "q": "Pin Kennedy Space Center, where NASA launched the first Space Shuttle flight.",
+      "answer": {
+        "lat": 28.608,
+        "lng": -80.604
+      },
+      "label": "Kennedy Space Center, Florida, USA"
+    },
+    {
+      "id": "space-020",
+      "difficulty": "easy",
+      "type": "closest",
+      "kind": "order",
+      "q": "Order these planets by how far they orbit from the Sun, closest first.",
+      "items": [
+        "Venus",
+        "Earth",
+        "Mars",
+        "Neptune"
+      ]
+    },
+    {
+      "id": "space-021",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "On which planet is the huge volcano Olympus Mons?",
+      "options": [
+        "Venus",
+        "Jupiter",
+        "Mars",
+        "Earth",
+        "Saturn",
+        "Mercury"
+      ],
+      "answer": 2
+    },
+    {
+      "id": "space-022",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "What name is given to a planet orbiting a star outside our solar system?",
+      "options": [
+        "Protoplanet",
+        "Natural satellite",
+        "Interstellar asteroid",
+        "Exoplanet",
+        "Dwarf planet",
+        "Rogue moon"
+      ],
+      "answer": 3
+    },
+    {
+      "id": "space-023",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "On which planet is the enormous storm called the Great Red Spot?",
+      "options": [
+        "Uranus",
+        "Jupiter",
+        "Neptune",
+        "Venus",
+        "Saturn",
+        "Mars"
+      ],
+      "answer": 1
+    },
+    {
+      "id": "space-024",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "Which space telescope was designed to make deep observations primarily in infrared and launched in 2021?",
+      "options": [
+        "Hubble Space Telescope",
+        "Fermi Gamma-ray Space Telescope",
+        "James Webb Space Telescope",
+        "Spitzer Space Telescope",
+        "Chandra X-ray Observatory",
+        "Kepler Space Telescope"
+      ],
+      "answer": 2
+    },
+    {
+      "id": "space-025",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "Which constellation includes the three bright stars Alnitak, Alnilam and Mintaka?",
+      "options": [
+        "Cygnus",
+        "Taurus",
+        "Cassiopeia",
+        "Gemini",
+        "Orion",
+        "Ursa Major"
+      ],
+      "answer": 4
+    },
+    {
+      "id": "space-026",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "Which is the brightest star in Earth's night sky by apparent magnitude?",
+      "options": [
+        "Arcturus",
+        "Canopus",
+        "Vega",
+        "Sirius",
+        "Capella",
+        "Rigel"
+      ],
+      "answer": 3
+    },
+    {
+      "id": "space-027",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "Which planet has a spin axis tilted so far that it rolls on its side as it goes around the Sun?",
+      "options": [
+        "Saturn",
+        "Uranus",
+        "Mercury",
+        "Neptune",
+        "Jupiter",
+        "Earth"
+      ],
+      "answer": 1
+    },
+    {
+      "id": "space-028",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "What was the name of the first woman to fly in space?",
+      "options": [
+        "Judith Resnik",
+        "Eileen Collins",
+        "Mae Jemison",
+        "Sally Ride",
+        "Svetlana Savitskaya",
+        "Valentina Tereshkova"
+      ],
+      "answer": 5
+    },
+    {
+      "id": "space-029",
+      "difficulty": "medium",
+      "type": "typed",
+      "q": "Who became the first person in space in April 1961?",
+      "answers": [
+        "Yuri Gagarin",
+        "Gagarin",
+        "Yury Gagarin"
+      ],
+      "exact": false
+    },
+    {
+      "id": "space-030",
+      "difficulty": "medium",
+      "type": "typed",
+      "q": "What Saturn moon has lakes and seas of liquid methane and ethane?",
+      "answers": [
+        "Titan"
+      ],
+      "exact": false
+    },
+    {
+      "id": "space-031",
+      "difficulty": "easy",
+      "type": "typed",
+      "q": "What is the name of the standard distance that light travels in one year?",
+      "answers": [
+        "Light-year",
+        "Light year"
+      ],
+      "exact": false
+    },
+    {
+      "id": "space-032",
+      "difficulty": "medium",
+      "type": "typed",
+      "q": "What is the term for an exploding star that briefly becomes enormously bright?",
+      "answers": [
+        "Supernova",
+        "Supernova explosion"
+      ],
+      "exact": false
+    },
+    {
+      "id": "space-033",
+      "difficulty": "medium",
+      "type": "typed",
+      "q": "What was the call sign of Apollo 11's lunar module?",
+      "answers": [
+        "Eagle",
+        "Lunar Module Eagle",
+        "LM Eagle"
+      ],
+      "exact": false
+    },
+    {
+      "id": "space-034",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "number",
+      "q": "About how many days pass from one full Moon to the next, rounded to a whole day?",
+      "answer": 30,
+      "unit": "days",
+      "min": 0,
+      "max": 65
+    },
+    {
+      "id": "space-035",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "number",
+      "q": "To the nearest million kilometers, how far is one astronomical unit?",
+      "answer": 150,
+      "unit": "million kilometers",
+      "min": 0,
+      "max": 350
+    },
+    {
+      "id": "space-036",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "duration",
+      "q": "How many minutes does sunlight take to reach Earth at one astronomical unit, to the nearest minute?",
+      "answer": 8,
+      "min": 0,
+      "max": 20
+    },
+    {
+      "id": "space-037",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "year",
+      "q": "In what year did the first crew arrive to live aboard the International Space Station?",
+      "answer": 2000,
+      "min": 1900,
+      "max": 2030
+    },
+    {
+      "id": "space-038",
+      "difficulty": "hard",
+      "type": "closest",
+      "kind": "year",
+      "q": "In what year did NASA's Curiosity rover land on Mars?",
+      "answer": 2012,
+      "min": 1900,
+      "max": 2030
+    },
+    {
+      "id": "space-039",
+      "difficulty": "hard",
+      "type": "closest",
+      "kind": "location",
+      "q": "Pin the cosmodrome where Sputnik 1 was launched.",
+      "answer": {
+        "lat": 45.92,
+        "lng": 63.342
+      },
+      "label": "Baikonur Cosmodrome, Kazakhstan"
+    },
+    {
+      "id": "space-040",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "order",
+      "q": "Order these objects by average diameter from smallest to largest.",
+      "items": [
+        "Earth's Moon",
+        "Mercury",
+        "Mars",
+        "Earth"
+      ]
+    },
+    {
+      "id": "space-041",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "Which dwarf planet lies in the main asteroid belt between Mars and Jupiter?",
+      "options": [
+        "Ceres",
+        "Haumea",
+        "Eris",
+        "Pluto",
+        "Makemake"
+      ],
+      "answer": 0
+    },
+    {
+      "id": "space-042",
+      "difficulty": "hard",
+      "type": "choice",
+      "q": "Which Venus surface mission returned the first pictures from the planet's surface in 1975?",
+      "options": [
+        "Venera 13",
+        "Mariner 2",
+        "Magellan",
+        "Pioneer Venus",
+        "Venera 9",
+        "Venera 7"
+      ],
+      "answer": 4
+    },
+    {
+      "id": "space-043",
+      "difficulty": "hard",
+      "type": "choice",
+      "q": "Which point in the Sun–Earth system does the James Webb Space Telescope orbit?",
+      "options": [
+        "Sun–Earth L4",
+        "Sun–Earth L5",
+        "Sun–Earth L1",
+        "Sun–Earth L2",
+        "Sun–Earth L3"
+      ],
+      "answer": 3
+    },
+    {
+      "id": "space-044",
+      "difficulty": "easy",
+      "type": "typed",
+      "q": "Which astronomer first calculated that the comet seen in 1682 would return in the mid-1700s?",
+      "answers": [
+        "Edmond Halley",
+        "Edmund Halley",
+        "Halley"
+      ],
+      "exact": false
+    },
+    {
+      "id": "space-045",
+      "difficulty": "hard",
+      "type": "typed",
+      "q": "What is the name of Neptune's largest moon, which travels in a retrograde orbit?",
+      "answers": [
+        "Triton"
+      ],
+      "exact": false
+    },
+    {
+      "id": "space-046",
+      "difficulty": "hard",
+      "type": "closest",
+      "kind": "number",
+      "q": "How many Earth years does Neptune take to orbit the Sun, to the nearest year?",
+      "answer": 165,
+      "unit": "Earth years",
+      "min": 0,
+      "max": 350
+    },
+    {
+      "id": "space-047",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "number",
+      "q": "How many Earth days does Mars take to orbit the Sun, rounded to the nearest day?",
+      "answer": 687,
+      "unit": "Earth days",
+      "min": 0,
+      "max": 1500
+    },
+    {
+      "id": "space-048",
+      "difficulty": "hard",
+      "type": "closest",
+      "kind": "percent",
+      "q": "About what percentage of Earth's surface gravity does Mars have?",
+      "answer": 38,
+      "min": 0,
+      "max": 100
+    },
+    {
+      "id": "space-049",
+      "difficulty": "hard",
+      "type": "closest",
+      "kind": "year",
+      "q": "In what year did the Voyager 2 spacecraft fly past Neptune?",
+      "answer": 1989,
+      "min": 1900,
+      "max": 2030
+    },
+    {
+      "id": "space-050",
+      "difficulty": "hard",
+      "type": "closest",
+      "kind": "order",
+      "q": "Order Jupiter's four Galilean moons by average distance from Jupiter, closest first.",
+      "items": [
+        "Io",
+        "Europa",
+        "Ganymede",
+        "Callisto"
+      ]
+    },
+    {
+      "id": "space-051",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Which object is responsible for most of the tidal pull on Earth's oceans?",
+      "options": [
+        "Saturn",
+        "The Moon",
+        "Venus",
+        "The Sun",
+        "Jupiter",
+        "Mars"
+      ],
+      "answer": 1
+    },
+    {
+      "id": "space-052",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "In a full Moon, how much of the side of the Moon facing us appears lit, away from an eclipse?",
+      "options": [
+        "Almost all of it",
+        "None of it",
+        "A narrow sliver",
+        "Only the surface near the poles",
+        "Only the side facing away",
+        "Exactly half of it"
+      ],
+      "answer": 0
+    },
+    {
+      "id": "space-053",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "What kind of object is the Sun?",
+      "options": [
+        "A comet",
+        "A gas giant planet",
+        "A moon",
+        "A rocky planet",
+        "A galaxy",
+        "A star"
+      ],
+      "answer": 5
+    },
+    {
+      "id": "space-054",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Which imaginary line does Earth spin around once per day?",
+      "options": [
+        "Its orbit",
+        "Its equator",
+        "Its axis",
+        "The ecliptic",
+        "The Arctic Circle",
+        "The prime meridian"
+      ],
+      "answer": 2
+    },
+    {
+      "id": "space-055",
+      "difficulty": "easy",
+      "type": "typed",
+      "q": "What phase is the Moon in when its Earth-facing side is almost entirely dark?",
+      "answers": [
+        "New Moon"
+      ],
+      "exact": false
+    },
+    {
+      "id": "space-056",
+      "difficulty": "easy",
+      "type": "typed",
+      "q": "What name is given to an officially named region of the sky, such as Orion?",
+      "answers": [
+        "Constellation"
+      ],
+      "exact": false
+    },
+    {
+      "id": "space-057",
+      "difficulty": "easy",
+      "type": "closest",
+      "kind": "number",
+      "q": "How many Martian moons did Asaph Hall discover in 1877?",
+      "answer": 2,
+      "unit": "moons",
+      "min": 0,
+      "max": 16
+    },
+    {
+      "id": "space-058",
+      "difficulty": "easy",
+      "type": "closest",
+      "kind": "duration",
+      "q": "To the nearest ten minutes, how long is a typical orbit of Earth by the International Space Station?",
+      "answer": 90,
+      "min": 0,
+      "max": 210
+    },
+    {
+      "id": "space-059",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "year",
+      "q": "In what year did the Space Shuttle Columbia make the first launch of the shuttle program?",
+      "answer": 1981,
+      "min": 1850,
+      "max": 2030
+    },
+    {
+      "id": "space-060",
+      "difficulty": "easy",
+      "type": "closest",
+      "kind": "order",
+      "q": "Order these objects by distance from Earth, nearest first.",
+      "items": [
+        "The Moon",
+        "The Sun",
+        "Proxima Centauri",
+        "Andromeda Galaxy"
+      ]
+    },
+    {
+      "id": "space-061",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "What causes a lunar eclipse?",
+      "options": [
+        "Earth casts a shadow across the Moon",
+        "Solar wind brightens the Moon",
+        "The Moon stops reflecting sunlight for a month",
+        "The Moon passes behind Venus",
+        "The Moon casts its shadow across Earth",
+        "Jupiter blocks the Sun"
+      ],
+      "answer": 0
+    },
+    {
+      "id": "space-062",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "Which large spiral galaxy is the closest large neighbor of the Milky Way?",
+      "options": [
+        "Whirlpool Galaxy",
+        "Sombrero Galaxy",
+        "Pinwheel Galaxy",
+        "Cartwheel Galaxy",
+        "Sculptor Galaxy",
+        "Andromeda Galaxy"
+      ],
+      "answer": 5
+    },
+    {
+      "id": "space-063",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "Which scientist published the laws that describe planetary orbits as ellipses?",
+      "options": [
+        "Edmond Halley",
+        "Nicolaus Copernicus",
+        "Galileo Galilei",
+        "Christiaan Huygens",
+        "Johannes Kepler",
+        "Tycho Brahe"
+      ],
+      "answer": 4
+    },
+    {
+      "id": "space-064",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "What distinguishes a pulsar from an ordinary-looking star when viewed with sensitive equipment?",
+      "options": [
+        "It has no magnetic field",
+        "It is moving toward the Sun",
+        "It only reflects visible light",
+        "It sends regular pulses of radiation",
+        "It has rings made of ice",
+        "It stays fixed above Earth's north pole"
+      ],
+      "answer": 3
+    },
+    {
+      "id": "space-065",
+      "difficulty": "medium",
+      "type": "typed",
+      "q": "What was the name of the dog that orbited Earth aboard the Soviet spacecraft Sputnik 2?",
+      "answers": [
+        "Laika",
+        "Layka",
+        "Лайка"
+      ],
+      "exact": false
+    },
+    {
+      "id": "space-066",
+      "difficulty": "medium",
+      "type": "typed",
+      "q": "What is the name of the largest moon in the solar system?",
+      "answers": [
+        "Ganymede"
+      ],
+      "exact": false
+    },
+    {
+      "id": "space-067",
+      "difficulty": "medium",
+      "type": "typed",
+      "q": "What term means the glow that results when artificial light scatters across the night sky?",
+      "answers": [
+        "Skyglow",
+        "Sky glow",
+        "Urban skyglow"
+      ],
+      "exact": false
+    },
+    {
+      "id": "space-068",
+      "difficulty": "hard",
+      "type": "closest",
+      "kind": "duration",
+      "q": "How many minutes did Yuri Gagarin's Vostok 1 flight last, to the nearest ten minutes?",
+      "answer": 110,
+      "min": 0,
+      "max": 235
+    },
+    {
+      "id": "space-069",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "number",
+      "q": "About how many thousand kilometers is the average distance between Earth and the Moon?",
+      "answer": 384,
+      "unit": "thousand kilometers",
+      "min": 0,
+      "max": 850
+    },
+    {
+      "id": "space-070",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "order",
+      "q": "Order these stages of a Sun-like star's life, earliest first.",
+      "items": [
+        "Protostar",
+        "Main-sequence star",
+        "Red giant",
+        "White dwarf"
+      ]
+    },
+    {
+      "id": "space-071",
+      "difficulty": "hard",
+      "type": "choice",
+      "q": "Which mission brought samples from the asteroid Bennu back to Earth in 2023?",
+      "options": [
+        "New Horizons",
+        "DART",
+        "OSIRIS-REx",
+        "Lucy",
+        "Hayabusa2",
+        "BepiColombo"
+      ],
+      "answer": 2
+    },
+    {
+      "id": "space-072",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "Which moon was the landing site of the European Huygens probe in 2005?",
+      "options": [
+        "Europa",
+        "Titan",
+        "Triton",
+        "Io",
+        "Enceladus",
+        "Ganymede"
+      ],
+      "answer": 1
+    },
+    {
+      "id": "space-073",
+      "difficulty": "hard",
+      "type": "typed",
+      "q": "What three-letter abbreviation names the faint microwave glow left over from the early universe?",
+      "answers": [
+        "CMB",
+        "Cosmic microwave background",
+        "Cosmic microwave background radiation",
+        "CMB radiation"
+      ],
+      "exact": false
+    },
+    {
+      "id": "space-074",
+      "difficulty": "hard",
+      "type": "typed",
+      "q": "What was the name of the first spacecraft to enter orbit around Saturn in 2004?",
+      "answers": [
+        "Cassini",
+        "Cassini–Huygens",
+        "Cassini-Huygens"
+      ],
+      "exact": false
+    },
+    {
+      "id": "space-075",
+      "difficulty": "easy",
+      "type": "closest",
+      "kind": "number",
+      "q": "To the nearest 5 degrees, how far does Earth's axis tilt from a line perpendicular to its orbital plane?",
+      "answer": 25,
+      "unit": "degrees",
+      "min": 0,
+      "max": 60
+    },
+    {
+      "id": "space-076",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "What is the name of the Sun's visible surface layer, where sunspots are seen?",
+      "options": [
+        "Chromosphere",
+        "Corona",
+        "Photosphere",
+        "Radiative zone",
+        "Convection zone",
+        "Core"
+      ],
+      "answer": 2
+    },
+    {
+      "id": "space-077",
+      "difficulty": "hard",
+      "type": "closest",
+      "kind": "number",
+      "q": "How many grams of lunar material did Chang'e-6 return to Earth, to the nearest 100 grams?",
+      "answer": 1900,
+      "unit": "grams",
+      "min": 0,
+      "max": 5000
+    },
+    {
+      "id": "space-078",
+      "difficulty": "hard",
+      "type": "typed",
+      "q": "What was the name of the small rover sent to Mars by NASA's Pathfinder mission?",
+      "answers": [
+        "Sojourner"
+      ],
+      "exact": false
+    }
+  ]
+}

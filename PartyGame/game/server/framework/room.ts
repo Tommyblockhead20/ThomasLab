@@ -1,0 +1,807 @@
+import { randomBytes, timingSafeEqual } from 'node:crypto';
+import { applyPace, AVATARS, COLORS, defaultSettings, estMinutes, GAME_BY_ID, GAMES, sanitizeSettings } from '../../shared/games';
+import { Rng } from '../../shared/rng';
+import { cleanName } from '../../shared/text';
+import type { GameId, GlobalSettings, HostCommand, PlayerInfo, Results, SfxName, Snapshot } from '../../shared/types';
+import { GameError, type Game, type GameContext, type FinishInfo } from './game';
+import { Pads } from './pads';
+import { Scheduler } from './scheduler';
+import type { PlaytestLog } from './playtest';
+import { MODULES } from '../games';
+import { botProfile, cleanProfile, type Profile } from '../games/whoknew-profile';
+
+export const MAX_PLAYERS = 16;
+const DISCONNECT_GRACE_MS = 20_000;
+
+export interface PlayerRec {
+  id: string;
+  token: string;
+  name: string;
+  avatar: string;
+  color: string;
+  socketId: string | null;
+  connected: boolean;
+  lastSeen: number;
+  inGame: boolean;
+  vip: boolean;
+  bot: boolean;
+}
+
+export interface RoomIO {
+  emitTo(socketId: string, event: string, data: unknown): void;
+  playtest?(game: GameId, startedAt: number): PlaytestLog;
+}
+
+const token = () => randomBytes(18).toString('base64url');
+
+/** One finished game, for checking the time estimates against reality. */
+export interface GameTiming {
+  at: string;
+  gameId: GameId;
+  players: number;
+  bots: number;
+  settings: Record<string, unknown>;
+  minutes: number;
+  pausedMinutes: number;
+  expected?: number;
+}
+
+export class Room {
+  /** Called when a game reaches its results screen (set by server/index.ts to write the timing log). */
+  static onGameEnd?: (t: GameTiming) => void;
+  private startedAt = 0;
+  private pausedMs = 0;
+  private pauseAt = 0;
+  private playtest?: PlaytestLog;
+  private loggedPhase = '';
+  hostToken = token();
+  screens = new Set<string>();
+  players = new Map<string, PlayerRec>();
+  order: string[] = [];
+  gameId: GameId = 'whoknew';
+  /** Lobby "what next" votes: one vote and one veto per player. */
+  votes = new Map<string, GameId>();
+  vetoes = new Map<string, GameId>();
+  /** "Play every game once": games still to come, front = next. */
+  playlist: GameId[] = [];
+  settings = new Map<GameId, Record<string, unknown>>(GAMES.map((g) => [g.id, defaultSettings(g.id)]));
+  global: GlobalSettings = { rating: 'family', timerScale: 1, botSpeed: 'normal', botSkill: 'smart' };
+  /** Bots without the other developer tools (ALLOW_BOTS=1). */
+  allowBots = false;
+  get botsAllowed() {
+    return this.dev || this.allowBots;
+  }
+  stage: 'lobby' | 'playing' | 'results' = 'lobby';
+  locked = false;
+  /** Host-set cap, 2..MAX_PLAYERS. */
+  maxPlayers = MAX_PLAYERS;
+  /** Optional running tally of game wins across the night. */
+  trackWins = false;
+  wins = new Map<string, number>();
+  game: Game | null = null;
+  gameSeq = 0;
+  scores = new Map<string, number>();
+  results: Results | null = null;
+  /** Personal trivia answers. Lives only in memory and dies with the room. */
+  profiles = new Map<string, Profile>();
+  /** Teammate history used to rotate teams across rounds and games. */
+  teamHistory = new Map<string, number>();
+  /** Things already used this session (prompts, questions) so they do not repeat. */
+  used = new Map<string, Set<string>>();
+  scheduler: Scheduler;
+  pads: Pads;
+  rng: Rng;
+  lastActivity = Date.now();
+  private publishQueued = false;
+  private grants = new Map<string, Set<string>>();
+  private narrationSeq = 0;
+  /** Forced roles for developer testing, keyed by player id. */
+  forcedRoles: Record<string, string> = {};
+  forcedTeams: Record<string, number> = {};
+  /** Bots in one room share an age bracket, like a real friend group. */
+  private botBaseYear?: number;
+  private botTimers = new Map<string, NodeJS.Timeout>();
+
+  constructor(
+    public code: string,
+    private io: RoomIO,
+    public dev = false,
+    seed?: number,
+  ) {
+    this.rng = new Rng(seed);
+    this.scheduler = new Scheduler((e) => console.error(`[room ${code}]`, e));
+    this.pads = new Pads((id, owner) => {
+      this.game?.onPadChange?.(id, owner);
+      const update = { id, v: this.pads.get(id)!.v };
+      if (this.canSee('screen', id)) for (const screen of this.screens) this.io.emitTo(screen, 'drawing:changed', update);
+      for (const player of this.players.values()) {
+        if (player.connected && player.socketId && this.canSee(player.id, id)) this.io.emitTo(player.socketId, 'drawing:changed', update);
+      }
+    });
+  }
+
+  // ---------- players ----------
+  checkHost(t: unknown) {
+    const a = Buffer.from(String(t ?? '')),
+      b = Buffer.from(this.hostToken);
+    return a.length === b.length && timingSafeEqual(a, b);
+  }
+
+  addPlayer(rawName: unknown, socketId: string | null, bot = false): PlayerRec {
+    const name = cleanName(rawName);
+    if (!name) throw new GameError('Enter a name.');
+    if (this.locked) throw new GameError('This room is locked.');
+    if (this.players.size >= this.maxPlayers) throw new GameError(`This room is full (${this.maxPlayers} players).`);
+    if ([...this.players.values()].some((p) => p.name.toLowerCase() === name.toLowerCase()))
+      throw new GameError('Someone already has that name.');
+    const usedAvatars = new Set([...this.players.values()].map((p) => p.avatar));
+    const usedColors = new Set([...this.players.values()].map((p) => p.color));
+    const p: PlayerRec = {
+      id: 'p' + randomBytes(5).toString('hex'),
+      token: token(),
+      name,
+      avatar: this.rng.pick(AVATARS.filter((a) => !usedAvatars.has(a))),
+      color: COLORS.find((c) => !usedColors.has(c)) ?? COLORS[0],
+      socketId,
+      connected: !!socketId || bot,
+      lastSeen: Date.now(),
+      inGame: this.stage === 'lobby',
+      vip: !bot && ![...this.players.values()].some((x) => x.vip && !x.bot),
+      bot,
+    };
+    this.players.set(p.id, p);
+    this.order.push(p.id);
+    const log = this.playtest;
+    log?.record('player-presence', { seat: log.seat(p.id), bot: p.bot, status: 'joined', participant: p.inGame });
+    if (bot) this.profiles.set(p.id, botProfile(this.rng, (this.botBaseYear ??= 1960 + this.rng.int(40))));
+    this.touch();
+    this.sfx('join');
+    this.publish();
+    return p;
+  }
+
+  resume(id: unknown, tok: unknown, socketId: string): PlayerRec {
+    const p = this.players.get(String(id));
+    const a = Buffer.from(String(tok ?? ''));
+    if (!p || a.length !== p.token.length || !timingSafeEqual(a, Buffer.from(p.token))) throw new GameError('That session has ended.');
+    const log = this.playtest;
+    if (!p.connected) log?.record('player-presence', { seat: log.seat(p.id), bot: p.bot, status: 'reconnected', participant: p.inGame });
+    p.socketId = socketId;
+    p.connected = true;
+    p.lastSeen = Date.now();
+    this.touch();
+    this.publish();
+    return p;
+  }
+
+  setAvatar(p: PlayerRec, avatar: unknown) {
+    if (typeof avatar !== 'string' || !AVATARS.includes(avatar)) throw new GameError('Pick one of the avatars.');
+    if ([...this.players.values()].some((x) => x !== p && x.avatar === avatar)) throw new GameError('Someone already picked that one.');
+    p.avatar = avatar;
+    this.publish();
+  }
+
+  disconnect(socketId: string) {
+    this.screens.delete(socketId);
+    for (const p of this.players.values())
+      if (p.socketId === socketId) {
+        p.connected = false;
+        p.socketId = null;
+        p.lastSeen = Date.now();
+        const log = this.playtest;
+        log?.record('player-presence', { seat: log.seat(p.id), bot: p.bot, status: 'disconnected', participant: p.inGame });
+        // Re-evaluate "everyone has answered" once the grace period lapses.
+        this.scheduler.after(DISCONNECT_GRACE_MS + 50, () => this.publish());
+      }
+    this.touch();
+    this.publish();
+  }
+
+  removePlayer(id: string, reason?: string) {
+    const p = this.players.get(id);
+    if (!p) return;
+    const log = this.playtest;
+    log?.record('player-presence', { seat: log.seat(id), bot: p.bot, status: 'left', participant: p.inGame });
+    if (p.socketId) this.io.emitTo(p.socketId, 'kicked', reason ? { reason } : {});
+    this.players.delete(id);
+    this.order = this.order.filter((x) => x !== id);
+    this.profiles.delete(id);
+    this.game?.onLeave?.(id);
+    if (p.vip) {
+      const next = this.order.map((x) => this.players.get(x)!).find((x) => !x.bot);
+      if (next) next.vip = true;
+    }
+    this.publish();
+  }
+
+  touch() {
+    this.lastActivity = Date.now();
+  }
+
+  /** No joins, answers or host input for maxIdleMs. Open screens and idle phones don't keep a room alive. */
+  isIdle(maxIdleMs: number) {
+    return Date.now() - this.lastActivity > maxIdleMs;
+  }
+
+  /** Send everyone (screens included) away before the room is disposed. */
+  closeAll(reason: string) {
+    for (const s of this.screens) this.io.emitTo(s, 'kicked', { reason, screen: true });
+    for (const p of this.players.values()) if (p.socketId && !p.bot) this.io.emitTo(p.socketId, 'kicked', { reason });
+  }
+
+  info(p: PlayerRec): PlayerInfo {
+    return { id: p.id, name: p.name, avatar: p.avatar, color: p.color, connected: p.connected, score: Math.round(this.scores.get(p.id) ?? 0), inGame: p.inGame, vip: p.vip, bot: p.bot || undefined, wins: this.trackWins ? (this.wins.get(p.id) ?? 0) : undefined };
+  }
+
+  // ---------- game lifecycle ----------
+  private participants() {
+    return this.order.filter((id) => this.players.get(id)?.inGame);
+  }
+
+  private makeContext(): GameContext {
+    const room = this;
+    const settings = { ...this.settings.get(this.gameId)! };
+    return {
+      rng: this.rng,
+      settings,
+      global: { ...this.global },
+      ids: () => room.participants(),
+      activeIds: () =>
+        room.participants().filter((id) => {
+          const p = room.players.get(id)!;
+          return p.connected || Date.now() - p.lastSeen < DISCONNECT_GRACE_MS;
+        }),
+      name: (id) => room.players.get(id)?.name ?? 'Someone',
+      isBot: (id) => !!room.players.get(id)?.bot,
+      scores: this.scores,
+      addScore: (id, pts) => {
+        if (!Number.isFinite(pts)) return;
+        room.scores.set(id, (room.scores.get(id) ?? 0) + pts);
+      },
+      timer: (s, fn, label) => room.scheduler.setPhase(s * 1000 * room.global.timerScale, fn, label),
+      fixedTimer: (s, fn, label) => room.scheduler.setPhase(s * 1000, fn, label, true),
+      clearTimer: () => room.scheduler.clearPhase(),
+      after: (ms, fn) => room.scheduler.after(ms, fn),
+      now: () => (room.pauseAt || Date.now()) - room.pausedMs,
+      update: (id) => id === undefined ? room.publish() : room.publishPlayer(id),
+      narrate: (text, interrupt) => room.narrate(text, interrupt),
+      sfx: (name, to) => room.sfx(name, to),
+      pads: this.pads,
+      finish: (info) => room.finish(info),
+      playtest: this.playtest,
+      profiles: room.profiles,
+      used: (key) => room.used_(key),
+      forcedRoles: room.dev ? { ...room.forcedRoles } : {},
+      forcedTeams: room.dev ? { ...room.forcedTeams } : {},
+      teamHistory: room.teamHistory,
+    };
+  }
+
+  used_(key: string) {
+    if (!this.used.has(key)) this.used.set(key, new Set());
+    return this.used.get(key)!;
+  }
+
+  start() {
+    const meta = GAME_BY_ID[this.gameId];
+    for (const p of this.players.values()) p.inGame = true;
+    const n = this.participants().length;
+    if (n < meta.players[0]) throw new GameError(`${meta.title} needs at least ${meta.players[0]} players.`);
+    if (n > meta.players[1]) throw new GameError(`${meta.title} allows at most ${meta.players[1]} players.`);
+    this.stopGame('restarted');
+    this.interrupted = null;
+    this.scores = new Map(this.participants().map((id) => [id, 0]));
+    this.results = null;
+    this.stage = 'playing';
+    this.gameSeq++;
+    this.startedAt = Date.now();
+    this.pausedMs = 0;
+    this.pauseAt = 0;
+    this.playtest = this.io.playtest?.(this.gameId, this.startedAt);
+    this.loggedPhase = '';
+    this.playtest?.record('start', {
+      schema: 1, game: this.gameId, settings: this.settings.get(this.gameId) ?? {},
+      timerScale: this.global.timerScale, rating: this.global.rating, botSkill: this.global.botSkill, botSpeed: this.global.botSpeed,
+      devTools: this.dev, players: this.playtestPlayers(),
+    });
+    this.votes.clear();
+    this.vetoes.clear();
+    if (this.playlist[0] === this.gameId) this.playlist.shift();
+    const ctx = this.makeContext();
+    this.game = MODULES[this.gameId].create(ctx);
+    this.sfx('start');
+    this.publish();
+  }
+
+  stopGame(reason = 'stopped') {
+    if (this.playtest) {
+      this.checkpointPlaytest('interrupted', { reason });
+      this.playtest = undefined;
+    }
+    this.game?.dispose?.();
+    this.game = null;
+    this.scheduler.clearAll();
+    if (this.scheduler.paused) this.scheduler.resume();
+    this.pads.clearAll();
+    this.grants.clear();
+  }
+
+  finish(info: FinishInfo) {
+    const sorted = this.participants().map((id) => ({ id, score: Math.round(this.scores.get(id) ?? 0) })).sort((a, b) => b.score - a.score);
+    let rank = 0,
+      prev = Infinity;
+    const standings = sorted.map((s, i) => {
+      if (s.score !== prev) rank = i + 1;
+      prev = s.score;
+      return { ...s, rank };
+    });
+    if (this.trackWins) for (const s of standings) if (s.rank === 1 && sorted.length > 1) this.wins.set(s.id, (this.wins.get(s.id) ?? 0) + 1);
+    this.results = { gameId: this.gameId, standings, awards: info.awards, headline: info.headline, verdict: info.verdict, stats: info.stats, recap: info.recap };
+    if (this.playtest) {
+      this.checkpointPlaytest('finish', {
+        standings: standings.map(({ id, score, rank }) => ({ seat: this.playtest!.seat(id), rank, score,
+          stats: (info.stats?.[id] ?? []).filter(row => typeof row.value === 'number') })),
+      });
+      this.playtest = undefined;
+    }
+    this.stage = 'results';
+    this.scheduler.clearAll();
+    if (this.startedAt && Room.onGameEnd) {
+      const now = Date.now();
+      const paused = this.pausedMs + (this.pauseAt ? now - this.pauseAt : 0);
+      const ids = this.participants();
+      const bots = ids.filter((id) => this.players.get(id)?.bot).length;
+      const r1 = (x: number) => Math.round(x * 10) / 10;
+      try {
+        Room.onGameEnd({ at: new Date(now).toISOString(), gameId: this.gameId, players: ids.length, bots, settings: { ...(this.settings.get(this.gameId) ?? {}) }, minutes: r1((now - this.startedAt - paused) / 60000), pausedMinutes: r1(paused / 60000), expected: estMinutes(GAME_BY_ID[this.gameId], ids.length, this.settings.get(this.gameId)) });
+      } catch {
+        /* logging must never break a game */
+      }
+    }
+    this.startedAt = 0;
+    this.sfx('win');
+    this.publish();
+  }
+
+  toLobby() {
+    this.stopGame('returned-to-lobby');
+    this.stage = 'lobby';
+    for (const p of this.players.values()) p.inGame = true;
+    // Playlist: queue up the next game that fits the people here now.
+    const n = this.participants().length;
+    while (this.playlist.length && !this.fits(this.playlist[0], n)) this.playlist.shift();
+    if (this.playlist.length) this.gameId = this.playlist[0];
+    this.publish();
+  }
+
+  // ---------- host controls ----------
+  host(cmd: HostCommand, data: any) {
+    this.touch();
+    if (this.stage === 'playing' && ['pause', 'resume', 'advance', 'skip', 'extend'].includes(cmd)) {
+      this.playtest?.record('host-control', { command: cmd });
+    }
+    switch (cmd) {
+      case 'selectGame': {
+        if (this.stage === 'playing') throw new GameError('Return to the lobby first.');
+        if (!GAME_BY_ID[data?.gameId as GameId]) throw new GameError('Unknown game.');
+        this.gameId = data.gameId;
+        if (this.stage === 'results') this.stage = 'lobby';
+        break;
+      }
+      case 'setSettings':
+        if (this.stage === 'playing') throw new GameError('Change settings in the lobby.');
+        this.settings.set(this.gameId, sanitizeSettings(this.gameId, data, this.settings.get(this.gameId)));
+        break;
+      case 'resetSettings':
+        this.settings.set(this.gameId, defaultSettings(this.gameId));
+        // Sound belongs to the TV, not the game settings: a reset keeps the host's volume and mute.
+        this.global = { rating: 'family', timerScale: 1, botSpeed: 'normal', botSkill: 'smart', volume: this.global.volume, muted: this.global.muted };
+        break;
+      case 'setGlobal':
+        if (data?.rating === 'family' || data?.rating === 'mature') this.global.rating = data.rating;
+        if ([1, 1.5, 2].includes(Number(data?.timerScale))) this.global.timerScale = Number(data.timerScale);
+        if (data?.botSpeed === 'slow' || data?.botSpeed === 'normal' || data?.botSpeed === 'fast') this.global.botSpeed = data.botSpeed;
+        if (data?.botSkill === 'dumb' || data?.botSkill === 'smart') this.global.botSkill = data.botSkill;
+        if (typeof data?.volume === 'number' && Number.isFinite(data.volume)) this.global.volume = Math.max(0, Math.min(1, data.volume));
+        if (typeof data?.muted === 'boolean') this.global.muted = data.muted;
+        break;
+      case 'start':
+        if (this.stage === 'playing') throw new GameError('A game is already running.');
+        this.start();
+        return;
+      case 'restart':
+        this.stopGame('restarted');
+        this.stage = 'lobby';
+        this.start();
+        return;
+      case 'pause':
+        if (!this.scheduler.paused) this.pauseAt = Date.now();
+        this.scheduler.pause();
+        break;
+      case 'resume':
+        if (this.pauseAt) this.pausedMs += Date.now() - this.pauseAt;
+        this.pauseAt = 0;
+        this.scheduler.resume();
+        break;
+      case 'advance':
+        if (this.stage !== 'playing' || this.scheduler.paused) break;
+        if (!this.scheduler.firePhase()) this.game?.advance?.();
+        break;
+      case 'skip':
+        if (this.stage !== 'playing' || this.scheduler.paused) break;
+        if (this.game?.skip) this.game.skip();
+        else if (!this.scheduler.firePhase()) this.game?.advance?.();
+        break;
+      case 'setPace': {
+        if (this.stage === 'playing') throw new GameError('Change settings in the lobby.');
+        const pace = data?.pace;
+        if (pace !== 'fast' && pace !== 'normal' && pace !== 'slow') throw new GameError('Unknown pace.');
+        // Every game, so the preset carries over when the next game is picked.
+        for (const g of GAMES) this.settings.set(g.id, applyPace(g.id, pace, this.settings.get(g.id)));
+        break;
+      }
+      case 'pickNext': {
+        if (this.stage === 'playing') throw new GameError('Return to the lobby first.');
+        const how = data?.how === 'weighted' || data?.how === 'random' ? data.how : 'top';
+        const id = this.pickNext(how);
+        if (!id) throw new GameError(how === 'random' ? 'No game fits this many players.' : 'No votes yet for a game that fits this many players.');
+        this.gameId = id;
+        if (this.stage === 'results') this.stage = 'lobby';
+        break;
+      }
+      case 'playlist': {
+        if (this.stage === 'playing') throw new GameError('Return to the lobby first.');
+        if (!data?.on) {
+          this.playlist = [];
+          break;
+        }
+        const n = this.participants().length;
+        const ids = GAMES.map((g) => g.id).filter((id) => this.fits(id, n));
+        if (!ids.length) throw new GameError('No game fits this many players.');
+        for (let i = ids.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [ids[i], ids[j]] = [ids[j], ids[i]];
+        }
+        this.playlist = ids;
+        this.gameId = ids[0];
+        if (this.stage === 'results') this.stage = 'lobby';
+        break;
+      }
+      case 'skipNarration': {
+        for (const s of this.screens) this.io.emitTo(s, 'narrate', { id: ++this.narrationSeq, text: '', skip: true });
+        // An intro is only the narrator talking, so cutting the talk also moves on.
+        const ph = (this.game as { phase?: string } | null)?.phase;
+        if (this.stage === 'playing' && !this.scheduler.paused && ph === 'intro') this.scheduler.firePhase();
+        break;
+      }
+      case 'extend': {
+        // Answering timers only: fixed ones (reveals, intros, scoreboards) are paced to the narration.
+        if (this.stage !== 'playing' || this.scheduler.paused || this.scheduler.phase?.fixed) break;
+        const seconds = Math.min(60, Math.max(5, Number(data?.seconds) || 15));
+        if (this.scheduler.phase) this.scheduler.extendPhase(seconds * 1000);
+        else this.game?.extendTime?.(seconds);
+        break;
+      }
+      case 'kick':
+        if (typeof data?.id === 'string') this.removePlayer(data.id);
+        break;
+      case 'lobby':
+        this.toLobby();
+        return;
+      case 'lock':
+        this.locked = !!data?.locked;
+        break;
+      case 'setRoom': {
+        const m = Number(data?.maxPlayers);
+        if (Number.isFinite(m)) this.maxPlayers = Math.max(2, Math.min(MAX_PLAYERS, Math.round(m)));
+        if (typeof data?.trackWins === 'boolean') this.trackWins = data.trackWins;
+        if (data?.resetWins) this.wins.clear();
+        break;
+      }
+      case 'vip': {
+        const p = this.players.get(String(data?.id));
+        if (p && !p.bot) for (const x of this.players.values()) x.vip = x === p;
+        break;
+      }
+      default:
+        throw new GameError('Unknown command.');
+    }
+    this.publish();
+  }
+
+  /** Commands a VIP phone may use (no kicking, no settings while hidden roles exist). */
+  static VIP_COMMANDS = new Set<HostCommand>(['selectGame', 'setSettings', 'start', 'pause', 'resume', 'advance', 'skipNarration', 'lobby', 'restart', 'pickNext', 'playlist', 'setPace', 'extend']);
+
+  action(p: PlayerRec, type: string, data: any) {
+    this.touch();
+    p.lastSeen = Date.now();
+    // Lobby game-pick votes carry a gameId; in-game votes (Botched, Plot Hand, Zoning...) must reach the game.
+    if ((type === 'vote' || type === 'veto') && data && typeof data === 'object' && 'gameId' in data) {
+      const map = type === 'vote' ? this.votes : this.vetoes;
+      const id = data?.gameId as GameId | null;
+      if (id == null || map.get(p.id) === id) map.delete(p.id); // tap again to take it back
+      else if (GAME_BY_ID[id]) {
+        map.set(p.id, id);
+        // A vote and a veto on the same game cancel out, so picking one clears the other.
+        const other = type === 'vote' ? this.vetoes : this.votes;
+        if (other.get(p.id) === id) other.delete(p.id);
+      } else throw new GameError('Unknown game.');
+      this.publish();
+      return;
+    }
+    if (type === 'avatar') return this.setAvatar(p, data?.avatar);
+    if (type === 'profile') {
+      this.profiles.set(p.id, cleanProfile(data, this.profiles.get(p.id)));
+      this.publish();
+      return;
+    }
+    if (this.stage !== 'playing' || !this.game) throw new GameError('No game is running.');
+    const playtest = this.playtest;
+    playtest?.action(type);
+    try {
+      if (!p.inGame) throw new GameError("You'll join the next game.");
+      if (this.scheduler.paused) throw new GameError('The game is paused.');
+      if (type === 'pad:stroke') {
+        const strokeId = typeof data?.strokeId === 'string' && /^[\w-]{1,60}$/.test(data.strokeId) ? data.strokeId : undefined;
+        return this.pads.saveStroke(p.id, data?.pad, data?.stroke, strokeId);
+      }
+      if (type === 'pad:undo') return void this.pads.undo(p.id, data?.pad);
+      if (type === 'pad:clear') return void this.pads.clear(p.id, data?.pad);
+      if (this.game.action(p.id, type, data) === 'private') this.publishPlayer(p.id);
+      else this.publish();
+    } catch (error) {
+      playtest?.reject();
+      throw error;
+    }
+  }
+
+  // ---------- output ----------
+  narrate(text: string, interrupt = false) {
+    const ev = { id: ++this.narrationSeq, text, interrupt };
+    for (const s of this.screens) this.io.emitTo(s, 'narrate', ev);
+  }
+
+  sfx(name: SfxName, to?: string) {
+    if (to) {
+      const p = this.players.get(to);
+      if (p?.socketId) this.io.emitTo(p.socketId, 'sfx', { name });
+      return;
+    }
+    for (const s of this.screens) this.io.emitTo(s, 'sfx', { name });
+  }
+
+  publish() {
+    if (this.publishQueued) return;
+    this.publishQueued = true;
+    setImmediate(() => {
+      this.publishQueued = false;
+      this.flush();
+    });
+  }
+
+  private grantFrom(key: string, view: unknown) {
+    const set = this.grants.get(key) ?? new Set<string>();
+    const walk = (v: unknown, depth: number) => {
+      if (depth > 12 || v == null) return;
+      if (typeof v === 'string') {
+        if (v.startsWith('dw_')) set.add(v);
+      } else if (Array.isArray(v)) for (const x of v) walk(x, depth + 1);
+      else if (typeof v === 'object') for (const x of Object.values(v as object)) walk(x, depth + 1);
+    };
+    walk(view, 0);
+    this.grants.set(key, set);
+  }
+
+  canSee(key: string, drawingId: string) {
+    return this.grants.get(key)?.has(drawingId) ?? false;
+  }
+
+  fits(id: GameId, n: number) {
+    const g = GAME_BY_ID[id];
+    return !!g && n >= g.players[0] && n <= g.players[1];
+  }
+
+  /** Count votes/vetoes from players still in the room. */
+  tally() {
+    const votes: Partial<Record<GameId, number>> = {},
+      vetoes: Partial<Record<GameId, number>> = {};
+    for (const [pid, id] of this.votes) if (this.players.has(pid)) votes[id] = (votes[id] ?? 0) + 1;
+    for (const [pid, id] of this.vetoes) if (this.players.has(pid)) vetoes[id] = (vetoes[id] ?? 0) + 1;
+    return { votes, vetoes };
+  }
+
+  /**
+   * top: most votes (ties broken at random). weighted: random, odds proportional to votes.
+   * random: any game. Vetoed games and games that don't fit the head count are never picked.
+   */
+  pickNext(how: 'top' | 'weighted' | 'random'): GameId | null {
+    const n = this.participants().length;
+    const { votes, vetoes } = this.tally();
+    const ok = GAMES.map((g) => g.id).filter((id) => this.fits(id, n) && !vetoes[id]);
+    const rnd = <T,>(a: T[]) => (a.length ? a[Math.floor(Math.random() * a.length)] : null);
+    if (how === 'random') return rnd(ok.filter((id) => id !== this.gameId)) ?? rnd(ok);
+    const voted = ok.filter((id) => (votes[id] ?? 0) > 0);
+    if (!voted.length) return null;
+    if (how === 'top') {
+      const best = Math.max(...voted.map((id) => votes[id]!));
+      return rnd(voted.filter((id) => votes[id] === best));
+    }
+    let r = Math.random() * voted.reduce((s, id) => s + votes[id]!, 0);
+    for (const id of voted) if ((r -= votes[id]!) < 0) return id;
+    return voted[voted.length - 1];
+  }
+
+  snapshot(forPlayer: PlayerRec | null): Snapshot {
+    let view: unknown = null;
+    if (this.stage === 'playing' && this.game) {
+      try {
+        view = forPlayer ? (forPlayer.inGame ? this.game.playerView(forPlayer.id) : { phase: 'waiting' }) : this.game.screenView();
+      } catch (e) {
+        console.error(`[room ${this.code}] view error`, e);
+        view = { phase: 'error' };
+      }
+      this.grantFrom(forPlayer ? forPlayer.id : 'screen', view);
+    }
+    return {
+      code: this.code,
+      role: forPlayer ? 'player' : 'screen',
+      serverNow: Date.now(),
+      you: forPlayer ? this.info(forPlayer) : null,
+      players: this.order.map((id) => this.info(this.players.get(id)!)),
+      stage: this.stage,
+      gameId: this.gameId,
+      settings: this.settings.get(this.gameId)!,
+      global: this.global,
+      paused: this.scheduler.paused,
+      locked: this.locked,
+      maxPlayers: this.maxPlayers,
+      trackWins: this.trackWins,
+      timer: this.stage === 'playing' ? this.scheduler.phaseView() : null,
+      view,
+      // Each phone sees only its own stat rows; the TV sees none.
+      results: this.results && { ...this.results, stats: undefined, myStats: forPlayer ? this.results.stats?.[forPlayer.id] : undefined },
+      canHost: forPlayer ? forPlayer.vip : true,
+      profileComplete: forPlayer ? this.profiles.has(forPlayer.id) : undefined,
+      interrupted: this.interrupted,
+      dev: this.dev,
+      botsAllowed: this.botsAllowed,
+      gameSeq: this.gameSeq,
+      pick: {
+        ...this.tally(),
+        myVote: forPlayer ? (this.votes.get(forPlayer.id) ?? null) : null,
+        myVeto: forPlayer ? (this.vetoes.get(forPlayer.id) ?? null) : null,
+        playlist: this.playlist,
+      },
+    };
+  }
+
+  private flush() {
+    const current = this.game as (Game & { phase?: string; phaseSeq?: number }) | null;
+    if (this.playtest && current) {
+      const phase = `${current.phase ?? ''}/${current.phaseSeq ?? ''}`;
+      if (phase !== this.loggedPhase) {
+        this.checkpointPlaytest('phase');
+        this.loggedPhase = phase;
+      }
+    }
+    for (const s of this.screens) this.io.emitTo(s, 'snapshot', this.snapshot(null));
+    for (const p of this.players.values()) {
+      if (p.socketId && p.connected) this.io.emitTo(p.socketId, 'snapshot', this.snapshot(p));
+      else if (p.bot && this.stage === 'playing') this.snapshot(p); // keep drawing grants current for bots
+    }
+    if (this.botsAllowed) this.scheduleBots();
+  }
+
+  private playtestPlayers() {
+    return this.participants().map(id => ({ seat: this.playtest!.seat(id), bot: !!this.players.get(id)?.bot,
+      connected: !!this.players.get(id)?.connected, score: this.scores.get(id) ?? 0 }));
+  }
+
+  checkpointPlaytest(event = 'checkpoint', data?: Record<string, unknown>) {
+    if (!this.playtest) return;
+    const now = Date.now();
+    const pausedMs = this.pausedMs + (this.pauseAt ? now - this.pauseAt : 0);
+    const current = this.game as (Game & { phase?: string; phaseSeq?: number }) | null;
+    const timer = this.scheduler.phaseView();
+    this.playtest.checkpoint(event, {
+      ...data, phase: current?.phase, phaseSequence: current?.phaseSeq, players: this.playtestPlayers(),
+      elapsedSeconds: (now - this.startedAt - pausedMs) / 1000, pausedSeconds: pausedMs / 1000,
+      scheduledSecondsLeft: timer ? Math.max(0, (timer.endsAt - now) / 1000) : undefined,
+    });
+  }
+
+  private publishPlayer(id: string) {
+    const p = this.players.get(id);
+    if (p?.socketId && p.connected) this.io.emitTo(p.socketId, 'snapshot', this.snapshot(p));
+  }
+
+  // ---------- developer bots ----------
+  autoplayAll = false;
+  private scheduleBots() {
+    if (this.stage !== 'playing' || !this.game?.botAct || this.scheduler.paused) return;
+    for (const p of this.players.values()) {
+      if (!p.inGame || !(p.bot || this.autoplayAll)) continue;
+      if (this.botTimers.has(p.id)) continue;
+      // Milliseconds between a bot's moves: [minimum, random extra].
+      const [base, spread] = { fast: [150, 600], normal: [900, 1800], slow: [2200, 3500] }[this.global.botSpeed ?? 'normal'];
+      const delay = base + this.rng.int(spread);
+      this.botTimers.set(
+        p.id,
+        setTimeout(() => {
+          this.botTimers.delete(p.id);
+          if (this.stage !== 'playing' || !this.game || this.scheduler.paused) return;
+          try {
+            this.playtest?.botDecision();
+            this.game.botAct?.(p.id);
+          } catch (e) {
+            if (!(e instanceof GameError)) console.error('[bot]', e);
+          }
+          this.publish();
+        }, delay),
+      );
+    }
+  }
+
+  // ---------- saving across a server restart ----------
+  /** Everything needed to bring the room back after a restart. A game in progress is not saved: the room comes back in the lobby with its players, scores history and answers. */
+  save() {
+    return {
+      v: 1,
+      code: this.code,
+      hostToken: this.hostToken,
+      players: [...this.players.values()].map((p) => ({ ...p, socketId: null, connected: p.bot })),
+      order: this.order,
+      gameId: this.gameId,
+      settings: [...this.settings],
+      global: this.global,
+      stage: this.stage === 'playing' ? 'lobby' : this.stage,
+      locked: this.locked,
+      maxPlayers: this.maxPlayers,
+      trackWins: this.trackWins,
+      wins: [...this.wins],
+      gameSeq: this.gameSeq,
+      scores: [...this.scores],
+      results: this.stage === 'results' ? this.results : null,
+      profiles: [...this.profiles],
+      teamHistory: [...this.teamHistory],
+      used: [...this.used].map(([k, v]) => [k, [...v]] as const),
+      lastActivity: this.lastActivity,
+      botBaseYear: this.botBaseYear,
+      interrupted: this.stage === 'playing' ? GAME_BY_ID[this.gameId].title : null,
+    };
+  }
+
+  static restore(d: ReturnType<Room['save']>, io: RoomIO, dev: boolean, seed?: number): Room {
+    const r = new Room(d.code, io, dev, seed);
+    r.hostToken = d.hostToken;
+    for (const p of d.players) r.players.set(p.id, { ...p, lastSeen: Date.now() });
+    r.order = d.order.filter((id) => r.players.has(id));
+    r.gameId = d.gameId;
+    for (const [k, v] of d.settings) if (GAME_BY_ID[k]) r.settings.set(k, sanitizeSettings(k, v));
+    r.global = { ...d.global, botSpeed: d.global?.botSpeed ?? 'normal', botSkill: d.global?.botSkill === 'dumb' ? 'dumb' : 'smart' };
+    r.stage = d.stage as Room['stage'];
+    r.locked = d.locked;
+    r.maxPlayers = d.maxPlayers ?? MAX_PLAYERS;
+    r.trackWins = !!d.trackWins;
+    r.wins = new Map(d.wins ?? []);
+    r.gameSeq = d.gameSeq;
+    r.scores = new Map(d.scores);
+    r.results = d.results;
+    r.profiles = new Map(d.profiles);
+    r.teamHistory = new Map(d.teamHistory);
+    r.used = new Map(d.used.map(([k, v]) => [k, new Set(v)]));
+    r.lastActivity = d.lastActivity;
+    r.botBaseYear = d.botBaseYear;
+    r.interrupted = d.interrupted;
+    return r;
+  }
+
+  /** Set when a restart cut a game short, so the lobby can say so. Cleared when the next game starts. */
+  interrupted: string | null = null;
+
+  dispose(reason = 'room-closed') {
+    this.stopGame(reason);
+    for (const t of this.botTimers.values()) clearTimeout(t);
+    this.profiles.clear();
+  }
+}

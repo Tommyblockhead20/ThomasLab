@@ -1,0 +1,154 @@
+Seektopia A/B/C test: 100 games (7 atlases), 70.1 min.
+Each game has a fixed draw order. One draw is swapped for each card in turn (everything before and after it stays the same);
+the order and which draw is swapped change every game. Delta = hider final score vs drawing a blank card there (costs and time cards count).
+drawn = games where play reached that draw; played = games where the bot then played the card; when played = mean delta over just those games.
+
+  card          drawn played  mean delta  median  when played   worse/same/better for hider
+  15             100      0         -3s      +0s            -   4/87/9
+  30             100      0         -4s      +0s            -   15/67/18
+  45             100      0        +11s      +0s            -   11/44/45
+  60             100      0        +23s     +15s            -   13/18/69
+  dice           100      0        +21s     +15s            -   17/29/54
+  veto           100     49        +27s      +0s         +57s   11/64/25
+  reroll         100     78        +27s      +0s         +34s   19/42/39
+  copy           100     41         +5s      +0s         +12s   2/82/16
+  trade1         100      0         +0s      +0s            -   0/100/0
+  trade2         100      0         +0s      +0s            -   0/100/0
+  trade3         100      0         +0s      +0s            -   0/100/0
+  limit          100     28         -2s      +0s          -8s   2/93/5
+  train          100      4         +1s      +0s         +37s   3/92/5
+  coach          100      0         -3s      +0s            -   2/97/1
+  ferry          100      0         -3s      +0s            -   2/95/3
+  canal          100      1         -1s      +0s        +261s   2/96/2
+  signal         100      0         -3s      +0s            -   2/95/3
+  coachhouse     100      0         -0s      +0s            -   0/100/0
+  drained        100      0         -0s      +0s            -   0/100/0
+  embargo        100      0         -0s      +0s            -   0/100/0
+  horse          100      1         +0s      +0s          +0s   0/100/0
+  row            100      0         +0s      +0s            -   0/100/0
+  bridge         100      2         +0s      +0s          +0s   0/100/0
+  rain           100      9         -2s      +0s         -20s   4/94/2
+  cobbles        100      7         +0s      +0s          +2s   0/98/2
+  boots          100      3         +1s      +0s         +24s   1/98/1
+  hopscotch      100      0         -0s      +0s            -   0/100/0
+  platform       100     21         -3s      +0s          +2s   5/91/4
+  hold           100     25         -0s      +0s          -1s   10/85/5
+  gate           100      8         -0s      +0s          -0s   0/100/0
+  match          100      8         -2s      +0s         +21s   3/94/3
+  measure        100      9         -2s      +0s         -25s   5/94/1
+  radar          100     11         -3s      +0s         -26s   5/90/5
+  thermo         100      0         +0s      +0s            -   0/100/0
+  tentacles      100     15         +1s      +0s         +10s   3/92/5
+  sketch         100      1         +0s      +0s          +0s   0/100/0
+  bells          100     54        +15s      +0s         +27s   11/57/32
+  post           100     39         +8s      +0s         +21s   10/72/18
+  market         100     58        +12s      +0s         +20s   12/57/31
+  tavern         100     16         -4s      +0s         -25s   11/80/9
+  square         100     44         -7s      +0s          -4s   26/59/15
+  smith          100     53         -5s      +0s          -4s   22/56/22
+  climb          100     46         +5s      +0s         +10s   10/69/21
+  water          100     23         +0s      +0s          +2s   8/82/10
+  return         100      9         -3s      +0s         -38s   2/94/4
+  fog            100      0         +0s      +0s            -   0/100/0
+  ledger         100      0         +0s      +0s            -   0/100/0
+
+Questions: in each game one question turn is forced to every question available at that moment (then the bot plays on).
+Seeker gain = how much lower the hider score ends up than the average of all the questions available at that turn. Positive = a better question.
+  question                  forced  seeker gain  median
+  R-direct-train                17         +61s    +30s   Could we take a direct train from here to your settlement?
+  R-rail-pass                   12         +43s    +54s   Do railway tracks run through your settlement?
+  L-same-inn                     4         +38s    +52s   Do we share the same nearest inn?
+  R-village                     24         +31s    +13s   Is your settlement a village?
+  R-mine                        23         +26s    +13s   Is there a mine in your settlement?
+  R-canal                       18         +24s     +5s   Could you board a canal boat in your settlement?
+  R-river                       12         +20s    +39s   Is your settlement on the River Wren?
+  L-district                    25         +19s     +8s   Are we in the same ward?
+  R-north                       25         +18s     +8s   Are you north of us?
+  L-radius-3                     4         +18s    +43s   Are you within 3 blocks of us?
+  R-fields                      14         +17s    +29s   Is your settlement in farmland or meadow?
+  R-station-church              29         +16s    +10s   Are you closer to a railway station than to a church?
+  R-coast                       31         +14s     +3s   Are you closer to the coast than we are?
+  L-church                       2         +14s    +23s   Is there a church on your block?
+  R-same-mine                   17         +13s     -9s   Do we share the same nearest mine?
+  R-lake                        27         +13s    +17s   Are you closer to a lake than we are?
+  L-near-green                   7         +13s     +0s   Is the green nearest you within two blocks of us?
+  R-waterfront                  14         +12s    +15s   Does your settlement touch any navigable water?
+  R-district                    70         +11s     -0s   Are we in the same district?
+  L-waterfront                   6         +10s     +8s   Is your block on the waterfront?
+  L-same-church                  8         +10s     +9s   Do we share the same nearest church?
+  R-radius-4                    21         +10s     -6s   Are you within 4 hexes of us?
+  L-near-market                 12          +9s     +1s   Is the market nearest you within two blocks of us?
+  R-higher                      44          +8s     -0s   Are you at a higher elevation than we are?
+  R-mill-mine                   31          +7s    +14s   Are you closer to a mill than to a mine?
+  L-workshop                     5          +6s    +14s   Is your block used for industry or a trade?
+  R-near-mill                   18          +6s    +14s   Is the mill nearest you within six hexes of us?
+  L-coaching-stop               14          +6s     -0s   Are you hiding at an inn or a smithy?
+  L-square-church               13          +6s    +10s   Are you closer to a public square than to a church?
+  R-high-ground                 29          +5s     -7s   Is your settlement above 50 on the elevation layer?
+  L-same-market                  9          +4s     +5s   Do we share the same nearest market?
+  R-south-bank                  22          +3s    -16s   Is your settlement south of the River Wren?
+  L-by-green                    25          +3s     +0s   Is your block directly connected to a green by a street?
+  R-inn                         19          +2s    +12s   Is there an inn in your settlement?
+  R-education                   14          +2s    +10s   Is there a university or monastery in your settlement?
+  L-east                         9          +2s     +1s   Are you east of us?
+  R-market                      15          +1s     +4s   Does your settlement have a market?
+  R-castle                      73          +1s     -4s   Is there a castle in your settlement?
+  L-east-half                   16          +1s     +0s   Are you in the eastern half of town?
+  L-roof                        24          +1s     +0s   Does your building rise above three stories?
+  R-near-market                 21          +1s     -7s   Is the market nearest you within six hexes of us?
+  R-survey                       0          +0s     +0s   After we move 3 hexes, are we closer to you?
+  R-survey-far                   0          +0s     +0s   After we move 6 hexes, are we closer to you?
+  R-same-canal                   0          +0s     +0s   Could we take a direct canal boat from here to your settlement?
+  R-direct-coach                 0          +0s     +0s   Could we take a direct coach from here to your settlement?
+  R-ferry                        0          +0s     +0s   Does your settlement have a regular ferry stop?
+  R-water-transfer               0          +0s     +0s   Can you change from rail to a boat in your settlement?
+  R-interchange                  0          +0s     +0s   Can you change rail lines or canal lines in your settlement?
+  R-terminus                     0          +0s     +0s   Does a rail line end in your settlement?
+  R-rail-and-coach               0          +0s     +0s   Can you change from a train to a coach in your settlement?
+  R-port                         0          +0s     +0s   Does your settlement have a seaport?
+  L-survey                       0          +0s     +0s   After we move 2 blocks, are we closer to you?
+  L-survey-far                   0          +0s     +0s   After we move 4 blocks, are we closer to you?
+  L-arrival                      0          +0s     +0s   Are you at the railway station or a wharf?
+  L-public                       1          +0s     +0s   Is your block a church, college, or other public institution?
+  L-shopping                     0          +0s     +0s   Are you hiding at a shop or a market?
+  L-water                        0          +0s     +0s   Are you closer to the waterfront than we are?
+  R-city                        26          -0s    -13s   Are you closer to a city than we are?
+  L-gate                        14          -1s     +0s   Are we closer to you now than we were at the town gate?
+  L-near-church                  6          -1s     +9s   Is the church nearest you within two blocks of us?
+  L-edge                        25          -2s     -0s   Are you closer to the edge of town than we are?
+  L-gate-road                   25          -3s     +0s   Could we reach your block from the gate without turning a corner?
+  R-stable                      19          -4s     -0s   Can a traveler hire a horse in your settlement?
+  L-open-ground                 24          -4s     -2s   Is your hiding place on open public ground?
+  L-radius-1                     8          -4s     -3s   Are you within 1 blocks of us?
+  L-higher                      25          -5s     -0s   Are you at a higher elevation than we are?
+  L-green                       14          -5s     +0s   Are you closer to a green than we are?
+  R-major                       27          -6s     -3s   Is your settlement a large town or a city?
+  L-market-inn                  12          -6s     -3s   Are you closer to a market than to an inn?
+  R-east                        33          -6s    -15s   Are you east of us?
+  L-same-mill                    4          -7s     -0s   Do we share the same nearest mill?
+  L-north-half                  13          -8s     -3s   Are you in the northern half of town?
+  L-crossroads                  13          -8s     -3s   Do at least three streets meet at your block?
+  R-rail                        27          -8s    -19s   Are you closer to a rail line than we are?
+  R-mountain                    18         -10s     -0s   Are you closer to a mountain than we are?
+  R-near-station                28         -11s    -13s   Is the station nearest you within six hexes of us?
+  R-mill                        25         -11s    -10s   Is there a mill in your settlement?
+  R-coach                       10         -11s    -13s   Does a stagecoach stop in your settlement?
+  R-north-half                  25         -12s    -18s   Are you in the northern half of the atlas?
+  L-corner                      11         -12s     +4s   Does your street turn a corner at your block?
+  R-highland                    22         -12s    -20s   Is your settlement in the foothills or mountains?
+  R-same-castle                 19         -12s     +9s   Do we share the same nearest castle?
+  R-same-port                   23         -13s     -9s   Do we share the same nearest port?
+  L-north                       12         -13s     +0s   Are you north of us?
+  L-radius-6                    12         -14s     -2s   Are you within 6 blocks of us?
+  R-wood                        21         -14s     -5s   Is your settlement in woodland?
+  L-home                         3         -15s     -6s   Is your block residential?
+  R-same-city                   13         -18s     -2s   Do we share the same nearest city?
+  R-radius-10                   26         -19s    -11s   Are you within 10 hexes of us?
+  L-square                       7         -21s    -24s   Are you closer to a public square than we are?
+  R-religion                    19         -24s    -20s   Is there a church in your settlement?
+  R-trade                       20         -24s    -11s   Does your settlement have a working mill, mine, or factory?
+  R-radius-18                   24         -26s    -18s   Are you within 18 hexes of us?
+  R-wetlands                    15         -27s    -24s   Is your settlement in a wetland or on a lakeshore?
+  R-east-half                   37         -28s    -21s   Are you in the eastern half of the atlas?
+  R-canal-bank                  21         -33s    -28s   Is there a canal running through your settlement?
+  R-port-market                 13         -50s    -26s   Are you closer to a port than to a market?

@@ -34,6 +34,7 @@ jobs:
           cache-dependency-path: |
             ReelAscent/package-lock.json
             TitanicGame/package-lock.json
+            PartyGame/package-lock.json
 
       - name: Install Bass Camp build dependencies
         working-directory: ReelAscent
@@ -55,6 +56,20 @@ jobs:
         working-directory: TitanicGame
         env:
           VITE_GAME_SERVER_URL: ${{ vars.TITANIC_SERVER_URL }}
+        run: npm run build
+
+      - name: Install Rumpus Room build dependencies
+        working-directory: PartyGame
+        run: npm ci
+
+      - name: Test Rumpus Room games
+        working-directory: PartyGame
+        run: npm test
+
+      - name: Build Rumpus Room from its source
+        working-directory: PartyGame
+        env:
+          VITE_PARTY_SERVER_URL: ${{ vars.PARTY_SERVER_URL }}
         run: npm run build
 
       - name: Prepare and validate the complete website

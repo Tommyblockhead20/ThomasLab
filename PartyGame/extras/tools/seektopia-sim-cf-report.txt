@@ -1,0 +1,51 @@
+Seektopia counterfactual: 168 decision points (first 6 questions of each game). Each available question was forced in that exact spot, then the bot played on.
+regret = seconds slower to find than the best question there. best% = within 5s of the best.
+  question                    avail  best%  mean regret  median   | bot picked it  its regret
+  R-south-bank                   18    61%        4s        0s   |     6        8s
+  R-village                      36    28%        8s        8s   |     3       11s
+  R-east                         33    30%        9s        8s   |     6       11s
+  R-education                    18    33%        9s        8s   |     3       13s
+  R-radius-10                    49    35%       10s        8s   |     6        7s
+  R-trade                        15     7%       10s        8s   |     4       10s
+  R-fields                       48    27%       10s        8s   |     7        6s
+  R-major                        30    23%       11s        8s   |    10       12s
+  R-near-market                  43    14%       11s        8s   |     7        8s
+  R-river                        12    25%       11s       16s   |     0 
+  R-rail                         52    12%       11s        8s   |     4        6s
+  R-waterfront                   23    22%       12s        8s   |     5        6s
+  R-mill-mine                    73    22%       12s        8s   |     4        6s
+  R-canal                        30    30%       12s        8s   |     1        0s
+  R-castle                      160    24%       13s       16s   |     6       12s
+  R-lake                         58    17%       13s       16s   |     1        0s
+  R-same-mine                    54    28%       13s       16s   |     0 
+  R-near-mill                    47    19%       13s        8s   |     4       14s
+  R-highland                     24    21%       13s       16s   |     1        0s
+  R-coast                        78    28%       13s       16s   |     4       12s
+  R-north-half                   19    11%       13s       16s   |     9       14s
+  R-station-church               54    11%       13s        8s   |     3       19s
+  R-high-ground                  69     6%       14s        8s   |     5       11s
+  R-near-station                 39    15%       14s       16s   |     3       35s
+  R-mill                         63    21%       14s       16s   |     5        8s
+  R-stable                       51    18%       14s       16s   |     3       11s
+  R-wetlands                     33     3%       14s       16s   |     2        8s
+  R-market                       54    11%       15s       16s   |     0 
+  R-higher                       75    15%       15s       16s   |     4       12s
+  R-same-port                    40    10%       15s       16s   |     1       32s
+  R-inn                          25    16%       15s       16s   |     3        5s
+  R-mine                         62    19%       15s       16s   |     5       11s
+  R-east-half                    22     5%       15s       16s   |    19       16s
+  R-north                        55    16%       15s       16s   |     5       27s
+  R-same-castle                  48     6%       15s       16s   |     1       32s
+  R-district                    163     6%       15s       16s   |     2        8s
+  R-city                         82    22%       15s       16s   |     2       12s
+  R-canal-bank                   58    10%       16s       16s   |     2        4s
+  R-rail-pass                    28    11%       16s       16s   |     3        3s
+  R-radius-4                     59    24%       16s       16s   |     1       40s
+  R-port-market                  28    21%       17s       16s   |     2       12s
+  R-religion                     57    16%       17s       16s   |     2        8s
+  R-direct-train                 96     1%       18s       16s   |     1        8s
+  R-radius-18                    54     0%       20s       16s   |     0 
+  R-same-city                    24     0%       20s       24s   |     0 
+  R-mountain                     39     3%       21s       16s   |     1       16s
+  R-coach                        18    17%       21s       16s   |     0 
+  R-wood                         48     6%       22s       16s   |     2        4s

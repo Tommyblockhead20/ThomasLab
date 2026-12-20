@@ -1,0 +1,970 @@
+{
+  "category": "ancient",
+  "questions": [
+    {
+      "id": "ancient-001",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Which river's annual floods fed ancient Egyptian farms?",
+      "options": [
+        "Indus",
+        "Euphrates",
+        "Nile",
+        "Jordan",
+        "Tigris",
+        "Danube"
+      ],
+      "answer": 2
+    },
+    {
+      "id": "ancient-002",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Which mythological hero had one vulnerable heel?",
+      "options": [
+        "Odysseus",
+        "Theseus",
+        "Perseus",
+        "Ajax",
+        "Bellerophon",
+        "Achilles"
+      ],
+      "answer": 5
+    },
+    {
+      "id": "ancient-003",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "What reed-based material did Egyptians often write on before paper became widespread?",
+      "options": [
+        "Clay tablets",
+        "Parchment",
+        "Linen",
+        "Wax",
+        "Papyrus",
+        "Silk"
+      ],
+      "answer": 4
+    },
+    {
+      "id": "ancient-004",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "What name did the Greeks use for the king of their Olympian gods?",
+      "options": [
+        "Zeus",
+        "Hades",
+        "Ares",
+        "Apollo",
+        "Hermes",
+        "Poseidon"
+      ],
+      "answer": 0
+    },
+    {
+      "id": "ancient-005",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Which public buildings in ancient Rome had heated pools and rooms for socializing?",
+      "options": [
+        "Granaries",
+        "Basilicas",
+        "Courthouses",
+        "Baths",
+        "Temples",
+        "Amphitheaters"
+      ],
+      "answer": 3
+    },
+    {
+      "id": "ancient-006",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Which civilization founded the original Olympic Games?",
+      "options": [
+        "Ancient Carthage",
+        "Ancient Greece",
+        "Ancient Persia",
+        "Ancient Rome",
+        "Ancient Phoenicia",
+        "Ancient Egypt"
+      ],
+      "answer": 1
+    },
+    {
+      "id": "ancient-007",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Which ancient city is associated with a myth about a large wooden horse?",
+      "options": [
+        "Troy",
+        "Mycenae",
+        "Sparta",
+        "Athens",
+        "Corinth",
+        "Thebes"
+      ],
+      "answer": 0
+    },
+    {
+      "id": "ancient-008",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Which animal's body is combined with a human head in the Great Sphinx of Giza?",
+      "options": [
+        "Bull",
+        "Lion",
+        "Crocodile",
+        "Horse",
+        "Eagle",
+        "Ram"
+      ],
+      "answer": 1
+    },
+    {
+      "id": "ancient-009",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "What form of writing did many ancient Egyptian monuments use?",
+      "options": [
+        "Ogham",
+        "Linear B",
+        "Runes",
+        "Cuneiform",
+        "Hieroglyphs",
+        "Maya glyphs"
+      ],
+      "answer": 4
+    },
+    {
+      "id": "ancient-010",
+      "difficulty": "easy",
+      "type": "typed",
+      "q": "Which Macedonian king nicknamed 'the Great' conquered the Persian Empire?",
+      "answers": [
+        "Alexander the Great",
+        "Alexander"
+      ],
+      "exact": false
+    },
+    {
+      "id": "ancient-011",
+      "difficulty": "easy",
+      "type": "typed",
+      "q": "Which queen of Egypt was an ally of Julius Caesar and later of Mark Antony?",
+      "answers": [
+        "Cleopatra",
+        "Cleopatra VII"
+      ],
+      "exact": false
+    },
+    {
+      "id": "ancient-012",
+      "difficulty": "easy",
+      "type": "typed",
+      "q": "Which hero of Greek myth performed 12 labors, beginning with the Nemean lion?",
+      "answers": [
+        "Heracles",
+        "Herakles",
+        "Hercules"
+      ],
+      "exact": false
+    },
+    {
+      "id": "ancient-013",
+      "difficulty": "easy",
+      "type": "typed",
+      "q": "Who do Roman legends say was raised by a wolf with his brother Romulus?",
+      "answers": [
+        "Remus"
+      ],
+      "exact": false
+    },
+    {
+      "id": "ancient-014",
+      "difficulty": "easy",
+      "type": "typed",
+      "q": "What do we call the preserved, bandage-wrapped bodies found in ancient Egyptian tombs?",
+      "answers": [
+        "Mummies",
+        "Mummy"
+      ],
+      "exact": false
+    },
+    {
+      "id": "ancient-015",
+      "difficulty": "easy",
+      "type": "closest",
+      "kind": "number",
+      "q": "In Roman numerals, what number does L stand for?",
+      "answer": 50,
+      "unit": "units",
+      "min": 0,
+      "max": 120
+    },
+    {
+      "id": "ancient-016",
+      "difficulty": "easy",
+      "type": "closest",
+      "kind": "number",
+      "q": "How many principal Olympian gods are in the traditional Greek group that includes Zeus and Hera?",
+      "answer": 12,
+      "unit": "deities",
+      "min": 0,
+      "max": 30
+    },
+    {
+      "id": "ancient-017",
+      "difficulty": "easy",
+      "type": "closest",
+      "kind": "location",
+      "q": "Pin the plateau where the pyramids of Khufu, Khafre and Menkaure stand.",
+      "answer": {
+        "lat": 29.977,
+        "lng": 31.132
+      },
+      "label": "Giza, Egypt"
+    },
+    {
+      "id": "ancient-018",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "location",
+      "q": "Pin the ancient stone city of Petra.",
+      "answer": {
+        "lat": 30.329,
+        "lng": 35.444
+      },
+      "label": "Petra, Jordan"
+    },
+    {
+      "id": "ancient-019",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "order",
+      "q": "Put these figures in order by when they lived, earliest first.",
+      "items": [
+        "King Tutankhamun",
+        "Socrates",
+        "Julius Caesar",
+        "Marcus Aurelius"
+      ]
+    },
+    {
+      "id": "ancient-020",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "year",
+      "q": "In what year CE did Mount Vesuvius bury Herculaneum?",
+      "answer": 79,
+      "min": 1,
+      "max": 500
+    },
+    {
+      "id": "ancient-021",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Who, according to ancient Greek stories, flew too close to the sun on wings made with wax?",
+      "options": [
+        "Orpheus",
+        "Heracles",
+        "Bellerophon",
+        "Jason",
+        "Daedalus",
+        "Icarus"
+      ],
+      "answer": 5
+    },
+    {
+      "id": "ancient-022",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "Which Greek city-state was ruled by two kings at the same time?",
+      "options": [
+        "Corinth",
+        "Thebes",
+        "Sparta",
+        "Megara",
+        "Argos",
+        "Athens"
+      ],
+      "answer": 2
+    },
+    {
+      "id": "ancient-023",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "Which empire did Diocletian govern under a system of four rulers?",
+      "options": [
+        "The Seleucid Empire",
+        "The Parthian Empire",
+        "The Macedonian Empire",
+        "The Roman Empire",
+        "The Persian Empire",
+        "The Egyptian Old Kingdom"
+      ],
+      "answer": 3
+    },
+    {
+      "id": "ancient-024",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "Who wrote the ancient Greek philosophical work The Republic?",
+      "options": [
+        "Plato",
+        "Aristophanes",
+        "Aristotle",
+        "Xenophon",
+        "Socrates",
+        "Herodotus"
+      ],
+      "answer": 0
+    },
+    {
+      "id": "ancient-025",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "Which sea power was Rome's main opponent in the Punic Wars?",
+      "options": [
+        "Athens",
+        "Syracuse",
+        "Alexandria",
+        "Rhodes",
+        "Tyre",
+        "Carthage"
+      ],
+      "answer": 5
+    },
+    {
+      "id": "ancient-026",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "Which Roman public officials served as chief magistrates of the Republic, usually in pairs?",
+      "options": [
+        "Praetors",
+        "Tribunes",
+        "Aediles",
+        "Censors",
+        "Consuls",
+        "Quaestors"
+      ],
+      "answer": 4
+    },
+    {
+      "id": "ancient-027",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "Which river valley did the ancient cities of Harappa and Mohenjo-daro help define?",
+      "options": [
+        "Euphrates",
+        "Indus",
+        "Nile",
+        "Tigris",
+        "Ganges",
+        "Yellow"
+      ],
+      "answer": 1
+    },
+    {
+      "id": "ancient-028",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "What was the Egyptian god Anubis most closely associated with?",
+      "options": [
+        "Weaving and crafts",
+        "Love and music",
+        "Writing and scribes",
+        "Embalming and the dead",
+        "The solar disk",
+        "Harvest and rain"
+      ],
+      "answer": 3
+    },
+    {
+      "id": "ancient-029",
+      "difficulty": "medium",
+      "type": "typed",
+      "q": "What was the Roman name for the god the Greeks called Poseidon?",
+      "answers": [
+        "Neptune",
+        "Neptunus"
+      ],
+      "exact": false
+    },
+    {
+      "id": "ancient-030",
+      "difficulty": "medium",
+      "type": "typed",
+      "q": "Which king gave Babylon a famous written law code?",
+      "answers": [
+        "Hammurabi",
+        "Hammurapi",
+        "Hammurabi of Babylon"
+      ],
+      "exact": false
+    },
+    {
+      "id": "ancient-031",
+      "difficulty": "medium",
+      "type": "typed",
+      "q": "What is the name of the Babylonian epic with a hero who befriends Enkidu?",
+      "answers": [
+        "Epic of Gilgamesh",
+        "Gilgamesh"
+      ],
+      "exact": false
+    },
+    {
+      "id": "ancient-032",
+      "difficulty": "medium",
+      "type": "typed",
+      "q": "Which empire did Ashoka rule after a war in Kalinga?",
+      "answers": [
+        "Maurya Empire",
+        "Mauryan Empire",
+        "Maurya"
+      ],
+      "exact": false
+    },
+    {
+      "id": "ancient-033",
+      "difficulty": "medium",
+      "type": "typed",
+      "q": "Which military title did Greek city-states use for a general, such as Pericles?",
+      "answers": [
+        "Strategos",
+        "Strategus"
+      ],
+      "exact": false
+    },
+    {
+      "id": "ancient-034",
+      "difficulty": "hard",
+      "type": "closest",
+      "kind": "year",
+      "q": "In what year CE did Rome's Colosseum open under Emperor Titus?",
+      "answer": 80,
+      "min": 1,
+      "max": 520
+    },
+    {
+      "id": "ancient-035",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "year",
+      "q": "In what year CE did Constantine dedicate Constantinople as his new capital?",
+      "answer": 330,
+      "min": 1,
+      "max": 520
+    },
+    {
+      "id": "ancient-036",
+      "difficulty": "hard",
+      "type": "closest",
+      "kind": "number",
+      "q": "How many consulships did Augustus say he had held by the time he wrote his account of his achievements?",
+      "answer": 13,
+      "unit": "times",
+      "min": 0,
+      "max": 32
+    },
+    {
+      "id": "ancient-037",
+      "difficulty": "easy",
+      "type": "closest",
+      "kind": "number",
+      "q": "How many wonders are in the traditional ancient list that includes the Colossus of Rhodes?",
+      "answer": 7,
+      "unit": "wonders",
+      "min": 0,
+      "max": 20
+    },
+    {
+      "id": "ancient-038",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "location",
+      "q": "Pin the ruins of Carthage on the Mediterranean coast.",
+      "answer": {
+        "lat": 36.852,
+        "lng": 10.323
+      },
+      "label": "Carthage, Tunisia"
+    },
+    {
+      "id": "ancient-039",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "location",
+      "q": "Pin the site of the Terracotta Army near the city of Xi'an.",
+      "answer": {
+        "lat": 34.385,
+        "lng": 109.278
+      },
+      "label": "Lintong, Xi'an, China"
+    },
+    {
+      "id": "ancient-040",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "order",
+      "q": "Order these battles by date, from oldest to most recent.",
+      "items": [
+        "Marathon",
+        "Thermopylae",
+        "Gaugamela",
+        "Actium"
+      ]
+    },
+    {
+      "id": "ancient-041",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "Under which emperor did the Roman Empire reach its greatest territorial extent?",
+      "options": [
+        "Marcus Aurelius",
+        "Augustus",
+        "Trajan",
+        "Tiberius",
+        "Vespasian",
+        "Hadrian"
+      ],
+      "answer": 2
+    },
+    {
+      "id": "ancient-042",
+      "difficulty": "hard",
+      "type": "choice",
+      "q": "Which clay tablet library was assembled at Nineveh by an Assyrian king?",
+      "options": [
+        "Library of Hadrian",
+        "Library of Celsus",
+        "Library of Pergamum",
+        "Library of Ashurbanipal",
+        "Library of Antioch",
+        "Library of Alexandria"
+      ],
+      "answer": 3
+    },
+    {
+      "id": "ancient-043",
+      "difficulty": "hard",
+      "type": "choice",
+      "q": "Which Egyptian pharaoh was the daughter of Thutmose I and ruled as king?",
+      "options": [
+        "Sobekneferu",
+        "Cleopatra VII",
+        "Cleopatra II",
+        "Tawosret",
+        "Hatshepsut",
+        "Nefertiti"
+      ],
+      "answer": 4
+    },
+    {
+      "id": "ancient-044",
+      "difficulty": "hard",
+      "type": "typed",
+      "q": "What script used on clay tablets from Knossos was decoded in the 1950s and turned out to record Greek?",
+      "answers": [
+        "Linear B"
+      ],
+      "exact": false
+    },
+    {
+      "id": "ancient-045",
+      "difficulty": "hard",
+      "type": "typed",
+      "q": "Which Egyptian god of writing was often shown with the head of an ibis?",
+      "answers": [
+        "Thoth",
+        "Djehuty"
+      ],
+      "exact": false
+    },
+    {
+      "id": "ancient-046",
+      "difficulty": "hard",
+      "type": "closest",
+      "kind": "year",
+      "q": "In what year CE did Emperor Caracalla grant citizenship to nearly all free inhabitants of the Roman Empire?",
+      "answer": 212,
+      "min": 1,
+      "max": 520
+    },
+    {
+      "id": "ancient-047",
+      "difficulty": "hard",
+      "type": "closest",
+      "kind": "year",
+      "q": "In what year CE was the first Council of Nicaea convened?",
+      "answer": 325,
+      "min": 1,
+      "max": 520
+    },
+    {
+      "id": "ancient-048",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "number",
+      "q": "How many languages appear on the Rosetta Stone, counting languages and not scripts?",
+      "answer": 2,
+      "unit": "languages",
+      "min": 0,
+      "max": 12
+    },
+    {
+      "id": "ancient-049",
+      "difficulty": "hard",
+      "type": "closest",
+      "kind": "location",
+      "q": "Pin Hattusa, the former capital of the Hittite Empire.",
+      "answer": {
+        "lat": 40.02,
+        "lng": 34.615
+      },
+      "label": "Boğazkale, Türkiye"
+    },
+    {
+      "id": "ancient-050",
+      "difficulty": "hard",
+      "type": "closest",
+      "kind": "order",
+      "q": "Order these rulers by when each began to reign, earliest first.",
+      "items": [
+        "Hammurabi",
+        "Ramesses II",
+        "Cyrus the Great",
+        "Augustus"
+      ]
+    },
+    {
+      "id": "ancient-051",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "What large animals famously accompanied Hannibal on his march across the Alps?",
+      "options": [
+        "Elephants",
+        "Giraffes",
+        "Camels",
+        "Rhinos",
+        "Oxen",
+        "Hippos"
+      ],
+      "answer": 0
+    },
+    {
+      "id": "ancient-052",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Which figure in Greek myth could turn people to stone if they looked directly at her?",
+      "options": [
+        "Circe",
+        "Cassandra",
+        "Helen",
+        "Penelope",
+        "Pandora",
+        "Medusa"
+      ],
+      "answer": 5
+    },
+    {
+      "id": "ancient-053",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "What Roman monument is a domed temple with a round opening in the roof?",
+      "options": [
+        "Colosseum",
+        "Theatre of Marcellus",
+        "Pantheon",
+        "Circus Maximus",
+        "Trajan's Column",
+        "Arch of Titus"
+      ],
+      "answer": 2
+    },
+    {
+      "id": "ancient-054",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Which famous Egyptian ruler was buried with a gold mask that was discovered in 1922?",
+      "options": [
+        "Akhenaten",
+        "Tutankhamun",
+        "Djoser",
+        "Khufu",
+        "Ramesses II",
+        "Thutmose III"
+      ],
+      "answer": 1
+    },
+    {
+      "id": "ancient-055",
+      "difficulty": "easy",
+      "type": "typed",
+      "q": "What was the name of the Roman god of war?",
+      "answers": [
+        "Mars"
+      ],
+      "exact": false
+    },
+    {
+      "id": "ancient-056",
+      "difficulty": "easy",
+      "type": "typed",
+      "q": "What name did the Greeks give their goddess of wisdom and patron of Athens?",
+      "answers": [
+        "Athena",
+        "Athene",
+        "Pallas Athena",
+        "Pallas Athene"
+      ],
+      "exact": false
+    },
+    {
+      "id": "ancient-057",
+      "difficulty": "easy",
+      "type": "closest",
+      "kind": "number",
+      "q": "How many main triangular faces does the Great Pyramid of Giza have above its square base?",
+      "answer": 4,
+      "unit": "faces",
+      "min": 0,
+      "max": 16
+    },
+    {
+      "id": "ancient-058",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "year",
+      "q": "In what year CE did Odoacer depose the Western Roman emperor Romulus Augustulus?",
+      "answer": 476,
+      "min": 50,
+      "max": 850
+    },
+    {
+      "id": "ancient-059",
+      "difficulty": "easy",
+      "type": "closest",
+      "kind": "location",
+      "q": "Pin the rocky hill in Athens where the Parthenon was built.",
+      "answer": {
+        "lat": 37.972,
+        "lng": 23.726
+      },
+      "label": "Acropolis, Athens, Greece"
+    },
+    {
+      "id": "ancient-060",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "order",
+      "q": "Order these ancient Nile sites from farthest south to farthest north.",
+      "items": [
+        "Abu Simbel",
+        "Thebes",
+        "Memphis",
+        "Alexandria"
+      ]
+    },
+    {
+      "id": "ancient-061",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "Which people carved the colossal stone heads found near Mexico's Gulf Coast?",
+      "options": [
+        "Moche",
+        "Chimú",
+        "Incas",
+        "Aztecs",
+        "Zapotecs",
+        "Olmecs"
+      ],
+      "answer": 5
+    },
+    {
+      "id": "ancient-062",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "Which Roman emperor abdicated in 305 and retired to a palace in modern-day Split?",
+      "options": [
+        "Antoninus Pius",
+        "Diocletian",
+        "Tiberius",
+        "Marcus Aurelius",
+        "Vespasian",
+        "Claudius"
+      ],
+      "answer": 1
+    },
+    {
+      "id": "ancient-063",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "In ancient Greek theater, what was the name for a group that commented on the action together?",
+      "options": [
+        "Chorus",
+        "Prologue",
+        "Rhapsode",
+        "Satyr",
+        "Herald",
+        "Orchestra"
+      ],
+      "answer": 0
+    },
+    {
+      "id": "ancient-064",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "Which ancient king founded an empire centered on the city of Akkad?",
+      "options": [
+        "Gilgamesh",
+        "Nebuchadnezzar II",
+        "Sargon",
+        "Ashurbanipal",
+        "Hammurabi",
+        "Cyrus the Great"
+      ],
+      "answer": 2
+    },
+    {
+      "id": "ancient-065",
+      "difficulty": "easy",
+      "type": "typed",
+      "q": "What name means 'between rivers' and refers to the ancient region of the Tigris and Euphrates?",
+      "answers": [
+        "Mesopotamia"
+      ],
+      "exact": false
+    },
+    {
+      "id": "ancient-066",
+      "difficulty": "medium",
+      "type": "typed",
+      "q": "Who was the Hellenistic mathematician associated with the principle of buoyancy?",
+      "answers": [
+        "Archimedes",
+        "Archimedes of Syracuse"
+      ],
+      "exact": false
+    },
+    {
+      "id": "ancient-067",
+      "difficulty": "medium",
+      "type": "typed",
+      "q": "Which Greek thinker founded a school that placed numbers at the center of its understanding of the world?",
+      "answers": [
+        "Pythagoras"
+      ],
+      "exact": false
+    },
+    {
+      "id": "ancient-068",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "number",
+      "q": "How many tablets are in the standard Babylonian Epic of Gilgamesh if the final appendix tablet is counted?",
+      "answer": 12,
+      "unit": "tablets",
+      "min": 0,
+      "max": 35
+    },
+    {
+      "id": "ancient-069",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "location",
+      "q": "Pin the temple of Karnak, once a major religious center of ancient Thebes.",
+      "answer": {
+        "lat": 25.719,
+        "lng": 32.657
+      },
+      "label": "Karnak, Luxor, Egypt"
+    },
+    {
+      "id": "ancient-070",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "order",
+      "q": "Order these Roman emperors by the start of their reigns, earliest first.",
+      "items": [
+        "Augustus",
+        "Nero",
+        "Trajan",
+        "Diocletian"
+      ]
+    },
+    {
+      "id": "ancient-071",
+      "difficulty": "hard",
+      "type": "choice",
+      "q": "Which Greek historian wrote the unfinished History of the Peloponnesian War?",
+      "options": [
+        "Herodotus",
+        "Polybius",
+        "Strabo",
+        "Thucydides",
+        "Plutarch",
+        "Xenophon"
+      ],
+      "answer": 3
+    },
+    {
+      "id": "ancient-072",
+      "difficulty": "hard",
+      "type": "choice",
+      "q": "Which ancient civilization wrote inscriptions in a script called Linear A?",
+      "options": [
+        "Hittites",
+        "Etruscans",
+        "Mycenaeans",
+        "Lydians",
+        "Minoans",
+        "Phoenicians"
+      ],
+      "answer": 4
+    },
+    {
+      "id": "ancient-073",
+      "difficulty": "easy",
+      "type": "typed",
+      "q": "Which Roman poet wrote the epic Aeneid under the patronage of Augustus?",
+      "answers": [
+        "Virgil",
+        "Vergil"
+      ],
+      "exact": false
+    },
+    {
+      "id": "ancient-074",
+      "difficulty": "hard",
+      "type": "typed",
+      "q": "What name is given to the Persian palace complex founded by Darius I near modern Shiraz?",
+      "answers": [
+        "Persepolis"
+      ],
+      "exact": false
+    },
+    {
+      "id": "ancient-075",
+      "difficulty": "hard",
+      "type": "closest",
+      "kind": "year",
+      "q": "In what year did Rome destroy Carthage after the Third Punic War? Use a negative year for BCE.",
+      "answer": -146,
+      "min": -600,
+      "max": 100
+    },
+    {
+      "id": "ancient-076",
+      "difficulty": "hard",
+      "type": "typed",
+      "q": "What two-word name is given to the elite Theban unit defeated at Chaeronea in 338 BCE?",
+      "answers": [
+        "Sacred Band",
+        "The Sacred Band"
+      ],
+      "exact": false
+    }
+  ]
+}

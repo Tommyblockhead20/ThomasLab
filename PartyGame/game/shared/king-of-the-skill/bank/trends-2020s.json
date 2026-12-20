@@ -1,0 +1,970 @@
+{
+  "category": "trends-2020s",
+  "questions": [
+    {
+      "id": "trends-2020s-001",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Barbenheimer paired Barbie with which other film on its US opening weekend?",
+      "options": [
+        "Dune: Part Two",
+        "Mission: Impossible – Dead Reckoning Part One",
+        "Top Gun: Maverick",
+        "Wonka",
+        "Oppenheimer",
+        "The Super Mario Bros. Movie"
+      ],
+      "answer": 4
+    },
+    {
+      "id": "trends-2020s-002",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "What's the main color associated with the 2024 Brat summer trend?",
+      "options": [
+        "Lavender",
+        "Electric blue",
+        "Bright red",
+        "Lime green",
+        "Pastel pink",
+        "Mustard yellow"
+      ],
+      "answer": 3
+    },
+    {
+      "id": "trends-2020s-003",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "The early-lockdown whipped coffee trend used which ingredient for the foam?",
+      "options": [
+        "Tea powder",
+        "Hot cocoa mix",
+        "Instant coffee",
+        "Vanilla extract",
+        "Ground espresso",
+        "Chocolate powder"
+      ],
+      "answer": 2
+    },
+    {
+      "id": "trends-2020s-004",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Where is Wednesday Addams when she does her viral dance in Netflix's Wednesday?",
+      "options": [
+        "At a school dance",
+        "At a carnival",
+        "At a café",
+        "On a talent show stage",
+        "At a funeral",
+        "In her dorm room"
+      ],
+      "answer": 0
+    },
+    {
+      "id": "trends-2020s-005",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "What did the 2023 'girl dinner' trend often show people assembling?",
+      "options": [
+        "A formal tasting menu",
+        "A meal made from snacks",
+        "A smoothie bowl",
+        "A layered birthday cake",
+        "A mug cake",
+        "A batch of packed lunches"
+      ],
+      "answer": 1
+    },
+    {
+      "id": "trends-2020s-006",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Which animal did the viral 2024 zoo star Moo Deng turn out to be?",
+      "options": [
+        "Red panda",
+        "Wombat",
+        "Baby tapir",
+        "Pygmy goat",
+        "Capybara",
+        "Pygmy hippo"
+      ],
+      "answer": 5
+    },
+    {
+      "id": "trends-2020s-007",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "On a 2020s meme asking men how often they think about an ancient empire, which one was named?",
+      "options": [
+        "Persian Empire",
+        "Roman Empire",
+        "Inca Empire",
+        "Ottoman Empire",
+        "Mongol Empire",
+        "Byzantine Empire"
+      ],
+      "answer": 1
+    },
+    {
+      "id": "trends-2020s-008",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "What does 'cottagecore' romanticize?",
+      "options": [
+        "Life in a futuristic smart home",
+        "Life in a metropolis",
+        "Life as a fashion model",
+        "Life on a space station",
+        "Life in the countryside",
+        "Life in a luxury hotel"
+      ],
+      "answer": 4
+    },
+    {
+      "id": "trends-2020s-009",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Which short video app spread the 'Renegade' dance in early 2020?",
+      "options": [
+        "Vimeo",
+        "Discord",
+        "Snapchat",
+        "YouTube",
+        "Twitch",
+        "TikTok"
+      ],
+      "answer": 5
+    },
+    {
+      "id": "trends-2020s-010",
+      "difficulty": "easy",
+      "type": "typed",
+      "q": "Which brand's reusable tumbler called the Quencher went viral?",
+      "answers": [
+        "Stanley",
+        "Stanley 1913"
+      ],
+      "exact": false
+    },
+    {
+      "id": "trends-2020s-011",
+      "difficulty": "easy",
+      "type": "typed",
+      "q": "What daily word puzzle sparked a craze for sharing yellow and green squares?",
+      "answers": [
+        "Wordle"
+      ],
+      "exact": false
+    },
+    {
+      "id": "trends-2020s-012",
+      "difficulty": "easy",
+      "type": "typed",
+      "q": "In 2023, which singer launched the Eras Tour?",
+      "answers": [
+        "Taylor Swift",
+        "Swift"
+      ],
+      "exact": false
+    },
+    {
+      "id": "trends-2020s-013",
+      "difficulty": "easy",
+      "type": "typed",
+      "q": "What brand name replaced Twitter on its website in 2023?",
+      "answers": [
+        "X",
+        "X.com"
+      ],
+      "exact": false
+    },
+    {
+      "id": "trends-2020s-014",
+      "difficulty": "easy",
+      "type": "typed",
+      "q": "What brand of juice did Nathan Apodaca sip in his viral 2020 skateboarding video?",
+      "answers": [
+        "Ocean Spray"
+      ],
+      "exact": false
+    },
+    {
+      "id": "trends-2020s-015",
+      "difficulty": "easy",
+      "type": "closest",
+      "kind": "year",
+      "q": "In what year did Netflix premiere Tiger King, prompting a wave of Carole Baskin memes?",
+      "answer": 2020,
+      "min": 2005,
+      "max": 2035
+    },
+    {
+      "id": "trends-2020s-016",
+      "difficulty": "easy",
+      "type": "closest",
+      "kind": "year",
+      "q": "What year did the Will Smith and Chris Rock Oscars incident take place?",
+      "answer": 2022,
+      "min": 2005,
+      "max": 2035
+    },
+    {
+      "id": "trends-2020s-017",
+      "difficulty": "easy",
+      "type": "closest",
+      "kind": "year",
+      "q": "What year did Bernie Sanders's inauguration mittens become a meme?",
+      "answer": 2021,
+      "min": 2005,
+      "max": 2035
+    },
+    {
+      "id": "trends-2020s-018",
+      "difficulty": "easy",
+      "type": "closest",
+      "kind": "number",
+      "q": "How many guesses could players make in a standard Wordle puzzle when the game went viral?",
+      "answer": 6,
+      "unit": "guesses",
+      "min": 0,
+      "max": 16
+    },
+    {
+      "id": "trends-2020s-019",
+      "difficulty": "easy",
+      "type": "closest",
+      "kind": "order",
+      "q": "Put these viral moments in order by year, earliest first.",
+      "items": [
+        "Dalgona coffee lockdown craze",
+        "Bernie's inauguration mittens",
+        "The Oscar slap",
+        "Barbenheimer opening weekend"
+      ]
+    },
+    {
+      "id": "trends-2020s-020",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "order",
+      "q": "Order these pop culture releases by when they debuted in the US, earliest first.",
+      "items": [
+        "Animal Crossing: New Horizons",
+        "The first season of Squid Game",
+        "Wednesday season one",
+        "The Barbie movie"
+      ]
+    },
+    {
+      "id": "trends-2020s-021",
+      "difficulty": "medium",
+      "type": "typed",
+      "q": "What name was revealed for the Star Wars character fans called 'Baby Yoda'?",
+      "answers": [
+        "Grogu"
+      ],
+      "exact": false
+    },
+    {
+      "id": "trends-2020s-022",
+      "difficulty": "hard",
+      "type": "choice",
+      "q": "What brand made the cartoonish Big Red Boot that went viral in 2023?",
+      "options": [
+        "Maison Margiela",
+        "Balenciaga",
+        "Rick Owens",
+        "MSCHF",
+        "Crocs",
+        "Supreme"
+      ],
+      "answer": 3
+    },
+    {
+      "id": "trends-2020s-023",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "In the 2022 viral game Heardle, what did players identify from its opening seconds?",
+      "options": [
+        "A song",
+        "A video game sound effect",
+        "A bird call",
+        "A film scene",
+        "A podcast",
+        "A cartoon character's voice"
+      ],
+      "answer": 0
+    },
+    {
+      "id": "trends-2020s-024",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "What kind of drink did Emma D'Arcy describe in the viral 2022 'negroni sbagliato' interview clip?",
+      "options": [
+        "A rum and cola",
+        "A tequila sunrise",
+        "A whiskey sour",
+        "A cocktail with prosecco",
+        "A vodka martini",
+        "A gin and tonic"
+      ],
+      "answer": 3
+    },
+    {
+      "id": "trends-2020s-025",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "Which singer's song Murder on the Dancefloor surged in popularity after Saltburn?",
+      "options": [
+        "Robyn",
+        "Kylie Minogue",
+        "Natasha Bedingfield",
+        "Dido",
+        "Jessie Ware",
+        "Sophie Ellis-Bextor"
+      ],
+      "answer": 5
+    },
+    {
+      "id": "trends-2020s-026",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "In a viral 2020 video format, what was inside realistic objects when creators sliced them open?",
+      "options": [
+        "Sculpted ice",
+        "Painted wooden models",
+        "Crocheted replicas",
+        "Clay models",
+        "Decorated cakes",
+        "Glass ornaments"
+      ],
+      "answer": 4
+    },
+    {
+      "id": "trends-2020s-027",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "The 2021 'sea shanty' craze often used which traditional song about a supply ship?",
+      "options": [
+        "The Water Is Wide",
+        "Drunken Sailor",
+        "Wellerman",
+        "Amazing Grace",
+        "Roll the Old Chariot Along",
+        "Leave Her, Johnny"
+      ],
+      "answer": 2
+    },
+    {
+      "id": "trends-2020s-028",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Bing Dwen Dwen went viral as the mascot of the 2022 Winter Olympics. Which country hosted those Games?",
+      "options": [
+        "Italy",
+        "China",
+        "Japan",
+        "Norway",
+        "South Korea",
+        "Canada"
+      ],
+      "answer": 1
+    },
+    {
+      "id": "trends-2020s-029",
+      "difficulty": "medium",
+      "type": "typed",
+      "q": "What style name was used in the 2020s for wearing hiking gear as everyday fashion?",
+      "answers": [
+        "Gorpcore"
+      ],
+      "exact": false
+    },
+    {
+      "id": "trends-2020s-030",
+      "difficulty": "medium",
+      "type": "typed",
+      "q": "Which clog brand gave its signature shoe a Shrek makeover in 2023?",
+      "answers": [
+        "Crocs"
+      ],
+      "exact": false
+    },
+    {
+      "id": "trends-2020s-031",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "Which 2023 fashion trend was known for understated designer clothing with few or no visible logos?",
+      "options": [
+        "Dopamine dressing",
+        "Cottagecore",
+        "Quiet luxury",
+        "Indie sleaze",
+        "Gorpcore",
+        "Mermaidcore"
+      ],
+      "answer": 2
+    },
+    {
+      "id": "trends-2020s-032",
+      "difficulty": "medium",
+      "type": "typed",
+      "q": "Which movie gave rise to the 2024 viral sandworm popcorn bucket?",
+      "answers": [
+        "Dune: Part Two",
+        "Dune Part Two",
+        "Dune 2"
+      ],
+      "exact": false
+    },
+    {
+      "id": "trends-2020s-033",
+      "difficulty": "medium",
+      "type": "typed",
+      "q": "What name goes with the Duolingo owl that was the subject of a staged death announcement in 2025?",
+      "answers": [
+        "Duo",
+        "Duo the Owl"
+      ],
+      "exact": false
+    },
+    {
+      "id": "trends-2020s-034",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "year",
+      "q": "In what year did Meta first launch Threads?",
+      "answer": 2023,
+      "min": 2005,
+      "max": 2035
+    },
+    {
+      "id": "trends-2020s-035",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "year",
+      "q": "When did the 'couch guy' college surprise video go viral on TikTok?",
+      "answer": 2021,
+      "min": 2005,
+      "max": 2035
+    },
+    {
+      "id": "trends-2020s-036",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "year",
+      "q": "What year did 'very demure, very mindful' become a catchphrase from creator Jools Lebron?",
+      "answer": 2024,
+      "min": 2005,
+      "max": 2035
+    },
+    {
+      "id": "trends-2020s-037",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "duration",
+      "q": "When BeReal first went viral, how many minutes did its daily alert give for an on-time post?",
+      "answer": 2,
+      "min": 0,
+      "max": 12
+    },
+    {
+      "id": "trends-2020s-038",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "duration",
+      "q": "How many minutes does the viral Lauren Giraldo treadmill routine spend at a 12 percent incline and 3 mph?",
+      "answer": 30,
+      "min": 0,
+      "max": 80
+    },
+    {
+      "id": "trends-2020s-039",
+      "difficulty": "hard",
+      "type": "closest",
+      "kind": "location",
+      "q": "Pin the stadium where Taylor Swift kicked off the Eras Tour in March 2023.",
+      "answer": {
+        "lat": 33.528,
+        "lng": -112.263
+      },
+      "label": "State Farm Stadium, Glendale, Arizona, USA"
+    },
+    {
+      "id": "trends-2020s-040",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "order",
+      "q": "Order these app launch events from earliest to latest.",
+      "items": [
+        "Clubhouse Android launch",
+        "ChatGPT public launch",
+        "Threads launch",
+        "Bluesky opens without invites"
+      ]
+    },
+    {
+      "id": "trends-2020s-041",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Which Australian breaker went viral under the name Raygun at the Paris Olympics?",
+      "options": [
+        "Rachael Gunn",
+        "Molly Taylor",
+        "Charlotte Caslick",
+        "Nikki Webster",
+        "Sam Kerr",
+        "Jessica Fox"
+      ],
+      "answer": 0
+    },
+    {
+      "id": "trends-2020s-042",
+      "difficulty": "hard",
+      "type": "choice",
+      "q": "Which singer released the 2022 song Victoria's Secret that spread widely on TikTok?",
+      "options": [
+        "Madison Beer",
+        "Kim Petras",
+        "Tate McRae",
+        "GAYLE",
+        "Jax",
+        "Bebe Rexha"
+      ],
+      "answer": 4
+    },
+    {
+      "id": "trends-2020s-043",
+      "difficulty": "hard",
+      "type": "choice",
+      "q": "Who created the character Labubu?",
+      "options": [
+        "Takashi Murakami",
+        "KAWS",
+        "James Jean",
+        "Kasing Lung",
+        "Bearbrick designer Tatsuhiko Akashi",
+        "Yoshitomo Nara"
+      ],
+      "answer": 3
+    },
+    {
+      "id": "trends-2020s-044",
+      "difficulty": "easy",
+      "type": "typed",
+      "q": "What name does the viral animated series about singing toilets go by?",
+      "answers": [
+        "Skibidi Toilet"
+      ],
+      "exact": false
+    },
+    {
+      "id": "trends-2020s-045",
+      "difficulty": "hard",
+      "type": "typed",
+      "q": "What actor created and starred in the 2024 series Baby Reindeer?",
+      "answers": [
+        "Richard Gadd",
+        "Gadd"
+      ],
+      "exact": false
+    },
+    {
+      "id": "trends-2020s-046",
+      "difficulty": "hard",
+      "type": "closest",
+      "kind": "year",
+      "q": "In what year did Paris Hilton and Nicole Richie reunite for Paris & Nicole: The Encore?",
+      "answer": 2024,
+      "min": 2005,
+      "max": 2035
+    },
+    {
+      "id": "trends-2020s-047",
+      "difficulty": "hard",
+      "type": "closest",
+      "kind": "year",
+      "q": "In what year did the documentary series The Last Dance premiere on ESPN?",
+      "answer": 2020,
+      "min": 2005,
+      "max": 2035
+    },
+    {
+      "id": "trends-2020s-048",
+      "difficulty": "hard",
+      "type": "closest",
+      "kind": "year",
+      "q": "In what year did Oxford name 'goblin mode' its Word of the Year?",
+      "answer": 2022,
+      "min": 2005,
+      "max": 2035
+    },
+    {
+      "id": "trends-2020s-049",
+      "difficulty": "hard",
+      "type": "closest",
+      "kind": "number",
+      "q": "What flight number did Blue Origin give its 2025 mission with Katy Perry aboard?",
+      "answer": 31,
+      "unit": "mission number",
+      "min": 0,
+      "max": 70
+    },
+    {
+      "id": "trends-2020s-050",
+      "difficulty": "hard",
+      "type": "closest",
+      "kind": "order",
+      "q": "Order these fashion or entertainment moments, starting with the earliest.",
+      "items": [
+        "Harry Styles's US Vogue cover",
+        "Rihanna's pregnancy reveal at the Super Bowl",
+        "Charli XCX releases Brat",
+        "Katy Perry's Blue Origin flight"
+      ]
+    },
+    {
+      "id": "trends-2020s-051",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Which 2020s video-call app became the namesake of a fatigue people felt after too many meetings?",
+      "options": [
+        "Zoom",
+        "Slack",
+        "Discord",
+        "Snapchat",
+        "WhatsApp",
+        "Clubhouse"
+      ],
+      "answer": 0
+    },
+    {
+      "id": "trends-2020s-052",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "What did the viral 'nature's cereal' recipe use instead of milk?",
+      "options": [
+        "Cold brew coffee",
+        "Iced tea",
+        "Apple juice",
+        "Orange juice",
+        "Lemonade",
+        "Coconut water"
+      ],
+      "answer": 5
+    },
+    {
+      "id": "trends-2020s-053",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "What item from the Paris Olympic Village went viral after Norwegian swimmer Henrik Christiansen posted about it?",
+      "options": [
+        "Cheese sandwiches",
+        "Chocolate muffins",
+        "Cream puffs",
+        "Macarons",
+        "Croissants",
+        "Waffles"
+      ],
+      "answer": 1
+    },
+    {
+      "id": "trends-2020s-054",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Which 2025 animated movie put the song Golden on the charts?",
+      "options": [
+        "Elio",
+        "The Bad Guys 2",
+        "KPop Demon Hunters",
+        "Zootopia 2",
+        "Dog Man",
+        "Smurfs"
+      ],
+      "answer": 2
+    },
+    {
+      "id": "trends-2020s-055",
+      "difficulty": "easy",
+      "type": "typed",
+      "q": "Which app popularized the annual music recap known as Wrapped?",
+      "answers": [
+        "Spotify"
+      ],
+      "exact": false
+    },
+    {
+      "id": "trends-2020s-056",
+      "difficulty": "easy",
+      "type": "typed",
+      "q": "What nickname did the pink fashion trend around the 2023 Barbie film go by?",
+      "answers": [
+        "Barbiecore"
+      ],
+      "exact": false
+    },
+    {
+      "id": "trends-2020s-057",
+      "difficulty": "easy",
+      "type": "closest",
+      "kind": "duration",
+      "q": "To the nearest minute, how long is Taylor Swift's extended 2021 recording of All Too Well?",
+      "answer": 10,
+      "min": 0,
+      "max": 25
+    },
+    {
+      "id": "trends-2020s-058",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "year",
+      "q": "What year did the Friends reunion special premiere on HBO Max and fill feeds with cast photos?",
+      "answer": 2021,
+      "min": 2000,
+      "max": 2035
+    },
+    {
+      "id": "trends-2020s-059",
+      "difficulty": "easy",
+      "type": "closest",
+      "kind": "location",
+      "q": "Pin the canal blocked by the Ever Given in 2021, which inspired memes about the traffic jam.",
+      "answer": {
+        "lat": 30.017,
+        "lng": 32.58
+      },
+      "label": "Suez Canal, Egypt"
+    },
+    {
+      "id": "trends-2020s-060",
+      "difficulty": "easy",
+      "type": "closest",
+      "kind": "order",
+      "q": "Order these moments by the year they went viral, earliest first.",
+      "items": [
+        "Ocean Spray skateboarding video",
+        "The Suez Canal blockage",
+        "The M3GAN dance at the US theatrical release",
+        "Moo Deng's zoo videos"
+      ]
+    },
+    {
+      "id": "trends-2020s-061",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "In the 2021 viral Zoom clip 'I'm not a cat,' what was the speaker's profession?",
+      "options": [
+        "Architect",
+        "Doctor",
+        "Pilot",
+        "Chef",
+        "Teacher",
+        "Lawyer"
+      ],
+      "answer": 5
+    },
+    {
+      "id": "trends-2020s-062",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "Which green powder is whisked into milk in the iced latte that became a staple of 2020s café videos?",
+      "options": [
+        "Chlorella",
+        "Matcha",
+        "Wheatgrass",
+        "Spirulina",
+        "Moringa",
+        "Mint powder"
+      ],
+      "answer": 1
+    },
+    {
+      "id": "trends-2020s-063",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Which character sang Peaches in the 2023 Super Mario Bros. Movie and spawned a viral music video?",
+      "options": [
+        "Toad",
+        "Luigi",
+        "Donkey Kong",
+        "Kamek",
+        "Bowser",
+        "Mario"
+      ],
+      "answer": 4
+    },
+    {
+      "id": "trends-2020s-064",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "In which 2020 game did players invite friends to their islands to sell turnips at a high price?",
+      "options": [
+        "Pokémon Sword",
+        "Stardew Valley",
+        "Animal Crossing: New Horizons",
+        "Minecraft Dungeons",
+        "Roblox Adopt Me!",
+        "The Sims 4"
+      ],
+      "answer": 2
+    },
+    {
+      "id": "trends-2020s-065",
+      "difficulty": "medium",
+      "type": "typed",
+      "q": "What phrase means video clips that show what someone bought, often on TikTok and YouTube?",
+      "answers": [
+        "Haul videos",
+        "Haul video",
+        "Haul"
+      ],
+      "exact": false
+    },
+    {
+      "id": "trends-2020s-066",
+      "difficulty": "medium",
+      "type": "typed",
+      "q": "Which brand makes the Samba sneaker that came back into fashion in the 2020s?",
+      "answers": [
+        "Adidas"
+      ],
+      "exact": false
+    },
+    {
+      "id": "trends-2020s-067",
+      "difficulty": "medium",
+      "type": "typed",
+      "q": "What was the nickname of the viral pastry made by filling a croissant with cookie dough?",
+      "answers": [
+        "Crookie"
+      ],
+      "exact": false
+    },
+    {
+      "id": "trends-2020s-068",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "number",
+      "q": "How many episodes were in the first season of the viral 2024 reality series The Secret Lives of Mormon Wives?",
+      "answer": 8,
+      "unit": "episodes",
+      "min": 0,
+      "max": 22
+    },
+    {
+      "id": "trends-2020s-069",
+      "difficulty": "easy",
+      "type": "closest",
+      "kind": "location",
+      "q": "Pin the French city that hosted the Olympics where the bronze medalist Stephen Nedoroscik became a pommel horse meme.",
+      "answer": {
+        "lat": 48.855,
+        "lng": 2.349
+      },
+      "label": "Paris, France"
+    },
+    {
+      "id": "trends-2020s-070",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "order",
+      "q": "Order these pop culture events by when they happened, earliest first.",
+      "items": [
+        "Chicago's Rat Hole goes viral",
+        "Charli XCX releases Brat",
+        "Kendrick Lamar's Super Bowl halftime show",
+        "Taylor Swift releases The Life of a Showgirl"
+      ]
+    },
+    {
+      "id": "trends-2020s-071",
+      "difficulty": "hard",
+      "type": "choice",
+      "q": "Who danced on set as the doll in the M3GAN clip that went viral around the film's US release?",
+      "options": [
+        "Jenna Davis",
+        "Ariana Greenblatt",
+        "McKenna Grace",
+        "Amie Donald",
+        "Violet McGraw",
+        "Madeleine McGraw"
+      ],
+      "answer": 3
+    },
+    {
+      "id": "trends-2020s-072",
+      "difficulty": "hard",
+      "type": "choice",
+      "q": "Which artist created the original comic character that went viral as the Chill Guy meme?",
+      "options": [
+        "Alex Norris",
+        "Phillip Banks",
+        "Matt Furie",
+        "Sarah Andersen",
+        "Chris Hallbeck",
+        "Shen"
+      ],
+      "answer": 1
+    },
+    {
+      "id": "trends-2020s-073",
+      "difficulty": "hard",
+      "type": "typed",
+      "q": "Who hosted the first UK season of The Traitors, which sparked a surge in interest in her knitwear?",
+      "answers": [
+        "Claudia Winkleman",
+        "Winkleman"
+      ],
+      "exact": false
+    },
+    {
+      "id": "trends-2020s-074",
+      "difficulty": "hard",
+      "type": "typed",
+      "q": "What name did Spotify give the virtual voice feature launched in 2023 with personalized commentary between songs?",
+      "answers": [
+        "DJ",
+        "AI DJ",
+        "Spotify DJ"
+      ],
+      "exact": false
+    },
+    {
+      "id": "trends-2020s-075",
+      "difficulty": "hard",
+      "type": "closest",
+      "kind": "number",
+      "q": "How many Oscars did KPop Demon Hunters win at the 2026 ceremony?",
+      "answer": 2,
+      "unit": "Oscars",
+      "min": 0,
+      "max": 12
+    },
+    {
+      "id": "trends-2020s-076",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "Which designer's cat inspired both Doja Cat and Jared Leto's looks at the 2023 Met Gala?",
+      "options": [
+        "Tom Ford",
+        "Alexander McQueen",
+        "Marc Jacobs",
+        "Gianni Versace",
+        "Virgil Abloh",
+        "Karl Lagerfeld"
+      ],
+      "answer": 5
+    },
+    {
+      "id": "trends-2020s-077",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "year",
+      "q": "In what year did Spotify Wrapped debut its colorful Audio Aura feature for listeners?",
+      "answer": 2021,
+      "min": 2000,
+      "max": 2035
+    }
+  ]
+}

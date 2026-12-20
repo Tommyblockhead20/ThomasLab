@@ -1,0 +1,991 @@
+{
+  "category": "sports",
+  "questions": [
+    {
+      "id": "sports-001",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Which sport uses clubs to hit a ball toward a small hole on a green?",
+      "options": [
+        "Softball",
+        "Golf",
+        "Polo",
+        "Lacrosse",
+        "Croquet",
+        "Field hockey"
+      ],
+      "answer": 1
+    },
+    {
+      "id": "sports-002",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "In tennis, what score is called 'love'?",
+      "options": [
+        "Zero",
+        "Forty",
+        "Thirty",
+        "Fifteen"
+      ],
+      "answer": 0
+    },
+    {
+      "id": "sports-003",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "What scoring play is worth three points in American football?",
+      "options": [
+        "A safety",
+        "A touchdown",
+        "An extra point",
+        "A field goal"
+      ],
+      "answer": 3
+    },
+    {
+      "id": "sports-004",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "In which sport is the Stanley Cup awarded?",
+      "options": [
+        "Baseball",
+        "American football",
+        "Lacrosse",
+        "Soccer",
+        "Ice hockey",
+        "Basketball"
+      ],
+      "answer": 4
+    },
+    {
+      "id": "sports-005",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "In baseball, which defensive player usually wears a mask and crouches behind home plate?",
+      "options": [
+        "Left fielder",
+        "Second baseman",
+        "First baseman",
+        "Shortstop",
+        "Pitcher",
+        "Catcher"
+      ],
+      "answer": 5
+    },
+    {
+      "id": "sports-006",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Which race awards its overall leader the yellow jersey known as the maillot jaune?",
+      "options": [
+        "Vuelta a España",
+        "Tour de France",
+        "Giro d'Italia",
+        "Paris–Roubaix",
+        "Tour of Flanders",
+        "Milan–San Remo"
+      ],
+      "answer": 1
+    },
+    {
+      "id": "sports-007",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Which sport made Simone Biles famous?",
+      "options": [
+        "Track and field",
+        "Synchronized swimming",
+        "Artistic gymnastics",
+        "Trampoline gymnastics",
+        "Figure skating",
+        "Diving"
+      ],
+      "answer": 2
+    },
+    {
+      "id": "sports-008",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "In soccer, which player can normally use their hands in their own penalty area?",
+      "options": [
+        "Goalkeeper",
+        "Midfielder",
+        "Winger",
+        "Forward",
+        "Fullback",
+        "Center back"
+      ],
+      "answer": 0
+    },
+    {
+      "id": "sports-009",
+      "difficulty": "easy",
+      "type": "typed",
+      "q": "Which sport uses a shuttlecock?",
+      "answers": [
+        "Badminton"
+      ],
+      "exact": false
+    },
+    {
+      "id": "sports-010",
+      "difficulty": "easy",
+      "type": "typed",
+      "q": "What is the name of the object slid across the ice in curling?",
+      "answers": [
+        "Stone",
+        "Curling stone",
+        "Rock",
+        "Curling rock"
+      ],
+      "exact": false
+    },
+    {
+      "id": "sports-011",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "The Super Bowl is the championship game in which sport?",
+      "options": [
+        "Canadian football",
+        "American football",
+        "Baseball",
+        "Association football",
+        "Basketball",
+        "Rugby union"
+      ],
+      "answer": 1
+    },
+    {
+      "id": "sports-012",
+      "difficulty": "easy",
+      "type": "typed",
+      "q": "What is the name for achieving three goals in the same soccer match?",
+      "answers": [
+        "Hat-trick",
+        "Hat trick",
+        "Hattrick"
+      ],
+      "exact": false
+    },
+    {
+      "id": "sports-013",
+      "difficulty": "easy",
+      "type": "typed",
+      "q": "Which Olympic event combines swimming, cycling and running in one race?",
+      "answers": [
+        "Triathlon"
+      ],
+      "exact": false
+    },
+    {
+      "id": "sports-014",
+      "difficulty": "easy",
+      "type": "typed",
+      "q": "Which Grand Slam tennis tournament is played on grass courts in London?",
+      "answers": [
+        "Wimbledon",
+        "The Championships Wimbledon",
+        "Wimbledon Championships"
+      ],
+      "exact": false
+    },
+    {
+      "id": "sports-015",
+      "difficulty": "easy",
+      "type": "closest",
+      "kind": "number",
+      "q": "When a batter hits a home run, how many bases must that batter touch to score, counting home plate?",
+      "answer": 4,
+      "unit": "bases",
+      "min": 0,
+      "max": 14
+    },
+    {
+      "id": "sports-016",
+      "difficulty": "easy",
+      "type": "closest",
+      "kind": "number",
+      "q": "How many colored rings are on the Olympic symbol?",
+      "answer": 5,
+      "unit": "rings",
+      "min": 0,
+      "max": 15
+    },
+    {
+      "id": "sports-017",
+      "difficulty": "easy",
+      "type": "closest",
+      "kind": "number",
+      "q": "How many points does a free throw score in basketball?",
+      "answer": 1,
+      "unit": "point",
+      "min": 0,
+      "max": 10
+    },
+    {
+      "id": "sports-018",
+      "difficulty": "easy",
+      "type": "closest",
+      "kind": "number",
+      "q": "How many players are in a full starting lineup for one soccer team, including the goalkeeper?",
+      "answer": 11,
+      "unit": "players",
+      "min": 0,
+      "max": 26
+    },
+    {
+      "id": "sports-019",
+      "difficulty": "easy",
+      "type": "closest",
+      "kind": "duration",
+      "q": "How many minutes are scheduled in an NBA regulation game before overtime?",
+      "answer": 48,
+      "min": 0,
+      "max": 110
+    },
+    {
+      "id": "sports-020",
+      "difficulty": "easy",
+      "type": "closest",
+      "kind": "order",
+      "q": "Order these track races by standard Olympic distance, shortest first.",
+      "items": [
+        "100 metres",
+        "400 metres",
+        "1500 metres",
+        "5000 metres"
+      ]
+    },
+    {
+      "id": "sports-021",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "Which of these championships must a player win for a calendar-year Grand Slam in singles tennis?",
+      "options": [
+        "Laver Cup",
+        "ATP Finals",
+        "Davis Cup",
+        "BNP Paribas Open",
+        "Australian Open",
+        "United Cup"
+      ],
+      "answer": 4
+    },
+    {
+      "id": "sports-022",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "Which country won the first men's FIFA World Cup, played in 1930?",
+      "options": [
+        "Argentina",
+        "Brazil",
+        "Italy",
+        "Uruguay",
+        "France",
+        "Chile"
+      ],
+      "answer": 3
+    },
+    {
+      "id": "sports-023",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "In cricket, what number of runs is called a century for an individual batter?",
+      "options": [
+        "75",
+        "50",
+        "150",
+        "200",
+        "125",
+        "100"
+      ],
+      "answer": 5
+    },
+    {
+      "id": "sports-024",
+      "difficulty": "hard",
+      "type": "choice",
+      "q": "Who was the first player elected to the National Baseball Hall of Fame by a unanimous vote?",
+      "options": [
+        "Hank Aaron",
+        "Mariano Rivera",
+        "Pedro Martínez",
+        "Sandy Koufax",
+        "Ken Griffey Jr.",
+        "Nolan Ryan"
+      ],
+      "answer": 1
+    },
+    {
+      "id": "sports-025",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "Which sport combines cross-country skiing with rifle marksmanship?",
+      "options": [
+        "Ski mountaineering",
+        "Ski cross",
+        "Biathlon",
+        "Alpine combined",
+        "Ski orienteering",
+        "Nordic combined"
+      ],
+      "answer": 2
+    },
+    {
+      "id": "sports-026",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Which boxer won Olympic gold at Rome in 1960 under the name Cassius Clay?",
+      "options": [
+        "George Foreman",
+        "Sugar Ray Leonard",
+        "Floyd Patterson",
+        "Joe Frazier",
+        "Muhammad Ali",
+        "Oscar De La Hoya"
+      ],
+      "answer": 4
+    },
+    {
+      "id": "sports-027",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "Which country won the inaugural men's Rugby World Cup in 1987?",
+      "options": [
+        "New Zealand",
+        "France",
+        "Scotland",
+        "Wales",
+        "England",
+        "Australia"
+      ],
+      "answer": 0
+    },
+    {
+      "id": "sports-028",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "Which player was known as 'The Great One' in professional ice hockey?",
+      "options": [
+        "Gordie Howe",
+        "Mario Lemieux",
+        "Bobby Orr",
+        "Wayne Gretzky",
+        "Guy Lafleur",
+        "Mark Messier"
+      ],
+      "answer": 3
+    },
+    {
+      "id": "sports-029",
+      "difficulty": "medium",
+      "type": "typed",
+      "q": "What is the name for a golf score of two strokes under par on one hole?",
+      "answers": [
+        "Eagle"
+      ],
+      "exact": false
+    },
+    {
+      "id": "sports-030",
+      "difficulty": "easy",
+      "type": "typed",
+      "q": "Which nation did sprinter Usain Bolt represent at the Olympics?",
+      "answers": [
+        "Jamaica"
+      ],
+      "exact": false
+    },
+    {
+      "id": "sports-031",
+      "difficulty": "hard",
+      "type": "typed",
+      "q": "Which French city was home to the club that won the newly renamed UEFA Champions League in 1993?",
+      "answers": [
+        "Marseille",
+        "Marseilles"
+      ],
+      "exact": false
+    },
+    {
+      "id": "sports-032",
+      "difficulty": "medium",
+      "type": "typed",
+      "q": "What tennis player's success at the French Open earned him the nickname King of Clay?",
+      "answers": [
+        "Rafael Nadal",
+        "Rafa Nadal",
+        "Nadal"
+      ],
+      "exact": false
+    },
+    {
+      "id": "sports-033",
+      "difficulty": "medium",
+      "type": "typed",
+      "q": "What is the surname of the golfer who won the 1997 Masters by 12 strokes?",
+      "answers": [
+        "Woods",
+        "Tiger Woods"
+      ],
+      "exact": false
+    },
+    {
+      "id": "sports-034",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "duration",
+      "q": "How long is a standard NHL game in scheduled regulation minutes?",
+      "answer": 60,
+      "min": 0,
+      "max": 130
+    },
+    {
+      "id": "sports-035",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "number",
+      "q": "How many gold medals did Michael Phelps win at the 2008 Beijing Olympics?",
+      "answer": 8,
+      "unit": "medals",
+      "min": 0,
+      "max": 20
+    },
+    {
+      "id": "sports-036",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "number",
+      "q": "How many yards, including both end zones, make up the full length of an NFL field?",
+      "answer": 120,
+      "unit": "yards",
+      "min": 0,
+      "max": 250
+    },
+    {
+      "id": "sports-037",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "number",
+      "q": "How many players from one team are on the court during standard indoor volleyball?",
+      "answer": 6,
+      "unit": "players",
+      "min": 0,
+      "max": 18
+    },
+    {
+      "id": "sports-038",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "location",
+      "q": "Pin the Boylston Street finish line of the 2024 Boston Marathon.",
+      "answer": {
+        "lat": 42.35,
+        "lng": -71.078
+      },
+      "label": "Boylston Street, Boston, Massachusetts, USA"
+    },
+    {
+      "id": "sports-039",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "year",
+      "q": "In what year did Jackie Robinson first play for the Brooklyn Dodgers in the major leagues?",
+      "answer": 1947,
+      "min": 1840,
+      "max": 2030
+    },
+    {
+      "id": "sports-040",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "order",
+      "q": "Order these Summer Olympics by year held, earliest first.",
+      "items": [
+        "Mexico City",
+        "Barcelona",
+        "Athens (21st century)",
+        "Rio de Janeiro"
+      ]
+    },
+    {
+      "id": "sports-041",
+      "difficulty": "hard",
+      "type": "choice",
+      "q": "Which city hosted the first Winter Olympics in 1924?",
+      "options": [
+        "Innsbruck",
+        "Lake Placid",
+        "St. Moritz",
+        "Oslo",
+        "Garmisch-Partenkirchen",
+        "Chamonix"
+      ],
+      "answer": 5
+    },
+    {
+      "id": "sports-042",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "Which driver won the 1994 Formula One drivers' title, the first of his seven?",
+      "options": [
+        "Alain Prost",
+        "Michael Schumacher",
+        "Ayrton Senna",
+        "Nigel Mansell",
+        "Mika Häkkinen",
+        "Damon Hill"
+      ],
+      "answer": 1
+    },
+    {
+      "id": "sports-043",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "Which race traditionally comes second in the US Triple Crown of thoroughbred horse racing?",
+      "options": [
+        "Kentucky Derby",
+        "Belmont Stakes",
+        "Preakness Stakes"
+      ],
+      "answer": 2
+    },
+    {
+      "id": "sports-044",
+      "difficulty": "hard",
+      "type": "typed",
+      "q": "Which legendary Indian cricketer became the first player to score 100 international centuries?",
+      "answers": [
+        "Sachin Tendulkar",
+        "Tendulkar"
+      ],
+      "exact": false
+    },
+    {
+      "id": "sports-045",
+      "difficulty": "hard",
+      "type": "typed",
+      "q": "What is the last name of the gymnast who earned the first Olympic perfect 10 in 1976?",
+      "answers": [
+        "Comăneci",
+        "Comaneci",
+        "Nadia Comăneci",
+        "Nadia Comaneci"
+      ],
+      "exact": false
+    },
+    {
+      "id": "sports-046",
+      "difficulty": "hard",
+      "type": "typed",
+      "q": "Which Hungarian footballer is the namesake of FIFA's best-goal award launched in 2009?",
+      "answers": [
+        "Ferenc Puskás",
+        "Ferenc Puskas",
+        "Puskás",
+        "Puskas"
+      ],
+      "exact": false
+    },
+    {
+      "id": "sports-047",
+      "difficulty": "hard",
+      "type": "closest",
+      "kind": "number",
+      "q": "What distance in meters is the swim in an Olympic-distance triathlon?",
+      "answer": 1500,
+      "unit": "meters",
+      "min": 0,
+      "max": 4000
+    },
+    {
+      "id": "sports-048",
+      "difficulty": "hard",
+      "type": "closest",
+      "kind": "number",
+      "q": "How many water jumps are scheduled for each runner in a 3,000-meter steeplechase?",
+      "answer": 7,
+      "unit": "water jumps",
+      "min": 0,
+      "max": 22
+    },
+    {
+      "id": "sports-049",
+      "difficulty": "hard",
+      "type": "closest",
+      "kind": "number",
+      "q": "What is the width of a regulation singles tennis court in feet?",
+      "answer": 27,
+      "unit": "feet",
+      "min": 0,
+      "max": 65
+    },
+    {
+      "id": "sports-050",
+      "difficulty": "hard",
+      "type": "closest",
+      "kind": "order",
+      "q": "Order these decathlon events as they are held in the standard men's competition, first to last.",
+      "items": [
+        "100 metres",
+        "Shot put",
+        "400 metres",
+        "Javelin throw"
+      ]
+    },
+    {
+      "id": "sports-051",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Which Olympic sport has foil, épée and sabre events?",
+      "options": [
+        "Modern pentathlon",
+        "Fencing",
+        "Archery",
+        "Judo",
+        "Taekwondo",
+        "Wrestling"
+      ],
+      "answer": 1
+    },
+    {
+      "id": "sports-052",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "What sport is played by the American League and National League teams that compete for pennants?",
+      "options": [
+        "Cricket",
+        "Baseball",
+        "Rugby league",
+        "Ice hockey",
+        "Basketball",
+        "Association football"
+      ],
+      "answer": 1
+    },
+    {
+      "id": "sports-053",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "What do competitors ride in the Kentucky Derby?",
+      "options": [
+        "Horses",
+        "Motorcycles",
+        "Bobsleds",
+        "Bicycles",
+        "Boats",
+        "Camels"
+      ],
+      "answer": 0
+    },
+    {
+      "id": "sports-054",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "In what sport does a bowler try to hit three upright stumps?",
+      "options": [
+        "Softball",
+        "Baseball",
+        "Field hockey",
+        "Handball",
+        "Ten-pin bowling",
+        "Cricket"
+      ],
+      "answer": 5
+    },
+    {
+      "id": "sports-055",
+      "difficulty": "easy",
+      "type": "typed",
+      "q": "Which country did Pelé represent when he won three men's soccer World Cups?",
+      "answers": [
+        "Brazil"
+      ],
+      "exact": false
+    },
+    {
+      "id": "sports-056",
+      "difficulty": "easy",
+      "type": "typed",
+      "q": "What is the common last name of the tennis champion sisters Serena and Venus?",
+      "answers": [
+        "Williams"
+      ],
+      "exact": false
+    },
+    {
+      "id": "sports-057",
+      "difficulty": "easy",
+      "type": "closest",
+      "kind": "duration",
+      "q": "Under standard rules, how many minutes are in regular soccer play before stoppage time and extra time?",
+      "answer": 90,
+      "min": 0,
+      "max": 180
+    },
+    {
+      "id": "sports-058",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "number",
+      "q": "To the nearest kilometer, how long is a standard marathon?",
+      "answer": 42,
+      "unit": "kilometers",
+      "min": 0,
+      "max": 100
+    },
+    {
+      "id": "sports-059",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "location",
+      "q": "Pin Flinders Park, the Melbourne tennis complex where the Australian Open moved in 1988.",
+      "answer": {
+        "lat": -37.823,
+        "lng": 144.979
+      },
+      "label": "Melbourne Park, Melbourne, Australia"
+    },
+    {
+      "id": "sports-060",
+      "difficulty": "easy",
+      "type": "closest",
+      "kind": "order",
+      "q": "Order these Olympic swimming events by race distance, shortest first.",
+      "items": [
+        "50 m freestyle",
+        "200 m butterfly",
+        "400 m individual medley",
+        "1500 m freestyle"
+      ]
+    },
+    {
+      "id": "sports-061",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "In which country did the martial art of judo originate?",
+      "options": [
+        "Thailand",
+        "South Korea",
+        "Vietnam",
+        "Mongolia",
+        "Japan",
+        "China"
+      ],
+      "answer": 4
+    },
+    {
+      "id": "sports-062",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "Which Formula One race is held on a street circuit with a famous tunnel by the harbor?",
+      "options": [
+        "Spanish Grand Prix",
+        "British Grand Prix",
+        "Monaco Grand Prix",
+        "Belgian Grand Prix",
+        "Japanese Grand Prix",
+        "Italian Grand Prix"
+      ],
+      "answer": 2
+    },
+    {
+      "id": "sports-063",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "Which NBA team selected Michael Jordan with the third pick of the 1984 draft?",
+      "options": [
+        "Detroit Pistons",
+        "Boston Celtics",
+        "Los Angeles Lakers",
+        "Chicago Bulls",
+        "Portland Trail Blazers",
+        "Houston Rockets"
+      ],
+      "answer": 3
+    },
+    {
+      "id": "sports-064",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "Which team sport uses the terms 'scrum' and 'lineout' for restarts?",
+      "options": [
+        "Rugby union",
+        "Gaelic football",
+        "Field hockey",
+        "American football",
+        "Rugby league",
+        "Australian rules football"
+      ],
+      "answer": 0
+    },
+    {
+      "id": "sports-065",
+      "difficulty": "medium",
+      "type": "typed",
+      "q": "What is the name of the ice skating jump launched from a forward outside edge?",
+      "answers": [
+        "Axel",
+        "Axel jump"
+      ],
+      "exact": false
+    },
+    {
+      "id": "sports-066",
+      "difficulty": "medium",
+      "type": "typed",
+      "q": "What's the term for a legal tennis serve that the receiver doesn't touch?",
+      "answers": [
+        "Ace"
+      ],
+      "exact": false
+    },
+    {
+      "id": "sports-067",
+      "difficulty": "hard",
+      "type": "typed",
+      "q": "What Swedish golfer completed a career Grand Slam at the 2003 Women's British Open?",
+      "answers": [
+        "Annika Sörenstam",
+        "Annika Sorenstam"
+      ],
+      "exact": false
+    },
+    {
+      "id": "sports-068",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "duration",
+      "q": "In a standard senior rugby union match, how many minutes make up regulation play without overtime?",
+      "answer": 80,
+      "min": 0,
+      "max": 170
+    },
+    {
+      "id": "sports-069",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "number",
+      "q": "How many points is a rugby union try worth before the conversion attempt?",
+      "answer": 5,
+      "unit": "points",
+      "min": 0,
+      "max": 16
+    },
+    {
+      "id": "sports-070",
+      "difficulty": "hard",
+      "type": "closest",
+      "kind": "order",
+      "q": "Order these major golf championships by when each was first played, earliest first.",
+      "items": [
+        "The Open Championship",
+        "U.S. Open",
+        "PGA Championship",
+        "Masters Tournament"
+      ]
+    },
+    {
+      "id": "sports-071",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "Which athlete lit the cauldron at the 1996 Atlanta Olympics opening ceremony?",
+      "options": [
+        "Michael Johnson",
+        "Mark Spitz",
+        "Carl Lewis",
+        "Jesse Owens",
+        "Jackie Joyner-Kersee",
+        "Muhammad Ali"
+      ],
+      "answer": 5
+    },
+    {
+      "id": "sports-072",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Who won both the 1936 Olympic 200 metres and long jump events, among his four golds?",
+      "options": [
+        "Luz Long",
+        "Glenn Cunningham",
+        "Eulace Peacock",
+        "Ralph Metcalfe",
+        "Jesse Owens",
+        "Archie Williams"
+      ],
+      "answer": 4
+    },
+    {
+      "id": "sports-073",
+      "difficulty": "hard",
+      "type": "typed",
+      "q": "What is the surname of the driver who became Formula One's first world champion in 1950?",
+      "answers": [
+        "Farina",
+        "Giuseppe Farina",
+        "Nino Farina"
+      ],
+      "exact": false
+    },
+    {
+      "id": "sports-074",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "number",
+      "q": "How many meters beyond 12 full laps of a standard 400-meter track is a 5,000-meter race?",
+      "answer": 200,
+      "unit": "meters",
+      "min": 0,
+      "max": 600
+    },
+    {
+      "id": "sports-075",
+      "difficulty": "hard",
+      "type": "closest",
+      "kind": "year",
+      "q": "In what year did FIFA hold its inaugural Women's World Cup?",
+      "answer": 1991,
+      "min": 1850,
+      "max": 2030
+    },
+    {
+      "id": "sports-076",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "Which country won the men's Olympic basketball gold medal at Athens 2004?",
+      "options": [
+        "Italy",
+        "Greece",
+        "Spain",
+        "Lithuania",
+        "Argentina",
+        "United States"
+      ],
+      "answer": 4
+    },
+    {
+      "id": "sports-077",
+      "difficulty": "hard",
+      "type": "typed",
+      "q": "What was the surname of the runner who won the first Olympic women's marathon in 1984?",
+      "answers": [
+        "Benoit",
+        "Joan Benoit",
+        "Benoit Samuelson",
+        "Benoit-Samuelson"
+      ],
+      "exact": false
+    },
+    {
+      "id": "sports-078",
+      "difficulty": "hard",
+      "type": "closest",
+      "kind": "number",
+      "q": "How many players per team start on the court in a regulation Paralympic goalball match?",
+      "answer": 3,
+      "unit": "players",
+      "min": 0,
+      "max": 12
+    }
+  ]
+}

@@ -1,0 +1,22 @@
+services:
+  party:
+    build:
+      context: ../..
+      dockerfile: PartyGame/extras/Dockerfile
+    env_file: ../.env
+    environment:
+      SAVE_ROOMS: /data/rooms.json
+    volumes:
+      - party-rooms:/data
+    ports:
+      - "127.0.0.1:3002:3002"
+    restart: unless-stopped
+    init: true
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://localhost:3002/health').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+volumes:
+  party-rooms:

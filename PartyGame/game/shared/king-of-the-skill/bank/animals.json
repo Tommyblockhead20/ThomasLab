@@ -1,0 +1,985 @@
+{
+  "category": "animals",
+  "questions": [
+    {
+      "id": "animals-001",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Which cat species generally grows to the greatest body mass?",
+      "options": [
+        "Cougar",
+        "Snow leopard",
+        "Lion",
+        "Leopard",
+        "Jaguar",
+        "Tiger"
+      ],
+      "answer": 5
+    },
+    {
+      "id": "animals-002",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Which marine mammal is known for using stones to crack open shellfish?",
+      "options": [
+        "Harbor seal",
+        "Sea otter",
+        "Sea lion",
+        "Manatee",
+        "Dugong",
+        "Walrus"
+      ],
+      "answer": 1
+    },
+    {
+      "id": "animals-003",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Which living land mammal has the largest external ears?",
+      "options": [
+        "Giraffe",
+        "Moose",
+        "Rhinoceros",
+        "African elephant",
+        "Cape buffalo",
+        "Hippo"
+      ],
+      "answer": 3
+    },
+    {
+      "id": "animals-004",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "What kind of animal is a Komodo dragon?",
+      "options": [
+        "A lizard",
+        "A salamander",
+        "A turtle",
+        "A crocodile",
+        "A snake",
+        "A frog"
+      ],
+      "answer": 0
+    },
+    {
+      "id": "animals-005",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Which group includes frogs and toads?",
+      "options": [
+        "Reptiles",
+        "Birds",
+        "Mammals",
+        "Fish",
+        "Amphibians"
+      ],
+      "answer": 4
+    },
+    {
+      "id": "animals-006",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Which insect builds an exposed, umbrella-shaped nest from chewed wood fibers?",
+      "options": [
+        "Bumblebee",
+        "Honey bee",
+        "Paper wasp",
+        "Lacewing",
+        "Dragonfly",
+        "Mud dauber"
+      ],
+      "answer": 2
+    },
+    {
+      "id": "animals-007",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "What kind of bird is famous for mimicking human speech?",
+      "options": [
+        "Penguin",
+        "Parrot",
+        "Ostrich",
+        "Flamingo",
+        "Pheasant",
+        "Albatross"
+      ],
+      "answer": 1
+    },
+    {
+      "id": "animals-008",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Which animal builds lodges out of branches and dams streams?",
+      "options": [
+        "River otter",
+        "Badger",
+        "Mink",
+        "Beaver",
+        "Raccoon",
+        "Muskrat"
+      ],
+      "answer": 3
+    },
+    {
+      "id": "animals-009",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Which hoofed African animal is famous for bold black-and-white stripes over most of its body?",
+      "options": [
+        "Zebra",
+        "Gemsbok",
+        "Pronghorn",
+        "Wildebeest",
+        "Caribou",
+        "Bison"
+      ],
+      "answer": 0
+    },
+    {
+      "id": "animals-010",
+      "difficulty": "easy",
+      "type": "typed",
+      "q": "Which mammals are capable of sustained powered flight, rather than gliding?",
+      "answers": [
+        "Bats",
+        "Bat"
+      ],
+      "exact": false
+    },
+    {
+      "id": "animals-011",
+      "difficulty": "easy",
+      "type": "typed",
+      "q": "What is a group of lions called?",
+      "answers": [
+        "Pride",
+        "A pride"
+      ],
+      "exact": false
+    },
+    {
+      "id": "animals-012",
+      "difficulty": "easy",
+      "type": "typed",
+      "q": "What's the name for a young kangaroo?",
+      "answers": [
+        "Joey"
+      ],
+      "exact": false
+    },
+    {
+      "id": "animals-013",
+      "difficulty": "easy",
+      "type": "typed",
+      "q": "Which well-known group of flightless birds swims with flippers and includes emperor and king species?",
+      "answers": [
+        "Penguin",
+        "Penguins"
+      ],
+      "exact": false
+    },
+    {
+      "id": "animals-014",
+      "difficulty": "easy",
+      "type": "typed",
+      "q": "What is the common name of a domesticated animal whose young are known as kids?",
+      "answers": [
+        "Goat",
+        "Goats"
+      ],
+      "exact": false
+    },
+    {
+      "id": "animals-015",
+      "difficulty": "easy",
+      "type": "closest",
+      "kind": "number",
+      "q": "How many legs does a spider have?",
+      "answer": 8,
+      "unit": "legs",
+      "min": 0,
+      "max": 20
+    },
+    {
+      "id": "animals-016",
+      "difficulty": "easy",
+      "type": "closest",
+      "kind": "number",
+      "q": "How many legs does a fully grown butterfly have, including reduced front legs?",
+      "answer": 6,
+      "unit": "legs",
+      "min": 0,
+      "max": 16
+    },
+    {
+      "id": "animals-017",
+      "difficulty": "easy",
+      "type": "closest",
+      "kind": "number",
+      "q": "How many humps does a dromedary camel have?",
+      "answer": 1,
+      "unit": "humps",
+      "min": 0,
+      "max": 10
+    },
+    {
+      "id": "animals-018",
+      "difficulty": "easy",
+      "type": "closest",
+      "kind": "number",
+      "q": "How many wings does a dragonfly have?",
+      "answer": 4,
+      "unit": "wings",
+      "min": 0,
+      "max": 14
+    },
+    {
+      "id": "animals-019",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "location",
+      "q": "Pin the large island where wild lemurs are native.",
+      "answer": {
+        "lat": -19,
+        "lng": 47
+      },
+      "label": "Madagascar"
+    },
+    {
+      "id": "animals-020",
+      "difficulty": "easy",
+      "type": "closest",
+      "kind": "order",
+      "q": "Put the stages of a butterfly's life cycle in order, earliest first.",
+      "items": [
+        "Egg",
+        "Caterpillar",
+        "Chrysalis",
+        "Adult butterfly"
+      ]
+    },
+    {
+      "id": "animals-021",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "On which continent do emperor penguins breed?",
+      "options": [
+        "Europe",
+        "Australia",
+        "Africa",
+        "South America",
+        "Antarctica",
+        "Asia"
+      ],
+      "answer": 4
+    },
+    {
+      "id": "animals-022",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Which mammal has a ducklike bill, webbed feet, and lays eggs?",
+      "options": [
+        "Echidna",
+        "Tasmanian devil",
+        "Capybara",
+        "Otter",
+        "Beaver",
+        "Platypus"
+      ],
+      "answer": 5
+    },
+    {
+      "id": "animals-023",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "Which seal feeds almost entirely on krill, which it filters through its lobed teeth?",
+      "options": [
+        "Harbor seal",
+        "Weddell seal",
+        "Elephant seal",
+        "Crabeater seal",
+        "Hooded seal",
+        "Ringed seal"
+      ],
+      "answer": 3
+    },
+    {
+      "id": "animals-024",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "What structure causes a rattlesnake's warning sound?",
+      "options": [
+        "A membrane under the tongue",
+        "A vibrating bone in the jaw",
+        "Vibrating nostrils",
+        "A throat pouch",
+        "Teeth rubbing together",
+        "Interlocking segments at the tail tip"
+      ],
+      "answer": 5
+    },
+    {
+      "id": "animals-025",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "What type of fish is a manta ray most closely related to?",
+      "options": [
+        "Sturgeon",
+        "Tuna",
+        "Shark",
+        "Swordfish",
+        "Eel",
+        "Salmon"
+      ],
+      "answer": 2
+    },
+    {
+      "id": "animals-026",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "What food makes up the vast majority of a giant panda's wild diet?",
+      "options": [
+        "Pine needles",
+        "Sugarcane",
+        "Willow bark",
+        "Bamboo",
+        "Acorns",
+        "Eucalyptus"
+      ],
+      "answer": 3
+    },
+    {
+      "id": "animals-027",
+      "difficulty": "medium",
+      "type": "typed",
+      "q": "Which close relative of the giraffe has zebra-like stripes on its legs?",
+      "answers": [
+        "Okapi"
+      ],
+      "exact": false
+    },
+    {
+      "id": "animals-028",
+      "difficulty": "hard",
+      "type": "choice",
+      "q": "What kind of animal is a Spanish dancer, which lives on tropical reefs?",
+      "options": [
+        "Sea cucumber",
+        "Sea slug",
+        "Flatfish",
+        "Sea anemone",
+        "Octopus",
+        "Jellyfish"
+      ],
+      "answer": 1
+    },
+    {
+      "id": "animals-029",
+      "difficulty": "medium",
+      "type": "typed",
+      "q": "What name is given to a bird's regular replacement of its feathers?",
+      "answers": [
+        "Molting",
+        "Moulting",
+        "Molt",
+        "Moult"
+      ],
+      "exact": false
+    },
+    {
+      "id": "animals-030",
+      "difficulty": "medium",
+      "type": "typed",
+      "q": "What is the term for a group of fish swimming together in the same direction?",
+      "answers": [
+        "School",
+        "School of fish"
+      ],
+      "exact": false
+    },
+    {
+      "id": "animals-031",
+      "difficulty": "medium",
+      "type": "typed",
+      "q": "Which long-necked dinosaur had its front legs longer than its hind legs and a name meaning 'arm lizard'?",
+      "answers": [
+        "Brachiosaurus"
+      ],
+      "exact": false
+    },
+    {
+      "id": "animals-032",
+      "difficulty": "medium",
+      "type": "typed",
+      "q": "What is the name for the spiny, egg-laying mammal sometimes called a spiny anteater?",
+      "answers": [
+        "Echidna",
+        "Spiny anteater",
+        "Echidnas"
+      ],
+      "exact": false
+    },
+    {
+      "id": "animals-033",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "Which reddish Asian mammal with a ringed tail eats mostly bamboo?",
+      "options": [
+        "Coati",
+        "Giant panda",
+        "Raccoon dog",
+        "Raccoon",
+        "Red panda",
+        "Red fox"
+      ],
+      "answer": 4
+    },
+    {
+      "id": "animals-034",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "number",
+      "q": "How many hearts does an octopus have?",
+      "answer": 3,
+      "unit": "hearts",
+      "min": 0,
+      "max": 12
+    },
+    {
+      "id": "animals-035",
+      "difficulty": "easy",
+      "type": "closest",
+      "kind": "number",
+      "q": "How many large claws does a typical American lobster have?",
+      "answer": 2,
+      "unit": "claws",
+      "min": 0,
+      "max": 12
+    },
+    {
+      "id": "animals-036",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "number",
+      "q": "How many legs, including claws, give the decapod crustaceans their name?",
+      "answer": 10,
+      "unit": "legs",
+      "min": 0,
+      "max": 26
+    },
+    {
+      "id": "animals-037",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "number",
+      "q": "How many eye stalks do adult garden snails usually have?",
+      "answer": 2,
+      "unit": "eye stalks",
+      "min": 0,
+      "max": 12
+    },
+    {
+      "id": "animals-038",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "location",
+      "q": "Pin the islands that are the only natural home of the marine iguana.",
+      "answer": {
+        "lat": -0.75,
+        "lng": -90.4
+      },
+      "label": "Galápagos Islands, Ecuador"
+    },
+    {
+      "id": "animals-039",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "location",
+      "q": "Pin the Australian island that gives the largest living carnivorous marsupial its name.",
+      "answer": {
+        "lat": -42.015,
+        "lng": 146.7
+      },
+      "label": "Tasmania, Australia"
+    },
+    {
+      "id": "animals-040",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "order",
+      "q": "Order these animals by their usual adult size, smallest first.",
+      "items": [
+        "House mouse",
+        "Red fox",
+        "Plains zebra",
+        "African bush elephant"
+      ]
+    },
+    {
+      "id": "animals-041",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "A narwhal's tusk is an elongated example of what?",
+      "options": [
+        "Tooth",
+        "A spine",
+        "A rib",
+        "Antler",
+        "Horn",
+        "Claw"
+      ],
+      "answer": 0
+    },
+    {
+      "id": "animals-042",
+      "difficulty": "hard",
+      "type": "choice",
+      "q": "Which animal group includes the living shell-bearing nautiluses?",
+      "options": [
+        "Ctenophores",
+        "Echinoderms",
+        "Crustaceans",
+        "Cephalopods",
+        "Gastropods",
+        "Bivalves"
+      ],
+      "answer": 3
+    },
+    {
+      "id": "animals-043",
+      "difficulty": "hard",
+      "type": "choice",
+      "q": "What group includes all egg-laying mammals?",
+      "options": [
+        "Monotremes",
+        "Placental mammals",
+        "Lagomorphs",
+        "Marsupials"
+      ],
+      "answer": 0
+    },
+    {
+      "id": "animals-044",
+      "difficulty": "hard",
+      "type": "typed",
+      "q": "What is the name of the critically endangered porpoise found only in the northern Gulf of California?",
+      "answers": [
+        "Vaquita"
+      ],
+      "exact": false
+    },
+    {
+      "id": "animals-045",
+      "difficulty": "hard",
+      "type": "typed",
+      "q": "Which nearly hairless rodent lives in underground colonies in eastern Africa?",
+      "answers": [
+        "Naked mole-rat",
+        "Naked mole rat"
+      ],
+      "exact": false
+    },
+    {
+      "id": "animals-046",
+      "difficulty": "medium",
+      "type": "typed",
+      "q": "What is the name for the relationship when clownfish and their host anemones both benefit?",
+      "answers": [
+        "Mutualism"
+      ],
+      "exact": false
+    },
+    {
+      "id": "animals-047",
+      "difficulty": "hard",
+      "type": "closest",
+      "kind": "number",
+      "q": "How many walking legs does an Atlantic horseshoe crab have, excluding its first pair of small feeding pincers?",
+      "answer": 10,
+      "unit": "legs",
+      "min": 0,
+      "max": 25
+    },
+    {
+      "id": "animals-048",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "number",
+      "q": "How many toes are on one ostrich foot?",
+      "answer": 2,
+      "unit": "toes",
+      "min": 0,
+      "max": 12
+    },
+    {
+      "id": "animals-049",
+      "difficulty": "hard",
+      "type": "closest",
+      "kind": "number",
+      "q": "To the nearest 10 meters, how long can blue whales in Antarctic waters grow?",
+      "answer": 30,
+      "unit": "meters",
+      "min": 0,
+      "max": 75
+    },
+    {
+      "id": "animals-050",
+      "difficulty": "hard",
+      "type": "closest",
+      "kind": "order",
+      "q": "Order these animals by when the last known members died out, earliest first.",
+      "items": [
+        "Tyrannosaurus rex",
+        "Woolly mammoth",
+        "Dodo",
+        "Thylacine"
+      ]
+    },
+    {
+      "id": "animals-051",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Which animal uses a long trunk to pull branches toward its mouth?",
+      "options": [
+        "Rhinoceros",
+        "Moose",
+        "Elephant",
+        "Giraffe",
+        "Hippo",
+        "Bison"
+      ],
+      "answer": 2
+    },
+    {
+      "id": "animals-052",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Which bird is famous for a male that fans out a colorful, eye-spotted tail?",
+      "options": [
+        "Flamingo",
+        "Pelican",
+        "Swan",
+        "Turkey",
+        "Ostrich",
+        "Peafowl"
+      ],
+      "answer": 5
+    },
+    {
+      "id": "animals-053",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Which sea creature has a hard external shell and two large claws at the front of its body?",
+      "options": [
+        "Jellyfish",
+        "Sea cucumber",
+        "Squid",
+        "Anemone",
+        "Lobster",
+        "Octopus"
+      ],
+      "answer": 4
+    },
+    {
+      "id": "animals-054",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Which animal normally has black skin beneath fur that looks white?",
+      "options": [
+        "Sloth bear",
+        "Brown bear",
+        "Polar bear",
+        "Sun bear",
+        "Spectacled bear",
+        "Black bear"
+      ],
+      "answer": 2
+    },
+    {
+      "id": "animals-055",
+      "difficulty": "easy",
+      "type": "typed",
+      "q": "What word means an animal that eats plants but not other animals?",
+      "answers": [
+        "Herbivore",
+        "Herbivorous animal",
+        "Herbivores"
+      ],
+      "exact": false
+    },
+    {
+      "id": "animals-056",
+      "difficulty": "easy",
+      "type": "typed",
+      "q": "What is the term for the long winter dormancy used by many ground squirrels?",
+      "answers": [
+        "Hibernation"
+      ],
+      "exact": false
+    },
+    {
+      "id": "animals-057",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "number",
+      "q": "How many eyes does a typical adult honeybee have, counting the small ones on top of its head?",
+      "answer": 5,
+      "unit": "eyes",
+      "min": 0,
+      "max": 14
+    },
+    {
+      "id": "animals-058",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "number",
+      "q": "How many legs does a centipede normally have on each leg-bearing segment used for walking?",
+      "answer": 2,
+      "unit": "legs",
+      "min": 0,
+      "max": 12
+    },
+    {
+      "id": "animals-059",
+      "difficulty": "hard",
+      "type": "closest",
+      "kind": "location",
+      "q": "Pin the Indonesian island whose name is shared by a giant lizard.",
+      "answer": {
+        "lat": -8.589,
+        "lng": 119.466
+      },
+      "label": "Komodo, Indonesia"
+    },
+    {
+      "id": "animals-060",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "order",
+      "q": "Order these taxonomy ranks from broadest to narrowest.",
+      "items": [
+        "Kingdom",
+        "Phylum",
+        "Class",
+        "Species"
+      ]
+    },
+    {
+      "id": "animals-061",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "Which ocean animal is famous for having male individuals carry developing young in a brood pouch?",
+      "options": [
+        "Tuna",
+        "Seahorse",
+        "Eel",
+        "Pufferfish",
+        "Barracuda",
+        "Swordfish"
+      ],
+      "answer": 1
+    },
+    {
+      "id": "animals-062",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "Which seabird uses its brightly colored bill to carry several small fish at once to its burrow?",
+      "options": [
+        "Flamingo",
+        "Gannet",
+        "Kingfisher",
+        "Frigatebird",
+        "Puffin",
+        "Pelican"
+      ],
+      "answer": 4
+    },
+    {
+      "id": "animals-063",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "Which African carnivore is especially known for living in clans led by females?",
+      "options": [
+        "Leopard",
+        "Serval",
+        "Spotted hyena",
+        "Cheetah",
+        "Lion",
+        "African wild dog"
+      ],
+      "answer": 2
+    },
+    {
+      "id": "animals-064",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "Which reptile is known to shed its tail to escape predators and later grow a replacement?",
+      "options": [
+        "King cobra",
+        "Green sea turtle",
+        "Leopard gecko",
+        "Komodo dragon",
+        "Aldabra giant tortoise",
+        "Nile crocodile"
+      ],
+      "answer": 2
+    },
+    {
+      "id": "animals-065",
+      "difficulty": "easy",
+      "type": "typed",
+      "q": "What term describes the sound-based navigation that dolphins and many bats use?",
+      "answers": [
+        "Echolocation"
+      ],
+      "exact": false
+    },
+    {
+      "id": "animals-066",
+      "difficulty": "medium",
+      "type": "typed",
+      "q": "What name does the caterpillar of a silk moth go by?",
+      "answers": [
+        "Silkworm",
+        "Silk worm"
+      ],
+      "exact": false
+    },
+    {
+      "id": "animals-067",
+      "difficulty": "medium",
+      "type": "typed",
+      "q": "What group of mammals includes kangaroos, koalas and wombats?",
+      "answers": [
+        "Marsupials",
+        "Marsupial"
+      ],
+      "exact": false
+    },
+    {
+      "id": "animals-068",
+      "difficulty": "hard",
+      "type": "closest",
+      "kind": "number",
+      "q": "How many arms and tentacles does a typical cuttlefish have in total?",
+      "answer": 10,
+      "unit": "appendages",
+      "min": 0,
+      "max": 24
+    },
+    {
+      "id": "animals-069",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "location",
+      "q": "Pin the Canadian town on Hudson Bay known for polar bears gathering nearby each fall.",
+      "answer": {
+        "lat": 58.768,
+        "lng": -94.164
+      },
+      "label": "Churchill, Manitoba, Canada"
+    },
+    {
+      "id": "animals-070",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "order",
+      "q": "Order these stages of a frog's life cycle, earliest first.",
+      "items": [
+        "Egg",
+        "Tadpole",
+        "Froglet",
+        "Adult frog"
+      ]
+    },
+    {
+      "id": "animals-071",
+      "difficulty": "hard",
+      "type": "choice",
+      "q": "Which mammal group includes aardvarks and contains no other living species?",
+      "options": [
+        "Lagomorpha",
+        "Carnivora",
+        "Primates",
+        "Rodentia",
+        "Perissodactyla",
+        "Tubulidentata"
+      ],
+      "answer": 5
+    },
+    {
+      "id": "animals-072",
+      "difficulty": "hard",
+      "type": "choice",
+      "q": "What are the pigment-bearing cells called that many cuttlefish expand to change apparent color?",
+      "options": [
+        "Nematocysts",
+        "Chromatophores",
+        "Erythrocytes",
+        "Statocysts",
+        "Photophores",
+        "Mechanoreceptors"
+      ],
+      "answer": 1
+    },
+    {
+      "id": "animals-073",
+      "difficulty": "hard",
+      "type": "typed",
+      "q": "What name is given to the bristle-like filters in a humpback whale's mouth?",
+      "answers": [
+        "Baleen",
+        "Baleen plates"
+      ],
+      "exact": false
+    },
+    {
+      "id": "animals-074",
+      "difficulty": "easy",
+      "type": "closest",
+      "kind": "number",
+      "q": "How many chambers are usually in a cow's single compound stomach?",
+      "answer": 4,
+      "unit": "chambers",
+      "min": 0,
+      "max": 14
+    },
+    {
+      "id": "animals-075",
+      "difficulty": "hard",
+      "type": "closest",
+      "kind": "location",
+      "q": "Pin the island near Melbourne known for its nightly parade of little penguins.",
+      "answer": {
+        "lat": -38.485,
+        "lng": 145.143
+      },
+      "label": "Phillip Island, Victoria, Australia"
+    },
+    {
+      "id": "animals-076",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "Which bird family includes crows, jays and magpies?",
+      "options": [
+        "Finches",
+        "Starlings",
+        "Thrushes",
+        "Corvids",
+        "Tanagers",
+        "Larks"
+      ],
+      "answer": 3
+    },
+    {
+      "id": "animals-077",
+      "difficulty": "hard",
+      "type": "typed",
+      "q": "What is the anatomical term for the egg-laying structure found in many female insects?",
+      "answers": [
+        "Ovipositor"
+      ],
+      "exact": false
+    }
+  ]
+}

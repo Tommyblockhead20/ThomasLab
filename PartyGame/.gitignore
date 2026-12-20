@@ -1,0 +1,12 @@
+node_modules/
+build/
+.env
+test-results/
+*.log
+.rooms-save.json*
+.game-times.jsonl
+/playtests/
+backups/
+/.claude/
+.env.*
+!.env.example

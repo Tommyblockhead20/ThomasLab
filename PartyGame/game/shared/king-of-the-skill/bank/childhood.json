@@ -1,0 +1,957 @@
+{
+  "category": "childhood",
+  "questions": [
+    {
+      "id": "childhood-001",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "What color is Big Bird in the US version of Sesame Street?",
+      "options": [
+        "Orange",
+        "Purple",
+        "Blue",
+        "Red",
+        "Yellow",
+        "Green"
+      ],
+      "answer": 4
+    },
+    {
+      "id": "childhood-002",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Which cartoon dog solves mysteries with Shaggy?",
+      "options": [
+        "Pluto",
+        "Scooby-Doo",
+        "Goofy",
+        "Astro",
+        "Clifford",
+        "Snoopy"
+      ],
+      "answer": 1
+    },
+    {
+      "id": "childhood-003",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Which vegetable is the body of a classic Hasbro toy with removable eyes and a mustache?",
+      "options": [
+        "A potato",
+        "A beet",
+        "A turnip",
+        "A carrot",
+        "An onion",
+        "A radish"
+      ],
+      "answer": 0
+    },
+    {
+      "id": "childhood-004",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Which turtle wears an orange mask in the original Teenage Mutant Ninja Turtles TV cartoon?",
+      "options": [
+        "Raphael",
+        "Donatello",
+        "Leonardo",
+        "Michelangelo"
+      ],
+      "answer": 3
+    },
+    {
+      "id": "childhood-005",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "What kind of animal are Peppa and her little brother George on the British children's show?",
+      "options": [
+        "A rabbit",
+        "A sheep",
+        "A cow",
+        "A goat",
+        "A dog",
+        "A pig"
+      ],
+      "answer": 5
+    },
+    {
+      "id": "childhood-006",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Which toy uses colorful dough that children can sculpt?",
+      "options": [
+        "Kinetic Sand",
+        "Silly Putty",
+        "Play-Doh",
+        "Colorforms",
+        "Etch A Sketch",
+        "Lite-Brite"
+      ],
+      "answer": 2
+    },
+    {
+      "id": "childhood-007",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Which candy brand sells foil-wrapped chocolate drops called Kisses?",
+      "options": [
+        "Nestlé",
+        "Ferrero",
+        "Hershey's",
+        "Cadbury",
+        "Dove",
+        "Mars"
+      ],
+      "answer": 2
+    },
+    {
+      "id": "childhood-008",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Which bear eats marmalade sandwiches and wears a duffel coat in TV adaptations?",
+      "options": [
+        "Yogi",
+        "Paddington",
+        "Pooh",
+        "Rupert",
+        "Little Bear",
+        "Corduroy"
+      ],
+      "answer": 1
+    },
+    {
+      "id": "childhood-009",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Which cartoon star has a pet snail named Gary?",
+      "options": [
+        "Popeye",
+        "Patrick Star",
+        "Fred Flintstone",
+        "SpongeBob SquarePants",
+        "Squidward Tentacles",
+        "Mickey Mouse"
+      ],
+      "answer": 3
+    },
+    {
+      "id": "childhood-010",
+      "difficulty": "easy",
+      "type": "typed",
+      "q": "What name does Charlie Brown's dog go by?",
+      "answers": [
+        "Snoopy"
+      ],
+      "exact": false
+    },
+    {
+      "id": "childhood-011",
+      "difficulty": "easy",
+      "type": "typed",
+      "q": "Which stuffed-animal craze used red heart-shaped TY tags?",
+      "answers": [
+        "Beanie Babies",
+        "Beanie Baby"
+      ],
+      "exact": false
+    },
+    {
+      "id": "childhood-012",
+      "difficulty": "easy",
+      "type": "typed",
+      "q": "What spring toy was advertised as walking down stairs?",
+      "answers": [
+        "Slinky"
+      ],
+      "exact": false
+    },
+    {
+      "id": "childhood-013",
+      "difficulty": "easy",
+      "type": "typed",
+      "q": "What brick toy's company name comes from Danish words meaning 'play well'?",
+      "answers": [
+        "LEGO"
+      ],
+      "exact": false
+    },
+    {
+      "id": "childhood-014",
+      "difficulty": "easy",
+      "type": "typed",
+      "q": "What toy shows pictures when you click through round reels held up to the light?",
+      "answers": [
+        "View-Master",
+        "View Master",
+        "Viewmaster"
+      ],
+      "exact": false
+    },
+    {
+      "id": "childhood-015",
+      "difficulty": "easy",
+      "type": "closest",
+      "kind": "number",
+      "q": "How many colored faces does a standard Rubik's Cube have?",
+      "answer": 6,
+      "unit": "faces",
+      "min": 0,
+      "max": 18
+    },
+    {
+      "id": "childhood-016",
+      "difficulty": "easy",
+      "type": "closest",
+      "kind": "number",
+      "q": "How many wheels does a classic child's tricycle have?",
+      "answer": 3,
+      "unit": "wheels",
+      "min": 0,
+      "max": 12
+    },
+    {
+      "id": "childhood-017",
+      "difficulty": "easy",
+      "type": "closest",
+      "kind": "number",
+      "q": "How many individual wafer strips make up the classic full-size UK KitKat bar?",
+      "answer": 4,
+      "unit": "fingers",
+      "min": 0,
+      "max": 14
+    },
+    {
+      "id": "childhood-018",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "year",
+      "q": "In what year did the original Barbie doll debut at the New York Toy Fair?",
+      "answer": 1959,
+      "min": 1920,
+      "max": 2030
+    },
+    {
+      "id": "childhood-019",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "order",
+      "q": "Order these US TV shows for children by debut, earliest first.",
+      "items": [
+        "Mister Rogers' Neighborhood",
+        "The Electric Company",
+        "Reading Rainbow",
+        "Blue's Clues"
+      ]
+    },
+    {
+      "id": "childhood-020",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "order",
+      "q": "Order these playthings by first commercial release, earliest first.",
+      "items": [
+        "Slinky",
+        "Etch A Sketch",
+        "Tamagotchi",
+        "Furby"
+      ]
+    },
+    {
+      "id": "childhood-021",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "What filling is shared by the US candy bars Almond Joy and Mounds?",
+      "options": [
+        "Coconut",
+        "Nougat",
+        "Toffee",
+        "Marshmallow",
+        "Caramel",
+        "Peanut butter"
+      ],
+      "answer": 0
+    },
+    {
+      "id": "childhood-022",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "Where is the cartoon series Bluey set?",
+      "options": [
+        "Canada",
+        "New Zealand",
+        "Ireland",
+        "South Africa",
+        "Australia",
+        "England"
+      ],
+      "answer": 4
+    },
+    {
+      "id": "childhood-023",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "What hatches from the egg of a classic Tamagotchi toy's screen?",
+      "options": [
+        "A musical note",
+        "A puzzle grid",
+        "A miniature robot",
+        "An electronic key",
+        "A countdown timer",
+        "A virtual pet"
+      ],
+      "answer": 5
+    },
+    {
+      "id": "childhood-024",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "What were American Girl's original historical dolls made to represent?",
+      "options": [
+        "Children from a television series",
+        "Athletes from different countries",
+        "Animal mascots from school teams",
+        "Current fashion models",
+        "Girls from different periods of US history",
+        "Girls from famous fairy tales"
+      ],
+      "answer": 4
+    },
+    {
+      "id": "childhood-025",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "Which Cartoon Network hero finds the Omnitrix and turns into aliens?",
+      "options": [
+        "Timmy Turner",
+        "Robotboy",
+        "Zak Saturday",
+        "Dexter",
+        "Danny Fenton",
+        "Ben Tennyson"
+      ],
+      "answer": 5
+    },
+    {
+      "id": "childhood-026",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "What kind of animals are the cartoon pair Chip 'n Dale?",
+      "options": [
+        "Chipmunks",
+        "Prairie dogs",
+        "Mice",
+        "Hamsters",
+        "Gerbils",
+        "Squirrels"
+      ],
+      "answer": 0
+    },
+    {
+      "id": "childhood-027",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "What kind of candy commonly comes in a dispenser topped with a flip-up character head?",
+      "options": [
+        "Runts",
+        "Nerds",
+        "Tic Tac",
+        "Pez",
+        "Pop Rocks",
+        "Smarties"
+      ],
+      "answer": 3
+    },
+    {
+      "id": "childhood-028",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Which orange cartoon cat has a dog named Odie in his household?",
+      "options": [
+        "Felix",
+        "Garfield",
+        "Heathcliff",
+        "Hobbes",
+        "Top Cat",
+        "Sylvester"
+      ],
+      "answer": 1
+    },
+    {
+      "id": "childhood-029",
+      "difficulty": "medium",
+      "type": "typed",
+      "q": "What were the popular 1980s dolls that came with adoption papers called?",
+      "answers": [
+        "Cabbage Patch Kids",
+        "Cabbage Patch Kid"
+      ],
+      "exact": false
+    },
+    {
+      "id": "childhood-030",
+      "difficulty": "medium",
+      "type": "typed",
+      "q": "What water toy brand did engineer Lonnie Johnson invent?",
+      "answers": [
+        "Super Soaker"
+      ],
+      "exact": false
+    },
+    {
+      "id": "childhood-031",
+      "difficulty": "medium",
+      "type": "typed",
+      "q": "Who is the villain with a skull face in He-Man and the Masters of the Universe?",
+      "answers": [
+        "Skeletor"
+      ],
+      "exact": false
+    },
+    {
+      "id": "childhood-032",
+      "difficulty": "medium",
+      "type": "typed",
+      "q": "Which breakfast cereal does Toucan Sam advertise?",
+      "answers": [
+        "Froot Loops",
+        "Fruit Loops"
+      ],
+      "exact": false
+    },
+    {
+      "id": "childhood-033",
+      "difficulty": "medium",
+      "type": "typed",
+      "q": "What is the name of the bespectacled aardvark on PBS Kids?",
+      "answers": [
+        "Arthur Read",
+        "Arthur"
+      ],
+      "exact": false
+    },
+    {
+      "id": "childhood-034",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "year",
+      "q": "In what year did the first Peanuts comic strips appear in US newspapers?",
+      "answer": 1950,
+      "min": 1920,
+      "max": 2030
+    },
+    {
+      "id": "childhood-035",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "year",
+      "q": "What year did the animated Pokémon series first premiere on Japanese TV?",
+      "answer": 1997,
+      "min": 1920,
+      "max": 2030
+    },
+    {
+      "id": "childhood-036",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "year",
+      "q": "What year did Thomas the Tank Engine and Friends first air in the UK?",
+      "answer": 1984,
+      "min": 1920,
+      "max": 2030
+    },
+    {
+      "id": "childhood-037",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "number",
+      "q": "How many stars appear on the orange Dragon Ball most associated with Goku's grandfather?",
+      "answer": 4,
+      "unit": "stars",
+      "min": 0,
+      "max": 12
+    },
+    {
+      "id": "childhood-038",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "number",
+      "q": "How many crayons were in Crayola's original 1903 box?",
+      "answer": 8,
+      "unit": "crayons",
+      "min": 0,
+      "max": 22
+    },
+    {
+      "id": "childhood-039",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "location",
+      "q": "Pin the Danish town where the first LEGOLAND park opened.",
+      "answer": {
+        "lat": 55.735,
+        "lng": 9.128
+      },
+      "label": "Billund, Denmark"
+    },
+    {
+      "id": "childhood-040",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "order",
+      "q": "Put these animated children's series in order by first broadcast, earliest first.",
+      "items": [
+        "DuckTales (original series)",
+        "Rugrats",
+        "The Powerpuff Girls",
+        "Phineas and Ferb"
+      ]
+    },
+    {
+      "id": "childhood-041",
+      "difficulty": "hard",
+      "type": "choice",
+      "q": "What is the name of the Care Bears' home above the clouds in the original animated shows?",
+      "options": [
+        "Ponyland",
+        "Dreamland",
+        "Care-a-Lot",
+        "Strawberryland",
+        "The Land of Oz",
+        "The Hundred Acre Wood"
+      ],
+      "answer": 2
+    },
+    {
+      "id": "childhood-042",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Which knob-controlled drawing toy was originally invented by André Cassagnes?",
+      "options": [
+        "Doodle Pro",
+        "Lite-Brite",
+        "Etch A Sketch",
+        "Magna Doodle",
+        "Spirograph",
+        "Colorforms"
+      ],
+      "answer": 2
+    },
+    {
+      "id": "childhood-043",
+      "difficulty": "hard",
+      "type": "choice",
+      "q": "Which American inventor was named on the original Slinky patent?",
+      "options": [
+        "George de Mestral",
+        "Marvin Glass",
+        "Ruth Handler",
+        "Richard James",
+        "Arthur Fry",
+        "Lonnie Johnson"
+      ],
+      "answer": 3
+    },
+    {
+      "id": "childhood-044",
+      "difficulty": "hard",
+      "type": "typed",
+      "q": "Which villain commands the organization M.A.D. in the original Inspector Gadget cartoon?",
+      "answers": [
+        "Dr. Claw",
+        "Doctor Claw",
+        "Dr Claw"
+      ],
+      "exact": false
+    },
+    {
+      "id": "childhood-045",
+      "difficulty": "hard",
+      "type": "typed",
+      "q": "What is the name of Jem's hologram computer in the original Jem cartoon?",
+      "answers": [
+        "Synergy"
+      ],
+      "exact": false
+    },
+    {
+      "id": "childhood-046",
+      "difficulty": "medium",
+      "type": "typed",
+      "q": "Which talking cassette-playing bear was introduced by Worlds of Wonder in the 1980s?",
+      "answers": [
+        "Teddy Ruxpin"
+      ],
+      "exact": false
+    },
+    {
+      "id": "childhood-047",
+      "difficulty": "hard",
+      "type": "closest",
+      "kind": "year",
+      "q": "What year was the electronic memory game Simon introduced by Milton Bradley?",
+      "answer": 1978,
+      "min": 1920,
+      "max": 2030
+    },
+    {
+      "id": "childhood-048",
+      "difficulty": "hard",
+      "type": "closest",
+      "kind": "year",
+      "q": "In what year did the original Teletubbies begin airing on BBC television?",
+      "answer": 1997,
+      "min": 1920,
+      "max": 2030
+    },
+    {
+      "id": "childhood-049",
+      "difficulty": "hard",
+      "type": "closest",
+      "kind": "number",
+      "q": "How many cars were in Mattel's first Hot Wheels lineup in 1968?",
+      "answer": 16,
+      "unit": "cars",
+      "min": 0,
+      "max": 45
+    },
+    {
+      "id": "childhood-050",
+      "difficulty": "hard",
+      "type": "closest",
+      "kind": "order",
+      "q": "Order these cartoon series by their original US TV premieres, oldest first.",
+      "items": [
+        "The Flintstones",
+        "The Jetsons",
+        "Scooby-Doo, Where Are You!",
+        "Garfield and Friends"
+      ]
+    },
+    {
+      "id": "childhood-051",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Which green puppet lives in a trash can on Sesame Street?",
+      "options": [
+        "Oscar the Grouch",
+        "Elmo",
+        "Kermit the Frog",
+        "Grover",
+        "Cookie Monster",
+        "Bert"
+      ],
+      "answer": 0
+    },
+    {
+      "id": "childhood-052",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Which toy makes pictures by pressing colored pegs into a lighted board?",
+      "options": [
+        "Mr. Potato Head",
+        "Lite-Brite",
+        "Spirograph",
+        "Etch A Sketch",
+        "Tamagotchi",
+        "View-Master"
+      ],
+      "answer": 1
+    },
+    {
+      "id": "childhood-053",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Which fictional girl explores with a talking monkey named Boots?",
+      "options": [
+        "Angelica",
+        "Peppa",
+        "Lizzie McGuire",
+        "Blossom",
+        "Dora",
+        "Bluey"
+      ],
+      "answer": 4
+    },
+    {
+      "id": "childhood-054",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Which cartoon character speeds away from Wile E. Coyote?",
+      "options": [
+        "Speedy Gonzales",
+        "Bugs Bunny",
+        "Tweety",
+        "Porky Pig",
+        "Daffy Duck",
+        "Road Runner"
+      ],
+      "answer": 5
+    },
+    {
+      "id": "childhood-055",
+      "difficulty": "easy",
+      "type": "typed",
+      "q": "Which children's franchise has talking engines named Thomas, Percy and James?",
+      "answers": [
+        "Thomas & Friends",
+        "Thomas and Friends"
+      ],
+      "exact": false
+    },
+    {
+      "id": "childhood-056",
+      "difficulty": "easy",
+      "type": "typed",
+      "q": "What is the name of the cop in the 1980s cartoon who could say 'Go Go' to extend mechanical arms?",
+      "answers": [
+        "Inspector Gadget",
+        "Gadget"
+      ],
+      "exact": false
+    },
+    {
+      "id": "childhood-057",
+      "difficulty": "easy",
+      "type": "closest",
+      "kind": "number",
+      "q": "How many human mystery solvers make up Scooby-Doo's original group of friends?",
+      "answer": 4,
+      "unit": "people",
+      "min": 0,
+      "max": 14
+    },
+    {
+      "id": "childhood-058",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "year",
+      "q": "What year did the animated film The LEGO Movie first open in US theaters?",
+      "answer": 2014,
+      "min": 1850,
+      "max": 2030
+    },
+    {
+      "id": "childhood-059",
+      "difficulty": "easy",
+      "type": "closest",
+      "kind": "number",
+      "q": "How many squares make up the grid on one face of an original full-size Rubik's Cube?",
+      "answer": 9,
+      "unit": "squares",
+      "min": 0,
+      "max": 30
+    },
+    {
+      "id": "childhood-060",
+      "difficulty": "easy",
+      "type": "closest",
+      "kind": "order",
+      "q": "Order these toy crazes by when the namesake product first went on sale, earliest first.",
+      "items": [
+        "Barbie",
+        "My Little Pony",
+        "Beanie Babies",
+        "Squishmallows"
+      ]
+    },
+    {
+      "id": "childhood-061",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "What toy contains a liquid-filled window that displays an answer after you turn it over?",
+      "options": [
+        "Slinky",
+        "Simon",
+        "Magic 8 Ball",
+        "Pez dispenser",
+        "Silly Putty",
+        "Bop It"
+      ],
+      "answer": 2
+    },
+    {
+      "id": "childhood-062",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "Which brand hides a toy capsule inside a chocolate egg sold under the name Surprise?",
+      "options": [
+        "Cadbury",
+        "Kinder",
+        "Hershey's",
+        "Nestlé",
+        "Milka",
+        "Lindt"
+      ],
+      "answer": 1
+    },
+    {
+      "id": "childhood-063",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "Which cartoon is set aboard the submarine Octopod?",
+      "options": [
+        "Paw Patrol",
+        "Bluey",
+        "Dora the Explorer",
+        "The Wiggles",
+        "Bubble Guppies",
+        "Octonauts"
+      ],
+      "answer": 5
+    },
+    {
+      "id": "childhood-064",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "Which British children's TV show awards badges featuring a blue ship on a white shield?",
+      "options": [
+        "Tiswas",
+        "Newsround",
+        "Play School",
+        "Rainbow",
+        "Blue Peter",
+        "Horrible Histories"
+      ],
+      "answer": 4
+    },
+    {
+      "id": "childhood-065",
+      "difficulty": "medium",
+      "type": "typed",
+      "q": "What name does the mail carrier with the black-and-white cat Jess go by on British TV?",
+      "answers": [
+        "Postman Pat"
+      ],
+      "exact": false
+    },
+    {
+      "id": "childhood-066",
+      "difficulty": "hard",
+      "type": "typed",
+      "q": "What is the name of the big blue dragon in the animated series Dragon Tales?",
+      "answers": [
+        "Ord"
+      ],
+      "exact": false
+    },
+    {
+      "id": "childhood-067",
+      "difficulty": "medium",
+      "type": "typed",
+      "q": "What cartoon monkey did the Man with the Yellow Hat bring home?",
+      "answers": [
+        "Curious George"
+      ],
+      "exact": false
+    },
+    {
+      "id": "childhood-068",
+      "difficulty": "hard",
+      "type": "closest",
+      "kind": "year",
+      "q": "In what year did the first Moomin book by Tove Jansson appear?",
+      "answer": 1945,
+      "min": 1850,
+      "max": 2030
+    },
+    {
+      "id": "childhood-069",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "location",
+      "q": "Pin the Danish capital where the Tivoli Gardens amusement park opened in the 1800s.",
+      "answer": {
+        "lat": 55.673,
+        "lng": 12.568
+      },
+      "label": "Tivoli Gardens, Copenhagen, Denmark"
+    },
+    {
+      "id": "childhood-070",
+      "difficulty": "easy",
+      "type": "closest",
+      "kind": "number",
+      "q": "How many Rangers were on the team when the original Mighty Morphin Power Rangers series began?",
+      "answer": 5,
+      "unit": "Rangers",
+      "min": 0,
+      "max": 16
+    },
+    {
+      "id": "childhood-071",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "Which TV series about a penguin family used clay animation and dialogue in a made-up language?",
+      "options": [
+        "Clangers",
+        "Wallace & Gromit",
+        "The Trap Door",
+        "Pingu",
+        "Bagpuss",
+        "The Wombles"
+      ],
+      "answer": 3
+    },
+    {
+      "id": "childhood-072",
+      "difficulty": "hard",
+      "type": "choice",
+      "q": "Which original Care Bears character has a sun on its belly?",
+      "options": [
+        "Funshine Bear",
+        "Bedtime Bear",
+        "Cheer Bear",
+        "Good Luck Bear",
+        "Grumpy Bear",
+        "Tenderheart Bear"
+      ],
+      "answer": 0
+    },
+    {
+      "id": "childhood-073",
+      "difficulty": "hard",
+      "type": "typed",
+      "q": "What is the name of the original Strawberry Shortcake character's pink cat?",
+      "answers": [
+        "Custard"
+      ],
+      "exact": false
+    },
+    {
+      "id": "childhood-074",
+      "difficulty": "hard",
+      "type": "closest",
+      "kind": "number",
+      "q": "How many episodes made up the original run of The Magic School Bus before its later revival?",
+      "answer": 52,
+      "unit": "episodes",
+      "min": 0,
+      "max": 120
+    },
+    {
+      "id": "childhood-075",
+      "difficulty": "hard",
+      "type": "closest",
+      "kind": "year",
+      "q": "In what year did the original Furby first go on sale?",
+      "answer": 1998,
+      "min": 1850,
+      "max": 2030
+    },
+    {
+      "id": "childhood-076",
+      "difficulty": "hard",
+      "type": "choice",
+      "q": "Which company introduced the original light-up Glo Worm plush toy in the 1980s?",
+      "options": [
+        "Fisher-Price",
+        "Hasbro",
+        "Mattel",
+        "Coleco",
+        "Kenner",
+        "Galoob"
+      ],
+      "answer": 1
+    }
+  ]
+}

@@ -1,0 +1,38 @@
+/* Showcase chrome: a bar of game tabs and replay controls above the real TV screen. */
+body { background: #17142b; }
+.sc-bar { position: sticky; top: 0; z-index: 200; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding: 6px 8px; background: rgba(12, 10, 24, .92); backdrop-filter: blur(10px); border-bottom: 1px solid rgba(255,255,255,.12); color: #fff; font: 14px/1.3 system-ui, -apple-system, 'Segoe UI', sans-serif; }
+.sc-games { display: flex; gap: 6px; overflow-x: auto; scroll-snap-type: x mandatory; flex: 1 1 520px; min-width: 0; padding-bottom: 2px; scrollbar-width: none; }
+.sc-game { flex: none; scroll-snap-align: start; display: flex; align-items: center; gap: 6px; min-height: 40px; padding: 4px 10px; border-radius: 10px; border: 2px solid transparent; cursor: pointer; opacity: .75; transition: opacity .2s, transform .2s; }
+.sc-game b { font-family: var(--pick-font, inherit); font-size: 13px; white-space: nowrap; }
+.sc-game.on { opacity: 1; border-color: #fff; transform: translateY(-1px); box-shadow: 0 0 16px var(--glow, #fff6); }
+.sc-ctl { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.sc-ctl button { min-width: 44px; min-height: 40px; border-radius: 10px; border: 1px solid rgba(255,255,255,.2); background: rgba(255,255,255,.08); color: #fff; font-size: 16px; cursor: pointer; }
+.sc-ctl button:focus-visible, .sc-game:focus-visible { outline: 3px solid #ffd166; outline-offset: 2px; }
+.sc-pos { opacity: .75; font-size: 13px; }
+.sc-frame { position: relative; transform: translateZ(0); min-height: calc((100vh - 56px) / var(--z, 1)); }
+.sc-frame > .host { min-height: calc((100vh - 56px) / var(--z, 1)); }
+/* the particle canvas sizes itself to the window, so undo the zoom on it */
+.sc-frame .fx-layer { zoom: calc(1 / var(--z, 1)); position: fixed; }
+.sc-frame .audio-hint { display: none; }
+/* short screens (phone in landscape): one row, icon-only tabs except the current game */
+@media (max-height: 500px) {
+  .sc-bar { flex-wrap: nowrap; padding: 4px 6px; }
+  .sc-games { flex: 1 1 auto; }
+  .sc-game { min-height: 36px; padding: 2px 8px; }
+  .sc-game:not(.on) b { display: none; }
+  .sc-ctl { flex-wrap: nowrap; }
+  .sc-ctl button { min-width: 40px; min-height: 36px; }
+  .sc-pos { display: none; }
+  .sc-frame, .sc-frame > .host { min-height: calc((100vh - 46px) / var(--z, 1)); }
+}
+/* follow one phone */
+.sc-body.with-phone { display: flex; align-items: flex-start; gap: 16px; }
+.sc-body.with-phone .sc-frame { flex: 1 1 auto; min-width: 0; }
+.sc-phone { flex: 0 0 390px; position: sticky; top: 52px; height: calc(100vh - 60px); display: flex; flex-direction: column; gap: 4px; padding: 4px 8px 8px 0; }
+.sc-body.phone-only { justify-content: center; }
+.sc-body.phone-only .sc-phone { flex-basis: min(430px, 100vw); padding: 4px; }
+.sc-phone-cap { color: #fff; font: 600 12px/1.3 system-ui, sans-serif; opacity: .8; text-align: center; }
+.sc-phone-screen { position: relative; flex: 1; border: 10px solid #111; border-radius: 34px; overflow: hidden auto; transform: translateZ(0); box-shadow: 0 10px 40px rgba(0,0,0,.6); background: #000; }
+.sc-phone-screen > .phone { min-height: 100%; }
+.sc-phone-screen .fx-layer { position: absolute; }
+.sc-phone-screen button, .sc-phone-screen input, .sc-phone-screen textarea, .sc-phone-screen canvas { pointer-events: none; }

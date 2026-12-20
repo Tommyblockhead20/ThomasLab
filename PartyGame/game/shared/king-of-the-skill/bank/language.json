@@ -1,0 +1,989 @@
+{
+  "category": "language",
+  "questions": [
+    {
+      "id": "language-001",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Which word is the plural of 'mouse' when it means the animal?",
+      "options": [
+        "Mices",
+        "Mice",
+        "Mouses",
+        "Meese"
+      ],
+      "answer": 1
+    },
+    {
+      "id": "language-002",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Which of these words rhymes with 'night'?",
+      "options": [
+        "Knee",
+        "Note",
+        "Neat",
+        "Net",
+        "Sight",
+        "Wait"
+      ],
+      "answer": 4
+    },
+    {
+      "id": "language-003",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Which punctuation mark is at the end of a direct question in English?",
+      "options": [
+        "Exclamation point",
+        "Semicolon",
+        "Colon",
+        "Question mark",
+        "Comma",
+        "Period"
+      ],
+      "answer": 3
+    },
+    {
+      "id": "language-004",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Which of these words is normally a proper noun in English?",
+      "options": [
+        "Wednesday",
+        "Bicycle",
+        "Mountain",
+        "Doctor",
+        "Pencil",
+        "Street"
+      ],
+      "answer": 0
+    },
+    {
+      "id": "language-005",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Which Spanish word means 'hello'?",
+      "options": [
+        "Perdón",
+        "Adiós",
+        "Hola",
+        "Por favor",
+        "Gracias",
+        "Hasta luego"
+      ],
+      "answer": 2
+    },
+    {
+      "id": "language-006",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Which of these words means the opposite of 'noisy'?",
+      "options": [
+        "Busy",
+        "Harsh",
+        "Fast",
+        "Bright",
+        "Crowded",
+        "Quiet"
+      ],
+      "answer": 5
+    },
+    {
+      "id": "language-007",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "In 'the red bicycle,' what part of speech is 'red'?",
+      "options": [
+        "Adverb",
+        "Adjective",
+        "Verb",
+        "Noun",
+        "Conjunction",
+        "Preposition"
+      ],
+      "answer": 1
+    },
+    {
+      "id": "language-008",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "What is the simple past tense of 'go'?",
+      "options": [
+        "Went",
+        "Gone",
+        "Going",
+        "Goed"
+      ],
+      "answer": 0
+    },
+    {
+      "id": "language-009",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "What term describes words with opposite meanings, like 'hot' and 'cold'?",
+      "options": [
+        "Synonyms",
+        "Acronyms",
+        "Homographs",
+        "Abbreviations",
+        "Homophones",
+        "Antonyms"
+      ],
+      "answer": 5
+    },
+    {
+      "id": "language-010",
+      "difficulty": "easy",
+      "type": "typed",
+      "q": "What French word is commonly used to say 'thank you'?",
+      "answers": [
+        "merci"
+      ],
+      "exact": false
+    },
+    {
+      "id": "language-011",
+      "difficulty": "easy",
+      "type": "typed",
+      "q": "Which word names a book that lists words and explains their meanings?",
+      "answers": [
+        "dictionary"
+      ],
+      "exact": false
+    },
+    {
+      "id": "language-012",
+      "difficulty": "easy",
+      "type": "typed",
+      "q": "What compound word means a pleasant fantasy someone imagines while awake?",
+      "answers": [
+        "daydream",
+        "day dream"
+      ],
+      "exact": false
+    },
+    {
+      "id": "language-013",
+      "difficulty": "easy",
+      "type": "typed",
+      "q": "What is the most common way to say 'yes' in German?",
+      "answers": [
+        "ja"
+      ],
+      "exact": false
+    },
+    {
+      "id": "language-014",
+      "difficulty": "easy",
+      "type": "typed",
+      "q": "Spell the four-letter word pronounced 'pair' that means a kind of fruit.",
+      "answers": [
+        "pear"
+      ],
+      "exact": true
+    },
+    {
+      "id": "language-015",
+      "difficulty": "easy",
+      "type": "closest",
+      "kind": "number",
+      "q": "How many letters are in the standard modern English alphabet?",
+      "answer": 26,
+      "unit": "letters",
+      "min": 0,
+      "max": 55
+    },
+    {
+      "id": "language-016",
+      "difficulty": "easy",
+      "type": "closest",
+      "kind": "number",
+      "q": "How many different letters are in the English word 'banana'?",
+      "answer": 3,
+      "unit": "letters",
+      "min": 0,
+      "max": 12
+    },
+    {
+      "id": "language-017",
+      "difficulty": "easy",
+      "type": "closest",
+      "kind": "number",
+      "q": "How many syllables are in the standard pronunciation of 'refrigerator'?",
+      "answer": 5,
+      "unit": "syllables",
+      "min": 0,
+      "max": 14
+    },
+    {
+      "id": "language-018",
+      "difficulty": "easy",
+      "type": "closest",
+      "kind": "number",
+      "q": "How many times is the letter A written in the phrase 'a cat sat'?",
+      "answer": 3,
+      "unit": "letters",
+      "min": 0,
+      "max": 14
+    },
+    {
+      "id": "language-019",
+      "difficulty": "easy",
+      "type": "closest",
+      "kind": "order",
+      "q": "Order these words as they would appear in an English dictionary.",
+      "items": [
+        "Anchor",
+        "Banjo",
+        "Cactus",
+        "Daisy"
+      ]
+    },
+    {
+      "id": "language-020",
+      "difficulty": "easy",
+      "type": "closest",
+      "kind": "order",
+      "q": "Order these words by letter count, from shortest to longest.",
+      "items": [
+        "Bee",
+        "Swan",
+        "Tiger",
+        "Giraffe"
+      ]
+    },
+    {
+      "id": "language-021",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Which spelling names the paper and envelopes used for correspondence?",
+      "options": [
+        "Stationary",
+        "Stationnery",
+        "Stationery",
+        "Stashionery"
+      ],
+      "answer": 2
+    },
+    {
+      "id": "language-022",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "What is the first letter of the modern Greek alphabet?",
+      "options": [
+        "Zeta",
+        "Beta",
+        "Delta",
+        "Gamma",
+        "Alpha",
+        "Epsilon"
+      ],
+      "answer": 4
+    },
+    {
+      "id": "language-023",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "What do the Latin words 'et cetera' roughly mean?",
+      "options": [
+        "By the same fact",
+        "For example",
+        "That is",
+        "And the rest",
+        "Against the clock",
+        "After the fact"
+      ],
+      "answer": 3
+    },
+    {
+      "id": "language-024",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "From which language did English borrow the words 'kindergarten' and 'rucksack'?",
+      "options": [
+        "Danish",
+        "French",
+        "German",
+        "Norwegian",
+        "Swedish",
+        "Dutch"
+      ],
+      "answer": 2
+    },
+    {
+      "id": "language-025",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "Which of these languages uses Devanagari as its standard script?",
+      "options": [
+        "Gujarati",
+        "Sinhala",
+        "Urdu",
+        "Tamil",
+        "Hindi",
+        "Bengali"
+      ],
+      "answer": 4
+    },
+    {
+      "id": "language-026",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "Which English word contains a silent b?",
+      "options": [
+        "Debate",
+        "Robin",
+        "Cabin",
+        "Doubt",
+        "Debit",
+        "Habit"
+      ],
+      "answer": 3
+    },
+    {
+      "id": "language-027",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "Which English part of speech typically connects clauses, as 'and' does?",
+      "options": [
+        "Conjunction",
+        "Adverb",
+        "Article",
+        "Interjection",
+        "Preposition",
+        "Pronoun"
+      ],
+      "answer": 0
+    },
+    {
+      "id": "language-028",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "In which language does 'arrivederci' mean goodbye?",
+      "options": [
+        "Portuguese",
+        "Italian",
+        "French",
+        "Catalan",
+        "Spanish",
+        "Romanian"
+      ],
+      "answer": 1
+    },
+    {
+      "id": "language-029",
+      "difficulty": "medium",
+      "type": "typed",
+      "q": "What term describes an abbreviation pronounced as a word, as NATO is?",
+      "answers": [
+        "acronym"
+      ],
+      "exact": false
+    },
+    {
+      "id": "language-030",
+      "difficulty": "medium",
+      "type": "typed",
+      "q": "What is the mark under the c in the French word 'façade' called?",
+      "answers": [
+        "cedilla"
+      ],
+      "exact": false
+    },
+    {
+      "id": "language-031",
+      "difficulty": "medium",
+      "type": "typed",
+      "q": "What is the Japanese word for 'thank you' often followed by 'gozaimasu'?",
+      "answers": [
+        "arigatō",
+        "arigato",
+        "arigatou"
+      ],
+      "exact": false
+    },
+    {
+      "id": "language-032",
+      "difficulty": "medium",
+      "type": "typed",
+      "q": "Spell the word pronounced kuh-MIT-ee that means a group appointed to handle a task.",
+      "answers": [
+        "committee"
+      ],
+      "exact": true
+    },
+    {
+      "id": "language-033",
+      "difficulty": "medium",
+      "type": "typed",
+      "q": "Spell the weather word pronounced 'dyoo' or 'doo' that means drops of moisture on cool surfaces.",
+      "answers": [
+        "dew"
+      ],
+      "exact": true
+    },
+    {
+      "id": "language-034",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "number",
+      "q": "How many letters are in the modern Spanish alphabet, including Ñ?",
+      "answer": 27,
+      "unit": "letters",
+      "min": 0,
+      "max": 55
+    },
+    {
+      "id": "language-035",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "number",
+      "q": "How many letters are in the modern Greek alphabet?",
+      "answer": 24,
+      "unit": "letters",
+      "min": 0,
+      "max": 55
+    },
+    {
+      "id": "language-036",
+      "difficulty": "hard",
+      "type": "closest",
+      "kind": "number",
+      "q": "How many letters are in the modern Russian alphabet?",
+      "answer": 33,
+      "unit": "letters",
+      "min": 0,
+      "max": 65
+    },
+    {
+      "id": "language-037",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "number",
+      "q": "How many different letters make up the standard set of Roman numeral symbols?",
+      "answer": 7,
+      "unit": "letters",
+      "min": 0,
+      "max": 20
+    },
+    {
+      "id": "language-038",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "number",
+      "q": "How many letters are in the longest English name of a month?",
+      "answer": 9,
+      "unit": "letters",
+      "min": 0,
+      "max": 22
+    },
+    {
+      "id": "language-039",
+      "difficulty": "hard",
+      "type": "closest",
+      "kind": "year",
+      "q": "In what year did Samuel Johnson publish his influential Dictionary of the English Language?",
+      "answer": 1755,
+      "min": 1500,
+      "max": 2030
+    },
+    {
+      "id": "language-040",
+      "difficulty": "easy",
+      "type": "closest",
+      "kind": "order",
+      "q": "Order these punctuation marks by the alphabetic order of their English names.",
+      "items": [
+        "Comma",
+        "Exclamation mark",
+        "Hyphen",
+        "Period"
+      ]
+    },
+    {
+      "id": "language-041",
+      "difficulty": "hard",
+      "type": "choice",
+      "q": "What term means a sentence that uses every letter of an alphabet?",
+      "options": [
+        "Lipogram",
+        "Acrostic",
+        "Anagram",
+        "Palindrome",
+        "Aphorism",
+        "Pangram"
+      ],
+      "answer": 5
+    },
+    {
+      "id": "language-042",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "Which Korean writing system was introduced under King Sejong in the 1400s?",
+      "options": [
+        "Katakana",
+        "Hangul",
+        "Devanagari",
+        "Hanja",
+        "Zhuyin",
+        "Hiragana"
+      ],
+      "answer": 1
+    },
+    {
+      "id": "language-043",
+      "difficulty": "hard",
+      "type": "choice",
+      "q": "Which English word is its own antonym because it can mean to approve or to penalize?",
+      "options": [
+        "Authorize",
+        "Enforce",
+        "Sanction",
+        "Mandate",
+        "Validate",
+        "Prohibit"
+      ],
+      "answer": 2
+    },
+    {
+      "id": "language-044",
+      "difficulty": "hard",
+      "type": "typed",
+      "q": "What is the term for using words whose sounds imitate their meanings, as with 'buzz'?",
+      "answers": [
+        "onomatopoeia"
+      ],
+      "exact": false
+    },
+    {
+      "id": "language-045",
+      "difficulty": "hard",
+      "type": "typed",
+      "q": "Which language gave English the word 'yacht'?",
+      "answers": [
+        "Dutch"
+      ],
+      "exact": false
+    },
+    {
+      "id": "language-046",
+      "difficulty": "hard",
+      "type": "closest",
+      "kind": "number",
+      "q": "How many letters are in the standard modern Hebrew alphabet, excluding special final forms?",
+      "answer": 22,
+      "unit": "letters",
+      "min": 0,
+      "max": 48
+    },
+    {
+      "id": "language-047",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "number",
+      "q": "How many dot positions are in a standard literary Braille cell?",
+      "answer": 6,
+      "unit": "dots",
+      "min": 0,
+      "max": 16
+    },
+    {
+      "id": "language-048",
+      "difficulty": "hard",
+      "type": "closest",
+      "kind": "number",
+      "q": "How many basic letters are in the Hawaiian alphabet including the ʻokina?",
+      "answer": 13,
+      "unit": "letters",
+      "min": 0,
+      "max": 30
+    },
+    {
+      "id": "language-049",
+      "difficulty": "hard",
+      "type": "closest",
+      "kind": "year",
+      "q": "In what year was the first edition of the Oxford English Dictionary completed?",
+      "answer": 1928,
+      "min": 1500,
+      "max": 2030
+    },
+    {
+      "id": "language-050",
+      "difficulty": "hard",
+      "type": "closest",
+      "kind": "order",
+      "q": "Order these written forms by when each script originated, earliest first.",
+      "items": [
+        "Sumerian cuneiform",
+        "Classical Greek alphabet",
+        "Cyrillic script",
+        "Hangul"
+      ]
+    },
+    {
+      "id": "language-051",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Which word is the regular past tense of 'walk'?",
+      "options": [
+        "Walks",
+        "Walking",
+        "Walkable",
+        "Walked",
+        "Walker",
+        "Walkway"
+      ],
+      "answer": 3
+    },
+    {
+      "id": "language-052",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "What punctuation normally separates items in a simple written list inside an English sentence?",
+      "options": [
+        "Comma",
+        "Ellipsis",
+        "Question mark",
+        "Exclamation point",
+        "Hyphen",
+        "Apostrophe"
+      ],
+      "answer": 0
+    },
+    {
+      "id": "language-053",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Which of these words is the opposite of 'empty'?",
+      "options": [
+        "Light",
+        "Flat",
+        "Tall",
+        "Dry",
+        "New",
+        "Full"
+      ],
+      "answer": 5
+    },
+    {
+      "id": "language-054",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Which word refers to a person who speaks two languages?",
+      "options": [
+        "Bilateral",
+        "Bimonthly",
+        "Bifocal",
+        "Bicameral",
+        "Bilingual",
+        "Bipedal"
+      ],
+      "answer": 4
+    },
+    {
+      "id": "language-055",
+      "difficulty": "easy",
+      "type": "typed",
+      "q": "What does the German word 'Wasser' mean in English?",
+      "answers": [
+        "water"
+      ],
+      "exact": false
+    },
+    {
+      "id": "language-056",
+      "difficulty": "easy",
+      "type": "typed",
+      "q": "Spell the word pronounced 'nife' that means a sharp tool used for cutting.",
+      "answers": [
+        "knife"
+      ],
+      "exact": true
+    },
+    {
+      "id": "language-057",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "number",
+      "q": "How many tones does standard Mandarin have if the neutral tone is excluded?",
+      "answer": 4,
+      "unit": "tones",
+      "min": 0,
+      "max": 12
+    },
+    {
+      "id": "language-058",
+      "difficulty": "easy",
+      "type": "closest",
+      "kind": "number",
+      "q": "What number does the Spanish word 'diez' mean?",
+      "answer": 10,
+      "unit": "units",
+      "min": 0,
+      "max": 32
+    },
+    {
+      "id": "language-059",
+      "difficulty": "easy",
+      "type": "closest",
+      "kind": "order",
+      "q": "Order these English words by syllable count, shortest first.",
+      "items": [
+        "Dog",
+        "Window",
+        "Elephant",
+        "Alligator"
+      ]
+    },
+    {
+      "id": "language-060",
+      "difficulty": "easy",
+      "type": "closest",
+      "kind": "location",
+      "q": "Pin the Southeast Asian country where Thai is the main language used in schools and government.",
+      "answer": {
+        "lat": 15.87,
+        "lng": 100.993
+      },
+      "label": "Thailand"
+    },
+    {
+      "id": "language-061",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "In English, what term describes a word formed by rearranging another word's letters?",
+      "options": [
+        "Acronym",
+        "Anagram",
+        "Homograph",
+        "Palindrome",
+        "Euphemism",
+        "Synonym"
+      ],
+      "answer": 1
+    },
+    {
+      "id": "language-062",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Which of these is an official language of Brazil?",
+      "options": [
+        "French",
+        "Dutch",
+        "German",
+        "Portuguese",
+        "Italian",
+        "Spanish"
+      ],
+      "answer": 3
+    },
+    {
+      "id": "language-063",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "Which language originally gave English the word 'robot' through a play by Karel Čapek?",
+      "options": [
+        "Polish",
+        "Russian",
+        "Czech",
+        "Slovene",
+        "Hungarian",
+        "German"
+      ],
+      "answer": 2
+    },
+    {
+      "id": "language-064",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "Which English word is spelled the same whether it means a heavy metal or guiding a group?",
+      "options": [
+        "Lead",
+        "Aluminum",
+        "Nickel",
+        "Iron",
+        "Copper",
+        "Tin"
+      ],
+      "answer": 0
+    },
+    {
+      "id": "language-065",
+      "difficulty": "medium",
+      "type": "typed",
+      "q": "In French, what's the two-part phrase meaning 'good night'?",
+      "answers": [
+        "bonne nuit"
+      ],
+      "exact": false
+    },
+    {
+      "id": "language-066",
+      "difficulty": "medium",
+      "type": "typed",
+      "q": "What is the Japanese word for 'cat'?",
+      "answers": [
+        "neko",
+        "ねこ",
+        "猫"
+      ],
+      "exact": false
+    },
+    {
+      "id": "language-067",
+      "difficulty": "medium",
+      "type": "typed",
+      "q": "Spell the word pronounced 'MISS-chuh-vus' that describes playful troublemaking.",
+      "answers": [
+        "mischievous"
+      ],
+      "exact": true
+    },
+    {
+      "id": "language-068",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "number",
+      "q": "How many grammatical cases are there in standard German?",
+      "answer": 4,
+      "unit": "cases",
+      "min": 0,
+      "max": 14
+    },
+    {
+      "id": "language-069",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "location",
+      "q": "Pin Castile, the historic Spanish region that gave Castilian its name.",
+      "answer": {
+        "lat": 41.383,
+        "lng": -4.5
+      },
+      "label": "Castile, Spain"
+    },
+    {
+      "id": "language-070",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "order",
+      "q": "Order these English prefixes by the number each means, from smallest to largest.",
+      "items": [
+        "Mono-",
+        "Tri-",
+        "Tetra-",
+        "Penta-"
+      ]
+    },
+    {
+      "id": "language-071",
+      "difficulty": "hard",
+      "type": "choice",
+      "q": "Which English term describes two words that share a spelling but differ in pronunciation and meaning?",
+      "options": [
+        "Antonym",
+        "Synonym",
+        "Acronym",
+        "Eponym",
+        "Heteronym",
+        "Hypernym"
+      ],
+      "answer": 4
+    },
+    {
+      "id": "language-072",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "Which of these languages is a language isolate, with no proven relatives?",
+      "options": [
+        "Armenian",
+        "Maltese",
+        "Hungarian",
+        "Welsh",
+        "Catalan",
+        "Basque"
+      ],
+      "answer": 5
+    },
+    {
+      "id": "language-073",
+      "difficulty": "hard",
+      "type": "typed",
+      "q": "In Latin, what grammatical case normally marks the direct object of a verb?",
+      "answers": [
+        "Accusative",
+        "Accusative case"
+      ],
+      "exact": false
+    },
+    {
+      "id": "language-074",
+      "difficulty": "hard",
+      "type": "typed",
+      "q": "What term borrowed from French describes a phrase with two meanings, often with one of them risqué?",
+      "answers": [
+        "Double entendre"
+      ],
+      "exact": false
+    },
+    {
+      "id": "language-075",
+      "difficulty": "hard",
+      "type": "closest",
+      "kind": "year",
+      "q": "In what year was the first edition of Noah Webster's American Dictionary of the English Language published?",
+      "answer": 1828,
+      "min": 1700,
+      "max": 2000
+    },
+    {
+      "id": "language-076",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "What term describes a word like 'brunch' that blends parts of two other words?",
+      "options": [
+        "Contraction",
+        "Initialism",
+        "Homograph",
+        "Calque",
+        "Portmanteau",
+        "Loanword"
+      ],
+      "answer": 4
+    },
+    {
+      "id": "language-077",
+      "difficulty": "medium",
+      "type": "typed",
+      "q": "What type of writing system, like Cherokee's, uses signs that generally represent syllables?",
+      "answers": [
+        "Syllabary"
+      ],
+      "exact": false
+    },
+    {
+      "id": "language-078",
+      "difficulty": "hard",
+      "type": "typed",
+      "q": "What is the term for a word that occurs just once within a particular text or corpus?",
+      "answers": [
+        "Hapax legomenon",
+        "Hapax"
+      ],
+      "exact": false
+    },
+    {
+      "id": "language-079",
+      "difficulty": "medium",
+      "type": "typed",
+      "q": "What is the term for using a manual alphabet to spell a word letter by letter in a sign language?",
+      "answers": [
+        "Fingerspelling",
+        "Finger spelling"
+      ],
+      "exact": false
+    }
+  ]
+}

@@ -1,0 +1,985 @@
+{
+  "category": "tech",
+  "questions": [
+    {
+      "id": "tech-001",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Which device measures temperature?",
+      "options": [
+        "Odometer",
+        "Hygrometer",
+        "Thermometer",
+        "Anemometer",
+        "Barometer",
+        "Tachometer"
+      ],
+      "answer": 2
+    },
+    {
+      "id": "tech-002",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Which home-electronics invention let viewers record broadcast TV onto a videocassette?",
+      "options": [
+        "DVD player",
+        "VCR",
+        "LaserDisc player",
+        "Cassette deck",
+        "Radio receiver",
+        "Slide projector"
+      ],
+      "answer": 1
+    },
+    {
+      "id": "tech-003",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Which device tells time by the position of a shadow?",
+      "options": [
+        "Metronome",
+        "Water clock",
+        "Compass",
+        "Sundial",
+        "Hourglass",
+        "Pocket watch"
+      ],
+      "answer": 3
+    },
+    {
+      "id": "tech-004",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "What invention lets you send a picture of a document over a telephone line?",
+      "options": [
+        "Record player",
+        "Overhead projector",
+        "Telegraph",
+        "Photocopier",
+        "Slide projector",
+        "Fax machine"
+      ],
+      "answer": 5
+    },
+    {
+      "id": "tech-005",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Which device is moved across a desk to move the pointer on a computer screen?",
+      "options": [
+        "Mouse",
+        "Scanner",
+        "Speakers",
+        "Router",
+        "Microphone",
+        "Webcam"
+      ],
+      "answer": 0
+    },
+    {
+      "id": "tech-006",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Which wireless technology links many headphones over short distances and has a runic logo?",
+      "options": [
+        "Wi-Fi",
+        "NFC",
+        "GPS",
+        "HDMI",
+        "Bluetooth",
+        "Ethernet"
+      ],
+      "answer": 4
+    },
+    {
+      "id": "tech-007",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Which device scans by detecting the pattern of stripes in a product code?",
+      "options": [
+        "Credit card imprinter",
+        "Optical character reader",
+        "Barcode reader",
+        "Label printer",
+        "Digital scale",
+        "QR code generator"
+      ],
+      "answer": 2
+    },
+    {
+      "id": "tech-008",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Which simple invention joins two sets of interlocking teeth when its slider is pulled?",
+      "options": [
+        "Snap fastener",
+        "Button",
+        "Hook and eye",
+        "Magnetic clasp",
+        "Toggle",
+        "Zipper"
+      ],
+      "answer": 5
+    },
+    {
+      "id": "tech-009",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "Which component produces the microwaves inside a conventional microwave oven?",
+      "options": [
+        "Thermistor",
+        "Magnetron",
+        "Photodiode",
+        "Bridge rectifier",
+        "Quartz oscillator",
+        "Hall-effect sensor"
+      ],
+      "answer": 1
+    },
+    {
+      "id": "tech-010",
+      "difficulty": "easy",
+      "type": "typed",
+      "q": "What does the G stand for in GPS?",
+      "answers": [
+        "Global"
+      ],
+      "exact": false
+    },
+    {
+      "id": "tech-011",
+      "difficulty": "easy",
+      "type": "typed",
+      "q": "What type of flat touchscreen computer is typically larger than a phone and smaller than a laptop?",
+      "answers": [
+        "Tablet",
+        "Tablet computer"
+      ],
+      "exact": false
+    },
+    {
+      "id": "tech-012",
+      "difficulty": "easy",
+      "type": "typed",
+      "q": "What invention carries people between the floors of a building in a moving cabin?",
+      "answers": [
+        "Elevator",
+        "Lift"
+      ],
+      "exact": false
+    },
+    {
+      "id": "tech-013",
+      "difficulty": "easy",
+      "type": "typed",
+      "q": "What three-letter abbreviation names the connection standard used by most thumb drives?",
+      "answers": [
+        "USB",
+        "Universal Serial Bus",
+        "USB-A",
+        "USB Type A"
+      ],
+      "exact": false
+    },
+    {
+      "id": "tech-014",
+      "difficulty": "medium",
+      "type": "typed",
+      "q": "What kind of display is marketed under the E Ink name?",
+      "answers": [
+        "Electronic paper",
+        "E-paper"
+      ],
+      "exact": false
+    },
+    {
+      "id": "tech-015",
+      "difficulty": "easy",
+      "type": "closest",
+      "kind": "number",
+      "q": "How many bits make up a standard byte in modern computing?",
+      "answer": 8,
+      "unit": "bits",
+      "min": 0,
+      "max": 20
+    },
+    {
+      "id": "tech-016",
+      "difficulty": "easy",
+      "type": "closest",
+      "kind": "number",
+      "q": "How many digits make up the standard binary numeral system?",
+      "answer": 2,
+      "unit": "digits",
+      "min": 0,
+      "max": 12
+    },
+    {
+      "id": "tech-017",
+      "difficulty": "easy",
+      "type": "closest",
+      "kind": "number",
+      "q": "How many digits are in a standard US local telephone number if you leave out the three-digit area code?",
+      "answer": 7,
+      "unit": "digits",
+      "min": 0,
+      "max": 16
+    },
+    {
+      "id": "tech-018",
+      "difficulty": "easy",
+      "type": "closest",
+      "kind": "year",
+      "q": "In which year did the original Apple Macintosh go on sale in the US?",
+      "answer": 1984,
+      "min": 1850,
+      "max": 2030
+    },
+    {
+      "id": "tech-019",
+      "difficulty": "easy",
+      "type": "closest",
+      "kind": "order",
+      "q": "Order these ways to store recorded music by commercial introduction, earliest first.",
+      "items": [
+        "Wax cylinder",
+        "Long-playing vinyl record",
+        "Compact cassette",
+        "Audio CD"
+      ]
+    },
+    {
+      "id": "tech-020",
+      "difficulty": "easy",
+      "type": "closest",
+      "kind": "order",
+      "q": "Order these consumer devices by original market debut, earliest first.",
+      "items": [
+        "Walkman cassette player",
+        "Game Boy",
+        "Apple iPod",
+        "Amazon Kindle"
+      ]
+    },
+    {
+      "id": "tech-021",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "What dry material does a conventional laser printer fuse onto the page?",
+      "options": [
+        "Graphite",
+        "Wax",
+        "Liquid ink",
+        "Liquid dye",
+        "Toner",
+        "Varnish"
+      ],
+      "answer": 4
+    },
+    {
+      "id": "tech-022",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Which company introduced the Walkman portable cassette player?",
+      "options": [
+        "Philips",
+        "JVC",
+        "Sharp",
+        "Sony",
+        "Panasonic",
+        "Aiwa"
+      ],
+      "answer": 3
+    },
+    {
+      "id": "tech-023",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "Which inventor built and demonstrated a successful phonograph in 1877?",
+      "options": [
+        "Thomas Edison",
+        "Emile Berliner",
+        "Alexander Graham Bell",
+        "Nikola Tesla",
+        "Joseph Swan",
+        "Guglielmo Marconi"
+      ],
+      "answer": 0
+    },
+    {
+      "id": "tech-024",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "How is information visibly represented on a standard QR code?",
+      "options": [
+        "A grid of light and dark squares",
+        "A row of parallel bars",
+        "Rows of raised dots",
+        "A spiral of pits",
+        "Colored bands in parallel",
+        "Concentric colored rings"
+      ],
+      "answer": 0
+    },
+    {
+      "id": "tech-025",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Which material is most commonly used for making semiconductor chips?",
+      "options": [
+        "Quartz glass",
+        "Aluminum",
+        "Silicon",
+        "Gallium arsenide",
+        "Copper",
+        "Germanium"
+      ],
+      "answer": 2
+    },
+    {
+      "id": "tech-026",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "Which invention carried messages in Morse code across long wires?",
+      "options": [
+        "Phonograph",
+        "Telephone exchange",
+        "Telescope",
+        "Chronograph",
+        "Typewriter",
+        "Telegraph"
+      ],
+      "answer": 5
+    },
+    {
+      "id": "tech-027",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "Which brand introduced Edwin Land's instant camera?",
+      "options": [
+        "Fujifilm",
+        "Polaroid",
+        "Leica",
+        "Canon",
+        "Agfa",
+        "Kodak"
+      ],
+      "answer": 1
+    },
+    {
+      "id": "tech-028",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "What is the basic unit of an image displayed on a digital screen?",
+      "options": [
+        "Bitrate",
+        "Byte",
+        "Frame",
+        "Voxel",
+        "Pixel",
+        "Decibel"
+      ],
+      "answer": 4
+    },
+    {
+      "id": "tech-029",
+      "difficulty": "medium",
+      "type": "typed",
+      "q": "Who created the World Wide Web while working at CERN?",
+      "answers": [
+        "Tim Berners-Lee",
+        "Tim Berners Lee",
+        "Berners-Lee"
+      ],
+      "exact": false
+    },
+    {
+      "id": "tech-030",
+      "difficulty": "medium",
+      "type": "typed",
+      "q": "What is the name of the programming language first released by Guido van Rossum in 1991?",
+      "answers": [
+        "Python"
+      ],
+      "exact": false
+    },
+    {
+      "id": "tech-031",
+      "difficulty": "medium",
+      "type": "typed",
+      "q": "What is a computer's main circuit board, which connects the processor to other components, called?",
+      "answers": [
+        "Motherboard",
+        "Mainboard",
+        "System board"
+      ],
+      "exact": false
+    },
+    {
+      "id": "tech-032",
+      "difficulty": "medium",
+      "type": "typed",
+      "q": "What technology carries data as pulses of light through thin strands of glass?",
+      "answers": [
+        "Fiber optics",
+        "Fibre optics",
+        "Optical fiber",
+        "Optical fibre"
+      ],
+      "exact": false
+    },
+    {
+      "id": "tech-033",
+      "difficulty": "medium",
+      "type": "typed",
+      "q": "What component replaced vacuum tubes in many electronic switches and amplifiers?",
+      "answers": [
+        "Transistor"
+      ],
+      "exact": false
+    },
+    {
+      "id": "tech-034",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "number",
+      "q": "In decimal storage units, how many megabytes are in one gigabyte?",
+      "answer": 1000,
+      "unit": "megabytes",
+      "min": 0,
+      "max": 2500
+    },
+    {
+      "id": "tech-035",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "number",
+      "q": "How many characters from the basic GSM alphabet fit in one standard SMS text?",
+      "answer": 160,
+      "unit": "characters",
+      "min": 0,
+      "max": 380
+    },
+    {
+      "id": "tech-036",
+      "difficulty": "hard",
+      "type": "closest",
+      "kind": "number",
+      "q": "How many pins are on a standard VGA plug for connecting an analog computer monitor?",
+      "answer": 15,
+      "unit": "pins",
+      "min": 0,
+      "max": 40
+    },
+    {
+      "id": "tech-037",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "year",
+      "q": "In what year did Microsoft release the first version of Windows to retail customers?",
+      "answer": 1985,
+      "min": 1850,
+      "max": 2030
+    },
+    {
+      "id": "tech-038",
+      "difficulty": "hard",
+      "type": "closest",
+      "kind": "year",
+      "q": "What year did the first commercial audio CDs go on sale in Japan?",
+      "answer": 1982,
+      "min": 1850,
+      "max": 2030
+    },
+    {
+      "id": "tech-039",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "location",
+      "q": "Pin CERN's main site near Geneva, the birthplace of the World Wide Web.",
+      "answer": {
+        "lat": 46.234,
+        "lng": 6.053
+      },
+      "label": "CERN, Meyrin, Switzerland"
+    },
+    {
+      "id": "tech-040",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "order",
+      "q": "Order these computing products by launch, earliest first.",
+      "items": [
+        "IBM PC",
+        "Macintosh",
+        "Windows 95",
+        "Raspberry Pi Model B"
+      ]
+    },
+    {
+      "id": "tech-041",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "Which loom used punched cards to automate complex patterns in woven cloth?",
+      "options": [
+        "Spinning jenny",
+        "Drawloom",
+        "Power loom of Cartwright",
+        "Jacquard loom",
+        "Warp-weighted loom",
+        "Flying shuttle loom"
+      ],
+      "answer": 3
+    },
+    {
+      "id": "tech-042",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "Which 1940s electronic computer was built at the University of Pennsylvania by Eckert and Mauchly?",
+      "options": [
+        "Harvard Mark I",
+        "Z3",
+        "Colossus",
+        "Manchester Baby",
+        "Atanasoff–Berry Computer",
+        "ENIAC"
+      ],
+      "answer": 5
+    },
+    {
+      "id": "tech-043",
+      "difficulty": "hard",
+      "type": "choice",
+      "q": "Which early photo process used a silver-coated copper plate and was announced in 1839?",
+      "options": [
+        "Ambrotype",
+        "Collodion wet plate",
+        "Daguerreotype",
+        "Cyanotype",
+        "Tintype",
+        "Calotype"
+      ],
+      "answer": 2
+    },
+    {
+      "id": "tech-044",
+      "difficulty": "hard",
+      "type": "typed",
+      "q": "What pioneering programmer added notes about the Analytical Engine to her translation of Menabrea's work?",
+      "answers": [
+        "Ada Lovelace",
+        "Lovelace",
+        "Augusta Ada King"
+      ],
+      "exact": false
+    },
+    {
+      "id": "tech-045",
+      "difficulty": "hard",
+      "type": "typed",
+      "q": "What is the IEC name for the binary storage unit equal to exactly 1,024 bytes?",
+      "answers": [
+        "Kibibyte",
+        "KiB"
+      ],
+      "exact": false
+    },
+    {
+      "id": "tech-046",
+      "difficulty": "hard",
+      "type": "typed",
+      "q": "What was the surname of Thomas, whose steam engine began pumping water from English mines in 1712?",
+      "answers": [
+        "Newcomen",
+        "Thomas Newcomen"
+      ],
+      "exact": false
+    },
+    {
+      "id": "tech-047",
+      "difficulty": "hard",
+      "type": "closest",
+      "kind": "year",
+      "q": "In what year was the first working point-contact transistor demonstrated internally at Bell Labs?",
+      "answer": 1947,
+      "min": 1850,
+      "max": 2030
+    },
+    {
+      "id": "tech-048",
+      "difficulty": "hard",
+      "type": "closest",
+      "kind": "year",
+      "q": "In what year did Philips introduce the Compact Cassette at a consumer electronics show in Berlin?",
+      "answer": 1963,
+      "min": 1850,
+      "max": 2030
+    },
+    {
+      "id": "tech-049",
+      "difficulty": "hard",
+      "type": "closest",
+      "kind": "number",
+      "q": "What is the nominal diameter of a standard full-size audio compact disc in millimeters?",
+      "answer": 120,
+      "unit": "millimeters",
+      "min": 0,
+      "max": 280
+    },
+    {
+      "id": "tech-050",
+      "difficulty": "hard",
+      "type": "closest",
+      "kind": "order",
+      "q": "Order these computing inventions by their first commercial or public use, earliest first.",
+      "items": [
+        "Hollerith's US Census tabulators",
+        "IBM's commercial hard disk drive",
+        "Intel's 4004 microprocessor",
+        "The first USB flash drives"
+      ]
+    },
+    {
+      "id": "tech-051",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Which device makes multiple paper copies of a document without printing a digital file?",
+      "options": [
+        "Slide projector",
+        "Digital scale",
+        "Tape recorder",
+        "Photocopier",
+        "Film camera",
+        "Label maker"
+      ],
+      "answer": 3
+    },
+    {
+      "id": "tech-052",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Which input device turns the sound of your voice into an electrical signal?",
+      "options": [
+        "Microphone",
+        "Headphones",
+        "Barcode scanner",
+        "Router",
+        "Monitor",
+        "Speaker"
+      ],
+      "answer": 0
+    },
+    {
+      "id": "tech-053",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Which device lets a television viewer change the channel without touching the TV?",
+      "options": [
+        "Antenna",
+        "Remote control",
+        "VCR head cleaner",
+        "Audio amplifier",
+        "HDMI cable",
+        "Circuit breaker"
+      ],
+      "answer": 1
+    },
+    {
+      "id": "tech-054",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "What normally happens when a circuit breaker trips?",
+      "options": [
+        "It changes AC to DC",
+        "It raises the line voltage",
+        "It reverses the flow at a wall socket",
+        "It stores current for later",
+        "It opens the electrical circuit",
+        "It acts as a light sensor"
+      ],
+      "answer": 4
+    },
+    {
+      "id": "tech-055",
+      "difficulty": "easy",
+      "type": "typed",
+      "q": "On a standard PC keyboard, what key deletes the character immediately to the left of the text cursor?",
+      "answers": [
+        "Backspace",
+        "Backspace key"
+      ],
+      "exact": false
+    },
+    {
+      "id": "tech-056",
+      "difficulty": "medium",
+      "type": "typed",
+      "q": "What word is used for the adjustable opening that admits light into a camera?",
+      "answers": [
+        "Aperture"
+      ],
+      "exact": false
+    },
+    {
+      "id": "tech-057",
+      "difficulty": "easy",
+      "type": "closest",
+      "kind": "duration",
+      "q": "About how many minutes of audio was an early full-length compact disc designed to hold, to the nearest five?",
+      "answer": 75,
+      "min": 0,
+      "max": 160
+    },
+    {
+      "id": "tech-058",
+      "difficulty": "easy",
+      "type": "closest",
+      "kind": "number",
+      "q": "How many different decimal digits can a standard seven-segment display show?",
+      "answer": 10,
+      "unit": "digits",
+      "min": 0,
+      "max": 28
+    },
+    {
+      "id": "tech-059",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "location",
+      "q": "Pin the city where the Xerox PARC research center developed early personal computing tools.",
+      "answer": {
+        "lat": 37.403,
+        "lng": -122.149
+      },
+      "label": "Palo Alto, California, USA"
+    },
+    {
+      "id": "tech-060",
+      "difficulty": "easy",
+      "type": "closest",
+      "kind": "order",
+      "q": "Order these common sizes for digital storage, smallest first.",
+      "items": [
+        "Byte",
+        "Kilobyte",
+        "Megabyte",
+        "Gigabyte"
+      ]
+    },
+    {
+      "id": "tech-061",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Which long-running standard was designed to compress photos into a file with the extension .jpg?",
+      "options": [
+        "WebP",
+        "GIF",
+        "TIFF",
+        "BMP",
+        "PNG",
+        "JPEG"
+      ],
+      "answer": 5
+    },
+    {
+      "id": "tech-062",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "Which inventor's timed traffic signal in 1923 included a pause that stopped traffic in all directions?",
+      "options": [
+        "Garrett Morgan",
+        "Henry Ford",
+        "Elijah McCoy",
+        "George Westinghouse",
+        "Lewis Latimer",
+        "Granville T. Woods"
+      ],
+      "answer": 0
+    },
+    {
+      "id": "tech-063",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "Which machine converts shaft rotation into electrical power?",
+      "options": [
+        "Capacitor",
+        "Transformer",
+        "Resistor",
+        "Generator",
+        "Electric motor",
+        "Amplifier"
+      ],
+      "answer": 3
+    },
+    {
+      "id": "tech-064",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "Which company made the original ThinkPad laptops before selling its PC business to Lenovo?",
+      "options": [
+        "Hewlett-Packard",
+        "Toshiba",
+        "Dell",
+        "Acer",
+        "IBM",
+        "Compaq"
+      ],
+      "answer": 4
+    },
+    {
+      "id": "tech-065",
+      "difficulty": "medium",
+      "type": "typed",
+      "q": "What three-letter abbreviation identifies the process of turning a scan of printed words into editable text?",
+      "answers": [
+        "OCR",
+        "Optical character recognition"
+      ],
+      "exact": false
+    },
+    {
+      "id": "tech-066",
+      "difficulty": "medium",
+      "type": "typed",
+      "q": "What is the name for a stylus-controlled input surface used for digital drawing?",
+      "answers": [
+        "Graphics tablet",
+        "Drawing tablet"
+      ],
+      "exact": false
+    },
+    {
+      "id": "tech-067",
+      "difficulty": "medium",
+      "type": "typed",
+      "q": "What device combines the functions of a modulator and a demodulator?",
+      "answers": [
+        "Modem"
+      ],
+      "exact": false
+    },
+    {
+      "id": "tech-068",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "year",
+      "q": "In what year did Google launch the Chrome browser?",
+      "answer": 2008,
+      "min": 1850,
+      "max": 2030
+    },
+    {
+      "id": "tech-069",
+      "difficulty": "hard",
+      "type": "closest",
+      "kind": "number",
+      "q": "What is the USB Full-Speed signaling rate in megabits per second?",
+      "answer": 12,
+      "unit": "megabits per second",
+      "min": 0,
+      "max": 50
+    },
+    {
+      "id": "tech-070",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "order",
+      "q": "Order these home video formats by first commercial introduction, earliest first.",
+      "items": [
+        "Betamax",
+        "LaserDisc",
+        "DVD",
+        "Blu-ray"
+      ]
+    },
+    {
+      "id": "tech-071",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "Which computer programming language was designed by a team led by John Backus for expressing formulas?",
+      "options": [
+        "Ada",
+        "Pascal",
+        "FORTRAN",
+        "COBOL",
+        "Lisp",
+        "BASIC"
+      ],
+      "answer": 2
+    },
+    {
+      "id": "tech-072",
+      "difficulty": "hard",
+      "type": "choice",
+      "q": "Which engineer patented the wideband FM broadcasting system in the 1930s?",
+      "options": [
+        "Reginald Fessenden",
+        "Edwin Armstrong",
+        "David Sarnoff",
+        "Lee de Forest",
+        "Guglielmo Marconi",
+        "Philo Farnsworth"
+      ],
+      "answer": 1
+    },
+    {
+      "id": "tech-073",
+      "difficulty": "medium",
+      "type": "typed",
+      "q": "What is the name of the rule that predicted the number of components on a chip would keep doubling periodically?",
+      "answers": [
+        "Moore's law",
+        "Moores law"
+      ],
+      "exact": false
+    },
+    {
+      "id": "tech-074",
+      "difficulty": "hard",
+      "type": "closest",
+      "kind": "number",
+      "q": "How many pixels wide is the consumer Ultra HD format commonly called 4K UHD?",
+      "answer": 3840,
+      "unit": "pixels",
+      "min": 0,
+      "max": 8200
+    },
+    {
+      "id": "tech-075",
+      "difficulty": "hard",
+      "type": "closest",
+      "kind": "year",
+      "q": "In what year did IBM's Deep Blue win a six-game chess match against Garry Kasparov?",
+      "answer": 1997,
+      "min": 1700,
+      "max": 2030
+    },
+    {
+      "id": "tech-076",
+      "difficulty": "hard",
+      "type": "typed",
+      "q": "What English-like business programming language from Grace Hopper's team was originally called B-0?",
+      "answers": [
+        "FLOW-MATIC",
+        "FLOW MATIC",
+        "FLOWMATIC"
+      ],
+      "exact": false
+    },
+    {
+      "id": "tech-077",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Which device uses a semiconductor to convert sunlight directly into electricity?",
+      "options": [
+        "Solar water heater",
+        "Photovoltaic cell",
+        "Incandescent lamp",
+        "Wind turbine",
+        "Lead-acid battery",
+        "Thermocouple"
+      ],
+      "answer": 1
+    }
+  ]
+}

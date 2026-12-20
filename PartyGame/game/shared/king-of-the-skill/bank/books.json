@@ -1,0 +1,966 @@
+{
+  "category": "books",
+  "questions": [
+    {
+      "id": "books-001",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Which bear lives in the Hundred Acre Wood?",
+      "options": [
+        "Rupert Bear",
+        "Little Bear",
+        "Winnie-the-Pooh",
+        "Paddington Bear",
+        "Corduroy",
+        "Baloo"
+      ],
+      "answer": 2
+    },
+    {
+      "id": "books-002",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Who wrote Charlie and the Chocolate Factory?",
+      "options": [
+        "C. S. Lewis",
+        "Astrid Lindgren",
+        "Beverly Cleary",
+        "Dr. Seuss",
+        "Roald Dahl",
+        "E. B. White"
+      ],
+      "answer": 4
+    },
+    {
+      "id": "books-003",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "What type of animal is Charlotte in Charlotte's Web?",
+      "options": [
+        "Pig",
+        "Goose",
+        "A cricket",
+        "Mouse",
+        "A moth",
+        "Spider"
+      ],
+      "answer": 5
+    },
+    {
+      "id": "books-004",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Which novel follows a woodcarver named Geppetto and his wooden puppet?",
+      "options": [
+        "Peter Pan",
+        "The Adventures of Pinocchio",
+        "The Little Prince",
+        "The Wonderful Wizard of Oz",
+        "The Snow Queen",
+        "The Velveteen Rabbit"
+      ],
+      "answer": 1
+    },
+    {
+      "id": "books-005",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "Which young detective was introduced in The Secret of the Old Clock?",
+      "options": [
+        "Nancy Drew",
+        "Encyclopedia Brown",
+        "Trixie Belden",
+        "Harriet the Spy",
+        "Judy Bolton",
+        "Cam Jansen"
+      ],
+      "answer": 0
+    },
+    {
+      "id": "books-006",
+      "difficulty": "easy",
+      "type": "typed",
+      "q": "Who created Ebenezer Scrooge in A Christmas Carol?",
+      "answers": [
+        "Charles Dickens",
+        "Dickens"
+      ],
+      "exact": false
+    },
+    {
+      "id": "books-007",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Who wrote The Hunger Games?",
+      "options": [
+        "Stephenie Meyer",
+        "Veronica Roth",
+        "James Dashner",
+        "Suzanne Collins",
+        "Lois Lowry",
+        "Rick Riordan"
+      ],
+      "answer": 3
+    },
+    {
+      "id": "books-008",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Which Austen novel pairs Elizabeth Bennet with Mr. Darcy?",
+      "options": [
+        "Sense and Sensibility",
+        "Mansfield Park",
+        "Pride and Prejudice",
+        "Emma",
+        "Persuasion",
+        "Northanger Abbey"
+      ],
+      "answer": 2
+    },
+    {
+      "id": "books-009",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Which broomstick sport do the Gryffindor and Slytherin house teams play at Hogwarts?",
+      "options": [
+        "Exploding Snap",
+        "Quodpot",
+        "Wizard's chess",
+        "Gobstones",
+        "Quidditch"
+      ],
+      "answer": 4
+    },
+    {
+      "id": "books-010",
+      "difficulty": "easy",
+      "type": "typed",
+      "q": "Which Beatrix Potter character loses his blue jacket in Mr. McGregor's garden?",
+      "answers": [
+        "Peter Rabbit",
+        "Peter"
+      ],
+      "exact": false
+    },
+    {
+      "id": "books-011",
+      "difficulty": "easy",
+      "type": "typed",
+      "q": "What is the first name of the girl who follows a white rabbit into Wonderland?",
+      "answers": [
+        "Alice"
+      ],
+      "exact": false
+    },
+    {
+      "id": "books-012",
+      "difficulty": "easy",
+      "type": "typed",
+      "q": "What is the name of the lion in The Lion, the Witch and the Wardrobe?",
+      "answers": [
+        "Aslan"
+      ],
+      "exact": false
+    },
+    {
+      "id": "books-013",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "What species of whale is Moby Dick in Herman Melville's novel?",
+      "options": [
+        "Bowhead whale",
+        "Humpback whale",
+        "Fin whale",
+        "Sperm whale",
+        "Gray whale",
+        "Blue whale"
+      ],
+      "answer": 3
+    },
+    {
+      "id": "books-014",
+      "difficulty": "easy",
+      "type": "typed",
+      "q": "Who wrote Green Eggs and Ham?",
+      "answers": [
+        "Dr. Seuss",
+        "Dr Seuss",
+        "Theodor Seuss Geisel"
+      ],
+      "exact": false
+    },
+    {
+      "id": "books-015",
+      "difficulty": "easy",
+      "type": "closest",
+      "kind": "number",
+      "q": "How many March sisters are there in Louisa May Alcott's Little Women?",
+      "answer": 4,
+      "unit": "sisters",
+      "min": 0,
+      "max": 14
+    },
+    {
+      "id": "books-016",
+      "difficulty": "easy",
+      "type": "closest",
+      "kind": "number",
+      "q": "How many volumes make up Tolkien's The Lord of the Rings as first published?",
+      "answer": 3,
+      "unit": "volumes",
+      "min": 0,
+      "max": 12
+    },
+    {
+      "id": "books-017",
+      "difficulty": "easy",
+      "type": "closest",
+      "kind": "number",
+      "q": "Within how many days does Phileas Fogg bet he can travel around the world?",
+      "answer": 80,
+      "unit": "days",
+      "min": 0,
+      "max": 200
+    },
+    {
+      "id": "books-018",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "year",
+      "q": "When was the original UK edition of Harry Potter and the Philosopher's Stone published?",
+      "answer": 1997,
+      "min": 1875,
+      "max": 2030
+    },
+    {
+      "id": "books-019",
+      "difficulty": "easy",
+      "type": "closest",
+      "kind": "year",
+      "q": "In what year was George Orwell's Nineteen Eighty-Four first published?",
+      "answer": 1949,
+      "min": 1830,
+      "max": 2030
+    },
+    {
+      "id": "books-020",
+      "difficulty": "easy",
+      "type": "closest",
+      "kind": "order",
+      "q": "Order these novels by first publication, earliest first.",
+      "items": [
+        "Frankenstein",
+        "Dracula",
+        "The Hobbit",
+        "The Lion, the Witch and the Wardrobe"
+      ]
+    },
+    {
+      "id": "books-021",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "Which book follows a boy named Santiago on a search for treasure near the Egyptian pyramids?",
+      "options": [
+        "The Alchemist",
+        "The Celestine Prophecy",
+        "Life of Pi",
+        "Siddhartha",
+        "The Kite Runner",
+        "The Neverending Story"
+      ],
+      "answer": 0
+    },
+    {
+      "id": "books-022",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "What job does Atticus Finch have in To Kill a Mockingbird?",
+      "options": [
+        "Teacher",
+        "Lawyer",
+        "Sheriff",
+        "Doctor",
+        "Librarian",
+        "Judge"
+      ],
+      "answer": 1
+    },
+    {
+      "id": "books-023",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "Which author created Raskolnikov in Crime and Punishment?",
+      "options": [
+        "Maxim Gorky",
+        "Ivan Turgenev",
+        "Nikolai Gogol",
+        "Anton Chekhov",
+        "Leo Tolstoy",
+        "Fyodor Dostoevsky"
+      ],
+      "answer": 5
+    },
+    {
+      "id": "books-024",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "Which Italian novel centers on a string of deaths in a medieval abbey?",
+      "options": [
+        "The Betrothed",
+        "The Name of the Rose",
+        "The Late Mattia Pascal",
+        "The Tartar Steppe",
+        "The Leopard",
+        "Invisible Cities"
+      ],
+      "answer": 1
+    },
+    {
+      "id": "books-025",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "In Fahrenheit 451, what do the firemen destroy as part of their job?",
+      "options": [
+        "Televisions",
+        "Paintings",
+        "Musical instruments",
+        "Books",
+        "Radios",
+        "Film reels"
+      ],
+      "answer": 3
+    },
+    {
+      "id": "books-026",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "What surname does Jay use when he hosts lavish parties in a novel by F. Scott Fitzgerald?",
+      "options": [
+        "Carraway",
+        "Sloane",
+        "Wolfsheim",
+        "Wilson",
+        "Buchanan",
+        "Gatsby"
+      ],
+      "answer": 5
+    },
+    {
+      "id": "books-027",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "Who wrote The Handmaid's Tale?",
+      "options": [
+        "Toni Morrison",
+        "Joyce Carol Oates",
+        "Margaret Atwood",
+        "Octavia E. Butler",
+        "Ursula K. Le Guin",
+        "Doris Lessing"
+      ],
+      "answer": 2
+    },
+    {
+      "id": "books-028",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Which Shakespeare play includes the mischievous sprite Puck?",
+      "options": [
+        "A Midsummer Night's Dream",
+        "The Tempest",
+        "The Winter's Tale",
+        "As You Like It",
+        "Twelfth Night",
+        "Much Ado About Nothing"
+      ],
+      "answer": 0
+    },
+    {
+      "id": "books-029",
+      "difficulty": "medium",
+      "type": "typed",
+      "q": "Who wrote Things Fall Apart?",
+      "answers": [
+        "Chinua Achebe",
+        "Achebe"
+      ],
+      "exact": false
+    },
+    {
+      "id": "books-030",
+      "difficulty": "medium",
+      "type": "typed",
+      "q": "In the first Dune novel, what is the official name of the desert planet that produces spice?",
+      "answers": [
+        "Arrakis"
+      ],
+      "exact": false
+    },
+    {
+      "id": "books-031",
+      "difficulty": "medium",
+      "type": "typed",
+      "q": "In Agatha Christie's mysteries, what is Poirot's first name?",
+      "answers": [
+        "Hercule",
+        "Hercule Poirot"
+      ],
+      "exact": false
+    },
+    {
+      "id": "books-032",
+      "difficulty": "medium",
+      "type": "typed",
+      "q": "Who wrote The Catcher in the Rye?",
+      "answers": [
+        "J. D. Salinger",
+        "JD Salinger",
+        "Salinger"
+      ],
+      "exact": false
+    },
+    {
+      "id": "books-033",
+      "difficulty": "medium",
+      "type": "typed",
+      "q": "Who wrote The Old Man and the Sea?",
+      "answers": [
+        "Ernest Hemingway",
+        "Hemingway"
+      ],
+      "exact": false
+    },
+    {
+      "id": "books-034",
+      "difficulty": "hard",
+      "type": "closest",
+      "kind": "year",
+      "q": "When was Chinua Achebe's novel No Longer at Ease first published?",
+      "answer": 1960,
+      "min": 1775,
+      "max": 2030
+    },
+    {
+      "id": "books-035",
+      "difficulty": "hard",
+      "type": "closest",
+      "kind": "year",
+      "q": "What year did the first volume of Maus by Art Spiegelman come out as a book?",
+      "answer": 1986,
+      "min": 1775,
+      "max": 2030
+    },
+    {
+      "id": "books-036",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "year",
+      "q": "In what year was the French edition of The Little Prince first published in New York?",
+      "answer": 1943,
+      "min": 1775,
+      "max": 2030
+    },
+    {
+      "id": "books-037",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "number",
+      "q": "How many novels did Jane Austen complete and see published during her lifetime?",
+      "answer": 4,
+      "unit": "novels",
+      "min": 0,
+      "max": 15
+    },
+    {
+      "id": "books-038",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "number",
+      "q": "How many books make up the original main sequence of The Chronicles of Narnia?",
+      "answer": 7,
+      "unit": "books",
+      "min": 0,
+      "max": 22
+    },
+    {
+      "id": "books-039",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "location",
+      "q": "Pin Verona, where Shakespeare sets most of Romeo and Juliet.",
+      "answer": {
+        "lat": 45.439,
+        "lng": 10.994
+      },
+      "label": "Verona, Italy"
+    },
+    {
+      "id": "books-040",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "order",
+      "q": "Order these Dickens novels by when their first serial installment appeared, earliest first.",
+      "items": [
+        "Oliver Twist",
+        "David Copperfield",
+        "A Tale of Two Cities",
+        "Great Expectations"
+      ]
+    },
+    {
+      "id": "books-041",
+      "difficulty": "hard",
+      "type": "choice",
+      "q": "Who wrote the novel The Remains of the Day?",
+      "options": [
+        "Martin Amis",
+        "Graham Swift",
+        "Ian McEwan",
+        "Julian Barnes",
+        "Kazuo Ishiguro",
+        "Salman Rushdie"
+      ],
+      "answer": 4
+    },
+    {
+      "id": "books-042",
+      "difficulty": "hard",
+      "type": "choice",
+      "q": "Which fictional family anchors One Hundred Years of Solitude?",
+      "options": [
+        "Buendía",
+        "Fernández",
+        "Vicario",
+        "Trueba",
+        "Moscote",
+        "del Valle"
+      ],
+      "answer": 0
+    },
+    {
+      "id": "books-043",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "What pen name did Mary Ann Evans use for Middlemarch?",
+      "options": [
+        "George Sand",
+        "Currer Bell",
+        "George Meredith",
+        "Ellis Bell",
+        "George Gissing",
+        "George Eliot"
+      ],
+      "answer": 5
+    },
+    {
+      "id": "books-044",
+      "difficulty": "easy",
+      "type": "typed",
+      "q": "Who wrote The Metamorphosis, about a salesman who wakes up transformed into an insect-like creature?",
+      "answers": [
+        "Franz Kafka",
+        "Kafka"
+      ],
+      "exact": false
+    },
+    {
+      "id": "books-045",
+      "difficulty": "hard",
+      "type": "typed",
+      "q": "Who wrote Kindred, the novel about a woman named Dana traveling back to the 1800s?",
+      "answers": [
+        "Octavia E. Butler",
+        "Octavia Butler",
+        "Butler"
+      ],
+      "exact": false
+    },
+    {
+      "id": "books-046",
+      "difficulty": "hard",
+      "type": "closest",
+      "kind": "year",
+      "q": "In what year was the complete first edition of James Joyce's Ulysses published in Paris?",
+      "answer": 1922,
+      "min": 1775,
+      "max": 2030
+    },
+    {
+      "id": "books-047",
+      "difficulty": "hard",
+      "type": "closest",
+      "kind": "year",
+      "q": "What year did Virginia Woolf's To the Lighthouse first appear as a book?",
+      "answer": 1927,
+      "min": 1775,
+      "max": 2030
+    },
+    {
+      "id": "books-048",
+      "difficulty": "hard",
+      "type": "closest",
+      "kind": "year",
+      "q": "What year did Toni Morrison receive the Nobel Prize in Literature?",
+      "answer": 1993,
+      "min": 1775,
+      "max": 2030
+    },
+    {
+      "id": "books-049",
+      "difficulty": "easy",
+      "type": "closest",
+      "kind": "number",
+      "q": "How many named circles of Hell does Dante travel through in Inferno?",
+      "answer": 9,
+      "unit": "circles",
+      "min": 0,
+      "max": 25
+    },
+    {
+      "id": "books-050",
+      "difficulty": "hard",
+      "type": "closest",
+      "kind": "order",
+      "q": "Order these poets by birth, earliest first.",
+      "items": [
+        "Emily Dickinson",
+        "Rainer Maria Rilke",
+        "Langston Hughes",
+        "Sylvia Plath"
+      ]
+    },
+    {
+      "id": "books-051",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Which author wrote The Cat in the Hat?",
+      "options": [
+        "Julia Donaldson",
+        "Dr. Seuss",
+        "Roald Dahl",
+        "Shel Silverstein",
+        "Beatrix Potter",
+        "Maurice Sendak"
+      ],
+      "answer": 1
+    },
+    {
+      "id": "books-052",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "In the Sherlock Holmes stories, who usually tells the story of Holmes's investigations?",
+      "options": [
+        "Mrs. Hudson",
+        "Irene Adler",
+        "Dr. Watson",
+        "Inspector Lestrade",
+        "Professor Moriarty",
+        "Mycroft Holmes"
+      ],
+      "answer": 2
+    },
+    {
+      "id": "books-053",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Which novel begins with a cyclone carrying a farmhouse into another land?",
+      "options": [
+        "Peter Pan",
+        "The Wonderful Wizard of Oz",
+        "Alice's Adventures in Wonderland",
+        "The Wind in the Willows",
+        "The Secret Garden",
+        "The Little Prince"
+      ],
+      "answer": 1
+    },
+    {
+      "id": "books-054",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "Who wrote The Very Hungry Caterpillar?",
+      "options": [
+        "Jan Brett",
+        "Richard Scarry",
+        "Dr. Seuss",
+        "Eric Carle",
+        "Ezra Jack Keats",
+        "Arnold Lobel"
+      ],
+      "answer": 3
+    },
+    {
+      "id": "books-055",
+      "difficulty": "easy",
+      "type": "typed",
+      "q": "Which small bear first arrives at a London railway station from Peru in a book by Michael Bond?",
+      "answers": [
+        "Paddington",
+        "Paddington Bear"
+      ],
+      "exact": false
+    },
+    {
+      "id": "books-056",
+      "difficulty": "easy",
+      "type": "typed",
+      "q": "Which novel by Mary Shelley features a scientist named Victor who gives life to a creature?",
+      "answers": [
+        "Frankenstein",
+        "Frankenstein or the Modern Prometheus",
+        "Frankenstein the Modern Prometheus"
+      ],
+      "exact": false
+    },
+    {
+      "id": "books-057",
+      "difficulty": "easy",
+      "type": "closest",
+      "kind": "number",
+      "q": "How many spirits visit Scrooge after Jacob Marley in A Christmas Carol?",
+      "answer": 3,
+      "unit": "spirits",
+      "min": 0,
+      "max": 14
+    },
+    {
+      "id": "books-058",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "year",
+      "q": "In what year did the first US print edition of Diary of a Wimpy Kid come out?",
+      "answer": 2007,
+      "min": 1900,
+      "max": 2030
+    },
+    {
+      "id": "books-059",
+      "difficulty": "hard",
+      "type": "closest",
+      "kind": "location",
+      "q": "Pin Haworth, the Yorkshire village where the Brontë sisters' former home is now a museum.",
+      "answer": {
+        "lat": 53.831,
+        "lng": -1.956
+      },
+      "label": "Haworth, West Yorkshire, England"
+    },
+    {
+      "id": "books-060",
+      "difficulty": "easy",
+      "type": "closest",
+      "kind": "order",
+      "q": "Order these stages of Cinderella's story in Perrault's version, earliest first.",
+      "items": [
+        "The fairy godmother arrives",
+        "A pumpkin becomes a coach",
+        "Cinderella dances with the prince",
+        "The glass slipper fits Cinderella"
+      ]
+    },
+    {
+      "id": "books-061",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "Which novel by Zora Neale Hurston follows the life and marriages of Janie Crawford?",
+      "options": [
+        "Passing",
+        "Cane",
+        "Sula",
+        "The Bluest Eye",
+        "Their Eyes Were Watching God",
+        "The Color Purple"
+      ],
+      "answer": 4
+    },
+    {
+      "id": "books-062",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "Which Jules Verne character commands the submarine Nautilus?",
+      "options": [
+        "Captain Grant",
+        "Robur",
+        "Captain Nemo",
+        "Phileas Fogg",
+        "Professor Lidenbrock",
+        "Michel Strogoff"
+      ],
+      "answer": 2
+    },
+    {
+      "id": "books-063",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "Which collection by Antoine Galland helped introduce the tale of Aladdin to European readers?",
+      "options": [
+        "The Thousand and One Nights",
+        "The Canterbury Tales",
+        "Aesop's Fables",
+        "Perrault's Fairy Tales",
+        "The Decameron",
+        "Grimm's Fairy Tales"
+      ],
+      "answer": 0
+    },
+    {
+      "id": "books-064",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "Which author introduced Professor Challenger in the novel The Lost World?",
+      "options": [
+        "H. G. Wells",
+        "Robert Louis Stevenson",
+        "Rudyard Kipling",
+        "Arthur Conan Doyle",
+        "H. Rider Haggard",
+        "Jules Verne"
+      ],
+      "answer": 3
+    },
+    {
+      "id": "books-065",
+      "difficulty": "medium",
+      "type": "typed",
+      "q": "Who wrote The House of the Spirits?",
+      "answers": [
+        "Isabel Allende",
+        "Allende"
+      ],
+      "exact": false
+    },
+    {
+      "id": "books-066",
+      "difficulty": "medium",
+      "type": "typed",
+      "q": "What is the name of the dog in Jack London's The Call of the Wild?",
+      "answers": [
+        "Buck"
+      ],
+      "exact": false
+    },
+    {
+      "id": "books-067",
+      "difficulty": "medium",
+      "type": "typed",
+      "q": "Which American poet wrote The Road Not Taken?",
+      "answers": [
+        "Robert Frost",
+        "Frost"
+      ],
+      "exact": false
+    },
+    {
+      "id": "books-068",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "year",
+      "q": "What year was The Color Purple by Alice Walker first published?",
+      "answer": 1982,
+      "min": 1850,
+      "max": 2030
+    },
+    {
+      "id": "books-069",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "number",
+      "q": "How many books were in the original numbered Goosebumps series by R. L. Stine?",
+      "answer": 62,
+      "unit": "books",
+      "min": 0,
+      "max": 145
+    },
+    {
+      "id": "books-070",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "order",
+      "q": "Order these stops on Odysseus's voyage in the Odyssey, from earliest to latest.",
+      "items": [
+        "The Cyclops's cave",
+        "Circe's island",
+        "The Sirens",
+        "Ithaca"
+      ]
+    },
+    {
+      "id": "books-071",
+      "difficulty": "hard",
+      "type": "choice",
+      "q": "Which poet wrote the epic poem Omeros?",
+      "options": [
+        "Dionne Brand",
+        "Aimé Césaire",
+        "Kamau Brathwaite",
+        "Seamus Heaney",
+        "Wole Soyinka",
+        "Derek Walcott"
+      ],
+      "answer": 5
+    },
+    {
+      "id": "books-072",
+      "difficulty": "hard",
+      "type": "choice",
+      "q": "Which novel follows the Bundren family's journey to bury Addie?",
+      "options": [
+        "Go Down, Moses",
+        "As I Lay Dying",
+        "Light in August",
+        "The Sound and the Fury",
+        "Absalom, Absalom!",
+        "Sanctuary"
+      ],
+      "answer": 1
+    },
+    {
+      "id": "books-073",
+      "difficulty": "hard",
+      "type": "typed",
+      "q": "Who wrote the play A Raisin in the Sun?",
+      "answers": [
+        "Lorraine Hansberry",
+        "Hansberry"
+      ],
+      "exact": false
+    },
+    {
+      "id": "books-074",
+      "difficulty": "hard",
+      "type": "typed",
+      "q": "What 1935 Sinclair Lewis novel imagines Buzz Windrip becoming a US dictator?",
+      "answers": [
+        "It Can't Happen Here",
+        "It Cant Happen Here"
+      ],
+      "exact": false
+    },
+    {
+      "id": "books-075",
+      "difficulty": "hard",
+      "type": "closest",
+      "kind": "number",
+      "q": "How many syllables are in a regular line of poetry made up of five complete iambs?",
+      "answer": 10,
+      "unit": "syllables",
+      "min": 0,
+      "max": 28
+    },
+    {
+      "id": "books-076",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "Who wrote Rebecca, the novel narrated by the second Mrs. de Winter?",
+      "options": [
+        "Shirley Jackson",
+        "Agatha Christie",
+        "Patricia Highsmith",
+        "Daphne du Maurier",
+        "Mary Stewart",
+        "Doris Lessing"
+      ],
+      "answer": 3
+    }
+  ]
+}

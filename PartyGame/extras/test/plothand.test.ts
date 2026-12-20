@@ -1,0 +1,86 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { checkTurn } from '../../game/shared/plothand-words';
+import { Rng } from '../../game/shared/rng';
+import { MINI_KINDS, makePuzzle } from '../../game/server/games/plothand-minigames';
+import { sentencesOf } from '../../game/server/games/plothand';
+import { runGame } from './harness';
+
+test('turn rules: one card plus free words', () => {
+  const hand = [{ word: 'walrus', pos: 'n' as const }, { word: 'sneeze', pos: 'v' as const }];
+  assert.ok(checkTurn('and then the walrus', hand, null).ok);
+  assert.ok(checkTurn('the walruses were', hand, null).ok, 'plural form');
+  assert.equal(checkTurn('the walrus sneezed', hand, null).ok, false, 'two cards');
+  assert.ok(checkTurn('a pickle', hand, 'pickle').ok, 'custom word');
+});
+
+test('every minigame accepts its own solution', () => {
+  const rng = new Rng(3);
+  for (let i = 0; i < 400; i++) {
+    const k = MINI_KINDS[i % MINI_KINDS.length];
+    const p = makePuzzle(k, rng);
+    assert.ok(p.check(p.solution), `${k} rejects its solution`);
+  }
+});
+
+test('unscramble accepts shorter words that fit and excludes free words', () => {
+  class PlanetRng extends Rng {
+    pick<T>(items: readonly T[]): T { return items.find(item => item === 'planet') ?? super.pick(items); }
+  }
+  const puzzle = makePuzzle('anagram', new PlanetRng(3));
+  assert.equal(puzzle.solution, 'planet');
+  assert.ok(puzzle.check('Plate'));
+  assert.ok(puzzle.check('teal'));
+  assert.equal(puzzle.check('at'), false);
+  assert.equal(puzzle.check('platee'), false);
+});
+
+test('sentence ballots include single-word sentences and unfinished tails from both stories', () => {
+  const first = sentencesOf({ id: 'a', title: 'First', text: 'Run. A goose escaped', lines: [{ by: 'A', chunk: 'Run.' }, { by: 'B', chunk: ' A goose escaped' }] });
+  const second = sentencesOf({ id: 'b', title: 'Second', text: 'The train left', lines: [{ by: 'C', chunk: 'The train left' }] });
+  assert.deepEqual([...first, ...second].map(s => s.text), ['Run.', 'A goose escaped', 'The train left']);
+});
+
+for (const [players, mode] of [[4, 'rotate'], [7, 'auto'], [5, 'owners'], [4, 'teams']] as const) {
+  test(`plays through: ${players} players, ${mode}`, () => {
+    let maxWords = 0;
+    const res = runGame({
+      game: 'plothand',
+      players,
+      seed: players * 11,
+      settings: { mode, rounds: 2, pace: 'fast' },
+      inspect: ({ room }) => {
+        const g = room.game as any;
+        for (const s of g?.stories ?? []) maxWords = Math.max(maxWords, s.text.split(/\s+/).length);
+      },
+    });
+    assert.deepEqual(res.errors, []);
+    assert.ok(res.results, 'finished');
+    assert.ok(res.phases.includes('vote'));
+    // The harness presses "advance" whenever a step changes nothing, which ends the long team writing
+    // clock almost at once, so only pass-along modes are expected to produce long stories here.
+    if (mode === 'rotate' || mode === 'owners') assert.ok(maxWords > 5, 'stories got written');
+  });
+}
+
+test('team writing: turns alternate and text grows', async () => {
+  const { makeRoom } = await import('./harness');
+  const { room, players } = makeRoom(6, 4, 'plothand');
+  room.host('setSettings', { mode: 'teams' });
+  room.start();
+  const g = room.game as any;
+  g.advance(); // intro → custom
+  g.advance(); // custom → write
+  assert.equal(g.phase, 'write');
+  const writers = new Set<string>();
+  for (let i = 0; i < 60; i++)
+    for (const p of players) {
+      try {
+        g.botAct(p.id);
+      } catch {}
+      for (const s of g.stories) writers.add(s.turn);
+    }
+  for (const s of g.stories) assert.ok(s.lines.length >= 3, 'team story grew');
+  assert.ok(writers.size >= 4, 'several players got turns');
+  room.dispose();
+});

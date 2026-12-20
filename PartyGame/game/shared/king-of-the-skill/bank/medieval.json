@@ -1,0 +1,992 @@
+{
+  "category": "medieval",
+  "questions": [
+    {
+      "id": "medieval-001",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "What sport pitted armored knights with lances against each other on horseback?",
+      "options": [
+        "Fencing",
+        "Polo",
+        "Archery",
+        "Jousting",
+        "Melee tournament",
+        "Wrestling"
+      ],
+      "answer": 3
+    },
+    {
+      "id": "medieval-002",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Which English king was the father of Elizabeth I?",
+      "options": [
+        "James I",
+        "Henry VIII",
+        "Henry VII",
+        "Richard III",
+        "Henry V",
+        "Edward VI"
+      ],
+      "answer": 1
+    },
+    {
+      "id": "medieval-003",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Which object did Gutenberg's best-known 1450s printing project produce?",
+      "options": [
+        "A collection of sermons",
+        "A world atlas",
+        "A Bible",
+        "A book of church music",
+        "A dictionary",
+        "A book of laws"
+      ],
+      "answer": 2
+    },
+    {
+      "id": "medieval-004",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Which famously wealthy ruler of Mali made a pilgrimage to Mecca in the 1320s?",
+      "options": [
+        "Askia Muhammad",
+        "Sunni Ali",
+        "Mansa Uli",
+        "Sakoura",
+        "Sundiata Keita",
+        "Mansa Musa"
+      ],
+      "answer": 5
+    },
+    {
+      "id": "medieval-005",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Which country did Joan of Arc fight for during the Hundred Years' War?",
+      "options": [
+        "France",
+        "Portugal",
+        "Burgundy",
+        "Spain",
+        "Scotland",
+        "England"
+      ],
+      "answer": 0
+    },
+    {
+      "id": "medieval-006",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "What French prison did a Paris crowd storm early in the French Revolution?",
+      "options": [
+        "Château d'If",
+        "Bicêtre prison",
+        "Vincennes prison",
+        "Conciergerie",
+        "Bastille",
+        "Temple prison"
+      ],
+      "answer": 4
+    },
+    {
+      "id": "medieval-007",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "What name was given to England's civil wars between the houses of York and Lancaster?",
+      "options": [
+        "English Civil War",
+        "Hundred Years' War",
+        "The Glorious Revolution",
+        "Anglo-Dutch Wars",
+        "Wars of the Roses",
+        "Wars of the Three Kingdoms"
+      ],
+      "answer": 4
+    },
+    {
+      "id": "medieval-008",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "What was the name of the great plague that swept through Europe in the mid-1300s?",
+      "options": [
+        "Great Plague of London",
+        "Great Famine",
+        "Black Death",
+        "Great Fire",
+        "Little Ice Age",
+        "Spanish flu"
+      ],
+      "answer": 2
+    },
+    {
+      "id": "medieval-009",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Which country's rulers backed Columbus's 1492 voyage?",
+      "options": [
+        "Spain",
+        "France",
+        "Portugal",
+        "Republic of Genoa",
+        "Republic of Venice",
+        "England"
+      ],
+      "answer": 0
+    },
+    {
+      "id": "medieval-010",
+      "difficulty": "easy",
+      "type": "typed",
+      "q": "What name is given to the Norse raiders and traders who traveled in longships?",
+      "answers": [
+        "Vikings",
+        "Viking"
+      ],
+      "exact": false
+    },
+    {
+      "id": "medieval-011",
+      "difficulty": "easy",
+      "type": "typed",
+      "q": "Which Italian city was ruled by the Medici family during much of the Renaissance?",
+      "answers": [
+        "Florence",
+        "Firenze"
+      ],
+      "exact": false
+    },
+    {
+      "id": "medieval-012",
+      "difficulty": "easy",
+      "type": "typed",
+      "q": "Which 1215 charter put limits on the English king's power?",
+      "answers": [
+        "Magna Carta"
+      ],
+      "exact": false
+    },
+    {
+      "id": "medieval-013",
+      "difficulty": "easy",
+      "type": "typed",
+      "q": "Which French king is known as the Sun King?",
+      "answers": [
+        "Louis XIV",
+        "Louis the Fourteenth"
+      ],
+      "exact": false
+    },
+    {
+      "id": "medieval-014",
+      "difficulty": "easy",
+      "type": "typed",
+      "q": "Which Spanish city is home to the Alhambra, built largely under the Nasrid dynasty?",
+      "answers": [
+        "Granada"
+      ],
+      "exact": false
+    },
+    {
+      "id": "medieval-015",
+      "difficulty": "easy",
+      "type": "closest",
+      "kind": "number",
+      "q": "How many wives did Henry VIII have?",
+      "answer": 6,
+      "unit": "wives",
+      "min": 0,
+      "max": 18
+    },
+    {
+      "id": "medieval-016",
+      "difficulty": "easy",
+      "type": "closest",
+      "kind": "number",
+      "q": "How many original colonies declared independence from Britain and formed the United States?",
+      "answer": 13,
+      "unit": "colonies",
+      "min": 0,
+      "max": 32
+    },
+    {
+      "id": "medieval-017",
+      "difficulty": "easy",
+      "type": "closest",
+      "kind": "number",
+      "q": "How many ships left Spain in Columbus's expedition of 1492?",
+      "answer": 3,
+      "unit": "ships",
+      "min": 0,
+      "max": 14
+    },
+    {
+      "id": "medieval-018",
+      "difficulty": "easy",
+      "type": "closest",
+      "kind": "year",
+      "q": "What year did William the Conqueror win the Battle of Hastings?",
+      "answer": 1066,
+      "min": 700,
+      "max": 1650
+    },
+    {
+      "id": "medieval-019",
+      "difficulty": "easy",
+      "type": "closest",
+      "kind": "location",
+      "q": "Pin the port city whose Byzantine rulers lost it to the Ottoman Empire in 1453.",
+      "answer": {
+        "lat": 41.01,
+        "lng": 28.975
+      },
+      "label": "Istanbul, Türkiye"
+    },
+    {
+      "id": "medieval-020",
+      "difficulty": "easy",
+      "type": "closest",
+      "kind": "order",
+      "q": "Order these figures by birth, earliest first.",
+      "items": [
+        "Charlemagne",
+        "Marco Polo",
+        "Leonardo da Vinci",
+        "Isaac Newton"
+      ]
+    },
+    {
+      "id": "medieval-021",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Which empire did Hernán Cortés and his Indigenous allies defeat in 1521?",
+      "options": [
+        "Maya kingdoms",
+        "Mughal Empire",
+        "Tlaxcalan Confederacy",
+        "Purhépecha Empire",
+        "Inca Empire",
+        "Aztec Empire"
+      ],
+      "answer": 5
+    },
+    {
+      "id": "medieval-022",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "Who led the first Portuguese expedition to reach India by sailing around southern Africa?",
+      "options": [
+        "Afonso de Albuquerque",
+        "Vasco da Gama",
+        "Diogo Cão",
+        "Bartolomeu Dias",
+        "Pedro Álvares Cabral",
+        "Ferdinand Magellan"
+      ],
+      "answer": 1
+    },
+    {
+      "id": "medieval-023",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "Which city did Peter the Great found as a new Russian port in 1703?",
+      "options": [
+        "Astrakhan",
+        "Moscow",
+        "Arkhangelsk",
+        "Saint Petersburg",
+        "Novgorod",
+        "Kazan"
+      ],
+      "answer": 3
+    },
+    {
+      "id": "medieval-024",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Which religious reformer is associated with the Ninety-Five Theses?",
+      "options": [
+        "John Knox",
+        "Jan Hus",
+        "John Calvin",
+        "Huldrych Zwingli",
+        "Thomas Cranmer",
+        "Martin Luther"
+      ],
+      "answer": 5
+    },
+    {
+      "id": "medieval-025",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "Which city was Japan's center of government under the Tokugawa shoguns?",
+      "options": [
+        "Edo",
+        "Nagasaki",
+        "Nara",
+        "Kyoto",
+        "Osaka",
+        "Yokohama"
+      ],
+      "answer": 0
+    },
+    {
+      "id": "medieval-026",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "What did the 1765 Stamp Act require colonists to pay tax on?",
+      "options": [
+        "Tea imports",
+        "Molasses",
+        "Printed documents",
+        "Woolen cloth",
+        "Sugar",
+        "Glass and paint"
+      ],
+      "answer": 2
+    },
+    {
+      "id": "medieval-027",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Which country formally allied with the American revolutionaries in 1778?",
+      "options": [
+        "Spain",
+        "France",
+        "Sweden",
+        "Denmark",
+        "Netherlands",
+        "Prussia"
+      ],
+      "answer": 1
+    },
+    {
+      "id": "medieval-028",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "During the Renaissance, what did the Medici family's fortune originally come mainly from?",
+      "options": [
+        "Spice farming",
+        "Shipbuilding",
+        "Wine exports",
+        "Wool weaving",
+        "Banking",
+        "Silver mining"
+      ],
+      "answer": 4
+    },
+    {
+      "id": "medieval-029",
+      "difficulty": "easy",
+      "type": "typed",
+      "q": "Who founded the Mongol Empire in the early 1200s?",
+      "answers": [
+        "Genghis Khan",
+        "Chinggis Khan",
+        "Temüjin",
+        "Temujin"
+      ],
+      "exact": false
+    },
+    {
+      "id": "medieval-030",
+      "difficulty": "medium",
+      "type": "typed",
+      "q": "Who became the first ruler of the Mughal Empire after winning the First Battle of Panipat?",
+      "answers": [
+        "Babur",
+        "Bābur"
+      ],
+      "exact": false
+    },
+    {
+      "id": "medieval-031",
+      "difficulty": "easy",
+      "type": "typed",
+      "q": "What two-word name is given to the fleet Spain sent against England in 1588?",
+      "answers": [
+        "Spanish Armada"
+      ],
+      "exact": false
+    },
+    {
+      "id": "medieval-032",
+      "difficulty": "medium",
+      "type": "typed",
+      "q": "What was the name for the warriors who served Japanese lords under a code later called bushido?",
+      "answers": [
+        "Samurai"
+      ],
+      "exact": false
+    },
+    {
+      "id": "medieval-033",
+      "difficulty": "medium",
+      "type": "typed",
+      "q": "Which Chinese dynasty was overthrown by the Qing in the 1600s?",
+      "answers": [
+        "Ming dynasty",
+        "Ming"
+      ],
+      "exact": false
+    },
+    {
+      "id": "medieval-034",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "year",
+      "q": "When did the Mayflower reach what is now Massachusetts?",
+      "answer": 1620,
+      "min": 1400,
+      "max": 1800
+    },
+    {
+      "id": "medieval-035",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "year",
+      "q": "In what year was the Boston Tea Party?",
+      "answer": 1773,
+      "min": 1550,
+      "max": 1800
+    },
+    {
+      "id": "medieval-036",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "year",
+      "q": "When did Louis XVI take the throne in France?",
+      "answer": 1774,
+      "min": 1500,
+      "max": 1800
+    },
+    {
+      "id": "medieval-037",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "year",
+      "q": "In what year did the Salem witch trials begin?",
+      "answer": 1692,
+      "min": 1400,
+      "max": 1850
+    },
+    {
+      "id": "medieval-038",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "year",
+      "q": "In what year did Napoleon become first consul of France?",
+      "answer": 1799,
+      "min": 1500,
+      "max": 1900
+    },
+    {
+      "id": "medieval-039",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "location",
+      "q": "Pin the English site where King John agreed to Magna Carta.",
+      "answer": {
+        "lat": 51.444,
+        "lng": -0.565
+      },
+      "label": "Runnymede, Surrey, England"
+    },
+    {
+      "id": "medieval-040",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "order",
+      "q": "Order these European events as they happened, earliest first.",
+      "items": [
+        "First Crusade begins",
+        "Black Death reaches Europe",
+        "Fall of Constantinople to the Ottomans",
+        "Edict of Nantes"
+      ]
+    },
+    {
+      "id": "medieval-041",
+      "difficulty": "hard",
+      "type": "choice",
+      "q": "Which collective name is given to the treaties that ended the Thirty Years' War?",
+      "options": [
+        "Treaty of Tordesillas",
+        "Peace of Augsburg",
+        "Treaty of Utrecht",
+        "Peace of Westphalia",
+        "Treaty of Nystad",
+        "Treaty of the Pyrenees"
+      ],
+      "answer": 3
+    },
+    {
+      "id": "medieval-042",
+      "difficulty": "hard",
+      "type": "choice",
+      "q": "What name is given to the imperial guard that recruited Norse warriors to protect Byzantine emperors?",
+      "options": [
+        "Janissaries",
+        "Mamluks",
+        "Immortals",
+        "Varangian Guard",
+        "Praetorian Guard",
+        "Swiss Guard"
+      ],
+      "answer": 3
+    },
+    {
+      "id": "medieval-043",
+      "difficulty": "hard",
+      "type": "choice",
+      "q": "Who led the Qing Empire for most of the 1700s and ordered the compilation of the Siku Quanshu?",
+      "options": [
+        "Yongzheng Emperor",
+        "Qianlong Emperor",
+        "Daoguang Emperor",
+        "Jiaqing Emperor",
+        "Shunzhi Emperor",
+        "Kangxi Emperor"
+      ],
+      "answer": 1
+    },
+    {
+      "id": "medieval-044",
+      "difficulty": "medium",
+      "type": "typed",
+      "q": "Which city was the Inca capital when the Spanish arrived in the 1500s?",
+      "answers": [
+        "Cusco",
+        "Cuzco",
+        "Qosqo"
+      ],
+      "exact": false
+    },
+    {
+      "id": "medieval-045",
+      "difficulty": "hard",
+      "type": "typed",
+      "q": "Who led the Parliamentarian army at Naseby as commander-in-chief in 1645?",
+      "answers": [
+        "Thomas Fairfax",
+        "Sir Thomas Fairfax",
+        "Fairfax"
+      ],
+      "exact": false
+    },
+    {
+      "id": "medieval-046",
+      "difficulty": "hard",
+      "type": "typed",
+      "q": "What Spanish town gave its name to the 1494 treaty dividing overseas claims between Spain and Portugal?",
+      "answers": [
+        "Tordesillas"
+      ],
+      "exact": false
+    },
+    {
+      "id": "medieval-047",
+      "difficulty": "hard",
+      "type": "closest",
+      "kind": "year",
+      "q": "What year did Frederick the Great become king of Prussia?",
+      "answer": 1740,
+      "min": 1500,
+      "max": 1800
+    },
+    {
+      "id": "medieval-048",
+      "difficulty": "hard",
+      "type": "closest",
+      "kind": "year",
+      "q": "In what year did the first expedition to sail around the world return to Spain?",
+      "answer": 1522,
+      "min": 500,
+      "max": 1850
+    },
+    {
+      "id": "medieval-049",
+      "difficulty": "hard",
+      "type": "closest",
+      "kind": "location",
+      "q": "Pin the 1781 battlefield where Cornwallis's army surrendered to American and French forces.",
+      "answer": {
+        "lat": 37.233,
+        "lng": -76.509
+      },
+      "label": "Yorktown, Virginia, USA"
+    },
+    {
+      "id": "medieval-050",
+      "difficulty": "hard",
+      "type": "closest",
+      "kind": "order",
+      "q": "Put these events in the Age of Exploration in order, earliest first.",
+      "items": [
+        "Dias rounds the Cape of Good Hope",
+        "Columbus reaches the Caribbean",
+        "Da Gama reaches India",
+        "Magellan's fleet reaches the Pacific"
+      ]
+    },
+    {
+      "id": "medieval-051",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Which leader reached the Caribbean in 1492 aboard an expedition that included the Santa María?",
+      "options": [
+        "Amerigo Vespucci",
+        "Henry Hudson",
+        "Christopher Columbus",
+        "Vasco da Gama",
+        "John Cabot",
+        "Francis Drake"
+      ],
+      "answer": 2
+    },
+    {
+      "id": "medieval-052",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "What was the name of the Aztec capital built on islands in Lake Texcoco?",
+      "options": [
+        "Tenochtitlan",
+        "Tikal",
+        "Machu Picchu",
+        "Palenque",
+        "Chichén Itzá",
+        "Teotihuacan"
+      ],
+      "answer": 0
+    },
+    {
+      "id": "medieval-053",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "What is the name for the Inca system that kept records with knotted cords?",
+      "options": [
+        "Clay seals",
+        "Wax tablets",
+        "Abacuses",
+        "Scrolls",
+        "Quipus",
+        "Runestones"
+      ],
+      "answer": 4
+    },
+    {
+      "id": "medieval-054",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "Which historical figure is often said to have burned cakes while taking refuge from Viking forces?",
+      "options": [
+        "Henry II",
+        "Richard the Lionheart",
+        "Edward the Confessor",
+        "William the Conqueror",
+        "Edward I",
+        "Alfred the Great"
+      ],
+      "answer": 5
+    },
+    {
+      "id": "medieval-055",
+      "difficulty": "easy",
+      "type": "typed",
+      "q": "What was the last name of the composer Johann Sebastian, who worked in Leipzig?",
+      "answers": [
+        "Bach",
+        "J. S. Bach"
+      ],
+      "exact": false
+    },
+    {
+      "id": "medieval-056",
+      "difficulty": "easy",
+      "type": "typed",
+      "q": "Which Italian astronomer was tried in 1633 for defending the idea that Earth moves around the Sun?",
+      "answers": [
+        "Galileo Galilei",
+        "Galileo"
+      ],
+      "exact": false
+    },
+    {
+      "id": "medieval-057",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "number",
+      "q": "How many ships from Columbus's 1492 fleet completed the return crossing to Spain?",
+      "answer": 2,
+      "unit": "ships",
+      "min": 0,
+      "max": 12
+    },
+    {
+      "id": "medieval-058",
+      "difficulty": "easy",
+      "type": "closest",
+      "kind": "location",
+      "q": "Pin Louis XIV's palace near Paris, built around a former royal hunting lodge.",
+      "answer": {
+        "lat": 48.805,
+        "lng": 2.12
+      },
+      "label": "Versailles, France"
+    },
+    {
+      "id": "medieval-059",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "year",
+      "q": "In what year did the first permanent English colony in Virginia begin at Jamestown?",
+      "answer": 1607,
+      "min": 1350,
+      "max": 1850
+    },
+    {
+      "id": "medieval-060",
+      "difficulty": "easy",
+      "type": "closest",
+      "kind": "order",
+      "q": "Order these Tudor rulers by when they took the English throne, earliest first.",
+      "items": [
+        "Henry VIII",
+        "Edward VI",
+        "Mary I",
+        "Elizabeth I"
+      ]
+    },
+    {
+      "id": "medieval-061",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "Which city was the Ottoman capital immediately before the capture of Constantinople in 1453?",
+      "options": [
+        "Konya",
+        "Antalya",
+        "Edirne",
+        "İzmir",
+        "Ankara",
+        "Trabzon"
+      ],
+      "answer": 2
+    },
+    {
+      "id": "medieval-062",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "Which Chinese admiral led the Ming treasure voyages in the early 1400s?",
+      "options": [
+        "Kublai Khan",
+        "Zhang Qian",
+        "Yongle Emperor",
+        "Yue Fei",
+        "Sun Yat-sen",
+        "Zheng He"
+      ],
+      "answer": 5
+    },
+    {
+      "id": "medieval-063",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "Which Florentine diplomat wrote The Prince in the early 1500s?",
+      "options": [
+        "Francesco Guicciardini",
+        "Baldassare Castiglione",
+        "Niccolò Machiavelli",
+        "Dante Alighieri",
+        "Giovanni Boccaccio",
+        "Galileo Galilei"
+      ],
+      "answer": 2
+    },
+    {
+      "id": "medieval-064",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "Which empire built the tomb complex of Humayun in Delhi?",
+      "options": [
+        "Maurya Empire",
+        "Mughal Empire",
+        "Safavid Empire",
+        "Chola Empire",
+        "Ottoman Empire",
+        "Gupta Empire"
+      ],
+      "answer": 1
+    },
+    {
+      "id": "medieval-065",
+      "difficulty": "medium",
+      "type": "typed",
+      "q": "Which English navigator gave his name to the bay where his crew set him adrift in 1611?",
+      "answers": [
+        "Henry Hudson",
+        "Hudson"
+      ],
+      "exact": false
+    },
+    {
+      "id": "medieval-066",
+      "difficulty": "easy",
+      "type": "typed",
+      "q": "What empire did Suleiman the Magnificent rule in the 1500s?",
+      "answers": [
+        "Ottoman Empire",
+        "Ottoman"
+      ],
+      "exact": false
+    },
+    {
+      "id": "medieval-067",
+      "difficulty": "medium",
+      "type": "typed",
+      "q": "What was the name of the Habsburg empress who became ruler of Austria in 1740?",
+      "answers": [
+        "Maria Theresa",
+        "Maria Theresia",
+        "Maria Teresa",
+        "Maria Theresa of Austria"
+      ],
+      "exact": false
+    },
+    {
+      "id": "medieval-068",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "year",
+      "q": "In what year did England and Scotland unite into the Kingdom of Great Britain?",
+      "answer": 1707,
+      "min": 1480,
+      "max": 1890
+    },
+    {
+      "id": "medieval-069",
+      "difficulty": "hard",
+      "type": "closest",
+      "kind": "number",
+      "q": "How many electors did the Golden Bull of 1356 give the right to choose the Holy Roman Emperor?",
+      "answer": 7,
+      "unit": "electors",
+      "min": 0,
+      "max": 25
+    },
+    {
+      "id": "medieval-070",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "order",
+      "q": "Order these European artists or writers from when they were born, earliest first.",
+      "items": [
+        "Geoffrey Chaucer",
+        "Sandro Botticelli",
+        "William Shakespeare",
+        "Voltaire"
+      ]
+    },
+    {
+      "id": "medieval-071",
+      "difficulty": "hard",
+      "type": "choice",
+      "q": "Which queen of Ndongo and Matamba negotiated and fought Portuguese expansion in the 1600s?",
+      "options": [
+        "Nzinga",
+        "Amina",
+        "Yaa Asantewaa",
+        "Ranavalona I",
+        "Dihya",
+        "Nefertiti"
+      ],
+      "answer": 0
+    },
+    {
+      "id": "medieval-072",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Which treaty formally ended the American Revolutionary War between Britain and the United States?",
+      "options": [
+        "Treaty of Amiens",
+        "Treaty of Utrecht",
+        "Treaty of Ghent",
+        "Jay Treaty",
+        "Treaty of Paris (1783)",
+        "Treaty of Versailles (1919)"
+      ],
+      "answer": 4
+    },
+    {
+      "id": "medieval-073",
+      "difficulty": "hard",
+      "type": "typed",
+      "q": "Which explorer and scholar wrote about traveling from Morocco to India and China in the 1300s?",
+      "answers": [
+        "Ibn Battuta",
+        "Ibn Baṭṭūṭa"
+      ],
+      "exact": false
+    },
+    {
+      "id": "medieval-074",
+      "difficulty": "hard",
+      "type": "closest",
+      "kind": "year",
+      "q": "In what year did the Haitian Revolution begin in the French colony of Saint-Domingue?",
+      "answer": 1791,
+      "min": 1500,
+      "max": 1900
+    },
+    {
+      "id": "medieval-075",
+      "difficulty": "hard",
+      "type": "closest",
+      "kind": "location",
+      "q": "Pin the location of Louisbourg, the French Atlantic fortress captured by British forces in 1758.",
+      "answer": {
+        "lat": 45.892,
+        "lng": -59.986
+      },
+      "label": "Fortress of Louisbourg, Cape Breton, Canada"
+    },
+    {
+      "id": "medieval-076",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "Which city did the Fourth Crusade capture in 1204?",
+      "options": [
+        "Antioch",
+        "Jerusalem",
+        "Venice",
+        "Constantinople",
+        "Damascus",
+        "Alexandria"
+      ],
+      "answer": 3
+    },
+    {
+      "id": "medieval-077",
+      "difficulty": "medium",
+      "type": "typed",
+      "q": "What was the name of the medieval northern European trade league in which Lübeck was a leading city?",
+      "answers": [
+        "Hanseatic League",
+        "The Hanseatic League",
+        "Hansa"
+      ],
+      "exact": false
+    },
+    {
+      "id": "medieval-078",
+      "difficulty": "hard",
+      "type": "closest",
+      "kind": "year",
+      "q": "In what year did Portugal capture Ceuta, the North African port at the Strait of Gibraltar?",
+      "answer": 1415,
+      "min": 1100,
+      "max": 1800
+    }
+  ]
+}

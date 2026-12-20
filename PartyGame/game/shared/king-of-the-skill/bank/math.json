@@ -1,0 +1,974 @@
+{
+  "category": "math",
+  "questions": [
+    {
+      "id": "math-001",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "What is 7 plus 8?",
+      "options": [
+        "14",
+        "17",
+        "15",
+        "16",
+        "12",
+        "13"
+      ],
+      "answer": 2
+    },
+    {
+      "id": "math-002",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "What is half of 18?",
+      "options": [
+        "9",
+        "11",
+        "8",
+        "6",
+        "10",
+        "7"
+      ],
+      "answer": 0
+    },
+    {
+      "id": "math-003",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Which of these numbers is even?",
+      "options": [
+        "23",
+        "31",
+        "39",
+        "28",
+        "17",
+        "35"
+      ],
+      "answer": 3
+    },
+    {
+      "id": "math-004",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "How many sides does a triangle have?",
+      "options": [
+        "7",
+        "3",
+        "6",
+        "4",
+        "5",
+        "8"
+      ],
+      "answer": 1
+    },
+    {
+      "id": "math-005",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "What is 6 times 4?",
+      "options": [
+        "26",
+        "18",
+        "28",
+        "20",
+        "24",
+        "30"
+      ],
+      "answer": 4
+    },
+    {
+      "id": "math-006",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "What is 50 minus 17?",
+      "options": [
+        "35",
+        "43",
+        "31",
+        "27",
+        "37",
+        "33"
+      ],
+      "answer": 5
+    },
+    {
+      "id": "math-007",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Which fraction is largest?",
+      "options": [
+        "1/3",
+        "1/4",
+        "1/6",
+        "1/2",
+        "1/5",
+        "1/9"
+      ],
+      "answer": 3
+    },
+    {
+      "id": "math-008",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "What is 100 divided by 10?",
+      "options": [
+        "25",
+        "100",
+        "15",
+        "20",
+        "10",
+        "5"
+      ],
+      "answer": 4
+    },
+    {
+      "id": "math-009",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "What is the next number if you keep adding two: 2, 4, 6, 8?",
+      "options": [
+        "10",
+        "11",
+        "14",
+        "13",
+        "12",
+        "9"
+      ],
+      "answer": 0
+    },
+    {
+      "id": "math-010",
+      "difficulty": "easy",
+      "type": "typed",
+      "q": "What is a polygon with eight sides called?",
+      "answers": [
+        "Octagon"
+      ],
+      "exact": false
+    },
+    {
+      "id": "math-011",
+      "difficulty": "easy",
+      "type": "typed",
+      "q": "What is the math term for the result of addition?",
+      "answers": [
+        "Sum",
+        "Total"
+      ],
+      "exact": false
+    },
+    {
+      "id": "math-012",
+      "difficulty": "easy",
+      "type": "typed",
+      "q": "What number is three quarters of 20?",
+      "answers": [
+        "15",
+        "Fifteen"
+      ],
+      "exact": false
+    },
+    {
+      "id": "math-013",
+      "difficulty": "easy",
+      "type": "typed",
+      "q": "What number is halfway between 1 and 9?",
+      "answers": [
+        "5",
+        "Five"
+      ],
+      "exact": false
+    },
+    {
+      "id": "math-014",
+      "difficulty": "easy",
+      "type": "typed",
+      "q": "What is the name of the top number of a fraction?",
+      "answers": [
+        "Numerator"
+      ],
+      "exact": false
+    },
+    {
+      "id": "math-015",
+      "difficulty": "easy",
+      "type": "closest",
+      "kind": "number",
+      "q": "What is nine times seven?",
+      "answer": 63,
+      "unit": "units",
+      "min": 0,
+      "max": 130
+    },
+    {
+      "id": "math-016",
+      "difficulty": "easy",
+      "type": "closest",
+      "kind": "number",
+      "q": "How many degrees are in a right angle?",
+      "answer": 90,
+      "unit": "degrees",
+      "min": 0,
+      "max": 260
+    },
+    {
+      "id": "math-017",
+      "difficulty": "easy",
+      "type": "closest",
+      "kind": "number",
+      "q": "How many centimeters is the perimeter of a square with 4-cm sides?",
+      "answer": 16,
+      "unit": "centimeters",
+      "min": 0,
+      "max": 45
+    },
+    {
+      "id": "math-018",
+      "difficulty": "easy",
+      "type": "closest",
+      "kind": "duration",
+      "q": "How many minutes are in two and a half hours?",
+      "answer": 150,
+      "min": 0,
+      "max": 350
+    },
+    {
+      "id": "math-019",
+      "difficulty": "easy",
+      "type": "closest",
+      "kind": "percent",
+      "q": "What percentage is the same as the fraction one quarter?",
+      "answer": 25,
+      "min": 0,
+      "max": 100
+    },
+    {
+      "id": "math-020",
+      "difficulty": "easy",
+      "type": "closest",
+      "kind": "order",
+      "q": "Order these positive decimals from smallest to largest.",
+      "items": [
+        "0.07",
+        "0.2",
+        "0.5",
+        "0.61"
+      ]
+    },
+    {
+      "id": "math-021",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "What is 15% of 200?",
+      "options": [
+        "20",
+        "25",
+        "40",
+        "15",
+        "35",
+        "30"
+      ],
+      "answer": 5
+    },
+    {
+      "id": "math-022",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "What is 3 squared plus 4 squared?",
+      "options": [
+        "16",
+        "25",
+        "12",
+        "30",
+        "7",
+        "49"
+      ],
+      "answer": 1
+    },
+    {
+      "id": "math-023",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "Which number is prime?",
+      "options": [
+        "27",
+        "21",
+        "29",
+        "39",
+        "33",
+        "35"
+      ],
+      "answer": 2
+    },
+    {
+      "id": "math-024",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "What is the median of 2, 5, 8, 11, and 14?",
+      "options": [
+        "5",
+        "9",
+        "8",
+        "10",
+        "11",
+        "7"
+      ],
+      "answer": 2
+    },
+    {
+      "id": "math-025",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "What is 0.125 as a fraction in lowest terms?",
+      "options": [
+        "1/8",
+        "1/12",
+        "1/10",
+        "1/4",
+        "1/6",
+        "1/5"
+      ],
+      "answer": 0
+    },
+    {
+      "id": "math-026",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "What is the chance of rolling a 6 on one roll of a fair six-sided die?",
+      "options": [
+        "1/2",
+        "1/6",
+        "1/8",
+        "1/4",
+        "1/12",
+        "1/3"
+      ],
+      "answer": 1
+    },
+    {
+      "id": "math-027",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "What is 11 times 12?",
+      "options": [
+        "121",
+        "128",
+        "122",
+        "134",
+        "132",
+        "144"
+      ],
+      "answer": 4
+    },
+    {
+      "id": "math-028",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "What is the remainder when 29 is divided by 5?",
+      "options": [
+        "0",
+        "1",
+        "2",
+        "4",
+        "3"
+      ],
+      "answer": 3
+    },
+    {
+      "id": "math-029",
+      "difficulty": "medium",
+      "type": "typed",
+      "q": "What do we call a triangle with all three sides the same length?",
+      "answers": [
+        "Equilateral",
+        "Equilateral triangle"
+      ],
+      "exact": false
+    },
+    {
+      "id": "math-030",
+      "difficulty": "medium",
+      "type": "typed",
+      "q": "What is the specific term for the perimeter of a circle?",
+      "answers": [
+        "Circumference"
+      ],
+      "exact": false
+    },
+    {
+      "id": "math-031",
+      "difficulty": "medium",
+      "type": "typed",
+      "q": "What is the name of the longest side of a right triangle?",
+      "answers": [
+        "Hypotenuse"
+      ],
+      "exact": false
+    },
+    {
+      "id": "math-032",
+      "difficulty": "medium",
+      "type": "typed",
+      "q": "What is the name of an angle larger than 90 degrees and smaller than 180 degrees?",
+      "answers": [
+        "Obtuse angle",
+        "Obtuse"
+      ],
+      "exact": false
+    },
+    {
+      "id": "math-033",
+      "difficulty": "medium",
+      "type": "typed",
+      "q": "What value of x satisfies 3x + 5 = 26?",
+      "answers": [
+        "7",
+        "Seven"
+      ],
+      "exact": false
+    },
+    {
+      "id": "math-034",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "number",
+      "q": "What is 13 squared?",
+      "answer": 169,
+      "unit": "units",
+      "min": 0,
+      "max": 350
+    },
+    {
+      "id": "math-035",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "number",
+      "q": "What is 2 to the fifth power?",
+      "answer": 32,
+      "unit": "units",
+      "min": 0,
+      "max": 105
+    },
+    {
+      "id": "math-036",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "number",
+      "q": "How many diagonals does a quadrilateral have?",
+      "answer": 2,
+      "unit": "diagonals",
+      "min": 0,
+      "max": 12
+    },
+    {
+      "id": "math-037",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "number",
+      "q": "What is the least common multiple of 6 and 8?",
+      "answer": 24,
+      "unit": "units",
+      "min": 0,
+      "max": 85
+    },
+    {
+      "id": "math-038",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "number",
+      "q": "What is the sum of the first five positive integers?",
+      "answer": 15,
+      "unit": "units",
+      "min": 0,
+      "max": 45
+    },
+    {
+      "id": "math-039",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "percent",
+      "q": "If 60 out of 80 players answered correctly, what percentage did?",
+      "answer": 75,
+      "min": 0,
+      "max": 100
+    },
+    {
+      "id": "math-040",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "order",
+      "q": "Order these fractions from smallest to largest.",
+      "items": [
+        "1/8",
+        "1/3",
+        "5/8",
+        "3/4"
+      ]
+    },
+    {
+      "id": "math-041",
+      "difficulty": "hard",
+      "type": "choice",
+      "q": "What is the sum of the interior angles of a pentagon?",
+      "options": [
+        "450 degrees",
+        "360 degrees",
+        "720 degrees",
+        "630 degrees",
+        "900 degrees",
+        "540 degrees"
+      ],
+      "answer": 5
+    },
+    {
+      "id": "math-042",
+      "difficulty": "hard",
+      "type": "choice",
+      "q": "What is 49 times 11?",
+      "options": [
+        "539",
+        "519",
+        "549",
+        "489",
+        "559",
+        "529"
+      ],
+      "answer": 0
+    },
+    {
+      "id": "math-043",
+      "difficulty": "hard",
+      "type": "choice",
+      "q": "If x plus y equals 11 and x minus y equals 3, what is x?",
+      "options": [
+        "3",
+        "6",
+        "8",
+        "4",
+        "5",
+        "7"
+      ],
+      "answer": 5
+    },
+    {
+      "id": "math-044",
+      "difficulty": "hard",
+      "type": "typed",
+      "q": "What is the smallest prime factor of 91?",
+      "answers": [
+        "7",
+        "Seven"
+      ],
+      "exact": false
+    },
+    {
+      "id": "math-045",
+      "difficulty": "hard",
+      "type": "typed",
+      "q": "What is the greatest common factor of 36 and 60?",
+      "answers": [
+        "12",
+        "Twelve"
+      ],
+      "exact": false
+    },
+    {
+      "id": "math-046",
+      "difficulty": "hard",
+      "type": "typed",
+      "q": "What is a polygon with 12 sides called?",
+      "answers": [
+        "Dodecagon",
+        "Duodecagon",
+        "Twelve-sided polygon"
+      ],
+      "exact": false
+    },
+    {
+      "id": "math-047",
+      "difficulty": "hard",
+      "type": "closest",
+      "kind": "number",
+      "q": "How many two-digit numbers are multiples of 9?",
+      "answer": 10,
+      "unit": "numbers",
+      "min": 0,
+      "max": 30
+    },
+    {
+      "id": "math-048",
+      "difficulty": "hard",
+      "type": "closest",
+      "kind": "number",
+      "q": "What is 19 squared?",
+      "answer": 361,
+      "unit": "units",
+      "min": 0,
+      "max": 750
+    },
+    {
+      "id": "math-049",
+      "difficulty": "hard",
+      "type": "closest",
+      "kind": "number",
+      "q": "What is 1 plus 3 plus 5 plus 7 plus 9 plus 11?",
+      "answer": 36,
+      "unit": "units",
+      "min": 0,
+      "max": 100
+    },
+    {
+      "id": "math-050",
+      "difficulty": "hard",
+      "type": "closest",
+      "kind": "order",
+      "q": "Order these powers from smallest to largest.",
+      "items": [
+        "2 cubed",
+        "3 squared",
+        "4 squared",
+        "3 cubed"
+      ]
+    },
+    {
+      "id": "math-051",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "What is 43 plus 19?",
+      "options": [
+        "60",
+        "61",
+        "72",
+        "52",
+        "62",
+        "63"
+      ],
+      "answer": 4
+    },
+    {
+      "id": "math-052",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "What is a third of 27?",
+      "options": [
+        "6",
+        "9",
+        "10",
+        "12",
+        "7",
+        "8"
+      ],
+      "answer": 1
+    },
+    {
+      "id": "math-053",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Which decimal is halfway between 0 and 1?",
+      "options": [
+        "0.1",
+        "0.75",
+        "0.5",
+        "0.2",
+        "0.25",
+        "0.6"
+      ],
+      "answer": 2
+    },
+    {
+      "id": "math-054",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "What is 56 divided by 7?",
+      "options": [
+        "7",
+        "12",
+        "10",
+        "8",
+        "9",
+        "6"
+      ],
+      "answer": 3
+    },
+    {
+      "id": "math-055",
+      "difficulty": "medium",
+      "type": "typed",
+      "q": "What is the mathematical term for the number being divided in a division problem?",
+      "answers": [
+        "Dividend"
+      ],
+      "exact": false
+    },
+    {
+      "id": "math-056",
+      "difficulty": "easy",
+      "type": "typed",
+      "q": "What is a 2D shape with six straight sides called?",
+      "answers": [
+        "Hexagon"
+      ],
+      "exact": false
+    },
+    {
+      "id": "math-057",
+      "difficulty": "easy",
+      "type": "closest",
+      "kind": "number",
+      "q": "What is the difference between 72 and 58?",
+      "answer": 14,
+      "unit": "units",
+      "min": 0,
+      "max": 45
+    },
+    {
+      "id": "math-058",
+      "difficulty": "easy",
+      "type": "closest",
+      "kind": "number",
+      "q": "How many cents are three dimes and two quarters worth in US currency?",
+      "answer": 80,
+      "unit": "cents",
+      "min": 0,
+      "max": 175
+    },
+    {
+      "id": "math-059",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "duration",
+      "q": "How many minutes pass from 11:45 a.m. to 12:20 p.m.?",
+      "answer": 35,
+      "min": 0,
+      "max": 90
+    },
+    {
+      "id": "math-060",
+      "difficulty": "easy",
+      "type": "closest",
+      "kind": "order",
+      "q": "Order these numbers from least to greatest.",
+      "items": [
+        "Negative three",
+        "Zero",
+        "Two",
+        "Nine"
+      ]
+    },
+    {
+      "id": "math-061",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "What is three quarters plus one eighth?",
+      "options": [
+        "5/8",
+        "4/12",
+        "7/8",
+        "1/2",
+        "3/8",
+        "9/8"
+      ],
+      "answer": 2
+    },
+    {
+      "id": "math-062",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "If a $40 price goes up by 20%, what's the new price?",
+      "options": [
+        "$60",
+        "$42",
+        "$44",
+        "$50",
+        "$48",
+        "$46"
+      ],
+      "answer": 4
+    },
+    {
+      "id": "math-063",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "What is the next square number after 36?",
+      "options": [
+        "64",
+        "45",
+        "54",
+        "48",
+        "42",
+        "49"
+      ],
+      "answer": 5
+    },
+    {
+      "id": "math-064",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "What is the mean of 7, 11 and 15?",
+      "options": [
+        "14",
+        "12",
+        "10",
+        "11",
+        "13",
+        "9"
+      ],
+      "answer": 3
+    },
+    {
+      "id": "math-065",
+      "difficulty": "medium",
+      "type": "typed",
+      "q": "What term means the distance from the center of a circle to its edge?",
+      "answers": [
+        "Radius"
+      ],
+      "exact": false
+    },
+    {
+      "id": "math-066",
+      "difficulty": "medium",
+      "type": "typed",
+      "q": "What is the two-word name for a solid with a square base and four triangular faces meeting at one point?",
+      "answers": [
+        "Square pyramid"
+      ],
+      "exact": false
+    },
+    {
+      "id": "math-067",
+      "difficulty": "medium",
+      "type": "typed",
+      "q": "What is the mathematical term for a positive or negative whole number, or zero?",
+      "answers": [
+        "Integer"
+      ],
+      "exact": false
+    },
+    {
+      "id": "math-068",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "number",
+      "q": "If one side of a square measures 9 cm, what is its area in square centimeters?",
+      "answer": 81,
+      "unit": "square centimeters",
+      "min": 0,
+      "max": 180
+    },
+    {
+      "id": "math-069",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "percent",
+      "q": "What percentage is 12 out of 20?",
+      "answer": 60,
+      "min": 0,
+      "max": 100
+    },
+    {
+      "id": "math-070",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "order",
+      "q": "Order these fractions and decimals by value, smallest first.",
+      "items": [
+        "0.1",
+        "1/5",
+        "0.35",
+        "1/2"
+      ]
+    },
+    {
+      "id": "math-071",
+      "difficulty": "hard",
+      "type": "choice",
+      "q": "You drive 30 miles at 30 mph, then 30 more at 60 mph without stopping. What is your average speed?",
+      "options": [
+        "45 mph",
+        "40 mph",
+        "35 mph",
+        "48 mph",
+        "50 mph",
+        "55 mph"
+      ],
+      "answer": 1
+    },
+    {
+      "id": "math-072",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "What is the supplement of a 137-degree angle, in degrees?",
+      "options": [
+        "43",
+        "53",
+        "63",
+        "47",
+        "57",
+        "33"
+      ],
+      "answer": 0
+    },
+    {
+      "id": "math-073",
+      "difficulty": "hard",
+      "type": "typed",
+      "q": "A rectangle's perimeter is 34 cm. Its length is 3 cm more than its width. What's its length in cm?",
+      "answers": [
+        "10",
+        "Ten",
+        "10 cm",
+        "Ten cm"
+      ],
+      "exact": false
+    },
+    {
+      "id": "math-074",
+      "difficulty": "hard",
+      "type": "closest",
+      "kind": "number",
+      "q": "How many handshakes happen if five people each shake hands with every other person exactly once?",
+      "answer": 10,
+      "unit": "handshakes",
+      "min": 0,
+      "max": 28
+    },
+    {
+      "id": "math-075",
+      "difficulty": "hard",
+      "type": "closest",
+      "kind": "number",
+      "q": "What is 101 multiplied by 99?",
+      "answer": 9999,
+      "unit": "units",
+      "min": 0,
+      "max": 20000
+    },
+    {
+      "id": "math-076",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "number",
+      "q": "A drink mixes juice and water in a 2:3 ratio. How many cups of juice are used in 15 cups of the drink?",
+      "answer": 6,
+      "unit": "cups",
+      "min": 0,
+      "max": 15
+    },
+    {
+      "id": "math-077",
+      "difficulty": "hard",
+      "type": "choice",
+      "q": "A bag has 3 red and 2 blue marbles. If you draw 2 at random without replacement, what's the chance both are red?",
+      "options": [
+        "40%",
+        "36%",
+        "30%",
+        "50%",
+        "20%",
+        "60%"
+      ],
+      "answer": 2
+    }
+  ]
+}

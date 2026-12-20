@@ -1,0 +1,965 @@
+{
+  "category": "culture",
+  "questions": [
+    {
+      "id": "culture-001",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "What vegetable is usually carved for Halloween jack-o'-lanterns in the US?",
+      "options": [
+        "Pumpkin",
+        "Butternut squash",
+        "Parsnip",
+        "Beet",
+        "Rutabaga",
+        "Turnip"
+      ],
+      "answer": 0
+    },
+    {
+      "id": "culture-002",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Which country gives us the cherry blossom viewing tradition called hanami?",
+      "options": [
+        "South Korea",
+        "Japan",
+        "Vietnam",
+        "Thailand",
+        "China",
+        "Mongolia"
+      ],
+      "answer": 1
+    },
+    {
+      "id": "culture-003",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Which holiday is celebrated with an annual ball drop in Times Square?",
+      "options": [
+        "Christmas Eve",
+        "Valentine's Day",
+        "Labor Day",
+        "New Year's Eve",
+        "Fourth of July",
+        "Thanksgiving"
+      ],
+      "answer": 3
+    },
+    {
+      "id": "culture-004",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Which orange flower is widely used to decorate Día de Muertos altars in Mexico?",
+      "options": [
+        "Zinnia",
+        "Ranunculus",
+        "Tulip",
+        "Pansy",
+        "Daffodil",
+        "Marigold"
+      ],
+      "answer": 5
+    },
+    {
+      "id": "culture-005",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Which city is famous for its Oktoberfest held at the Theresienwiese?",
+      "options": [
+        "Salzburg",
+        "Zurich",
+        "Munich",
+        "Frankfurt",
+        "Vienna",
+        "Berlin"
+      ],
+      "answer": 2
+    },
+    {
+      "id": "culture-006",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "At Mexican parties, what is broken open to shower guests with candy?",
+      "options": [
+        "An ofrenda",
+        "A gourd rattle",
+        "A lantern",
+        "A sombrero",
+        "A piñata",
+        "A maraca"
+      ],
+      "answer": 4
+    },
+    {
+      "id": "culture-007",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Which holiday in the US is commonly associated with a big meal on the fourth Thursday of November?",
+      "options": [
+        "Presidents' Day",
+        "Thanksgiving",
+        "Veterans Day",
+        "Labor Day",
+        "Independence Day",
+        "Memorial Day"
+      ],
+      "answer": 1
+    },
+    {
+      "id": "culture-008",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "The Sambadrome Marquês de Sapucaí hosts major Carnival parades in which city?",
+      "options": [
+        "São Paulo",
+        "Salvador",
+        "Recife",
+        "Buenos Aires",
+        "Rio de Janeiro",
+        "Lisbon"
+      ],
+      "answer": 4
+    },
+    {
+      "id": "culture-009",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "What is the name for the Hawaiian garland often given as a welcome?",
+      "options": [
+        "Poncho",
+        "Kente",
+        "Lei",
+        "Sarong",
+        "Sari",
+        "Lavalava"
+      ],
+      "answer": 2
+    },
+    {
+      "id": "culture-010",
+      "difficulty": "easy",
+      "type": "typed",
+      "q": "What Indian festival is famous for throwing colored powder?",
+      "answers": [
+        "Holi"
+      ],
+      "exact": false
+    },
+    {
+      "id": "culture-011",
+      "difficulty": "easy",
+      "type": "typed",
+      "q": "Which holiday celebrates the birth of Jesus on December 25 in many churches?",
+      "answers": [
+        "Christmas",
+        "Christmas Day"
+      ],
+      "exact": false
+    },
+    {
+      "id": "culture-012",
+      "difficulty": "easy",
+      "type": "typed",
+      "q": "Which saint gives the March 17 Irish holiday its name?",
+      "answers": [
+        "Saint Patrick",
+        "St. Patrick",
+        "St Patrick",
+        "Patrick"
+      ],
+      "exact": false
+    },
+    {
+      "id": "culture-013",
+      "difficulty": "easy",
+      "type": "typed",
+      "q": "What Jewish spring holiday is marked by a seder meal?",
+      "answers": [
+        "Passover",
+        "Pesach",
+        "Pesaḥ"
+      ],
+      "exact": false
+    },
+    {
+      "id": "culture-014",
+      "difficulty": "easy",
+      "type": "typed",
+      "q": "What month of the Islamic calendar involves daily fasting from dawn until sunset?",
+      "answers": [
+        "Ramadan",
+        "Ramazan"
+      ],
+      "exact": false
+    },
+    {
+      "id": "culture-015",
+      "difficulty": "easy",
+      "type": "closest",
+      "kind": "number",
+      "q": "How many nights does Hanukkah last?",
+      "answer": 8,
+      "unit": "nights",
+      "min": 0,
+      "max": 23
+    },
+    {
+      "id": "culture-016",
+      "difficulty": "easy",
+      "type": "closest",
+      "kind": "number",
+      "q": "How many animals make up a full cycle of the Chinese zodiac?",
+      "answer": 12,
+      "unit": "animals",
+      "min": 0,
+      "max": 30
+    },
+    {
+      "id": "culture-017",
+      "difficulty": "easy",
+      "type": "closest",
+      "kind": "number",
+      "q": "How many outer candles are on a wreath that marks the Sundays of Advent?",
+      "answer": 4,
+      "unit": "candles",
+      "min": 0,
+      "max": 14
+    },
+    {
+      "id": "culture-018",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "number",
+      "q": "How many points are on the maple leaf in the middle of Canada's national flag?",
+      "answer": 11,
+      "unit": "points",
+      "min": 0,
+      "max": 28
+    },
+    {
+      "id": "culture-019",
+      "difficulty": "easy",
+      "type": "closest",
+      "kind": "location",
+      "q": "Pin the English monument where people gather to watch the summer solstice sunrise.",
+      "answer": {
+        "lat": 51.179,
+        "lng": -1.826
+      },
+      "label": "Stonehenge, Wiltshire, England"
+    },
+    {
+      "id": "culture-020",
+      "difficulty": "easy",
+      "type": "closest",
+      "kind": "order",
+      "q": "Order these annual events by date in a calendar year, earliest first.",
+      "items": [
+        "Valentine's Day",
+        "Halloween",
+        "Christmas Day",
+        "New Year's Eve"
+      ]
+    },
+    {
+      "id": "culture-021",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "Which Jewish New Year food traditionally symbolizes the wish for a sweet year?",
+      "options": [
+        "Parsley in salt water",
+        "Matzo",
+        "Jelly doughnuts",
+        "Potato pancakes",
+        "Bitter herbs",
+        "Apples with honey"
+      ],
+      "answer": 5
+    },
+    {
+      "id": "culture-022",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "Which custom is a way for Dutch children to receive a small gift during Sinterklaas celebrations?",
+      "options": [
+        "Leaving a bowl of porridge outside",
+        "Dressing a doll as the spring queen",
+        "Hiding a slice of fruitcake",
+        "Leaving out a shoe for gifts",
+        "Carving turnip lanterns",
+        "Painting eggs"
+      ],
+      "answer": 3
+    },
+    {
+      "id": "culture-023",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "Which festival in Buñol, Spain, is famous for pelting people with tomatoes?",
+      "options": [
+        "La Tomatina",
+        "Feria de Abril",
+        "La Mercè",
+        "Las Fallas",
+        "Semana Santa",
+        "San Fermín"
+      ],
+      "answer": 0
+    },
+    {
+      "id": "culture-024",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "What is the Japanese folding-paper art often used to make cranes?",
+      "options": [
+        "Shodō",
+        "Ikebana",
+        "Origami",
+        "Kintsugi",
+        "Sumi-e",
+        "Ukiyo-e"
+      ],
+      "answer": 2
+    },
+    {
+      "id": "culture-025",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "In France, what do you call the small charm baked into a traditional galette des rois?",
+      "options": [
+        "Brioche",
+        "Couronne",
+        "Crêpe",
+        "Fève",
+        "Croûte",
+        "Glaçage"
+      ],
+      "answer": 3
+    },
+    {
+      "id": "culture-026",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "In Scotland, 'first-footing' is a tradition tied to what occasion?",
+      "options": [
+        "New Year",
+        "A wedding's first dance",
+        "The summer solstice",
+        "Harvest",
+        "Easter",
+        "A christening"
+      ],
+      "answer": 0
+    },
+    {
+      "id": "culture-027",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "In Vesak traditions, which figure's life and enlightenment are commemorated?",
+      "options": [
+        "Krishna",
+        "Laozi",
+        "Mahavira",
+        "Confucius",
+        "Guru Nanak",
+        "The Buddha"
+      ],
+      "answer": 5
+    },
+    {
+      "id": "culture-028",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "The formal tea ceremony called chanoyu is from where?",
+      "options": [
+        "India",
+        "Thailand",
+        "South Korea",
+        "Sri Lanka",
+        "Japan",
+        "China"
+      ],
+      "answer": 4
+    },
+    {
+      "id": "culture-029",
+      "difficulty": "medium",
+      "type": "typed",
+      "q": "What is the name of the Māori greeting that involves pressing noses?",
+      "answers": [
+        "Hongi"
+      ],
+      "exact": false
+    },
+    {
+      "id": "culture-030",
+      "difficulty": "medium",
+      "type": "typed",
+      "q": "Which saint's day is marked in parts of Scandinavia with a crown of candles and white robes?",
+      "answers": [
+        "Saint Lucia",
+        "St. Lucia",
+        "Saint Lucy",
+        "St Lucy"
+      ],
+      "exact": false
+    },
+    {
+      "id": "culture-031",
+      "difficulty": "medium",
+      "type": "typed",
+      "q": "What is the Thai New Year water festival called?",
+      "answers": [
+        "Songkran"
+      ],
+      "exact": false
+    },
+    {
+      "id": "culture-032",
+      "difficulty": "medium",
+      "type": "typed",
+      "q": "What is the Jewish spinning top used in a traditional Hanukkah game called?",
+      "answers": [
+        "Dreidel",
+        "Dreidl"
+      ],
+      "exact": false
+    },
+    {
+      "id": "culture-033",
+      "difficulty": "hard",
+      "type": "typed",
+      "q": "What is the name for a Welsh festival of competitive poetry, music and other arts?",
+      "answers": [
+        "Eisteddfod"
+      ],
+      "exact": false
+    },
+    {
+      "id": "culture-034",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "number",
+      "q": "How many grapes are traditionally eaten as midnight strikes on New Year's Eve in Spain?",
+      "answer": 12,
+      "unit": "grapes",
+      "min": 0,
+      "max": 28
+    },
+    {
+      "id": "culture-035",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "number",
+      "q": "How many sides are on a traditional Hanukkah dreidel?",
+      "answer": 4,
+      "unit": "sides",
+      "min": 0,
+      "max": 14
+    },
+    {
+      "id": "culture-036",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "number",
+      "q": "How many colored candles does a kinara hold for Kwanzaa?",
+      "answer": 7,
+      "unit": "candles",
+      "min": 0,
+      "max": 18
+    },
+    {
+      "id": "culture-037",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "year",
+      "q": "In what year was the first Macy's Thanksgiving Day Parade held in New York?",
+      "answer": 1924,
+      "min": 1850,
+      "max": 2030
+    },
+    {
+      "id": "culture-038",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "location",
+      "q": "Pin the central square where Siena's Palio horse race takes place.",
+      "answer": {
+        "lat": 43.318,
+        "lng": 11.332
+      },
+      "label": "Piazza del Campo, Siena, Italy"
+    },
+    {
+      "id": "culture-039",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "location",
+      "q": "Pin the Indian city home to the Golden Temple, a center of Sikh pilgrimage.",
+      "answer": {
+        "lat": 31.62,
+        "lng": 74.877
+      },
+      "label": "Amritsar, India"
+    },
+    {
+      "id": "culture-040",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "order",
+      "q": "Order these observances by their fixed dates in the Gregorian calendar, earliest in the year first.",
+      "items": [
+        "International Women's Day",
+        "Bastille Day",
+        "Halloween",
+        "Boxing Day"
+      ]
+    },
+    {
+      "id": "culture-041",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "Which traditional head covering is held in place by a black cord called an agal?",
+      "options": [
+        "Fez",
+        "Keffiyeh",
+        "Pakul",
+        "Kufi cap",
+        "Béret",
+        "Sombrero"
+      ],
+      "answer": 1
+    },
+    {
+      "id": "culture-042",
+      "difficulty": "hard",
+      "type": "choice",
+      "q": "At Japan's Setsubun, what ogre-like figures are driven away by throwing beans?",
+      "options": [
+        "Kappa",
+        "Tanuki",
+        "Kami",
+        "Oni",
+        "Tengu",
+        "Kitsune"
+      ],
+      "answer": 3
+    },
+    {
+      "id": "culture-043",
+      "difficulty": "hard",
+      "type": "choice",
+      "q": "Which Andean festival honoring the sun is celebrated at Cusco's Sacsayhuamán in June?",
+      "options": [
+        "Inti Raymi",
+        "Día de los Reyes",
+        "Festa Junina",
+        "Carnaval de Oruro",
+        "Fiesta de la Candelaria",
+        "Fiesta de la Vendimia"
+      ],
+      "answer": 0
+    },
+    {
+      "id": "culture-044",
+      "difficulty": "hard",
+      "type": "typed",
+      "q": "What Arabic word means the pre-dawn meal eaten before a Ramadan fast?",
+      "answers": [
+        "Suhoor",
+        "Suhur",
+        "Sahur"
+      ],
+      "exact": false
+    },
+    {
+      "id": "culture-045",
+      "difficulty": "hard",
+      "type": "typed",
+      "q": "What is the Welsh carved wooden token traditionally offered as a romantic gift?",
+      "answers": [
+        "Lovespoon",
+        "Love spoon"
+      ],
+      "exact": false
+    },
+    {
+      "id": "culture-046",
+      "difficulty": "hard",
+      "type": "typed",
+      "q": "What is the Korean rice cake soup traditionally eaten at Seollal?",
+      "answers": [
+        "Tteokguk",
+        "Ttokguk",
+        "Ddeokguk"
+      ],
+      "exact": false
+    },
+    {
+      "id": "culture-047",
+      "difficulty": "hard",
+      "type": "closest",
+      "kind": "number",
+      "q": "On which day of the Persian New Year does Iran observe Sizdah Bedar, the end of the Nowruz celebrations?",
+      "answer": 13,
+      "unit": "day",
+      "min": 1,
+      "max": 31
+    },
+    {
+      "id": "culture-048",
+      "difficulty": "hard",
+      "type": "closest",
+      "kind": "year",
+      "q": "In what year did Maulana Karenga first celebrate Kwanzaa?",
+      "answer": 1966,
+      "min": 1850,
+      "max": 2030
+    },
+    {
+      "id": "culture-049",
+      "difficulty": "hard",
+      "type": "closest",
+      "kind": "location",
+      "q": "Pin the town that hosts the festival known as the Battle of the Oranges.",
+      "answer": {
+        "lat": 45.466,
+        "lng": 7.876
+      },
+      "label": "Ivrea, Italy"
+    },
+    {
+      "id": "culture-050",
+      "difficulty": "hard",
+      "type": "closest",
+      "kind": "order",
+      "q": "Order these national observances by calendar date, earliest in the year first.",
+      "items": [
+        "Waitangi Day in New Zealand",
+        "St. George's Day in England",
+        "Canada Day",
+        "St. Andrew's Day in Scotland"
+      ]
+    },
+    {
+      "id": "culture-051",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "What are children traditionally asked to hunt for on Easter in many countries?",
+      "options": [
+        "Flowers",
+        "Candles",
+        "Chocolate coins",
+        "Paper crowns",
+        "Wooden stars",
+        "Decorated eggs"
+      ],
+      "answer": 5
+    },
+    {
+      "id": "culture-052",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "What is customary before stepping past the entrance of many Japanese homes?",
+      "options": [
+        "Bring in a lit candle",
+        "Leave your coat on",
+        "Remove your shoes",
+        "Bow toward the kitchen",
+        "Clap twice",
+        "Turn around once"
+      ],
+      "answer": 2
+    },
+    {
+      "id": "culture-053",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "What are the small clay lights called diyas that are traditionally lit for Diwali?",
+      "options": [
+        "Fireplace logs",
+        "Small oil lamps",
+        "Neon signs",
+        "Paper lanterns",
+        "Electric flashlights",
+        "Bamboo torches"
+      ],
+      "answer": 1
+    },
+    {
+      "id": "culture-054",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "What kind of performance is a traditional Māori haka?",
+      "options": [
+        "A tap-dance duet",
+        "A ballroom waltz",
+        "A square dance",
+        "A ribbon dance",
+        "A ceremonial group performance",
+        "A solo ballet"
+      ],
+      "answer": 4
+    },
+    {
+      "id": "culture-055",
+      "difficulty": "medium",
+      "type": "typed",
+      "q": "What is the common name for the meal that breaks the daily Ramadan fast at sunset?",
+      "answers": [
+        "Iftar",
+        "Iftaar"
+      ],
+      "exact": false
+    },
+    {
+      "id": "culture-056",
+      "difficulty": "easy",
+      "type": "typed",
+      "q": "What is the name of the Brazilian dance and music form central to Rio Carnival parades?",
+      "answers": [
+        "Samba"
+      ],
+      "exact": false
+    },
+    {
+      "id": "culture-057",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "duration",
+      "q": "How many minutes of silence are traditionally observed in Britain at 11 a.m. on Armistice Day?",
+      "answer": 2,
+      "min": 0,
+      "max": 12
+    },
+    {
+      "id": "culture-058",
+      "difficulty": "easy",
+      "type": "closest",
+      "kind": "number",
+      "q": "On which day of February is Valentine's Day traditionally observed?",
+      "answer": 14,
+      "unit": "day of February",
+      "min": 1,
+      "max": 29
+    },
+    {
+      "id": "culture-059",
+      "difficulty": "easy",
+      "type": "closest",
+      "kind": "location",
+      "q": "Pin the US city where Mardi Gras parades traditionally feature throws of beads from floats.",
+      "answer": {
+        "lat": 29.953,
+        "lng": -90.071
+      },
+      "label": "New Orleans, Louisiana, USA"
+    },
+    {
+      "id": "culture-060",
+      "difficulty": "easy",
+      "type": "closest",
+      "kind": "order",
+      "q": "Order these fixed-date holidays in the order they occur during a year.",
+      "items": [
+        "St. Patrick's Day",
+        "Juneteenth",
+        "US Independence Day",
+        "US Veterans Day"
+      ]
+    },
+    {
+      "id": "culture-061",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "Which festival in Thailand features floating baskets of lights sent onto rivers and ponds?",
+      "options": [
+        "Holi",
+        "Setsubun",
+        "Songkran",
+        "Chuseok",
+        "Loy Krathong",
+        "Vesak"
+      ],
+      "answer": 4
+    },
+    {
+      "id": "culture-062",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "At a traditional Finnish sauna, what is the whisk made of leafy branches most often made from?",
+      "options": [
+        "Oak",
+        "Holly",
+        "Willow",
+        "Birch",
+        "Eucalyptus",
+        "Pine"
+      ],
+      "answer": 3
+    },
+    {
+      "id": "culture-063",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "In Korean etiquette, what is a respectful way to give or receive an item from an elder?",
+      "options": [
+        "Use both hands",
+        "Put it on the ground",
+        "Point at it first",
+        "Hold it above your head",
+        "Hold it behind your back",
+        "Toss it gently"
+      ],
+      "answer": 0
+    },
+    {
+      "id": "culture-064",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "Which group of islands hosts the Up Helly Aa fire festival in Lerwick?",
+      "options": [
+        "Isles of Scilly",
+        "Orkney",
+        "Outer Hebrides",
+        "Channel Islands",
+        "Faroe Islands",
+        "Shetland"
+      ],
+      "answer": 5
+    },
+    {
+      "id": "culture-065",
+      "difficulty": "medium",
+      "type": "typed",
+      "q": "What Spanish word for 'offering' names the arrangement that honors the dead on Día de Muertos?",
+      "answers": [
+        "Ofrenda"
+      ],
+      "exact": false
+    },
+    {
+      "id": "culture-066",
+      "difficulty": "medium",
+      "type": "typed",
+      "q": "Which name is given to the intricate wax-resist eggs traditionally decorated in Ukraine?",
+      "answers": [
+        "Pysanky",
+        "Pysanka"
+      ],
+      "exact": false
+    },
+    {
+      "id": "culture-067",
+      "difficulty": "medium",
+      "type": "typed",
+      "q": "What is the name of the custom of wrapping gifts and bundles in square cloth in Japan?",
+      "answers": [
+        "Furoshiki"
+      ],
+      "exact": false
+    },
+    {
+      "id": "culture-068",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "location",
+      "q": "Pin the Scottish city where the annual Fringe festival takes place.",
+      "answer": {
+        "lat": 55.951,
+        "lng": -3.189
+      },
+      "label": "Edinburgh, Scotland, UK"
+    },
+    {
+      "id": "culture-069",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "number",
+      "q": "On which day of the first lunar month does China's Lantern Festival take place?",
+      "answer": 15,
+      "unit": "day of the month",
+      "min": 1,
+      "max": 30
+    },
+    {
+      "id": "culture-070",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "order",
+      "q": "Order these events in a traditional Japanese tea ceremony, earliest first.",
+      "items": [
+        "Guests enter the tea room",
+        "The host whisks the tea",
+        "The guest drinks the tea",
+        "The bowl is returned to the host"
+      ]
+    },
+    {
+      "id": "culture-071",
+      "difficulty": "hard",
+      "type": "choice",
+      "q": "Which Jain festival is marked by fasting, self-reflection and asking for forgiveness?",
+      "options": [
+        "Diwali",
+        "Paryushana",
+        "Nowruz",
+        "Holi",
+        "Navratri",
+        "Vesak"
+      ],
+      "answer": 1
+    },
+    {
+      "id": "culture-072",
+      "difficulty": "hard",
+      "type": "choice",
+      "q": "Which event in the life of Jesus is commemorated by Ethiopia's Timkat festival?",
+      "options": [
+        "His birth",
+        "His entry into Jerusalem",
+        "His baptism",
+        "His Transfiguration",
+        "The Last Supper",
+        "His Ascension"
+      ],
+      "answer": 2
+    },
+    {
+      "id": "culture-073",
+      "difficulty": "hard",
+      "type": "typed",
+      "q": "What name is given to the red money envelope exchanged for Lunar New Year in Mandarin?",
+      "answers": [
+        "Hóngbāo",
+        "Hongbao",
+        "Hong bao"
+      ],
+      "exact": false
+    },
+    {
+      "id": "culture-074",
+      "difficulty": "hard",
+      "type": "closest",
+      "kind": "location",
+      "q": "Pin Cooper's Hill near Brockworth, England, where the annual cheese-rolling race takes place.",
+      "answer": {
+        "lat": 51.831,
+        "lng": -2.161
+      },
+      "label": "Cooper's Hill, Brockworth, England"
+    },
+    {
+      "id": "culture-075",
+      "difficulty": "hard",
+      "type": "closest",
+      "kind": "number",
+      "q": "On which night of the eighth lunar month is Japan's main traditional Tsukimi moon viewing held?",
+      "answer": 15,
+      "unit": "night",
+      "min": 1,
+      "max": 30
+    }
+  ]
+}

@@ -1,0 +1,973 @@
+{
+  "category": "geography",
+  "questions": [
+    {
+      "id": "geography-001",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Which ocean is immediately west of mainland California?",
+      "options": [
+        "Indian Ocean",
+        "Arctic Ocean",
+        "Atlantic Ocean",
+        "Southern Ocean",
+        "Pacific Ocean"
+      ],
+      "answer": 4
+    },
+    {
+      "id": "geography-002",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Which continent contains the Sahara?",
+      "options": [
+        "Asia",
+        "Australia",
+        "South America",
+        "Europe",
+        "North America",
+        "Africa"
+      ],
+      "answer": 5
+    },
+    {
+      "id": "geography-003",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Which country shares mainland Spain's western border?",
+      "options": [
+        "Andorra",
+        "Italy",
+        "Portugal",
+        "Belgium",
+        "Greece",
+        "France"
+      ],
+      "answer": 2
+    },
+    {
+      "id": "geography-004",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "What city is the capital of France?",
+      "options": [
+        "Paris",
+        "Toulouse",
+        "Marseille",
+        "Lyon",
+        "Bordeaux",
+        "Strasbourg"
+      ],
+      "answer": 0
+    },
+    {
+      "id": "geography-005",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "What is the longest river in South America?",
+      "options": [
+        "Orinoco",
+        "Amazon",
+        "São Francisco",
+        "Paraná",
+        "Uruguay",
+        "Magdalena"
+      ],
+      "answer": 1
+    },
+    {
+      "id": "geography-006",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Which mountain range runs down the western side of South America?",
+      "options": [
+        "Himalayas",
+        "Appalachians",
+        "Atlas Mountains",
+        "Andes",
+        "Rockies",
+        "Alps"
+      ],
+      "answer": 3
+    },
+    {
+      "id": "geography-007",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Which is the largest of the four main islands of Japan?",
+      "options": [
+        "Shikoku",
+        "Kyushu",
+        "Hokkaido",
+        "Honshu"
+      ],
+      "answer": 3
+    },
+    {
+      "id": "geography-008",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Which US state is a group of islands in the central Pacific?",
+      "options": [
+        "Hawaii",
+        "California",
+        "Washington",
+        "Florida",
+        "Alaska",
+        "Oregon"
+      ],
+      "answer": 0
+    },
+    {
+      "id": "geography-009",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Which sea lies between southern Europe and North Africa?",
+      "options": [
+        "Black Sea",
+        "North Sea",
+        "Baltic Sea",
+        "Caribbean Sea",
+        "Red Sea",
+        "Mediterranean Sea"
+      ],
+      "answer": 5
+    },
+    {
+      "id": "geography-010",
+      "difficulty": "easy",
+      "type": "typed",
+      "q": "What is the capital of Japan?",
+      "answers": [
+        "Tokyo"
+      ],
+      "exact": false
+    },
+    {
+      "id": "geography-011",
+      "difficulty": "easy",
+      "type": "typed",
+      "q": "What is the imaginary line at zero degrees latitude called?",
+      "answers": [
+        "Equator",
+        "The Equator"
+      ],
+      "exact": false
+    },
+    {
+      "id": "geography-012",
+      "difficulty": "easy",
+      "type": "typed",
+      "q": "What is the common name of the island country directly south of Florida, across the Florida Straits?",
+      "answers": [
+        "Cuba"
+      ],
+      "exact": false
+    },
+    {
+      "id": "geography-013",
+      "difficulty": "easy",
+      "type": "typed",
+      "q": "What is the capital of Italy?",
+      "answers": [
+        "Rome"
+      ],
+      "exact": false
+    },
+    {
+      "id": "geography-014",
+      "difficulty": "medium",
+      "type": "typed",
+      "q": "Which US state shares the Niagara River with Ontario?",
+      "answers": [
+        "New York",
+        "New York State",
+        "NY"
+      ],
+      "exact": false
+    },
+    {
+      "id": "geography-015",
+      "difficulty": "easy",
+      "type": "closest",
+      "kind": "number",
+      "q": "How many states make up the contiguous United States?",
+      "answer": 48,
+      "unit": "states",
+      "min": 0,
+      "max": 85
+    },
+    {
+      "id": "geography-016",
+      "difficulty": "easy",
+      "type": "closest",
+      "kind": "percent",
+      "q": "Approximately what percentage of Earth's surface is covered by the ocean, to the nearest percent?",
+      "answer": 71,
+      "min": 0,
+      "max": 100
+    },
+    {
+      "id": "geography-017",
+      "difficulty": "easy",
+      "type": "closest",
+      "kind": "location",
+      "q": "Pin the Egyptian capital that straddles the Nile just before its delta.",
+      "answer": {
+        "lat": 30.045,
+        "lng": 31.237
+      },
+      "label": "Cairo, Egypt"
+    },
+    {
+      "id": "geography-018",
+      "difficulty": "easy",
+      "type": "closest",
+      "kind": "location",
+      "q": "Pin the French port city of Marseille.",
+      "answer": {
+        "lat": 43.297,
+        "lng": 5.37
+      },
+      "label": "Marseille, France"
+    },
+    {
+      "id": "geography-019",
+      "difficulty": "easy",
+      "type": "closest",
+      "kind": "location",
+      "q": "Pin Mount Everest, the tallest mountain above sea level.",
+      "answer": {
+        "lat": 27.988,
+        "lng": 86.925
+      },
+      "label": "Nepal–China border"
+    },
+    {
+      "id": "geography-020",
+      "difficulty": "easy",
+      "type": "closest",
+      "kind": "order",
+      "q": "Order these US states from west to east by location of their capitals.",
+      "items": [
+        "California",
+        "Colorado",
+        "Kansas",
+        "Massachusetts"
+      ]
+    },
+    {
+      "id": "geography-021",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "Which country is completely surrounded by South Africa?",
+      "options": [
+        "Zimbabwe",
+        "Lesotho",
+        "Namibia",
+        "Eswatini",
+        "Mozambique",
+        "Botswana"
+      ],
+      "answer": 1
+    },
+    {
+      "id": "geography-022",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Which South American country has Quito as its capital?",
+      "options": [
+        "Colombia",
+        "Bolivia",
+        "Ecuador",
+        "Chile",
+        "Uruguay",
+        "Peru"
+      ],
+      "answer": 2
+    },
+    {
+      "id": "geography-023",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "Which country occupies most of the Ganges–Brahmaputra Delta?",
+      "options": [
+        "Nepal",
+        "India",
+        "Sri Lanka",
+        "Bhutan",
+        "Bangladesh",
+        "Myanmar"
+      ],
+      "answer": 4
+    },
+    {
+      "id": "geography-024",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "Which large island is shared by Indonesia, Malaysia and Brunei?",
+      "options": [
+        "Sulawesi",
+        "New Guinea",
+        "Luzon",
+        "Java",
+        "Borneo",
+        "Sumatra"
+      ],
+      "answer": 4
+    },
+    {
+      "id": "geography-025",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "Which mountain range traditionally marks part of the boundary between Europe and Asia?",
+      "options": [
+        "Carpathians",
+        "Pyrenees",
+        "Alps",
+        "Urals",
+        "Balkan Mountains",
+        "Apennines"
+      ],
+      "answer": 3
+    },
+    {
+      "id": "geography-026",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "Which river runs through Vienna and Budapest?",
+      "options": [
+        "Vistula",
+        "Danube",
+        "Seine",
+        "Dnieper",
+        "Elbe",
+        "Rhine"
+      ],
+      "answer": 1
+    },
+    {
+      "id": "geography-027",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "Which sea is connected to the Sea of Marmara by the Bosphorus?",
+      "options": [
+        "Black Sea",
+        "Ionian Sea",
+        "Caspian Sea",
+        "Adriatic Sea",
+        "Aegean Sea",
+        "Baltic Sea"
+      ],
+      "answer": 0
+    },
+    {
+      "id": "geography-028",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "Which country has a coast on the Atlantic, a capital at Dakar and borders on both sides of The Gambia?",
+      "options": [
+        "Sierra Leone",
+        "Guinea",
+        "Senegal",
+        "Mauritania",
+        "Ghana",
+        "Côte d'Ivoire"
+      ],
+      "answer": 2
+    },
+    {
+      "id": "geography-029",
+      "difficulty": "medium",
+      "type": "typed",
+      "q": "What is the capital of New Zealand?",
+      "answers": [
+        "Wellington"
+      ],
+      "exact": false
+    },
+    {
+      "id": "geography-030",
+      "difficulty": "medium",
+      "type": "typed",
+      "q": "Which large African lake is bordered by Tanzania, Uganda and Kenya?",
+      "answers": [
+        "Lake Victoria",
+        "Victoria"
+      ],
+      "exact": false
+    },
+    {
+      "id": "geography-031",
+      "difficulty": "medium",
+      "type": "typed",
+      "q": "What is the capital of Sweden?",
+      "answers": [
+        "Stockholm"
+      ],
+      "exact": false
+    },
+    {
+      "id": "geography-032",
+      "difficulty": "medium",
+      "type": "typed",
+      "q": "What is the capital of Argentina?",
+      "answers": [
+        "Buenos Aires"
+      ],
+      "exact": false
+    },
+    {
+      "id": "geography-033",
+      "difficulty": "medium",
+      "type": "typed",
+      "q": "What is the name of the strait separating Spain and Morocco?",
+      "answers": [
+        "Strait of Gibraltar",
+        "Gibraltar Strait"
+      ],
+      "exact": false
+    },
+    {
+      "id": "geography-034",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "number",
+      "q": "How long is Earth's equator, in kilometers to the nearest thousand?",
+      "answer": 40000,
+      "unit": "kilometers",
+      "min": 0,
+      "max": 80000
+    },
+    {
+      "id": "geography-035",
+      "difficulty": "easy",
+      "type": "closest",
+      "kind": "number",
+      "q": "How many Great Lakes are on the US–Canada border or within the US?",
+      "answer": 5,
+      "unit": "lakes",
+      "min": 0,
+      "max": 15
+    },
+    {
+      "id": "geography-036",
+      "difficulty": "hard",
+      "type": "closest",
+      "kind": "location",
+      "q": "Pin the Indian Ocean island nation of Mauritius.",
+      "answer": {
+        "lat": -20.276,
+        "lng": 57.565
+      },
+      "label": "Mauritius"
+    },
+    {
+      "id": "geography-037",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "location",
+      "q": "Pin Cape Town, the coastal city below Table Mountain.",
+      "answer": {
+        "lat": -33.925,
+        "lng": 18.424
+      },
+      "label": "Cape Town, South Africa"
+    },
+    {
+      "id": "geography-038",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "location",
+      "q": "Pin the island of Iceland near the middle of its land area.",
+      "answer": {
+        "lat": 64.963,
+        "lng": -19.021
+      },
+      "label": "Iceland"
+    },
+    {
+      "id": "geography-039",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "location",
+      "q": "Pin the city of Vancouver in western Canada.",
+      "answer": {
+        "lat": 49.283,
+        "lng": -123.121
+      },
+      "label": "Vancouver, British Columbia, Canada"
+    },
+    {
+      "id": "geography-040",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "order",
+      "q": "Order these cities by their latitude from farthest north to farthest south.",
+      "items": [
+        "Reykjavík",
+        "Oslo",
+        "Rome",
+        "Athens"
+      ]
+    },
+    {
+      "id": "geography-041",
+      "difficulty": "hard",
+      "type": "choice",
+      "q": "Which country has a narrow extension called the Wakhan Corridor?",
+      "options": [
+        "Pakistan",
+        "Kyrgyzstan",
+        "Turkmenistan",
+        "Tajikistan",
+        "Uzbekistan",
+        "Afghanistan"
+      ],
+      "answer": 5
+    },
+    {
+      "id": "geography-042",
+      "difficulty": "hard",
+      "type": "choice",
+      "q": "In which country are the Simien Mountains?",
+      "options": [
+        "Tanzania",
+        "Eritrea",
+        "Ethiopia",
+        "Kenya",
+        "Rwanda",
+        "Uganda"
+      ],
+      "answer": 2
+    },
+    {
+      "id": "geography-043",
+      "difficulty": "hard",
+      "type": "choice",
+      "q": "Which Brazilian city is on the Rio Negro near its meeting with the Amazon's upper main channel?",
+      "options": [
+        "Manaus",
+        "Recife",
+        "Porto Alegre",
+        "Belém",
+        "Santarém",
+        "Fortaleza"
+      ],
+      "answer": 0
+    },
+    {
+      "id": "geography-044",
+      "difficulty": "hard",
+      "type": "typed",
+      "q": "Which tiny country is bordered only by Switzerland and Austria?",
+      "answers": [
+        "Liechtenstein"
+      ],
+      "exact": false
+    },
+    {
+      "id": "geography-045",
+      "difficulty": "easy",
+      "type": "typed",
+      "q": "What name completes '___ Strait,' the waterway between Alaska and Russia?",
+      "answers": [
+        "Bering",
+        "Bering Strait"
+      ],
+      "exact": false
+    },
+    {
+      "id": "geography-046",
+      "difficulty": "hard",
+      "type": "closest",
+      "kind": "number",
+      "q": "To the nearest 100 meters, what is the elevation of Kilimanjaro's summit above sea level?",
+      "answer": 5900,
+      "unit": "meters",
+      "min": 0,
+      "max": 10000
+    },
+    {
+      "id": "geography-047",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "number",
+      "q": "How many degrees of longitude separate the prime meridian from the antimeridian?",
+      "answer": 180,
+      "unit": "degrees",
+      "min": 0,
+      "max": 360
+    },
+    {
+      "id": "geography-048",
+      "difficulty": "hard",
+      "type": "closest",
+      "kind": "location",
+      "q": "Pin the Asian city of Samarkand, a major stop on the Silk Road.",
+      "answer": {
+        "lat": 39.655,
+        "lng": 66.959
+      },
+      "label": "Samarkand, Uzbekistan"
+    },
+    {
+      "id": "geography-049",
+      "difficulty": "hard",
+      "type": "closest",
+      "kind": "location",
+      "q": "Pin Lake Titicaca, which straddles the Peru–Bolivia border.",
+      "answer": {
+        "lat": -15.85,
+        "lng": -69.4
+      },
+      "label": "Lake Titicaca"
+    },
+    {
+      "id": "geography-050",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "order",
+      "q": "Order these countries by total area, largest to smallest.",
+      "items": [
+        "Canada",
+        "Brazil",
+        "India",
+        "France"
+      ]
+    },
+    {
+      "id": "geography-051",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Which continent includes the countries of Norway, Slovakia and Albania?",
+      "options": [
+        "Africa",
+        "North America",
+        "Australia",
+        "South America",
+        "Europe",
+        "Asia"
+      ],
+      "answer": 4
+    },
+    {
+      "id": "geography-052",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "Which country includes the island of Corsica?",
+      "options": [
+        "Malta",
+        "France",
+        "Italy",
+        "Tunisia",
+        "Spain",
+        "Greece"
+      ],
+      "answer": 1
+    },
+    {
+      "id": "geography-053",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Which country entirely surrounds Vatican City?",
+      "options": [
+        "France",
+        "San Marino",
+        "Austria",
+        "Switzerland",
+        "Monaco",
+        "Italy"
+      ],
+      "answer": 5
+    },
+    {
+      "id": "geography-054",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Which ocean lies between most of Africa's east coast and western Australia?",
+      "options": [
+        "Arctic Ocean",
+        "Southern Ocean",
+        "Pacific Ocean",
+        "Indian Ocean",
+        "Atlantic Ocean"
+      ],
+      "answer": 3
+    },
+    {
+      "id": "geography-055",
+      "difficulty": "easy",
+      "type": "typed",
+      "q": "What is the capital of Canada?",
+      "answers": [
+        "Ottawa"
+      ],
+      "exact": false
+    },
+    {
+      "id": "geography-056",
+      "difficulty": "easy",
+      "type": "typed",
+      "q": "Which US state is directly south of Oregon?",
+      "answers": [
+        "California",
+        "CA"
+      ],
+      "exact": false
+    },
+    {
+      "id": "geography-057",
+      "difficulty": "easy",
+      "type": "closest",
+      "kind": "number",
+      "q": "How many sovereign states have territory on the island of Ireland?",
+      "answer": 2,
+      "unit": "countries",
+      "min": 0,
+      "max": 12
+    },
+    {
+      "id": "geography-058",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "number",
+      "q": "How many mainland Central American countries have land borders with Mexico?",
+      "answer": 2,
+      "unit": "countries",
+      "min": 0,
+      "max": 12
+    },
+    {
+      "id": "geography-059",
+      "difficulty": "hard",
+      "type": "closest",
+      "kind": "location",
+      "q": "Pin Rapa Nui, the Pacific island also called Easter Island.",
+      "answer": {
+        "lat": -27.113,
+        "lng": -109.35
+      },
+      "label": "Rapa Nui, Chile"
+    },
+    {
+      "id": "geography-060",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "order",
+      "q": "Order these river mouths by latitude, from farthest north to farthest south.",
+      "items": [
+        "Danube",
+        "Nile",
+        "Amazon",
+        "Murray"
+      ]
+    },
+    {
+      "id": "geography-061",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Which country occupies the western part of the island of Hispaniola?",
+      "options": [
+        "Cuba",
+        "Belize",
+        "Jamaica",
+        "Dominican Republic",
+        "The Bahamas",
+        "Haiti"
+      ],
+      "answer": 5
+    },
+    {
+      "id": "geography-062",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Which desert spans parts of northern China and southern Mongolia?",
+      "options": [
+        "Gobi",
+        "Kalahari",
+        "Karakum",
+        "Taklamakan",
+        "Namib",
+        "Thar"
+      ],
+      "answer": 0
+    },
+    {
+      "id": "geography-063",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "Which river passes through Baghdad?",
+      "options": [
+        "Orontes",
+        "Tigris",
+        "Nile",
+        "Jordan",
+        "Euphrates",
+        "Indus"
+      ],
+      "answer": 1
+    },
+    {
+      "id": "geography-064",
+      "difficulty": "hard",
+      "type": "choice",
+      "q": "Which sovereign country has the smallest area on the South American mainland?",
+      "options": [
+        "Venezuela",
+        "Guyana",
+        "Paraguay",
+        "Suriname",
+        "Ecuador",
+        "Uruguay"
+      ],
+      "answer": 3
+    },
+    {
+      "id": "geography-065",
+      "difficulty": "medium",
+      "type": "typed",
+      "q": "What is the capital of the Philippines?",
+      "answers": [
+        "Manila"
+      ],
+      "exact": false
+    },
+    {
+      "id": "geography-066",
+      "difficulty": "medium",
+      "type": "typed",
+      "q": "What is the name of the channel that separates Madagascar from the African mainland?",
+      "answers": [
+        "Mozambique Channel",
+        "Mozambique Strait"
+      ],
+      "exact": false
+    },
+    {
+      "id": "geography-067",
+      "difficulty": "medium",
+      "type": "typed",
+      "q": "Which Sudanese city lies where the Blue Nile joins the White Nile?",
+      "answers": [
+        "Khartoum",
+        "Al Khartum",
+        "Khartum"
+      ],
+      "exact": false
+    },
+    {
+      "id": "geography-068",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "percent",
+      "q": "About what percentage of Earth's land area is Antarctica? Round to the nearest ten percentage points.",
+      "answer": 10,
+      "min": 0,
+      "max": 100
+    },
+    {
+      "id": "geography-069",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "location",
+      "q": "Pin the Atacama Desert in northern Chile.",
+      "answer": {
+        "lat": -23.5,
+        "lng": -69.25
+      },
+      "label": "Atacama Desert, Chile"
+    },
+    {
+      "id": "geography-070",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "order",
+      "q": "Order these capital cities by elevation, highest first.",
+      "items": [
+        "Quito",
+        "Mexico City",
+        "Madrid",
+        "Amsterdam"
+      ]
+    },
+    {
+      "id": "geography-071",
+      "difficulty": "hard",
+      "type": "choice",
+      "q": "Which African country includes the coastal town of Lüderitz and the Caprivi Strip?",
+      "options": [
+        "Zambia",
+        "Angola",
+        "South Africa",
+        "Botswana",
+        "Namibia",
+        "Mozambique"
+      ],
+      "answer": 4
+    },
+    {
+      "id": "geography-072",
+      "difficulty": "hard",
+      "type": "choice",
+      "q": "Which sea borders Hokkaido at Abashiri, where drift ice often reaches the coast?",
+      "options": [
+        "Yellow Sea",
+        "Bering Sea",
+        "Sea of Okhotsk",
+        "Sea of Japan",
+        "South China Sea",
+        "Laptev Sea"
+      ],
+      "answer": 2
+    },
+    {
+      "id": "geography-073",
+      "difficulty": "medium",
+      "type": "typed",
+      "q": "Which sea lies between Italy's eastern coast and the coasts of Croatia and Montenegro?",
+      "answers": [
+        "Adriatic Sea",
+        "Adriatic"
+      ],
+      "exact": false
+    },
+    {
+      "id": "geography-074",
+      "difficulty": "hard",
+      "type": "typed",
+      "q": "What is the capital of Mongolia?",
+      "answers": [
+        "Ulaanbaatar",
+        "Ulan Bator"
+      ],
+      "exact": false
+    },
+    {
+      "id": "geography-075",
+      "difficulty": "hard",
+      "type": "closest",
+      "kind": "number",
+      "q": "How many countries share a coastline on the Caspian Sea?",
+      "answer": 5,
+      "unit": "countries",
+      "min": 0,
+      "max": 18
+    },
+    {
+      "id": "geography-076",
+      "difficulty": "hard",
+      "type": "choice",
+      "q": "Which Indian Ocean country has Moroni as its capital?",
+      "options": [
+        "Seychelles",
+        "Maldives",
+        "Comoros",
+        "Mauritius",
+        "Madagascar",
+        "Sri Lanka"
+      ],
+      "answer": 2
+    }
+  ]
+}

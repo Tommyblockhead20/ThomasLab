@@ -1,0 +1,974 @@
+{
+  "category": "business",
+  "questions": [
+    {
+      "id": "business-001",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Which company sells sneakers under the Air Jordan name?",
+      "options": [
+        "Under Armour",
+        "Puma",
+        "Adidas",
+        "New Balance",
+        "Reebok",
+        "Nike"
+      ],
+      "answer": 5
+    },
+    {
+      "id": "business-002",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Which company started as an online bookstore founded by Jeff Bezos?",
+      "options": [
+        "Rakuten",
+        "Alibaba",
+        "PayPal",
+        "Amazon",
+        "Etsy",
+        "eBay"
+      ],
+      "answer": 3
+    },
+    {
+      "id": "business-003",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Which fast-food chain is associated with the clown mascot Ronald?",
+      "options": [
+        "KFC",
+        "McDonald's",
+        "Burger King",
+        "Jack in the Box",
+        "Wendy's",
+        "Dairy Queen"
+      ],
+      "answer": 1
+    },
+    {
+      "id": "business-004",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "In money, what usually happens when prices rise because of inflation?",
+      "options": [
+        "A dollar buys less",
+        "Prices are frozen",
+        "A dollar buys more",
+        "Imports are banned",
+        "Sales taxes disappear",
+        "A dollar's face value changes"
+      ],
+      "answer": 0
+    },
+    {
+      "id": "business-005",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Which chain is known for flat-pack furniture and Swedish meatballs?",
+      "options": [
+        "Ashley",
+        "Wayfair",
+        "West Elm",
+        "Pottery Barn",
+        "IKEA",
+        "Crate & Barrel"
+      ],
+      "answer": 4
+    },
+    {
+      "id": "business-006",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Which US delivery company used the slogan 'What can brown do for you?'",
+      "options": [
+        "DHL",
+        "Purolator",
+        "UPS",
+        "FedEx",
+        "USPS",
+        "OnTrac"
+      ],
+      "answer": 2
+    },
+    {
+      "id": "business-007",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "In a household budget, which is normally an expense?",
+      "options": [
+        "A tax refund",
+        "Wages you earn",
+        "Rent you pay",
+        "Interest you receive",
+        "A savings account bonus",
+        "A dividend you receive"
+      ],
+      "answer": 2
+    },
+    {
+      "id": "business-008",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "What does a stock share represent?",
+      "options": [
+        "A business license",
+        "Part ownership of a company",
+        "A loan from a bank",
+        "An insurance policy",
+        "An agreement to buy inventory",
+        "A claim on a company's debt"
+      ],
+      "answer": 1
+    },
+    {
+      "id": "business-009",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Which currency is used in Japan?",
+      "options": [
+        "Rupee",
+        "Won",
+        "Ringgit",
+        "Baht",
+        "Yen",
+        "Yuan"
+      ],
+      "answer": 4
+    },
+    {
+      "id": "business-010",
+      "difficulty": "easy",
+      "type": "typed",
+      "q": "Which search company introduced the Gmail email service?",
+      "answers": [
+        "Google"
+      ],
+      "exact": false
+    },
+    {
+      "id": "business-011",
+      "difficulty": "easy",
+      "type": "typed",
+      "q": "Which electric vehicle company introduced the Model S sedan?",
+      "answers": [
+        "Tesla",
+        "Tesla Motors",
+        "Tesla Inc"
+      ],
+      "exact": false
+    },
+    {
+      "id": "business-012",
+      "difficulty": "easy",
+      "type": "typed",
+      "q": "Which company makes the Windows operating system?",
+      "answers": [
+        "Microsoft"
+      ],
+      "exact": false
+    },
+    {
+      "id": "business-013",
+      "difficulty": "easy",
+      "type": "typed",
+      "q": "What term describes swapping goods or services without using money?",
+      "answers": [
+        "Barter",
+        "Bartering"
+      ],
+      "exact": false
+    },
+    {
+      "id": "business-014",
+      "difficulty": "easy",
+      "type": "typed",
+      "q": "What is the name of the currency first used as cash across much of the European Union in 2002?",
+      "answers": [
+        "Euro"
+      ],
+      "exact": false
+    },
+    {
+      "id": "business-015",
+      "difficulty": "easy",
+      "type": "closest",
+      "kind": "number",
+      "q": "How many US nickels add up to one dollar?",
+      "answer": 20,
+      "unit": "nickels",
+      "min": 0,
+      "max": 55
+    },
+    {
+      "id": "business-016",
+      "difficulty": "easy",
+      "type": "closest",
+      "kind": "percent",
+      "q": "If a shop takes $1 off an item priced at $10, what percent is the discount?",
+      "answer": 10,
+      "min": 0,
+      "max": 100
+    },
+    {
+      "id": "business-017",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "year",
+      "q": "In what year did the first iPhone go on sale in the US?",
+      "answer": 2007,
+      "min": 1750,
+      "max": 2030
+    },
+    {
+      "id": "business-018",
+      "difficulty": "easy",
+      "type": "closest",
+      "kind": "location",
+      "q": "Pin the US city where Starbucks opened its first store near Pike Place Market.",
+      "answer": {
+        "lat": 47.609,
+        "lng": -122.342
+      },
+      "label": "Seattle, Washington, USA"
+    },
+    {
+      "id": "business-019",
+      "difficulty": "easy",
+      "type": "closest",
+      "kind": "order",
+      "q": "Order these US coins by their face value, from lowest to highest.",
+      "items": [
+        "Penny",
+        "Nickel",
+        "Dime",
+        "Quarter"
+      ]
+    },
+    {
+      "id": "business-020",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "order",
+      "q": "Order these retailers by the opening of their first namesake store, earliest first.",
+      "items": [
+        "Macy's department store",
+        "Sears retail store",
+        "Walmart discount store",
+        "The Home Depot store"
+      ]
+    },
+    {
+      "id": "business-021",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "Which company was co-founded by Ben Cohen and Jerry Greenfield?",
+      "options": [
+        "Häagen-Dazs",
+        "Breyers",
+        "Baskin-Robbins",
+        "Ben & Jerry's",
+        "Dairy Queen",
+        "Cold Stone Creamery"
+      ],
+      "answer": 3
+    },
+    {
+      "id": "business-022",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "Which company became Google's parent when it reorganized in 2015?",
+      "options": [
+        "Alphabet",
+        "IBM",
+        "Oracle",
+        "Meta",
+        "SoftBank",
+        "Microsoft"
+      ],
+      "answer": 0
+    },
+    {
+      "id": "business-023",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "What is it called when a company first offers its shares to the general public?",
+      "options": [
+        "Dividend",
+        "Merger",
+        "Share buyback",
+        "Private placement",
+        "Stock split",
+        "Initial public offering"
+      ],
+      "answer": 5
+    },
+    {
+      "id": "business-024",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "Which South Korean company sells smartphones in the Galaxy line?",
+      "options": [
+        "Hyundai",
+        "Lenovo",
+        "Motorola",
+        "LG",
+        "Sony",
+        "Samsung"
+      ],
+      "answer": 5
+    },
+    {
+      "id": "business-025",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "Which European country is the birthplace of the retailer Aldi?",
+      "options": [
+        "Switzerland",
+        "Germany",
+        "Austria",
+        "Belgium",
+        "Netherlands",
+        "Denmark"
+      ],
+      "answer": 1
+    },
+    {
+      "id": "business-026",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "Which company acquired Pixar in 2006?",
+      "options": [
+        "Warner Bros.",
+        "Sony",
+        "The Walt Disney Company",
+        "Comcast",
+        "DreamWorks Animation",
+        "Paramount"
+      ],
+      "answer": 2
+    },
+    {
+      "id": "business-027",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "Which automaker introduced the mass-market Prius hybrid?",
+      "options": [
+        "Hyundai",
+        "Nissan",
+        "Ford",
+        "Volkswagen",
+        "Toyota",
+        "Honda"
+      ],
+      "answer": 4
+    },
+    {
+      "id": "business-028",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Which US stock index was launched in 1957 with 500 companies?",
+      "options": [
+        "S&P 500",
+        "Wilshire 5000",
+        "Russell 2000",
+        "Dow Jones Industrial Average",
+        "Russell 1000",
+        "Nasdaq Composite"
+      ],
+      "answer": 0
+    },
+    {
+      "id": "business-029",
+      "difficulty": "medium",
+      "type": "typed",
+      "q": "What is the name for a payment a company makes to stockholders from its profits?",
+      "answers": [
+        "Dividend"
+      ],
+      "exact": false
+    },
+    {
+      "id": "business-030",
+      "difficulty": "medium",
+      "type": "typed",
+      "q": "What beverage brand was created by Atlanta pharmacist John Stith Pemberton?",
+      "answers": [
+        "Coca-Cola",
+        "Coca Cola",
+        "Coke"
+      ],
+      "exact": false
+    },
+    {
+      "id": "business-031",
+      "difficulty": "hard",
+      "type": "typed",
+      "q": "Which card company launched a charge card for restaurant bills in 1950?",
+      "answers": [
+        "Diners Club",
+        "Diners Club Card"
+      ],
+      "exact": false
+    },
+    {
+      "id": "business-032",
+      "difficulty": "medium",
+      "type": "typed",
+      "q": "What term describes a market with one seller and no close substitutes?",
+      "answers": [
+        "Monopoly"
+      ],
+      "exact": false
+    },
+    {
+      "id": "business-033",
+      "difficulty": "medium",
+      "type": "typed",
+      "q": "What three-letter term means the original equipment manufacturer of a product?",
+      "answers": [
+        "OEM"
+      ],
+      "exact": false
+    },
+    {
+      "id": "business-034",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "year",
+      "q": "When did the first Disneyland park open to customers in California?",
+      "answer": 1955,
+      "min": 1750,
+      "max": 2030
+    },
+    {
+      "id": "business-035",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "year",
+      "q": "In what year did Wall Street's Black Tuesday stock market crash happen?",
+      "answer": 1929,
+      "min": 1750,
+      "max": 2030
+    },
+    {
+      "id": "business-036",
+      "difficulty": "hard",
+      "type": "closest",
+      "kind": "year",
+      "q": "When did the first McDonald's open in mainland China in Shenzhen?",
+      "answer": 1990,
+      "min": 1750,
+      "max": 2030
+    },
+    {
+      "id": "business-037",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "number",
+      "q": "How many digits are in the standard US UPC-A retail barcode, including its check digit?",
+      "answer": 12,
+      "unit": "digits",
+      "min": 0,
+      "max": 30
+    },
+    {
+      "id": "business-038",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "percent",
+      "q": "If a stock rises from $80 to $100, what percentage did its price go up?",
+      "answer": 25,
+      "min": 0,
+      "max": 100
+    },
+    {
+      "id": "business-039",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "location",
+      "q": "Pin the city where the Bank of England's Threadneedle Street headquarters stands.",
+      "answer": {
+        "lat": 51.514,
+        "lng": -0.088
+      },
+      "label": "London, England, UK"
+    },
+    {
+      "id": "business-040",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "order",
+      "q": "Order these companies by the year they were founded as businesses, earliest first.",
+      "items": [
+        "Nintendo",
+        "Ford Motor Company",
+        "Sony",
+        "Microsoft"
+      ]
+    },
+    {
+      "id": "business-041",
+      "difficulty": "hard",
+      "type": "choice",
+      "q": "Which cosmetics company was founded in 1909 by chemist Eugène Schueller?",
+      "options": [
+        "Max Factor",
+        "Estée Lauder",
+        "Maybelline",
+        "L'Oréal",
+        "Elizabeth Arden",
+        "Revlon"
+      ],
+      "answer": 3
+    },
+    {
+      "id": "business-042",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "Which clothing company introduced rivets on its work pants with tailor Jacob Davis in the 1870s?",
+      "options": [
+        "Lee",
+        "Dickies",
+        "OshKosh B'gosh",
+        "Wrangler",
+        "Levi Strauss & Co.",
+        "Carhartt"
+      ],
+      "answer": 4
+    },
+    {
+      "id": "business-043",
+      "difficulty": "hard",
+      "type": "typed",
+      "q": "Which Japanese term does Toyota use for the practice of continuous improvement?",
+      "answers": [
+        "Kaizen"
+      ],
+      "exact": false
+    },
+    {
+      "id": "business-044",
+      "difficulty": "hard",
+      "type": "typed",
+      "q": "What company grew out of the Computing-Tabulating-Recording Company and took a new name in 1924?",
+      "answers": [
+        "IBM",
+        "International Business Machines",
+        "International Business Machines Corporation"
+      ],
+      "exact": false
+    },
+    {
+      "id": "business-045",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Which currency is used in Switzerland?",
+      "options": [
+        "British pound",
+        "Swedish krona",
+        "Swiss franc",
+        "Euro",
+        "Austrian schilling",
+        "Danish krone"
+      ],
+      "answer": 2
+    },
+    {
+      "id": "business-046",
+      "difficulty": "hard",
+      "type": "closest",
+      "kind": "year",
+      "q": "In what year was the Buttonwood Agreement, considered the founding act of the NYSE, signed?",
+      "answer": 1792,
+      "min": 1750,
+      "max": 2030
+    },
+    {
+      "id": "business-047",
+      "difficulty": "hard",
+      "type": "closest",
+      "kind": "year",
+      "q": "In what year did The Economist publish its first Big Mac Index?",
+      "answer": 1986,
+      "min": 1750,
+      "max": 2030
+    },
+    {
+      "id": "business-048",
+      "difficulty": "hard",
+      "type": "closest",
+      "kind": "number",
+      "q": "At what price per share, in US dollars, did Google sell stock in its 2004 IPO?",
+      "answer": 85,
+      "unit": "US dollars",
+      "min": 0,
+      "max": 200
+    },
+    {
+      "id": "business-049",
+      "difficulty": "hard",
+      "type": "closest",
+      "kind": "number",
+      "q": "How many countries sent delegations to the Bretton Woods conference in 1944?",
+      "answer": 44,
+      "unit": "countries",
+      "min": 0,
+      "max": 110
+    },
+    {
+      "id": "business-050",
+      "difficulty": "hard",
+      "type": "closest",
+      "kind": "order",
+      "q": "Order these boom-and-bust episodes by when each collapse began, earliest first.",
+      "items": [
+        "Dutch tulip mania",
+        "South Sea Bubble",
+        "Wall Street Crash",
+        "Dot-com crash"
+      ]
+    },
+    {
+      "id": "business-051",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Which company's fast-food mascot is named Colonel Sanders?",
+      "options": [
+        "Burger King",
+        "McDonald's",
+        "Popeyes",
+        "KFC",
+        "Wendy's",
+        "Chick-fil-A"
+      ],
+      "answer": 3
+    },
+    {
+      "id": "business-052",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "What does it mean if a retailer offers a refund?",
+      "options": [
+        "It changes its opening hours",
+        "It puts an item on hold",
+        "It raises the price",
+        "It offers free shipping",
+        "It extends a warranty",
+        "It returns money already paid"
+      ],
+      "answer": 5
+    },
+    {
+      "id": "business-053",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Which company introduced the first generation of the Xbox console?",
+      "options": [
+        "Nintendo",
+        "Microsoft",
+        "Sega",
+        "Atari",
+        "Panasonic",
+        "Sony"
+      ],
+      "answer": 1
+    },
+    {
+      "id": "business-054",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "What kind of card usually spends money directly from a checking account?",
+      "options": [
+        "Debit card",
+        "Store charge card",
+        "Prepaid travel card",
+        "Credit card",
+        "Loyalty card",
+        "Gift card"
+      ],
+      "answer": 0
+    },
+    {
+      "id": "business-055",
+      "difficulty": "easy",
+      "type": "typed",
+      "q": "Which currency is used in the United Kingdom?",
+      "answers": [
+        "Pound sterling",
+        "British pound",
+        "Pound"
+      ],
+      "exact": false
+    },
+    {
+      "id": "business-056",
+      "difficulty": "medium",
+      "type": "typed",
+      "q": "Which company makes the Cheerios cereal brand?",
+      "answers": [
+        "General Mills"
+      ],
+      "exact": false
+    },
+    {
+      "id": "business-057",
+      "difficulty": "easy",
+      "type": "closest",
+      "kind": "number",
+      "q": "How many dollars are represented by four US bills each bearing the portrait of Alexander Hamilton?",
+      "answer": 40,
+      "unit": "dollars",
+      "min": 0,
+      "max": 130
+    },
+    {
+      "id": "business-058",
+      "difficulty": "easy",
+      "type": "closest",
+      "kind": "percent",
+      "q": "If $200 earns $16 in interest after one year without compounding, what was the annual interest rate in percent?",
+      "answer": 8,
+      "min": 0,
+      "max": 30
+    },
+    {
+      "id": "business-059",
+      "difficulty": "hard",
+      "type": "closest",
+      "kind": "location",
+      "q": "Pin Apple Park, the circular headquarters in California's Silicon Valley.",
+      "answer": {
+        "lat": 37.335,
+        "lng": -122.009
+      },
+      "label": "Apple Park, Cupertino, California, USA"
+    },
+    {
+      "id": "business-060",
+      "difficulty": "easy",
+      "type": "closest",
+      "kind": "order",
+      "q": "Order these steps of a typical credit card purchase, earliest first.",
+      "items": [
+        "The shopper presents the card",
+        "The merchant requests authorization",
+        "The purchase appears on the statement",
+        "The shopper pays their statement balance"
+      ]
+    },
+    {
+      "id": "business-061",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Which company sells the luxury car brand Lexus?",
+      "options": [
+        "Hyundai",
+        "Honda",
+        "Nissan",
+        "Mazda",
+        "Toyota",
+        "Mitsubishi"
+      ],
+      "answer": 4
+    },
+    {
+      "id": "business-062",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Which British entrepreneur first made the Virgin name famous through a record label and music stores?",
+      "options": [
+        "Richard Branson",
+        "Philip Green",
+        "Alan Sugar",
+        "Bernie Ecclestone",
+        "Clive Sinclair",
+        "James Dyson"
+      ],
+      "answer": 0
+    },
+    {
+      "id": "business-063",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "What term describes producing more units at a lower average cost per unit as production grows?",
+      "options": [
+        "Market saturation",
+        "Economies of scale",
+        "Price discrimination",
+        "Asset depreciation",
+        "Vertical integration",
+        "Opportunity cost"
+      ],
+      "answer": 1
+    },
+    {
+      "id": "business-064",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "Which Latin American company began as an online marketplace and built a payments platform called Mercado Pago?",
+      "options": [
+        "Nubank",
+        "Globant",
+        "Mercado Libre",
+        "Magazine Luiza",
+        "Despegar",
+        "Rappi"
+      ],
+      "answer": 2
+    },
+    {
+      "id": "business-065",
+      "difficulty": "easy",
+      "type": "typed",
+      "q": "What is money left over when a business's total revenue is greater than its total costs called?",
+      "answers": [
+        "Profit",
+        "Net profit",
+        "Net income"
+      ],
+      "exact": false
+    },
+    {
+      "id": "business-066",
+      "difficulty": "hard",
+      "type": "typed",
+      "q": "Which manufacturer built the first Android phone, sold as the T-Mobile G1 in the US?",
+      "answers": [
+        "HTC",
+        "HTC Corporation",
+        "High Tech Computer Corporation"
+      ],
+      "exact": false
+    },
+    {
+      "id": "business-067",
+      "difficulty": "medium",
+      "type": "typed",
+      "q": "Which Italian fashion house is represented by two interlocking Gs in its logo?",
+      "answers": [
+        "Gucci"
+      ],
+      "exact": false
+    },
+    {
+      "id": "business-068",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "year",
+      "q": "In what year did Netflix begin offering its streaming service to US subscribers?",
+      "answer": 2007,
+      "min": 1850,
+      "max": 2030
+    },
+    {
+      "id": "business-069",
+      "difficulty": "hard",
+      "type": "closest",
+      "kind": "number",
+      "q": "What was the US launch price in dollars of the 5 GB iPod in 2001?",
+      "answer": 399,
+      "unit": "dollars",
+      "min": 0,
+      "max": 900
+    },
+    {
+      "id": "business-070",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "order",
+      "q": "Order these companies by the launch of the service listed, earliest first.",
+      "items": [
+        "Netflix DVD rentals",
+        "iTunes Music Store",
+        "Dropbox public launch",
+        "Disney+ streaming launch"
+      ]
+    },
+    {
+      "id": "business-071",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Which French luxury group was formed in 1987 through the merger of Louis Vuitton and Moët Hennessy?",
+      "options": [
+        "Richemont",
+        "Chanel",
+        "L'Oréal",
+        "LVMH",
+        "Hermès",
+        "Kering"
+      ],
+      "answer": 3
+    },
+    {
+      "id": "business-072",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "Which company acquired IBM's personal computer division in 2005?",
+      "options": [
+        "HP",
+        "Asus",
+        "Fujitsu",
+        "Acer",
+        "Dell",
+        "Lenovo"
+      ],
+      "answer": 5
+    },
+    {
+      "id": "business-073",
+      "difficulty": "hard",
+      "type": "typed",
+      "q": "In which country was the central bank known as the Riksbank founded in 1668?",
+      "answers": [
+        "Sweden"
+      ],
+      "exact": false
+    },
+    {
+      "id": "business-074",
+      "difficulty": "medium",
+      "type": "typed",
+      "q": "What is the term for periods in which the overall price level for goods and services falls?",
+      "answers": [
+        "Deflation"
+      ],
+      "exact": false
+    },
+    {
+      "id": "business-075",
+      "difficulty": "hard",
+      "type": "closest",
+      "kind": "year",
+      "q": "In what year did PayPal become a publicly traded company independent of eBay after their split?",
+      "answer": 2015,
+      "min": 1925,
+      "max": 2030
+    },
+    {
+      "id": "business-076",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "Which financial statement shows a company's assets, liabilities and equity as of a specific date?",
+      "options": [
+        "Cash flow statement",
+        "Income statement",
+        "Sales forecast",
+        "Audit opinion",
+        "Balance sheet",
+        "Statement of retained earnings"
+      ],
+      "answer": 4
+    },
+    {
+      "id": "business-077",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "percent",
+      "q": "A store pays $40 for an item and sells it for $50. What is the gross profit margin as a percentage of sales?",
+      "answer": 20,
+      "min": 0,
+      "max": 100
+    }
+  ]
+}

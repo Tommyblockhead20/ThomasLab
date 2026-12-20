@@ -1,0 +1,991 @@
+{
+  "category": "body",
+  "questions": [
+    {
+      "id": "body-001",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Which organ pumps blood around the body?",
+      "options": [
+        "Lungs",
+        "Spleen",
+        "Liver",
+        "Stomach",
+        "Pancreas",
+        "Heart"
+      ],
+      "answer": 5
+    },
+    {
+      "id": "body-002",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Which hard outer layer protects the crown of a tooth?",
+      "options": [
+        "Enamel",
+        "Pulp",
+        "Dentin",
+        "Cementum"
+      ],
+      "answer": 0
+    },
+    {
+      "id": "body-003",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Which organ allows you to take oxygen from the air into your blood?",
+      "options": [
+        "Pancreas",
+        "Liver",
+        "Stomach",
+        "Lungs",
+        "Kidneys",
+        "Heart"
+      ],
+      "answer": 3
+    },
+    {
+      "id": "body-004",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "What is the large bone in the upper leg called?",
+      "options": [
+        "Humerus",
+        "Femur",
+        "Tibia",
+        "Radius",
+        "Fibula",
+        "Patella"
+      ],
+      "answer": 1
+    },
+    {
+      "id": "body-005",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Which opening in the center of the eye grows larger in dim light?",
+      "options": [
+        "Optic nerve",
+        "Sclera",
+        "Lens",
+        "Retina",
+        "Pupil",
+        "Cornea"
+      ],
+      "answer": 4
+    },
+    {
+      "id": "body-006",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "What is the anatomical name for the kneecap?",
+      "options": [
+        "Scapula",
+        "Fibula",
+        "Patella",
+        "Clavicle",
+        "Radius",
+        "Ulna"
+      ],
+      "answer": 2
+    },
+    {
+      "id": "body-007",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Which joint connects the upper and lower parts of the arm?",
+      "options": [
+        "Hip",
+        "Knee",
+        "Elbow",
+        "Wrist",
+        "Shoulder",
+        "Ankle"
+      ],
+      "answer": 2
+    },
+    {
+      "id": "body-008",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Which structures protect the brain from impacts?",
+      "options": [
+        "Shoulder blades",
+        "Collarbones",
+        "Rib bones",
+        "Skull bones",
+        "Pelvic bones",
+        "Vertebrae"
+      ],
+      "answer": 3
+    },
+    {
+      "id": "body-009",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "What color is oxygen-rich human blood?",
+      "options": [
+        "Colorless",
+        "Red",
+        "Green",
+        "Blue",
+        "Purple",
+        "Yellow"
+      ],
+      "answer": 1
+    },
+    {
+      "id": "body-010",
+      "difficulty": "easy",
+      "type": "typed",
+      "q": "Which organ is mainly responsible for thinking and forming memories?",
+      "answers": [
+        "Brain"
+      ],
+      "exact": false
+    },
+    {
+      "id": "body-011",
+      "difficulty": "easy",
+      "type": "typed",
+      "q": "What is the name of the liquid that fills your mouth and moistens food?",
+      "answers": [
+        "Saliva",
+        "Spit"
+      ],
+      "exact": false
+    },
+    {
+      "id": "body-012",
+      "difficulty": "easy",
+      "type": "typed",
+      "q": "What is the column of stacked bones down the middle of your back called?",
+      "answers": [
+        "Spine",
+        "Spinal column",
+        "Vertebral column",
+        "Backbone"
+      ],
+      "exact": false
+    },
+    {
+      "id": "body-013",
+      "difficulty": "easy",
+      "type": "typed",
+      "q": "What common name is given to the first set of teeth a child normally grows?",
+      "answers": [
+        "Baby teeth",
+        "Milk teeth",
+        "Primary teeth",
+        "Deciduous teeth"
+      ],
+      "exact": false
+    },
+    {
+      "id": "body-014",
+      "difficulty": "easy",
+      "type": "typed",
+      "q": "What is the name for the organ covering the outside of the body?",
+      "answers": [
+        "Skin",
+        "Human skin"
+      ],
+      "exact": false
+    },
+    {
+      "id": "body-015",
+      "difficulty": "easy",
+      "type": "closest",
+      "kind": "number",
+      "q": "How many toes are on a typical human foot?",
+      "answer": 5,
+      "unit": "toes",
+      "min": 0,
+      "max": 14
+    },
+    {
+      "id": "body-016",
+      "difficulty": "easy",
+      "type": "closest",
+      "kind": "number",
+      "q": "How many chambers are in a normal human heart?",
+      "answer": 4,
+      "unit": "chambers",
+      "min": 0,
+      "max": 12
+    },
+    {
+      "id": "body-017",
+      "difficulty": "easy",
+      "type": "closest",
+      "kind": "number",
+      "q": "How many teeth are in a complete adult set that includes wisdom teeth?",
+      "answer": 32,
+      "unit": "teeth",
+      "min": 0,
+      "max": 65
+    },
+    {
+      "id": "body-018",
+      "difficulty": "easy",
+      "type": "closest",
+      "kind": "number",
+      "q": "How many bones are counted in a standard adult human skeleton?",
+      "answer": 206,
+      "unit": "bones",
+      "min": 0,
+      "max": 430
+    },
+    {
+      "id": "body-019",
+      "difficulty": "easy",
+      "type": "closest",
+      "kind": "order",
+      "q": "Order these parts along a human leg, starting closest to the waist.",
+      "items": [
+        "Hip",
+        "Thigh",
+        "Knee",
+        "Ankle"
+      ]
+    },
+    {
+      "id": "body-020",
+      "difficulty": "easy",
+      "type": "closest",
+      "kind": "order",
+      "q": "Order these terms from the smallest level of body organization to the largest.",
+      "items": [
+        "Cell",
+        "Tissue",
+        "Organ",
+        "Organ system"
+      ]
+    },
+    {
+      "id": "body-021",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "Which organ makes bile?",
+      "options": [
+        "Gallbladder",
+        "Spleen",
+        "Small intestine",
+        "Pancreas",
+        "Stomach",
+        "Liver"
+      ],
+      "answer": 5
+    },
+    {
+      "id": "body-022",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Which blood cells carry oxygen using hemoglobin?",
+      "options": [
+        "Red blood cells",
+        "Skin cells",
+        "Platelets",
+        "White blood cells",
+        "Nerve cells",
+        "Bone cells"
+      ],
+      "answer": 0
+    },
+    {
+      "id": "body-023",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "Which part of the eye has cells called rods and cones?",
+      "options": [
+        "Sclera",
+        "Pupil",
+        "Cornea",
+        "Iris",
+        "Retina",
+        "Lens"
+      ],
+      "answer": 4
+    },
+    {
+      "id": "body-024",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "Which structure attaches a skeletal muscle to a bone?",
+      "options": [
+        "Ligament",
+        "Nervous tissue",
+        "Tendon",
+        "Epithelial tissue",
+        "Cartilage",
+        "Fat"
+      ],
+      "answer": 2
+    },
+    {
+      "id": "body-025",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "Which organ produces insulin?",
+      "options": [
+        "Liver",
+        "Gallbladder",
+        "Spleen",
+        "Kidney",
+        "Pancreas",
+        "Thyroid"
+      ],
+      "answer": 4
+    },
+    {
+      "id": "body-026",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "What are the tiny air sacs in the lungs where oxygen enters the blood called?",
+      "options": [
+        "Capillaries",
+        "Bronchioles",
+        "Sinuses",
+        "Alveoli",
+        "Bronchi",
+        "Vocal folds"
+      ],
+      "answer": 3
+    },
+    {
+      "id": "body-027",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Which organ stores urine before it leaves the body?",
+      "options": [
+        "Bladder",
+        "Urethra",
+        "Gallbladder",
+        "Kidney",
+        "Stomach",
+        "Ureter"
+      ],
+      "answer": 0
+    },
+    {
+      "id": "body-028",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "What is the name of the cartilage flap that helps keep food out of the airway when you swallow?",
+      "options": [
+        "Soft palate",
+        "Epiglottis",
+        "Uvula",
+        "Larynx",
+        "Trachea",
+        "Tonsil"
+      ],
+      "answer": 1
+    },
+    {
+      "id": "body-029",
+      "difficulty": "medium",
+      "type": "typed",
+      "q": "What is the name of the muscle below the lungs that contracts when you inhale normally?",
+      "answers": [
+        "Diaphragm"
+      ],
+      "exact": false
+    },
+    {
+      "id": "body-030",
+      "difficulty": "medium",
+      "type": "typed",
+      "q": "What is the common name for the sternum?",
+      "answers": [
+        "Breastbone",
+        "Breast bone"
+      ],
+      "exact": false
+    },
+    {
+      "id": "body-031",
+      "difficulty": "medium",
+      "type": "typed",
+      "q": "Which artery carries blood from the heart’s left ventricle into the body’s main circulation?",
+      "answers": [
+        "Aorta"
+      ],
+      "exact": false
+    },
+    {
+      "id": "body-032",
+      "difficulty": "medium",
+      "type": "typed",
+      "q": "What are the tiny blood vessels that link the smallest arteries and veins called?",
+      "answers": [
+        "Capillaries",
+        "Capillary"
+      ],
+      "exact": false
+    },
+    {
+      "id": "body-033",
+      "difficulty": "medium",
+      "type": "typed",
+      "q": "Which spiral-shaped part of the inner ear helps turn sound vibrations into nerve signals?",
+      "answers": [
+        "Cochlea"
+      ],
+      "exact": false
+    },
+    {
+      "id": "body-034",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "number",
+      "q": "How many pairs of ribs are usually in an adult rib cage?",
+      "answer": 12,
+      "unit": "pairs",
+      "min": 0,
+      "max": 28
+    },
+    {
+      "id": "body-035",
+      "difficulty": "hard",
+      "type": "closest",
+      "kind": "number",
+      "q": "How many bones make up a human hand including its wrist?",
+      "answer": 27,
+      "unit": "bones",
+      "min": 0,
+      "max": 65
+    },
+    {
+      "id": "body-036",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "number",
+      "q": "How many cervical vertebrae are normally in the human neck?",
+      "answer": 7,
+      "unit": "vertebrae",
+      "min": 0,
+      "max": 22
+    },
+    {
+      "id": "body-037",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "number",
+      "q": "How many lobes does the right lung normally have?",
+      "answer": 3,
+      "unit": "lobes",
+      "min": 0,
+      "max": 12
+    },
+    {
+      "id": "body-038",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "number",
+      "q": "How many total pairs of chromosomes are typically found in a human cell with a complete diploid set?",
+      "answer": 23,
+      "unit": "pairs",
+      "min": 0,
+      "max": 55
+    },
+    {
+      "id": "body-039",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "order",
+      "q": "Follow a mouthful of food from the mouth. Put these structures in the order the food reaches them.",
+      "items": [
+        "Esophagus",
+        "Stomach",
+        "Small intestine",
+        "Large intestine"
+      ]
+    },
+    {
+      "id": "body-040",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "order",
+      "q": "Follow urine from where it is made to where it leaves the body. Order the structures it passes through.",
+      "items": [
+        "Kidney",
+        "Ureter",
+        "Bladder",
+        "Urethra"
+      ]
+    },
+    {
+      "id": "body-041",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "Which tiny bone of the middle ear is shaped like a stirrup?",
+      "options": [
+        "Stapes",
+        "Malleus",
+        "Incus"
+      ],
+      "answer": 0
+    },
+    {
+      "id": "body-042",
+      "difficulty": "hard",
+      "type": "choice",
+      "q": "Which valve lies between the left atrium and left ventricle?",
+      "options": [
+        "Tricuspid valve",
+        "Mitral valve",
+        "Aortic valve",
+        "Pulmonary valve"
+      ],
+      "answer": 1
+    },
+    {
+      "id": "body-043",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "What name is given to the first part of the small intestine?",
+      "options": [
+        "Jejunum",
+        "Ileum",
+        "Duodenum"
+      ],
+      "answer": 2
+    },
+    {
+      "id": "body-044",
+      "difficulty": "hard",
+      "type": "typed",
+      "q": "What is the name of the microscopic filtering unit of a kidney?",
+      "answers": [
+        "Nephron"
+      ],
+      "exact": false
+    },
+    {
+      "id": "body-045",
+      "difficulty": "medium",
+      "type": "typed",
+      "q": "What is the name of the layer of skin directly beneath the epidermis?",
+      "answers": [
+        "Dermis"
+      ],
+      "exact": false
+    },
+    {
+      "id": "body-046",
+      "difficulty": "hard",
+      "type": "closest",
+      "kind": "number",
+      "q": "How many pairs of cranial nerves does the standard anatomy numbering system identify?",
+      "answer": 12,
+      "unit": "pairs",
+      "min": 0,
+      "max": 30
+    },
+    {
+      "id": "body-047",
+      "difficulty": "hard",
+      "type": "closest",
+      "kind": "number",
+      "q": "How many carpal bones normally make up one wrist?",
+      "answer": 8,
+      "unit": "bones",
+      "min": 0,
+      "max": 23
+    },
+    {
+      "id": "body-048",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "number",
+      "q": "How many primary teeth are in a full set before any baby teeth are lost?",
+      "answer": 20,
+      "unit": "teeth",
+      "min": 0,
+      "max": 48
+    },
+    {
+      "id": "body-049",
+      "difficulty": "hard",
+      "type": "closest",
+      "kind": "order",
+      "q": "Follow blood from the right atrium through the lungs. Put the next four listed structures in order.",
+      "items": [
+        "Tricuspid valve",
+        "Right ventricle",
+        "Pulmonary artery",
+        "Pulmonary veins"
+      ]
+    },
+    {
+      "id": "body-050",
+      "difficulty": "hard",
+      "type": "closest",
+      "kind": "order",
+      "q": "Follow inhaled air toward the lungs and order these structures from first to last.",
+      "items": [
+        "Pharynx",
+        "Larynx",
+        "Trachea",
+        "Bronchi"
+      ]
+    },
+    {
+      "id": "body-051",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "What do eyebrows help keep out of your eyes?",
+      "options": [
+        "Earwax",
+        "Warm air",
+        "Saliva",
+        "Sound",
+        "Hair follicles",
+        "Sweat"
+      ],
+      "answer": 5
+    },
+    {
+      "id": "body-052",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Which part of the body holds food after you swallow it and mixes it with gastric juices?",
+      "options": [
+        "Kidney",
+        "Gallbladder",
+        "Heart",
+        "Liver",
+        "Pancreas",
+        "Stomach"
+      ],
+      "answer": 5
+    },
+    {
+      "id": "body-053",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Which leg joint primarily bends and straightens like a door hinge?",
+      "options": [
+        "Joint between the top two neck bones",
+        "Shoulder",
+        "Hip",
+        "Knee",
+        "Thumb base",
+        "Lower jaw"
+      ],
+      "answer": 3
+    },
+    {
+      "id": "body-054",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Which type of tissue changes length to move bones when you walk?",
+      "options": [
+        "Blood",
+        "Skin",
+        "Fat",
+        "Enamel",
+        "Skeletal muscle",
+        "Cartilage"
+      ],
+      "answer": 4
+    },
+    {
+      "id": "body-055",
+      "difficulty": "easy",
+      "type": "typed",
+      "q": "What sense lets you detect the scent of a rose?",
+      "answers": [
+        "Smell",
+        "Olfaction"
+      ],
+      "exact": false
+    },
+    {
+      "id": "body-056",
+      "difficulty": "easy",
+      "type": "typed",
+      "q": "What do we call the colored ring around the pupil of the eye?",
+      "answers": [
+        "Iris"
+      ],
+      "exact": false
+    },
+    {
+      "id": "body-057",
+      "difficulty": "easy",
+      "type": "closest",
+      "kind": "number",
+      "q": "How many kidneys are most people born with?",
+      "answer": 2,
+      "unit": "kidneys",
+      "min": 0,
+      "max": 12
+    },
+    {
+      "id": "body-058",
+      "difficulty": "easy",
+      "type": "closest",
+      "kind": "number",
+      "q": "How many main blood groups make up the ABO system?",
+      "answer": 4,
+      "unit": "blood groups",
+      "min": 0,
+      "max": 14
+    },
+    {
+      "id": "body-059",
+      "difficulty": "easy",
+      "type": "closest",
+      "kind": "order",
+      "q": "Order these stages of a swallow from the first movement of food to arrival in the stomach.",
+      "items": [
+        "Tongue moves food back",
+        "Food passes through the pharynx",
+        "Food travels down the esophagus",
+        "Food enters the stomach"
+      ]
+    },
+    {
+      "id": "body-060",
+      "difficulty": "easy",
+      "type": "closest",
+      "kind": "order",
+      "q": "Order these parts of the ear from the outermost listed location toward the inner ear.",
+      "items": [
+        "Outer ear flap",
+        "Ear canal",
+        "Eardrum",
+        "Cochlea"
+      ]
+    },
+    {
+      "id": "body-061",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "Which gland in the neck produces hormones that help regulate metabolism?",
+      "options": [
+        "Pancreas",
+        "Pituitary",
+        "Pineal",
+        "Thyroid",
+        "Thymus",
+        "Adrenal"
+      ],
+      "answer": 3
+    },
+    {
+      "id": "body-062",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Which component of blood is made up of small cell fragments that help start clot formation?",
+      "options": [
+        "Bone cells",
+        "Platelets",
+        "Red blood cells",
+        "Plasma proteins",
+        "Antibodies",
+        "White blood cells"
+      ],
+      "answer": 1
+    },
+    {
+      "id": "body-063",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "Which inner-ear structures use fluid movement to detect rotation of the head?",
+      "options": [
+        "Sinuses",
+        "Salivary glands",
+        "Ear canal",
+        "Eardrum",
+        "Semicircular canals",
+        "Cornea"
+      ],
+      "answer": 4
+    },
+    {
+      "id": "body-064",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "Which is the jawbone that moves when you chew?",
+      "options": [
+        "Maxilla",
+        "Zygomatic bone",
+        "Mandible",
+        "Nasal bone",
+        "Occipital bone",
+        "Frontal bone"
+      ],
+      "answer": 2
+    },
+    {
+      "id": "body-065",
+      "difficulty": "hard",
+      "type": "typed",
+      "q": "What term means the sense of knowing where your limbs are without looking at them?",
+      "answers": [
+        "Proprioception"
+      ],
+      "exact": false
+    },
+    {
+      "id": "body-066",
+      "difficulty": "hard",
+      "type": "typed",
+      "q": "What structure surrounds the heart and contains a small amount of lubricating fluid?",
+      "answers": [
+        "Pericardium",
+        "Pericardial sac"
+      ],
+      "exact": false
+    },
+    {
+      "id": "body-067",
+      "difficulty": "medium",
+      "type": "typed",
+      "q": "What protein gives red blood cells much of their color and carries oxygen?",
+      "answers": [
+        "Hemoglobin",
+        "Haemoglobin"
+      ],
+      "exact": false
+    },
+    {
+      "id": "body-068",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "percent",
+      "q": "About what percentage of whole blood is liquid plasma in the usual textbook estimate?",
+      "answer": 55,
+      "min": 0,
+      "max": 100
+    },
+    {
+      "id": "body-069",
+      "difficulty": "hard",
+      "type": "closest",
+      "kind": "number",
+      "q": "How many external muscles normally move each eyeball, excluding the muscle that lifts the eyelid?",
+      "answer": 6,
+      "unit": "muscles",
+      "min": 0,
+      "max": 20
+    },
+    {
+      "id": "body-070",
+      "difficulty": "hard",
+      "type": "closest",
+      "kind": "order",
+      "q": "Order the listed structures along the path bile takes from the gallbladder to the small intestine.",
+      "items": [
+        "Gallbladder neck",
+        "Cystic duct",
+        "Common bile duct",
+        "Duodenum"
+      ]
+    },
+    {
+      "id": "body-071",
+      "difficulty": "hard",
+      "type": "choice",
+      "q": "Which of these bones does not normally form a joint with another bone?",
+      "options": [
+        "Hyoid",
+        "Patella",
+        "Scapula",
+        "Clavicle",
+        "Mandible",
+        "Femur"
+      ],
+      "answer": 0
+    },
+    {
+      "id": "body-072",
+      "difficulty": "hard",
+      "type": "choice",
+      "q": "Which immune organ stores platelets and filters blood in the upper left part of the abdomen?",
+      "options": [
+        "Liver",
+        "Pancreas",
+        "Thyroid",
+        "Thymus",
+        "Appendix",
+        "Spleen"
+      ],
+      "answer": 5
+    },
+    {
+      "id": "body-073",
+      "difficulty": "hard",
+      "type": "typed",
+      "q": "What is the term for the tight clusters of capillaries where blood filtration begins in the kidneys?",
+      "answers": [
+        "Glomeruli",
+        "Glomerulus"
+      ],
+      "exact": false
+    },
+    {
+      "id": "body-074",
+      "difficulty": "medium",
+      "type": "typed",
+      "q": "Which organ houses the vocal folds?",
+      "answers": [
+        "Larynx",
+        "Voice box"
+      ],
+      "exact": false
+    },
+    {
+      "id": "body-075",
+      "difficulty": "hard",
+      "type": "closest",
+      "kind": "number",
+      "q": "How many premolars are in a complete set of permanent human teeth?",
+      "answer": 8,
+      "unit": "teeth",
+      "min": 0,
+      "max": 24
+    },
+    {
+      "id": "body-076",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "Which gland releases melatonin that helps regulate our sleep-wake cycle?",
+      "options": [
+        "Pituitary gland",
+        "Pineal gland",
+        "Thyroid gland",
+        "Adrenal gland",
+        "Thymus gland",
+        "Parathyroid gland"
+      ],
+      "answer": 1
+    },
+    {
+      "id": "body-077",
+      "difficulty": "medium",
+      "type": "typed",
+      "q": "What is the name of the wave-like muscular contractions that move food along the digestive tract?",
+      "answers": [
+        "Peristalsis"
+      ],
+      "exact": false
+    },
+    {
+      "id": "body-078",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "order",
+      "q": "Order these spinal regions from nearest the head to nearest the tailbone.",
+      "items": [
+        "Cervical",
+        "Thoracic",
+        "Lumbar",
+        "Sacral"
+      ]
+    }
+  ]
+}

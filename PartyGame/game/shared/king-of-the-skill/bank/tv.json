@@ -1,0 +1,967 @@
+{
+  "category": "tv",
+  "questions": [
+    {
+      "id": "tv-001",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Which sitcom's regulars meet at Central Perk?",
+      "options": [
+        "How I Met Your Mother",
+        "Frasier",
+        "Friends",
+        "Cheers",
+        "New Girl",
+        "Seinfeld"
+      ],
+      "answer": 2
+    },
+    {
+      "id": "tv-002",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Who is the regional manager at the start of the US version of The Office?",
+      "options": [
+        "Andy Bernard",
+        "Stanley Hudson",
+        "Jim Halpert",
+        "Michael Scott",
+        "Ryan Howard",
+        "Dwight Schrute"
+      ],
+      "answer": 3
+    },
+    {
+      "id": "tv-003",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "What tabletop role-playing game are Mike and his friends playing at the start of Stranger Things?",
+      "options": [
+        "Tunnels & Trolls",
+        "Call of Cthulhu",
+        "RuneQuest",
+        "Traveller",
+        "Champions",
+        "Dungeons & Dragons"
+      ],
+      "answer": 5
+    },
+    {
+      "id": "tv-004",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "In The Simpsons, what kind of business is Moe's?",
+      "options": [
+        "A tavern",
+        "A diner",
+        "A barber shop",
+        "A laundromat",
+        "A bowling alley",
+        "A convenience store"
+      ],
+      "answer": 0
+    },
+    {
+      "id": "tv-005",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Which TV show follows a chemistry teacher named Walter White?",
+      "options": [
+        "Ozark",
+        "Better Call Saul",
+        "Weeds",
+        "Dexter",
+        "Breaking Bad",
+        "The Sopranos"
+      ],
+      "answer": 4
+    },
+    {
+      "id": "tv-006",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Which ensemble comedy centers on the staff of a hospital called Sacred Heart?",
+      "options": [
+        "House",
+        "Scrubs",
+        "The Mindy Project",
+        "Grey's Anatomy",
+        "ER",
+        "St. Elsewhere"
+      ],
+      "answer": 1
+    },
+    {
+      "id": "tv-007",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "In Ted Lasso, what sport does Ted coach for AFC Richmond?",
+      "options": [
+        "Basketball",
+        "Baseball",
+        "Cricket",
+        "Field hockey",
+        "Soccer",
+        "Rugby"
+      ],
+      "answer": 4
+    },
+    {
+      "id": "tv-008",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "In which HBO series did viewers first meet Emilia Clarke's Daenerys Targaryen?",
+      "options": [
+        "Vikings",
+        "House of the Dragon",
+        "The Witcher",
+        "Game of Thrones",
+        "Rome",
+        "His Dark Materials"
+      ],
+      "answer": 3
+    },
+    {
+      "id": "tv-009",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Which sketch show introduced the Coneheads?",
+      "options": [
+        "Mad TV",
+        "The Carol Burnett Show",
+        "Second City Television",
+        "In Living Color",
+        "The Kids in the Hall",
+        "Saturday Night Live"
+      ],
+      "answer": 5
+    },
+    {
+      "id": "tv-010",
+      "difficulty": "easy",
+      "type": "typed",
+      "q": "What does the Doctor call the time machine in Doctor Who?",
+      "answers": [
+        "TARDIS",
+        "Time and Relative Dimension in Space",
+        "Time and Relative Dimensions in Space"
+      ],
+      "exact": false
+    },
+    {
+      "id": "tv-011",
+      "difficulty": "easy",
+      "type": "typed",
+      "q": "What surname do Danny and his daughters share on Full House?",
+      "answers": [
+        "Tanner"
+      ],
+      "exact": false
+    },
+    {
+      "id": "tv-012",
+      "difficulty": "easy",
+      "type": "typed",
+      "q": "In The Golden Girls, what is the first name of Dorothy's mother?",
+      "answers": [
+        "Sophia",
+        "Sophia Petrillo"
+      ],
+      "exact": false
+    },
+    {
+      "id": "tv-013",
+      "difficulty": "medium",
+      "type": "typed",
+      "q": "In Parks and Recreation, what's the name of the Indiana town where Leslie Knope works?",
+      "answers": [
+        "Pawnee"
+      ],
+      "exact": false
+    },
+    {
+      "id": "tv-014",
+      "difficulty": "easy",
+      "type": "typed",
+      "q": "Who hosted The Joy of Painting and called mistakes 'happy accidents'?",
+      "answers": [
+        "Bob Ross",
+        "Ross"
+      ],
+      "exact": false
+    },
+    {
+      "id": "tv-015",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "year",
+      "q": "What year did Sesame Street first air on US television?",
+      "answer": 1969,
+      "min": 1920,
+      "max": 2030
+    },
+    {
+      "id": "tv-016",
+      "difficulty": "easy",
+      "type": "closest",
+      "kind": "number",
+      "q": "How many people make up the main group of friends in Friends?",
+      "answer": 6,
+      "unit": "friends",
+      "min": 0,
+      "max": 18
+    },
+    {
+      "id": "tv-017",
+      "difficulty": "easy",
+      "type": "closest",
+      "kind": "number",
+      "q": "What precinct number is in the title of the Andy Samberg police comedy?",
+      "answer": 99,
+      "unit": "precinct number",
+      "min": 0,
+      "max": 250
+    },
+    {
+      "id": "tv-018",
+      "difficulty": "easy",
+      "type": "closest",
+      "kind": "order",
+      "q": "Order these US network shows by premiere, earliest first.",
+      "items": [
+        "I Love Lucy",
+        "The Brady Bunch",
+        "Happy Days",
+        "Family Ties"
+      ]
+    },
+    {
+      "id": "tv-019",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "order",
+      "q": "Order these TV comedies by original premiere, earliest first.",
+      "items": [
+        "The Fresh Prince of Bel-Air",
+        "Malcolm in the Middle",
+        "Modern Family",
+        "Schitt's Creek"
+      ]
+    },
+    {
+      "id": "tv-020",
+      "difficulty": "easy",
+      "type": "closest",
+      "kind": "number",
+      "q": "How many clues fill a standard Jeopardy! board before the show moves to Double Jeopardy!?",
+      "answer": 30,
+      "unit": "clues",
+      "min": 0,
+      "max": 70
+    },
+    {
+      "id": "tv-021",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "What is Barbara Howard's job on Abbott Elementary?",
+      "options": [
+        "Kindergarten teacher",
+        "Art teacher",
+        "Principal",
+        "School counselor",
+        "School custodian",
+        "Office secretary"
+      ],
+      "answer": 0
+    },
+    {
+      "id": "tv-022",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Where do the passengers of Oceanic Flight 815 crash in Lost?",
+      "options": [
+        "On a mountain",
+        "On an island",
+        "On a glacier",
+        "In a desert",
+        "In a field on the mainland",
+        "In the open ocean"
+      ],
+      "answer": 1
+    },
+    {
+      "id": "tv-023",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "Which TV family employs the butler Carson?",
+      "options": [
+        "The Duttons",
+        "The Roys",
+        "The Crawleys",
+        "The Bridgertons",
+        "The Bluths",
+        "The Sopranos"
+      ],
+      "answer": 2
+    },
+    {
+      "id": "tv-024",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "Which country produced the original version of the drama Borgen?",
+      "options": [
+        "Denmark",
+        "Norway",
+        "Finland",
+        "Sweden",
+        "Germany",
+        "Iceland"
+      ],
+      "answer": 0
+    },
+    {
+      "id": "tv-025",
+      "difficulty": "hard",
+      "type": "choice",
+      "q": "Which comedy duo plays the flatmates at the center of the UK sitcom Peep Show?",
+      "options": [
+        "Dawn French and Jennifer Saunders",
+        "Stephen Fry and Hugh Laurie",
+        "Vic Reeves and Bob Mortimer",
+        "David Walliams and Matt Lucas",
+        "Bob Odenkirk and David Cross",
+        "David Mitchell and Robert Webb"
+      ],
+      "answer": 5
+    },
+    {
+      "id": "tv-026",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Which Law & Order: SVU detective is played by Mariska Hargitay?",
+      "options": [
+        "Nick Amaro",
+        "Amanda Rollins",
+        "John Munch",
+        "Fin Tutuola",
+        "Olivia Benson",
+        "Elliot Stabler"
+      ],
+      "answer": 4
+    },
+    {
+      "id": "tv-027",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "Who plays the chess prodigy Beth Harmon in The Queen's Gambit?",
+      "options": [
+        "Florence Pugh",
+        "Jodie Comer",
+        "Anya Taylor-Joy",
+        "Saoirse Ronan",
+        "Emma Mackey",
+        "Thomasin McKenzie"
+      ],
+      "answer": 2
+    },
+    {
+      "id": "tv-028",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "In The Good Place, which main character comes from Jacksonville, Florida?",
+      "options": [
+        "Chidi Anagonye",
+        "Jason Mendoza",
+        "Eleanor Shellstrop",
+        "Michael",
+        "Shawn",
+        "Tahani Al-Jamil"
+      ],
+      "answer": 1
+    },
+    {
+      "id": "tv-029",
+      "difficulty": "medium",
+      "type": "typed",
+      "q": "In Severance, what company employs the workers whose memories are split?",
+      "answers": [
+        "Lumon Industries",
+        "Lumon"
+      ],
+      "exact": false
+    },
+    {
+      "id": "tv-030",
+      "difficulty": "easy",
+      "type": "typed",
+      "q": "Which actor plays Dr. Gregory House on TV?",
+      "answers": [
+        "Hugh Laurie",
+        "Laurie"
+      ],
+      "exact": false
+    },
+    {
+      "id": "tv-031",
+      "difficulty": "medium",
+      "type": "typed",
+      "q": "What is the surname of the main family on Arrested Development?",
+      "answers": [
+        "Bluth"
+      ],
+      "exact": false
+    },
+    {
+      "id": "tv-032",
+      "difficulty": "easy",
+      "type": "typed",
+      "q": "What is the first name of Willow Rosenberg's vampire-slaying best friend?",
+      "answers": [
+        "Buffy",
+        "Buffy Summers"
+      ],
+      "exact": false
+    },
+    {
+      "id": "tv-033",
+      "difficulty": "medium",
+      "type": "typed",
+      "q": "What was the name of Captain Picard's android officer on The Next Generation?",
+      "answers": [
+        "Data",
+        "Lt. Commander Data",
+        "Lt Cmdr Data"
+      ],
+      "exact": false
+    },
+    {
+      "id": "tv-034",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "year",
+      "q": "What year did The Sopranos first air on HBO?",
+      "answer": 1999,
+      "min": 1920,
+      "max": 2030
+    },
+    {
+      "id": "tv-035",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "year",
+      "q": "What year did the first US season of Survivor premiere on CBS?",
+      "answer": 2000,
+      "min": 1920,
+      "max": 2030
+    },
+    {
+      "id": "tv-036",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "year",
+      "q": "In what year did the original UK version of The Office start on BBC Two?",
+      "answer": 2001,
+      "min": 1920,
+      "max": 2030
+    },
+    {
+      "id": "tv-037",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "number",
+      "q": "What is Seong Gi-hun's player number in the first season of Squid Game?",
+      "answer": 456,
+      "unit": "player number",
+      "min": 0,
+      "max": 900
+    },
+    {
+      "id": "tv-038",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "number",
+      "q": "How many seasons were in the original run of The X-Files through its 2002 finale?",
+      "answer": 9,
+      "unit": "seasons",
+      "min": 0,
+      "max": 22
+    },
+    {
+      "id": "tv-039",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "location",
+      "q": "Pin the city where The Wire follows Detectives McNulty and Bunk.",
+      "answer": {
+        "lat": 39.29,
+        "lng": -76.612
+      },
+      "label": "Baltimore, Maryland, USA"
+    },
+    {
+      "id": "tv-040",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "order",
+      "q": "Order these period dramas by when they first aired, earliest first.",
+      "items": [
+        "Mad Men",
+        "Downton Abbey",
+        "The Crown",
+        "Bridgerton"
+      ]
+    },
+    {
+      "id": "tv-041",
+      "difficulty": "hard",
+      "type": "choice",
+      "q": "Who played Lou Grant in both The Mary Tyler Moore Show and its spinoff?",
+      "options": [
+        "Gavin MacLeod",
+        "Robert Reed",
+        "Ted Knight",
+        "Ed Asner",
+        "Robert Guillaume",
+        "Dick Van Dyke"
+      ],
+      "answer": 3
+    },
+    {
+      "id": "tv-042",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "Who became Miss Piggy's regular performer after sharing the role with Richard Hunt in season one?",
+      "options": [
+        "Frank Oz",
+        "Dave Goelz",
+        "Jerry Nelson",
+        "Steve Whitmire",
+        "Jim Henson",
+        "Richard Hunt"
+      ],
+      "answer": 0
+    },
+    {
+      "id": "tv-043",
+      "difficulty": "hard",
+      "type": "choice",
+      "q": "What is the name of the online gaming service Cameron and Donna run in Halt and Catch Fire?",
+      "options": [
+        "Westgroup",
+        "Cardiff Electric",
+        "Mutiny",
+        "CalNect",
+        "Giant",
+        "Comet"
+      ],
+      "answer": 2
+    },
+    {
+      "id": "tv-044",
+      "difficulty": "hard",
+      "type": "typed",
+      "q": "Which fictional radio station airs Frasier Crane's advice show in Seattle?",
+      "answers": [
+        "KACL",
+        "KACL 780",
+        "780 KACL"
+      ],
+      "exact": false
+    },
+    {
+      "id": "tv-045",
+      "difficulty": "hard",
+      "type": "typed",
+      "q": "Who plays the FBI agent who investigates Laura Palmer's death in Twin Peaks?",
+      "answers": [
+        "Kyle MacLachlan",
+        "MacLachlan"
+      ],
+      "exact": false
+    },
+    {
+      "id": "tv-046",
+      "difficulty": "hard",
+      "type": "closest",
+      "kind": "year",
+      "q": "When did the original, black-and-white Twilight Zone first premiere on CBS?",
+      "answer": 1959,
+      "min": 1920,
+      "max": 2030
+    },
+    {
+      "id": "tv-047",
+      "difficulty": "hard",
+      "type": "closest",
+      "kind": "year",
+      "q": "In what year did the finale of M*A*S*H first air?",
+      "answer": 1983,
+      "min": 1920,
+      "max": 2030
+    },
+    {
+      "id": "tv-048",
+      "difficulty": "hard",
+      "type": "closest",
+      "kind": "number",
+      "q": "How many episodes were made of the original UK series The Prisoner, starring Patrick McGoohan?",
+      "answer": 17,
+      "unit": "episodes",
+      "min": 0,
+      "max": 40
+    },
+    {
+      "id": "tv-049",
+      "difficulty": "hard",
+      "type": "closest",
+      "kind": "number",
+      "q": "How many episodes make up the HBO miniseries Band of Brothers?",
+      "answer": 10,
+      "unit": "episodes",
+      "min": 0,
+      "max": 28
+    },
+    {
+      "id": "tv-050",
+      "difficulty": "hard",
+      "type": "closest",
+      "kind": "order",
+      "q": "Order these British comedies by their original TV debut, earliest first.",
+      "items": [
+        "Fawlty Towers",
+        "Blackadder",
+        "Absolutely Fabulous",
+        "The IT Crowd"
+      ]
+    },
+    {
+      "id": "tv-051",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Which family lives at 742 Evergreen Terrace?",
+      "options": [
+        "The Belchers",
+        "The Simpsons",
+        "The Hill family",
+        "The Flintstones",
+        "The Smiths",
+        "The Griffins"
+      ],
+      "answer": 1
+    },
+    {
+      "id": "tv-052",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "What kind of contest takes place in the tent on The Great British Bake Off?",
+      "options": [
+        "Pottery",
+        "Woodworking",
+        "Baking",
+        "Sewing",
+        "Gardening",
+        "Painting"
+      ],
+      "answer": 2
+    },
+    {
+      "id": "tv-053",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Which series centers on a billionaire named Logan Roy and his children?",
+      "options": [
+        "Billions",
+        "Empire",
+        "Industry",
+        "Dallas",
+        "Succession",
+        "Dynasty"
+      ],
+      "answer": 4
+    },
+    {
+      "id": "tv-054",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Which 1988 sitcom first introduced the Conner family of Lanford, Illinois?",
+      "options": [
+        "Family Matters",
+        "Mom",
+        "Grace Under Fire",
+        "Home Improvement",
+        "The Middle",
+        "Roseanne"
+      ],
+      "answer": 5
+    },
+    {
+      "id": "tv-055",
+      "difficulty": "easy",
+      "type": "typed",
+      "q": "Which actor plays Eleven on Stranger Things?",
+      "answers": [
+        "Millie Bobby Brown"
+      ],
+      "exact": false
+    },
+    {
+      "id": "tv-056",
+      "difficulty": "easy",
+      "type": "typed",
+      "q": "What is the first name of the diner owner on Gilmore Girls?",
+      "answers": [
+        "Luke",
+        "Luke Danes"
+      ],
+      "exact": false
+    },
+    {
+      "id": "tv-057",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "number",
+      "q": "How many full-length seasons did the sitcom The Fresh Prince of Bel-Air run?",
+      "answer": 6,
+      "unit": "seasons",
+      "min": 0,
+      "max": 18
+    },
+    {
+      "id": "tv-058",
+      "difficulty": "easy",
+      "type": "closest",
+      "kind": "duration",
+      "q": "How many minutes was a standard US sitcom time slot like Friends, including commercials?",
+      "answer": 30,
+      "min": 0,
+      "max": 90
+    },
+    {
+      "id": "tv-059",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "year",
+      "q": "What year did the first episode of The Big Bang Theory air on CBS?",
+      "answer": 2007,
+      "min": 1850,
+      "max": 2030
+    },
+    {
+      "id": "tv-060",
+      "difficulty": "easy",
+      "type": "closest",
+      "kind": "order",
+      "q": "Order these animated comedies by original series premiere, earliest first.",
+      "items": [
+        "The Simpsons",
+        "South Park",
+        "Bob's Burgers",
+        "Rick and Morty"
+      ]
+    },
+    {
+      "id": "tv-061",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "On which TV series is Olivia Pope a Washington crisis manager?",
+      "options": [
+        "Scandal",
+        "Designated Survivor",
+        "The West Wing",
+        "House of Cards",
+        "Madam Secretary",
+        "The Diplomat"
+      ],
+      "answer": 0
+    },
+    {
+      "id": "tv-062",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "The French series Lupin follows Assane Diop, who takes inspiration from what kind of literary character?",
+      "options": [
+        "A time traveler",
+        "A masked swordsman",
+        "A detective's landlady",
+        "A sea captain",
+        "A doctor",
+        "A gentleman thief"
+      ],
+      "answer": 5
+    },
+    {
+      "id": "tv-063",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "What do Erin and her friends do at Our Lady Immaculate College in Derry Girls?",
+      "options": [
+        "Edit the local newspaper",
+        "Run the cafeteria",
+        "Attend as students",
+        "Work as caretakers",
+        "Teach classes",
+        "Present a TV show"
+      ],
+      "answer": 2
+    },
+    {
+      "id": "tv-064",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "Which science fiction series follows the crew of a ship called Serenity?",
+      "options": [
+        "The Expanse",
+        "Firefly",
+        "Stargate SG-1",
+        "Babylon 5",
+        "Farscape",
+        "Battlestar Galactica"
+      ],
+      "answer": 1
+    },
+    {
+      "id": "tv-065",
+      "difficulty": "medium",
+      "type": "typed",
+      "q": "On Seinfeld, what is Kramer's first name?",
+      "answers": [
+        "Cosmo",
+        "Cosmo Kramer"
+      ],
+      "exact": false
+    },
+    {
+      "id": "tv-066",
+      "difficulty": "medium",
+      "type": "typed",
+      "q": "What is the surname of Eleanor, the character Kristen Bell plays on The Good Place?",
+      "answers": [
+        "Shellstrop",
+        "Eleanor Shellstrop"
+      ],
+      "exact": false
+    },
+    {
+      "id": "tv-067",
+      "difficulty": "hard",
+      "type": "typed",
+      "q": "What is the surname of the family with twins Phil and Lil in Rugrats?",
+      "answers": [
+        "DeVille",
+        "De Ville"
+      ],
+      "exact": false
+    },
+    {
+      "id": "tv-068",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "number",
+      "q": "How many episodes make up HBO's 2019 miniseries Chernobyl?",
+      "answer": 5,
+      "unit": "episodes",
+      "min": 0,
+      "max": 18
+    },
+    {
+      "id": "tv-069",
+      "difficulty": "easy",
+      "type": "closest",
+      "kind": "location",
+      "q": "Pin the city whose streets provide the real-life setting for the drama The Bear.",
+      "answer": {
+        "lat": 41.881,
+        "lng": -87.63
+      },
+      "label": "Chicago, Illinois, USA"
+    },
+    {
+      "id": "tv-070",
+      "difficulty": "easy",
+      "type": "closest",
+      "kind": "order",
+      "q": "Order these shows by where their main stories take place in history, earliest first.",
+      "items": [
+        "Rome",
+        "Vikings",
+        "The Tudors",
+        "Boardwalk Empire"
+      ]
+    },
+    {
+      "id": "tv-071",
+      "difficulty": "hard",
+      "type": "choice",
+      "q": "Which TV drama features Detective Sarah Lund and her patterned knit sweaters?",
+      "options": [
+        "Trapped",
+        "Occupied",
+        "The Bridge",
+        "The Killing",
+        "Wallander",
+        "Borgen"
+      ],
+      "answer": 3
+    },
+    {
+      "id": "tv-072",
+      "difficulty": "hard",
+      "type": "choice",
+      "q": "Which actor plays Cutty, who opens a boxing gym in The Wire?",
+      "options": [
+        "Jamie Hector",
+        "Clarke Peters",
+        "Andre Royo",
+        "Wendell Pierce",
+        "Chad L. Coleman",
+        "Lance Reddick"
+      ],
+      "answer": 4
+    },
+    {
+      "id": "tv-073",
+      "difficulty": "hard",
+      "type": "typed",
+      "q": "What surname do Philip and Elizabeth use as their American cover in The Americans?",
+      "answers": [
+        "Jennings"
+      ],
+      "exact": false
+    },
+    {
+      "id": "tv-074",
+      "difficulty": "medium",
+      "type": "typed",
+      "q": "What was the surname of Katey Sagal's character Peg on Married... with Children?",
+      "answers": [
+        "Bundy"
+      ],
+      "exact": false
+    },
+    {
+      "id": "tv-075",
+      "difficulty": "hard",
+      "type": "closest",
+      "kind": "year",
+      "q": "In what year did the miniseries Roots, based on Alex Haley's book, first air on ABC?",
+      "answer": 1977,
+      "min": 1850,
+      "max": 2030
+    },
+    {
+      "id": "tv-076",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "Who plays Roger Sterling on Mad Men?",
+      "options": [
+        "Jon Hamm",
+        "John Slattery",
+        "Robert Morse",
+        "Vincent Kartheiser",
+        "Aaron Staton",
+        "Rich Sommer"
+      ],
+      "answer": 1
+    }
+  ]
+}

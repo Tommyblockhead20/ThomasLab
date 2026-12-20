@@ -1,0 +1,958 @@
+{
+  "category": "games",
+  "questions": [
+    {
+      "id": "games-001",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Which board game lets you buy Boardwalk and Park Place in the US edition?",
+      "options": [
+        "Pay Day",
+        "Monopoly",
+        "Risk",
+        "Catan",
+        "Life",
+        "Sorry!"
+      ],
+      "answer": 1
+    },
+    {
+      "id": "games-002",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "In chess, which piece is allowed to jump over other pieces on a regular move?",
+      "options": [
+        "King",
+        "Rook",
+        "Bishop",
+        "Knight",
+        "Pawn",
+        "Queen"
+      ],
+      "answer": 3
+    },
+    {
+      "id": "games-003",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "What does Pac-Man eat for a short burst of power to chase the ghosts?",
+      "options": [
+        "Cherries",
+        "Bananas",
+        "Apples",
+        "Oranges",
+        "Power pellets",
+        "Strawberries"
+      ],
+      "answer": 4
+    },
+    {
+      "id": "games-004",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "What kind of creature is Sonic, Sega's blue mascot?",
+      "options": [
+        "Badger",
+        "Raccoon",
+        "Hedgehog",
+        "Fox",
+        "Porcupine",
+        "Squirrel"
+      ],
+      "answer": 2
+    },
+    {
+      "id": "games-005",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Which game drops shapes made of four squares into a well?",
+      "options": [
+        "Dr. Mario",
+        "Puyo Puyo",
+        "Pong",
+        "Columns",
+        "Breakout",
+        "Tetris"
+      ],
+      "answer": 5
+    },
+    {
+      "id": "games-006",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "In the classic game Battleship, what do players try to locate on their opponent's grid?",
+      "options": [
+        "Ships",
+        "Supply depots",
+        "Bridges",
+        "Treasure chests",
+        "Minefields",
+        "Submarines only"
+      ],
+      "answer": 0
+    },
+    {
+      "id": "games-007",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Which party game stacks wooden blocks that players pull out one at a time?",
+      "options": [
+        "Twister",
+        "KerPlunk",
+        "Pictionary",
+        "Jenga",
+        "Operation",
+        "Boggle"
+      ],
+      "answer": 3
+    },
+    {
+      "id": "games-008",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "In the US edition of Clue, which suspect's name refers to a shade of red?",
+      "options": [
+        "Miss Scarlet",
+        "Professor Plum",
+        "Mrs. Peacock",
+        "Mrs. White",
+        "Mr. Green",
+        "Colonel Mustard"
+      ],
+      "answer": 0
+    },
+    {
+      "id": "games-009",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "What does a Reverse card do in a four-player game of classic Uno?",
+      "options": [
+        "Skips the next two players",
+        "Cancels the previous turn",
+        "Makes everyone draw a card",
+        "Switches all players' hands",
+        "Changes the direction of play",
+        "Ends the hand"
+      ],
+      "answer": 4
+    },
+    {
+      "id": "games-010",
+      "difficulty": "easy",
+      "type": "typed",
+      "q": "What is the Nintendo character Mario's brother called?",
+      "answers": [
+        "Luigi"
+      ],
+      "exact": false
+    },
+    {
+      "id": "games-011",
+      "difficulty": "easy",
+      "type": "typed",
+      "q": "Which word game has Premium Squares marked Triple Word Score?",
+      "answers": [
+        "Scrabble"
+      ],
+      "exact": false
+    },
+    {
+      "id": "games-012",
+      "difficulty": "easy",
+      "type": "typed",
+      "q": "In Wii Sports bowling, what is it called when all the pins fall on your first roll?",
+      "answers": [
+        "Strike"
+      ],
+      "exact": false
+    },
+    {
+      "id": "games-013",
+      "difficulty": "easy",
+      "type": "typed",
+      "q": "In Minecraft, what green mob creeps up and explodes near a player?",
+      "answers": [
+        "Creeper"
+      ],
+      "exact": false
+    },
+    {
+      "id": "games-014",
+      "difficulty": "medium",
+      "type": "typed",
+      "q": "Which 2007 rhythm game subtitled Legends of Rock featured Through the Fire and Flames?",
+      "answers": [
+        "Guitar Hero III",
+        "Guitar Hero 3"
+      ],
+      "exact": false
+    },
+    {
+      "id": "games-015",
+      "difficulty": "easy",
+      "type": "closest",
+      "kind": "number",
+      "q": "How many spaces make up a standard chessboard?",
+      "answer": 64,
+      "unit": "squares",
+      "min": 0,
+      "max": 150
+    },
+    {
+      "id": "games-016",
+      "difficulty": "easy",
+      "type": "closest",
+      "kind": "number",
+      "q": "How many dice are rolled at the start of a standard Yahtzee turn?",
+      "answer": 5,
+      "unit": "dice",
+      "min": 0,
+      "max": 16
+    },
+    {
+      "id": "games-017",
+      "difficulty": "easy",
+      "type": "closest",
+      "kind": "number",
+      "q": "What total is a blackjack hand trying to reach without going over?",
+      "answer": 21,
+      "unit": "points",
+      "min": 0,
+      "max": 55
+    },
+    {
+      "id": "games-018",
+      "difficulty": "easy",
+      "type": "closest",
+      "kind": "number",
+      "q": "In standard Connect Four, how many pieces in a row win?",
+      "answer": 4,
+      "unit": "pieces",
+      "min": 0,
+      "max": 14
+    },
+    {
+      "id": "games-019",
+      "difficulty": "easy",
+      "type": "closest",
+      "kind": "order",
+      "q": "Order the PlayStation home consoles by first release, earliest first.",
+      "items": [
+        "PlayStation",
+        "PlayStation 2",
+        "PlayStation 3",
+        "PlayStation 4"
+      ]
+    },
+    {
+      "id": "games-020",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "order",
+      "q": "Order these video game characters by their first appearance in a released game, earliest first.",
+      "items": [
+        "Pac-Man",
+        "Donkey Kong",
+        "Kirby",
+        "Master Chief"
+      ]
+    },
+    {
+      "id": "games-021",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Which playable hero rescues Princess Zelda in The Legend of Zelda: Ocarina of Time?",
+      "options": [
+        "Sheik",
+        "Midna",
+        "Tingle",
+        "Impa",
+        "Ganondorf",
+        "Link"
+      ],
+      "answer": 5
+    },
+    {
+      "id": "games-022",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "Which substance is absent from the five base resource types in Catan?",
+      "options": [
+        "Ore",
+        "Gold",
+        "Grain",
+        "Wool",
+        "Lumber",
+        "Brick"
+      ],
+      "answer": 1
+    },
+    {
+      "id": "games-023",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "In Pokémon Red and Blue, which gym leader uses the rock Pokémon Onix?",
+      "options": [
+        "Lt. Surge",
+        "Sabrina",
+        "Brock",
+        "Koga",
+        "Erika",
+        "Misty"
+      ],
+      "answer": 2
+    },
+    {
+      "id": "games-024",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Which Nintendo console launched in the US with a game featuring motion-controlled bowling and boxing?",
+      "options": [
+        "Nintendo 64",
+        "Virtual Boy",
+        "GameCube",
+        "Nintendo Switch",
+        "Wii U",
+        "Wii"
+      ],
+      "answer": 5
+    },
+    {
+      "id": "games-025",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "In backgammon, what do players call removing their checkers from the board to finish the game?",
+      "options": [
+        "Doubling",
+        "Moving in",
+        "Gammons",
+        "Bearing off",
+        "Hitting",
+        "Entering"
+      ],
+      "answer": 3
+    },
+    {
+      "id": "games-026",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "Which Dungeons & Dragons monster is a floating eyeball with smaller eyes on stalks?",
+      "options": [
+        "Beholder",
+        "Displacer beast",
+        "Owlbear",
+        "Gelatinous cube",
+        "Mind flayer",
+        "Rust monster"
+      ],
+      "answer": 0
+    },
+    {
+      "id": "games-027",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "What property does the player inherit in Stardew Valley?",
+      "options": [
+        "A museum",
+        "A railway station",
+        "A general store",
+        "A fishing lodge",
+        "A farm",
+        "A bakery"
+      ],
+      "answer": 4
+    },
+    {
+      "id": "games-028",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "Which of these hands beats a full house in standard high poker?",
+      "options": [
+        "A straight",
+        "Four of a kind",
+        "Two pair",
+        "A flush",
+        "Three of a kind",
+        "One pair"
+      ],
+      "answer": 1
+    },
+    {
+      "id": "games-029",
+      "difficulty": "medium",
+      "type": "typed",
+      "q": "Who is the playable boxer in the 1987 NES release of Punch-Out!!?",
+      "answers": [
+        "Little Mac",
+        "Mac"
+      ],
+      "exact": false
+    },
+    {
+      "id": "games-030",
+      "difficulty": "medium",
+      "type": "typed",
+      "q": "What nickname does Sonic's fox sidekick go by?",
+      "answers": [
+        "Tails",
+        "Miles Tails Prower",
+        "Miles Prower"
+      ],
+      "exact": false
+    },
+    {
+      "id": "games-031",
+      "difficulty": "medium",
+      "type": "typed",
+      "q": "What is the name of the kingdom where most classic Zelda adventures take place?",
+      "answers": [
+        "Hyrule"
+      ],
+      "exact": false
+    },
+    {
+      "id": "games-032",
+      "difficulty": "hard",
+      "type": "typed",
+      "q": "What three-piece Atlantean artifact does Lara Croft seek in the original Tomb Raider?",
+      "answers": [
+        "Scion",
+        "Scion of Atlantis",
+        "Atlantean Scion"
+      ],
+      "exact": false
+    },
+    {
+      "id": "games-033",
+      "difficulty": "medium",
+      "type": "typed",
+      "q": "Which game franchise follows an assassin called Agent 47?",
+      "answers": [
+        "Hitman"
+      ],
+      "exact": false
+    },
+    {
+      "id": "games-034",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "number",
+      "q": "How many tiles does a player draw to fill a rack in classic English-language Scrabble?",
+      "answer": 7,
+      "unit": "tiles",
+      "min": 0,
+      "max": 22
+    },
+    {
+      "id": "games-035",
+      "difficulty": "hard",
+      "type": "closest",
+      "kind": "number",
+      "q": "How many cards does each player get at the start of a Canasta game with four players?",
+      "answer": 11,
+      "unit": "cards",
+      "min": 0,
+      "max": 30
+    },
+    {
+      "id": "games-036",
+      "difficulty": "hard",
+      "type": "closest",
+      "kind": "number",
+      "q": "How many checkers does each player start with in standard backgammon?",
+      "answer": 15,
+      "unit": "checkers",
+      "min": 0,
+      "max": 40
+    },
+    {
+      "id": "games-037",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "year",
+      "q": "When was Nintendo's Game Boy first released in Japan?",
+      "answer": 1989,
+      "min": 1950,
+      "max": 2030
+    },
+    {
+      "id": "games-038",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "year",
+      "q": "In what year did the arcade game Space Invaders first appear in Japan?",
+      "answer": 1978,
+      "min": 1950,
+      "max": 2030
+    },
+    {
+      "id": "games-039",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "year",
+      "q": "In what year did the original The Sims come out for PC?",
+      "answer": 2000,
+      "min": 1950,
+      "max": 2030
+    },
+    {
+      "id": "games-040",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "order",
+      "q": "Order these titles by when their first main game came out, earliest first.",
+      "items": [
+        "Doom",
+        "Half-Life",
+        "Halo: Combat Evolved",
+        "Mass Effect"
+      ]
+    },
+    {
+      "id": "games-041",
+      "difficulty": "hard",
+      "type": "choice",
+      "q": "Who designed the board game Ticket to Ride?",
+      "options": [
+        "Uwe Rosenberg",
+        "Elizabeth Hargrave",
+        "Alan R. Moon",
+        "Klaus Teuber",
+        "Reiner Knizia",
+        "Richard Garfield"
+      ],
+      "answer": 2
+    },
+    {
+      "id": "games-042",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Which dungeon-crawling computer game gave its name to the roguelike genre?",
+      "options": [
+        "Wizardry",
+        "Hack",
+        "Ultima",
+        "NetHack",
+        "Rogue",
+        "Moria"
+      ],
+      "answer": 4
+    },
+    {
+      "id": "games-043",
+      "difficulty": "hard",
+      "type": "choice",
+      "q": "What piece in shogi leaps forward in an L shape and only moves toward the other player before promotion?",
+      "options": [
+        "Lance",
+        "Rook",
+        "Knight",
+        "Bishop",
+        "Gold general",
+        "Silver general"
+      ],
+      "answer": 2
+    },
+    {
+      "id": "games-044",
+      "difficulty": "medium",
+      "type": "typed",
+      "q": "What game designer co-created the original Civilization for PC and appears in its title?",
+      "answers": [
+        "Sid Meier",
+        "Meier"
+      ],
+      "exact": false
+    },
+    {
+      "id": "games-045",
+      "difficulty": "hard",
+      "type": "typed",
+      "q": "Which Go term describes the repetition rule that prevents immediate recapture in a repeating position?",
+      "answers": [
+        "Ko"
+      ],
+      "exact": false
+    },
+    {
+      "id": "games-046",
+      "difficulty": "hard",
+      "type": "typed",
+      "q": "What is the name of the rival AI in the 1994 System Shock game?",
+      "answers": [
+        "SHODAN"
+      ],
+      "exact": false
+    },
+    {
+      "id": "games-047",
+      "difficulty": "hard",
+      "type": "closest",
+      "kind": "number",
+      "q": "How many hexes make up the standard base-game Catan island, including the desert?",
+      "answer": 19,
+      "unit": "hexes",
+      "min": 0,
+      "max": 50
+    },
+    {
+      "id": "games-048",
+      "difficulty": "hard",
+      "type": "closest",
+      "kind": "number",
+      "q": "What is the highest possible starting hand score in standard cribbage, counting the starter card?",
+      "answer": 29,
+      "unit": "points",
+      "min": 0,
+      "max": 60
+    },
+    {
+      "id": "games-049",
+      "difficulty": "hard",
+      "type": "closest",
+      "kind": "year",
+      "q": "What year did the arcade version of Street Fighter II: The World Warrior debut?",
+      "answer": 1991,
+      "min": 1950,
+      "max": 2030
+    },
+    {
+      "id": "games-050",
+      "difficulty": "hard",
+      "type": "closest",
+      "kind": "order",
+      "q": "Order these tabletop games by their original publication, earliest first.",
+      "items": [
+        "Risk",
+        "Dungeons & Dragons",
+        "Catan",
+        "Pandemic"
+      ]
+    },
+    {
+      "id": "games-051",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Which video game gives you a handheld device that creates two linked passageways through walls?",
+      "options": [
+        "Portal",
+        "Fallout 3",
+        "Half-Life",
+        "Mass Effect",
+        "Borderlands",
+        "BioShock"
+      ],
+      "answer": 0
+    },
+    {
+      "id": "games-052",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Which condition must the cards in a standard poker straight flush meet?",
+      "options": [
+        "One card must be a joker",
+        "All the cards share a suit",
+        "There must be two pairs",
+        "All the cards must be face cards",
+        "The cards come from two decks",
+        "All the cards share a rank"
+      ],
+      "answer": 1
+    },
+    {
+      "id": "games-053",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Which racing game series includes Princess Peach and the track Rainbow Road?",
+      "options": [
+        "F-Zero",
+        "Pokémon Snap",
+        "Super Smash Bros.",
+        "Diddy Kong Racing",
+        "Cruis'n USA",
+        "Mario Kart"
+      ],
+      "answer": 5
+    },
+    {
+      "id": "games-054",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Which game uses a spinner to tell players which hand or foot to put on a colored dot?",
+      "options": [
+        "Operation",
+        "Pictionary",
+        "Simon Says",
+        "Twister",
+        "Simon",
+        "Bop It"
+      ],
+      "answer": 3
+    },
+    {
+      "id": "games-055",
+      "difficulty": "easy",
+      "type": "typed",
+      "q": "What title does the armored supersoldier John-117 go by in the Halo games?",
+      "answers": [
+        "Master Chief",
+        "Master Chief Petty Officer"
+      ],
+      "exact": false
+    },
+    {
+      "id": "games-056",
+      "difficulty": "easy",
+      "type": "typed",
+      "q": "In standard checkers, what rank does a piece earn by reaching the opposite end of the board?",
+      "answers": [
+        "King",
+        "A king"
+      ],
+      "exact": false
+    },
+    {
+      "id": "games-057",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "duration",
+      "q": "How many minutes does the timer run in a standard round of Boggle?",
+      "answer": 3,
+      "min": 0,
+      "max": 12
+    },
+    {
+      "id": "games-058",
+      "difficulty": "easy",
+      "type": "closest",
+      "kind": "number",
+      "q": "How many ghost opponents are in the original arcade version of Pac-Man?",
+      "answer": 4,
+      "unit": "ghosts",
+      "min": 0,
+      "max": 14
+    },
+    {
+      "id": "games-059",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "number",
+      "q": "How many tiles are in a standard double-six domino set?",
+      "answer": 28,
+      "unit": "tiles",
+      "min": 0,
+      "max": 65
+    },
+    {
+      "id": "games-060",
+      "difficulty": "easy",
+      "type": "closest",
+      "kind": "order",
+      "q": "When another player can disprove it, order the steps of a suggestion in classic Clue.",
+      "items": [
+        "Enter a room",
+        "Name a suspect and weapon for that room",
+        "The first player who can disprove it chooses a matching card",
+        "That player privately shows the suggester the card"
+      ]
+    },
+    {
+      "id": "games-061",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "Which strategy game gives the player access to units called Zerglings and Hydralisks?",
+      "options": [
+        "Total Annihilation",
+        "Homeworld",
+        "StarCraft",
+        "Command & Conquer",
+        "Age of Empires",
+        "Warcraft III"
+      ],
+      "answer": 2
+    },
+    {
+      "id": "games-062",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "Which card game has four players bid for a contract before dummy's hand is laid face up?",
+      "options": [
+        "Blackjack",
+        "War",
+        "Rummy",
+        "Cribbage",
+        "Crazy Eights",
+        "Contract bridge"
+      ],
+      "answer": 5
+    },
+    {
+      "id": "games-063",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "In the base game of Catan, what is moved after a roll of seven?",
+      "options": [
+        "Merchant",
+        "Bank",
+        "Dice tower",
+        "Barbarian ship",
+        "Robber",
+        "Longest Road token"
+      ],
+      "answer": 4
+    },
+    {
+      "id": "games-064",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "Which game is set in the underwater city of Rapture?",
+      "options": [
+        "Half-Life 2",
+        "Deus Ex",
+        "Dishonored",
+        "BioShock",
+        "Prey",
+        "System Shock 2"
+      ],
+      "answer": 3
+    },
+    {
+      "id": "games-065",
+      "difficulty": "medium",
+      "type": "typed",
+      "q": "What's the name of the kingdom that the player explores in Hollow Knight?",
+      "answers": [
+        "Hallownest"
+      ],
+      "exact": false
+    },
+    {
+      "id": "games-066",
+      "difficulty": "medium",
+      "type": "typed",
+      "q": "What is the name of the AI that oversees the testing facility in Portal?",
+      "answers": [
+        "GLaDOS",
+        "Genetic Lifeform and Disk Operating System"
+      ],
+      "exact": false
+    },
+    {
+      "id": "games-067",
+      "difficulty": "medium",
+      "type": "typed",
+      "q": "Which black-and-white puzzle game about a boy trying to find his sister was released by Playdead in 2010?",
+      "answers": [
+        "Limbo"
+      ],
+      "exact": false
+    },
+    {
+      "id": "games-068",
+      "difficulty": "hard",
+      "type": "closest",
+      "kind": "year",
+      "q": "In what year did the first Animal Crossing game come out in Japan?",
+      "answer": 2001,
+      "min": 1850,
+      "max": 2030
+    },
+    {
+      "id": "games-069",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "number",
+      "q": "How many standard letter tiles come with the base US English edition of Scrabble, including blanks?",
+      "answer": 100,
+      "unit": "tiles",
+      "min": 0,
+      "max": 240
+    },
+    {
+      "id": "games-070",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "order",
+      "q": "Order these game systems by their original hardware release, earliest first.",
+      "items": [
+        "Atari 2600",
+        "Sega Genesis",
+        "Nintendo 64",
+        "Nintendo DS"
+      ]
+    },
+    {
+      "id": "games-071",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Which game was designed by Richard Garfield and introduced the color pie of five kinds of mana?",
+      "options": [
+        "Magic: The Gathering",
+        "Dominion",
+        "Munchkin",
+        "Netrunner",
+        "KeyForge",
+        "Dixit"
+      ],
+      "answer": 0
+    },
+    {
+      "id": "games-072",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "Which LucasArts adventure introduces a pirate hopeful named Guybrush Threepwood?",
+      "options": [
+        "Grim Fandango",
+        "The Secret of Monkey Island",
+        "Zak McKracken",
+        "Maniac Mansion",
+        "Full Throttle",
+        "Day of the Tentacle"
+      ],
+      "answer": 1
+    },
+    {
+      "id": "games-073",
+      "difficulty": "hard",
+      "type": "typed",
+      "q": "What is the term for the special chess capture in which a pawn takes a pawn that has just advanced two squares?",
+      "answers": [
+        "En passant",
+        "En-passant"
+      ],
+      "exact": false
+    },
+    {
+      "id": "games-074",
+      "difficulty": "hard",
+      "type": "closest",
+      "kind": "number",
+      "q": "How many train car cards does a player draw at the start of a standard Ticket to Ride game on the US map?",
+      "answer": 4,
+      "unit": "cards",
+      "min": 0,
+      "max": 14
+    },
+    {
+      "id": "games-075",
+      "difficulty": "hard",
+      "type": "closest",
+      "kind": "year",
+      "q": "In what year did the original GoldenEye 007 first come out for the Nintendo 64?",
+      "answer": 1997,
+      "min": 1850,
+      "max": 2030
+    },
+    {
+      "id": "games-076",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "number",
+      "q": "How many disease colors are in the base board game Pandemic?",
+      "answer": 4,
+      "unit": "colors",
+      "min": 0,
+      "max": 12
+    }
+  ]
+}

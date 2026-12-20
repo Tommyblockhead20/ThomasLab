@@ -3,3 +3,6 @@
 
 # Generated browser build; source lives in TitanicGame/.
 /Titanic/
+
+# Generated browser build; source lives in PartyGame/.
+/party/

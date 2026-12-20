@@ -1,0 +1,14 @@
+CAST MODE: the tested card is in the hider hand from the start of the search; the deck has no other curses; the bot casts it when it judges best. Compared with the same game without it.
+Seektopia A/B/C test: 84 games (7 atlases), 4.8 min.
+Each game has a fixed draw order. One draw is swapped for each card in turn (everything before and after it stays the same);
+the order and which draw is swapped change every game. Delta = hider final score vs drawing a blank card there (costs and time cards count).
+drawn = games where play reached that draw; played = games where the bot then played the card; when played = mean delta over just those games.
+
+  card          drawn played  mean delta  median  when played   worse/same/better for hider
+  hold            84     84        +21s     +24s         +21s   19/4/61
+  match           84     61        +12s      +0s         +17s   19/26/39
+  measure         84     20         +4s      +0s          +9s   8/65/11
+  radar           84     72        +47s     +42s         +54s   18/13/53
+  tentacles       84     71        +31s     +30s         +35s   22/15/47
+  thermo          84      3         +3s      +0s         +40s   1/77/6
+  square          84     12         +6s      +0s         +31s   4/68/12

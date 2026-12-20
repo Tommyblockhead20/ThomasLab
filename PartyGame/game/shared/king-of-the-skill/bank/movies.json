@@ -1,0 +1,994 @@
+{
+  "category": "movies",
+  "questions": [
+    {
+      "id": "movies-001",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "What kind of fish is Nemo in Finding Nemo?",
+      "options": [
+        "Seahorse",
+        "Blue tang",
+        "Clownfish",
+        "Angelfish",
+        "Pufferfish",
+        "Royal gramma"
+      ],
+      "answer": 2
+    },
+    {
+      "id": "movies-002",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Who plays Captain Jack Sparrow in Pirates of the Caribbean?",
+      "options": [
+        "Hugh Jackman",
+        "Geoffrey Rush",
+        "Javier Bardem",
+        "Johnny Depp",
+        "Orlando Bloom",
+        "Bill Nighy"
+      ],
+      "answer": 3
+    },
+    {
+      "id": "movies-003",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "What animal does the town fear in Jaws?",
+      "options": [
+        "Barracuda",
+        "Sea lion",
+        "Crocodile",
+        "Giant squid",
+        "Shark",
+        "Orca"
+      ],
+      "answer": 4
+    },
+    {
+      "id": "movies-004",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Who follows the Yellow Brick Road with the Scarecrow?",
+      "options": [
+        "Dorothy",
+        "Little Red Riding Hood",
+        "Glinda",
+        "Mary Poppins",
+        "Alice",
+        "Wendy"
+      ],
+      "answer": 0
+    },
+    {
+      "id": "movies-005",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "What kind of car does Doc Brown turn into a time machine?",
+      "options": [
+        "Pontiac Firebird",
+        "Dodge Charger",
+        "Corvette",
+        "Mustang",
+        "Camaro",
+        "DeLorean"
+      ],
+      "answer": 5
+    },
+    {
+      "id": "movies-006",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Which Marvel hero is best known for carrying a round shield with a star at its center?",
+      "options": [
+        "Doctor Strange",
+        "Captain America",
+        "Black Panther",
+        "Hulk",
+        "Thor",
+        "Iron Man"
+      ],
+      "answer": 1
+    },
+    {
+      "id": "movies-007",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Which movie pairs a green ogre with a talking donkey?",
+      "options": [
+        "Ice Age",
+        "Kung Fu Panda",
+        "Madagascar",
+        "Monsters, Inc.",
+        "Shrek",
+        "Puss in Boots"
+      ],
+      "answer": 4
+    },
+    {
+      "id": "movies-008",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "What is the name of the snowman in Frozen?",
+      "options": [
+        "Kristoff",
+        "Oaken",
+        "Olaf",
+        "Hans",
+        "Marshmallow",
+        "Sven"
+      ],
+      "answer": 2
+    },
+    {
+      "id": "movies-009",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Who plays the title boxer in Rocky?",
+      "options": [
+        "Sylvester Stallone",
+        "Dolph Lundgren",
+        "Al Pacino",
+        "Carl Weathers",
+        "Robert De Niro",
+        "Arnold Schwarzenegger"
+      ],
+      "answer": 0
+    },
+    {
+      "id": "movies-010",
+      "difficulty": "easy",
+      "type": "typed",
+      "q": "Which film strands Kevin McCallister when his family flies to Paris?",
+      "answers": [
+        "Home Alone"
+      ],
+      "exact": false
+    },
+    {
+      "id": "movies-011",
+      "difficulty": "easy",
+      "type": "typed",
+      "q": "What is the name of the cowboy doll in Toy Story?",
+      "answers": [
+        "Woody",
+        "Sheriff Woody"
+      ],
+      "exact": false
+    },
+    {
+      "id": "movies-012",
+      "difficulty": "easy",
+      "type": "typed",
+      "q": "Which Disney film has sisters named Lilo and Nani?",
+      "answers": [
+        "Lilo & Stitch",
+        "Lilo and Stitch"
+      ],
+      "exact": false
+    },
+    {
+      "id": "movies-013",
+      "difficulty": "easy",
+      "type": "typed",
+      "q": "What color is the pill Neo takes to learn the truth in The Matrix?",
+      "answers": [
+        "Red",
+        "Red pill",
+        "The red one"
+      ],
+      "exact": false
+    },
+    {
+      "id": "movies-014",
+      "difficulty": "easy",
+      "type": "typed",
+      "q": "What is the name of the kingdom in Black Panther?",
+      "answers": [
+        "Wakanda"
+      ],
+      "exact": false
+    },
+    {
+      "id": "movies-015",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "year",
+      "q": "What year did the original Jurassic Park open in US theaters?",
+      "answer": 1993,
+      "min": 1880,
+      "max": 2030
+    },
+    {
+      "id": "movies-016",
+      "difficulty": "easy",
+      "type": "closest",
+      "kind": "year",
+      "q": "In what year did Titanic, starring Kate Winslet, open in US theaters?",
+      "answer": 1997,
+      "min": 1880,
+      "max": 2030
+    },
+    {
+      "id": "movies-017",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "year",
+      "q": "What year did Avatar, directed by James Cameron, open in US theaters?",
+      "answer": 2009,
+      "min": 1880,
+      "max": 2030
+    },
+    {
+      "id": "movies-018",
+      "difficulty": "easy",
+      "type": "closest",
+      "kind": "number",
+      "q": "To the nearest year, how far back does Marty travel on his first time jump in Back to the Future?",
+      "answer": 30,
+      "unit": "years",
+      "min": 0,
+      "max": 80
+    },
+    {
+      "id": "movies-019",
+      "difficulty": "easy",
+      "type": "closest",
+      "kind": "order",
+      "q": "Order these Disney animated films by their original release, earliest first.",
+      "items": [
+        "Snow White and the Seven Dwarfs",
+        "Cinderella",
+        "The Little Mermaid",
+        "Moana"
+      ]
+    },
+    {
+      "id": "movies-020",
+      "difficulty": "easy",
+      "type": "closest",
+      "kind": "order",
+      "q": "Order these superheroes by when each actor first played them in theaters, earliest first.",
+      "items": [
+        "Michael Keaton's Batman",
+        "Tobey Maguire's Spider-Man",
+        "Robert Downey Jr.'s Iron Man",
+        "Gal Gadot's Wonder Woman"
+      ]
+    },
+    {
+      "id": "movies-021",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "What instrument does Sebastian play in La La Land?",
+      "options": [
+        "Guitar",
+        "Piano",
+        "Drums",
+        "Double bass",
+        "Saxophone",
+        "Trumpet"
+      ],
+      "answer": 1
+    },
+    {
+      "id": "movies-022",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "In which country is the main family in the film Parasite living?",
+      "options": [
+        "Taiwan",
+        "Thailand",
+        "China",
+        "Japan",
+        "Singapore",
+        "South Korea"
+      ],
+      "answer": 5
+    },
+    {
+      "id": "movies-023",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "What name does the hotel in The Shining go by?",
+      "options": [
+        "Hotel Earle",
+        "Stanley Hotel",
+        "Bates Motel",
+        "Overlook Hotel",
+        "Grand Budapest Hotel",
+        "Chateau Marmont"
+      ],
+      "answer": 3
+    },
+    {
+      "id": "movies-024",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Which actor voices the genie in Disney's 1992 Aladdin?",
+      "options": [
+        "Eddie Murphy",
+        "Billy Crystal",
+        "Gilbert Gottfried",
+        "Robin Williams",
+        "Dan Castellaneta",
+        "Steve Martin"
+      ],
+      "answer": 3
+    },
+    {
+      "id": "movies-025",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "Who directed Pan's Labyrinth?",
+      "options": [
+        "Guillermo del Toro",
+        "Pedro Almodóvar",
+        "Alejandro González Iñárritu",
+        "Juan Antonio Bayona",
+        "Alex de la Iglesia",
+        "Alfonso Cuarón"
+      ],
+      "answer": 0
+    },
+    {
+      "id": "movies-026",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "In Casablanca, what is the name of Rick's piano player?",
+      "options": [
+        "Louis",
+        "Victor",
+        "Carl",
+        "Sam",
+        "Rick",
+        "Sascha"
+      ],
+      "answer": 3
+    },
+    {
+      "id": "movies-027",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Who plays the Bride in the Kill Bill films?",
+      "options": [
+        "Daryl Hannah",
+        "Keira Knightley",
+        "Uma Thurman",
+        "Vivica A. Fox",
+        "Carey Mulligan",
+        "Lucy Liu"
+      ],
+      "answer": 2
+    },
+    {
+      "id": "movies-028",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "Which Studio Ghibli film follows a girl named Chihiro into a spirit world?",
+      "options": [
+        "Howl's Moving Castle",
+        "The Cat Returns",
+        "Princess Mononoke",
+        "Castle in the Sky",
+        "Spirited Away",
+        "Kiki's Delivery Service"
+      ],
+      "answer": 4
+    },
+    {
+      "id": "movies-029",
+      "difficulty": "medium",
+      "type": "typed",
+      "q": "What is the surname of the crime family at the center of The Godfather?",
+      "answers": [
+        "Corleone",
+        "Corleone family",
+        "The Corleones"
+      ],
+      "exact": false
+    },
+    {
+      "id": "movies-030",
+      "difficulty": "medium",
+      "type": "typed",
+      "q": "In the film The Martian, what is stranded astronaut Mark's surname?",
+      "answers": [
+        "Watney",
+        "Mark Watney"
+      ],
+      "exact": false
+    },
+    {
+      "id": "movies-031",
+      "difficulty": "easy",
+      "type": "typed",
+      "q": "Who plays Maximus in Gladiator?",
+      "answers": [
+        "Russell Crowe",
+        "Crowe"
+      ],
+      "exact": false
+    },
+    {
+      "id": "movies-032",
+      "difficulty": "medium",
+      "type": "typed",
+      "q": "What is the name of the sled in Citizen Kane?",
+      "answers": [
+        "Rosebud"
+      ],
+      "exact": false
+    },
+    {
+      "id": "movies-033",
+      "difficulty": "easy",
+      "type": "typed",
+      "q": "Which director made Psycho and Rear Window?",
+      "answers": [
+        "Alfred Hitchcock",
+        "Hitchcock"
+      ],
+      "exact": false
+    },
+    {
+      "id": "movies-034",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "year",
+      "q": "What year did the first Star Wars film open in US theaters?",
+      "answer": 1977,
+      "min": 1880,
+      "max": 2030
+    },
+    {
+      "id": "movies-035",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "year",
+      "q": "What year did the first Mission: Impossible film starring Tom Cruise open in US theaters?",
+      "answer": 1996,
+      "min": 1880,
+      "max": 2030
+    },
+    {
+      "id": "movies-036",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "year",
+      "q": "In what year was Akira Kurosawa's Seven Samurai first released in Japan?",
+      "answer": 1954,
+      "min": 1880,
+      "max": 2030
+    },
+    {
+      "id": "movies-037",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "number",
+      "q": "In 12 Angry Men, how many jurors initially vote not guilty in the jury room?",
+      "answer": 1,
+      "unit": "jurors",
+      "min": 0,
+      "max": 16
+    },
+    {
+      "id": "movies-038",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "number",
+      "q": "How many Oscars did The Return of the King win at the 2004 ceremony?",
+      "answer": 11,
+      "unit": "Oscars",
+      "min": 0,
+      "max": 25
+    },
+    {
+      "id": "movies-039",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "location",
+      "q": "Pin the fountain where Anita Ekberg wades in La Dolce Vita.",
+      "answer": {
+        "lat": 41.901,
+        "lng": 12.483
+      },
+      "label": "Trevi Fountain, Rome, Italy"
+    },
+    {
+      "id": "movies-040",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "order",
+      "q": "Order these films by when they first reached theaters, earliest first.",
+      "items": [
+        "Alien",
+        "The Terminator",
+        "Predator",
+        "The Fifth Element"
+      ]
+    },
+    {
+      "id": "movies-041",
+      "difficulty": "hard",
+      "type": "choice",
+      "q": "Who directed In the Mood for Love?",
+      "options": [
+        "Ang Lee",
+        "Wong Kar-wai",
+        "Tsai Ming-liang",
+        "Edward Yang",
+        "John Woo",
+        "Hou Hsiao-hsien"
+      ],
+      "answer": 1
+    },
+    {
+      "id": "movies-042",
+      "difficulty": "hard",
+      "type": "choice",
+      "q": "What is the name of the son in Bicycle Thieves?",
+      "options": [
+        "Giuseppe",
+        "Antonio",
+        "Bruno",
+        "Marco",
+        "Paolo",
+        "Luca"
+      ],
+      "answer": 2
+    },
+    {
+      "id": "movies-043",
+      "difficulty": "hard",
+      "type": "choice",
+      "q": "Which director made both Persona and Wild Strawberries?",
+      "options": [
+        "Michelangelo Antonioni",
+        "Jean-Luc Godard",
+        "Andrei Tarkovsky",
+        "Federico Fellini",
+        "Krzysztof Kieślowski",
+        "Ingmar Bergman"
+      ],
+      "answer": 5
+    },
+    {
+      "id": "movies-044",
+      "difficulty": "hard",
+      "type": "typed",
+      "q": "What is the name of the Gelfling boy who sets out to restore the crystal in The Dark Crystal?",
+      "answers": [
+        "Jen",
+        "Jen the Gelfling"
+      ],
+      "exact": false
+    },
+    {
+      "id": "movies-045",
+      "difficulty": "medium",
+      "type": "typed",
+      "q": "Who composed the score for The Good, the Bad and the Ugly?",
+      "answers": [
+        "Ennio Morricone",
+        "Morricone"
+      ],
+      "exact": false
+    },
+    {
+      "id": "movies-046",
+      "difficulty": "hard",
+      "type": "closest",
+      "kind": "year",
+      "q": "In what year was Fritz Lang's Metropolis first shown in Berlin?",
+      "answer": 1927,
+      "min": 1880,
+      "max": 2030
+    },
+    {
+      "id": "movies-047",
+      "difficulty": "hard",
+      "type": "closest",
+      "kind": "year",
+      "q": "What year did Agnès Varda's Cléo from 5 to 7 open in France?",
+      "answer": 1962,
+      "min": 1880,
+      "max": 2030
+    },
+    {
+      "id": "movies-048",
+      "difficulty": "hard",
+      "type": "closest",
+      "kind": "year",
+      "q": "In what year did West Side Story win Best Picture at the Oscars?",
+      "answer": 1962,
+      "min": 1880,
+      "max": 2030
+    },
+    {
+      "id": "movies-049",
+      "difficulty": "hard",
+      "type": "closest",
+      "kind": "number",
+      "q": "How many Academy Awards did The Last Emperor win at the 1988 ceremony?",
+      "answer": 9,
+      "unit": "Oscars",
+      "min": 0,
+      "max": 25
+    },
+    {
+      "id": "movies-050",
+      "difficulty": "hard",
+      "type": "closest",
+      "kind": "order",
+      "q": "Order these Bong Joon Ho films by first release, earliest first.",
+      "items": [
+        "Memories of Murder",
+        "The Host",
+        "Snowpiercer",
+        "Okja"
+      ]
+    },
+    {
+      "id": "movies-051",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Which member of The Incredibles can stretch her body?",
+      "options": [
+        "Mr. Incredible",
+        "Dash",
+        "Jack-Jack",
+        "Elastigirl",
+        "Frozone",
+        "Violet"
+      ],
+      "answer": 3
+    },
+    {
+      "id": "movies-052",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "In The Princess Bride, what name does Westley use as a masked pirate?",
+      "options": [
+        "Blackbeard",
+        "Captain Blood",
+        "Long John Silver",
+        "Jack Sparrow",
+        "Dread Pirate Roberts",
+        "Captain Hook"
+      ],
+      "answer": 4
+    },
+    {
+      "id": "movies-053",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Which actor plays Buddy in Elf?",
+      "options": [
+        "Will Ferrell",
+        "Steve Carell",
+        "Jim Carrey",
+        "Bill Murray",
+        "Jack Black",
+        "Ben Stiller"
+      ],
+      "answer": 0
+    },
+    {
+      "id": "movies-054",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "What kind of motor racing are the oval-track Piston Cup races in Cars modeled on?",
+      "options": [
+        "Rally racing",
+        "Stock car racing",
+        "Drag racing",
+        "Formula One",
+        "Kart racing",
+        "Motorcycle racing"
+      ],
+      "answer": 1
+    },
+    {
+      "id": "movies-055",
+      "difficulty": "easy",
+      "type": "typed",
+      "q": "Who voices Donkey in the first Shrek movie?",
+      "answers": [
+        "Eddie Murphy",
+        "Murphy"
+      ],
+      "exact": false
+    },
+    {
+      "id": "movies-056",
+      "difficulty": "easy",
+      "type": "typed",
+      "q": "Which candy does Elliott use to lure E.T. out of hiding?",
+      "answers": [
+        "Reese's Pieces",
+        "Reeses Pieces"
+      ],
+      "exact": false
+    },
+    {
+      "id": "movies-057",
+      "difficulty": "easy",
+      "type": "closest",
+      "kind": "duration",
+      "q": "To the nearest ten minutes, how long is the 1994 animated film The Lion King?",
+      "answer": 90,
+      "min": 0,
+      "max": 180
+    },
+    {
+      "id": "movies-058",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "year",
+      "q": "In what year did The Goonies first open in US theaters?",
+      "answer": 1985,
+      "min": 1850,
+      "max": 2030
+    },
+    {
+      "id": "movies-059",
+      "difficulty": "hard",
+      "type": "closest",
+      "kind": "location",
+      "q": "Pin Matamata, the New Zealand town near the Hobbiton movie set.",
+      "answer": {
+        "lat": -37.81,
+        "lng": 175.776
+      },
+      "label": "Matamata, New Zealand"
+    },
+    {
+      "id": "movies-060",
+      "difficulty": "easy",
+      "type": "closest",
+      "kind": "order",
+      "q": "Order these screen musicals by their first theatrical release, earliest first.",
+      "items": [
+        "Singin' in the Rain",
+        "The Sound of Music",
+        "Grease",
+        "Moulin Rouge! (Baz Luhrmann)"
+      ]
+    },
+    {
+      "id": "movies-061",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "Which director set Do the Right Thing on a sweltering Brooklyn block?",
+      "options": [
+        "John Singleton",
+        "Ryan Coogler",
+        "Ava DuVernay",
+        "F. Gary Gray",
+        "Spike Lee",
+        "Barry Jenkins"
+      ],
+      "answer": 4
+    },
+    {
+      "id": "movies-062",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "What subject are Peter, Ray and Egon researching at Columbia before they start Ghostbusters?",
+      "options": [
+        "Criminology",
+        "Marine biology",
+        "Astronomy",
+        "Parapsychology",
+        "Archaeology",
+        "Economics"
+      ],
+      "answer": 3
+    },
+    {
+      "id": "movies-063",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "Which film made Hattie McDaniel the first Black person to win a competitive Oscar?",
+      "options": [
+        "Gone with the Wind",
+        "The Little Colonel",
+        "Jezebel",
+        "Show Boat",
+        "Alice Adams",
+        "Since You Went Away"
+      ],
+      "answer": 0
+    },
+    {
+      "id": "movies-064",
+      "difficulty": "hard",
+      "type": "choice",
+      "q": "Which Brazilian film follows Rocket, an aspiring photographer growing up in Rio?",
+      "options": [
+        "Pixote",
+        "The Second Mother",
+        "Bacurau",
+        "Central Station",
+        "Elite Squad",
+        "City of God"
+      ],
+      "answer": 5
+    },
+    {
+      "id": "movies-065",
+      "difficulty": "medium",
+      "type": "typed",
+      "q": "What is the name of the hit man played by Samuel L. Jackson in Pulp Fiction?",
+      "answers": [
+        "Jules Winnfield",
+        "Jules"
+      ],
+      "exact": false
+    },
+    {
+      "id": "movies-066",
+      "difficulty": "medium",
+      "type": "typed",
+      "q": "Who plays the title character in the 2001 French film Amélie?",
+      "answers": [
+        "Audrey Tautou",
+        "Tautou"
+      ],
+      "exact": false
+    },
+    {
+      "id": "movies-067",
+      "difficulty": "medium",
+      "type": "typed",
+      "q": "Which 2016 film follows Chiron through childhood, adolescence and adulthood in Miami?",
+      "answers": [
+        "Moonlight"
+      ],
+      "exact": false
+    },
+    {
+      "id": "movies-068",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "number",
+      "q": "How many theatrical Harry Potter films star Daniel Radcliffe as Harry?",
+      "answer": 8,
+      "unit": "films",
+      "min": 0,
+      "max": 18
+    },
+    {
+      "id": "movies-069",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "location",
+      "q": "Pin Ajim, the village on the Tunisian island of Djerba used for Mos Eisley scenes in Star Wars.",
+      "answer": {
+        "lat": 33.724,
+        "lng": 10.746
+      },
+      "label": "Ajim, Djerba, Tunisia"
+    },
+    {
+      "id": "movies-070",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "order",
+      "q": "Order these films as their stories are set, starting with the earliest historical period.",
+      "items": [
+        "Gladiator",
+        "Braveheart",
+        "Lincoln",
+        "Dunkirk"
+      ]
+    },
+    {
+      "id": "movies-071",
+      "difficulty": "hard",
+      "type": "choice",
+      "q": "Who directed the 1985 film Tampopo, about a search for the perfect bowl of ramen?",
+      "options": [
+        "Takashi Miike",
+        "Kinji Fukasaku",
+        "Hirokazu Kore-eda",
+        "Jūzō Itami",
+        "Mikio Naruse",
+        "Yasujirō Ozu"
+      ],
+      "answer": 3
+    },
+    {
+      "id": "movies-072",
+      "difficulty": "hard",
+      "type": "choice",
+      "q": "Who edited Raging Bull and won an Academy Award for the film's editing?",
+      "options": [
+        "Pietro Scalia",
+        "Verna Fields",
+        "Thelma Schoonmaker",
+        "Anne V. Coates",
+        "Dede Allen",
+        "Sally Menke"
+      ],
+      "answer": 2
+    },
+    {
+      "id": "movies-073",
+      "difficulty": "hard",
+      "type": "typed",
+      "q": "Which Swiss actor plays the angel Damiel in Wings of Desire?",
+      "answers": [
+        "Bruno Ganz",
+        "Ganz"
+      ],
+      "exact": false
+    },
+    {
+      "id": "movies-074",
+      "difficulty": "hard",
+      "type": "typed",
+      "q": "What Swedish director made the 1921 silent film The Phantom Carriage?",
+      "answers": [
+        "Victor Sjöström",
+        "Victor Sjostrom",
+        "Sjöström",
+        "Sjostrom"
+      ],
+      "exact": false
+    },
+    {
+      "id": "movies-075",
+      "difficulty": "hard",
+      "type": "closest",
+      "kind": "year",
+      "q": "In what year was Rashomon awarded the top prize at the Venice Film Festival?",
+      "answer": 1951,
+      "min": 1880,
+      "max": 2030
+    },
+    {
+      "id": "movies-076",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "Who plays private investigator Jake Gittes in Chinatown?",
+      "options": [
+        "Gene Hackman",
+        "Robert Redford",
+        "Jack Nicholson",
+        "Al Pacino",
+        "Warren Beatty",
+        "Dustin Hoffman"
+      ],
+      "answer": 2
+    },
+    {
+      "id": "movies-077",
+      "difficulty": "medium",
+      "type": "typed",
+      "q": "What is the surname of the actor who plays Andy Dufresne in The Shawshank Redemption?",
+      "answers": [
+        "Robbins",
+        "Tim Robbins"
+      ],
+      "exact": false
+    },
+    {
+      "id": "movies-078",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "Which country's film industry is commonly called Nollywood?",
+      "options": [
+        "South Africa",
+        "Ghana",
+        "Kenya",
+        "Nigeria",
+        "Egypt",
+        "Senegal"
+      ],
+      "answer": 3
+    }
+  ]
+}

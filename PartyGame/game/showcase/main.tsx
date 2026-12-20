@@ -1,0 +1,12 @@
+﻿import { StrictMode } from 'react';
+import { createRoot } from 'react-dom/client';
+import { Showcase } from './Showcase';
+import '../src/styles.css';
+import '../src/theme.css';
+import './showcase.css';
+
+createRoot(document.getElementById('root')!).render(
+  <StrictMode>
+    <Showcase />
+  </StrictMode>,
+);

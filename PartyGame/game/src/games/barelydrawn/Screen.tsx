@@ -1,0 +1,400 @@
+// Barely Drawn presentation screen.
+import { GAME_BY_ID } from '../../../shared/games';
+import { Avatar, PlayerRow, Scoreboard, usePlayers, useScoresTitle } from '../../ui/common';
+import { DrawingView } from '../../ui/drawing';
+import type { GameViewProps } from '../index';
+
+const MODE_NAME: Record<string, string> = { classic: 'Classic', match: 'Line-up', live: 'Live' };
+const TIER_NAME: Record<number, string> = { 100: 'Easy', 150: 'Medium', 200: 'Hard' };
+
+export function BarelyDrawnScreen({ snap, view }: GameViewProps) {
+  const get = usePlayers(snap);
+  const inGame = snap.players.filter((p) => p.inGame);
+  const v = view ?? {};
+  let body;
+  switch (v.phase) {
+    case 'intro':
+      body = (
+        <div className="screen-center">
+          <h1 className="screen-title bd-logo">
+            Barely Dra<span className="bd-fade">wn</span>
+          </h1>
+          <div className="bd-chip">{MODE_NAME[v.mode]} mode · {v.inkMax} ink</div>
+          <ul className="bd-rules">
+            {GAME_BY_ID.barelydrawn.rules.map((r) => (
+              <li key={r}>{r}</li>
+            ))}
+          </ul>
+          <p className="bd-formula">
+            Your score = prompt value × share who got it × (40% + 60% × ink left)
+          </p>
+        </div>
+      );
+      break;
+    case 'pick':
+      body = (
+        <div className="screen-center">
+          <Round v={v} />
+          <h1 className="screen-title">Pick a prompt</h1>
+          <div className="bd-tiers">
+            {[100, 150, 200].map((t) => (
+              <div key={t} className={`bd-tier t${t}`}>
+                <b>{TIER_NAME[t]}</b>
+                <span>{t} pts</span>
+              </div>
+            ))}
+          </div>
+          <PlayerRow players={inGame} done={v.done} />
+        </div>
+      );
+      break;
+    case 'draw':
+      body = (
+        <div className="screen-center">
+          <Round v={v} />
+          <h1 className="screen-title">Draw! Save your ink.</h1>
+          <div className="bd-tanks">
+            {inGame.map((p) => (
+              <div key={p.id} className={`bd-tank ${v.done?.includes(p.id) ? 'done' : ''}`}>
+                <div className="bd-tank-glass">
+                  <div className="bd-tank-fill" style={{ height: `${v.ink?.[p.id] ?? 100}%` }} />
+                </div>
+                <Avatar p={p} size="sm" />
+              </div>
+            ))}
+          </div>
+        </div>
+      );
+      break;
+    case 'guess':
+    case 'liveDraw':
+    case 'liveGuess': {
+      const e = v.entry;
+      const live = v.phase === 'liveDraw';
+      if (v.mode === 'live' && v.entries?.length > 1) {
+        body = (
+          <div className="bd-stage">
+            <div className="bd-head">
+              <span className="bd-chip">Turn {v.n} of {v.total} · two artists at once</span>
+              <h2 className="bd-duo-title">{v.phase === 'liveGuess' ? 'Pencils down. Last guesses!' : 'Guess either one on your phone!'}</h2>
+            </div>
+            <div className="bd-duo-screen">
+              {v.entries.map((x: any, i: number) => (
+                <div key={x.pad} className={`bd-duo-card ${x.done ? 'done' : ''}`} style={{ animationDelay: `${i * 0.15}s` }}>
+                  <div className="bd-head">
+                    <span className="bd-letter">{x.label ?? 'AB'[i]}</span>
+                    <span className={`bd-value t${x.value}`}>{TIER_NAME[x.value]} · {x.value}</span>
+                  </div>
+                  <div className="bd-art">
+                    <DrawingView id={x.pad} live={live} />
+                    <div className="bd-by">
+                      by <Avatar p={get(x.artist)} size="sm" />
+                      {x.done && live && <small className="bd-approved">pencil down</small>}
+                    </div>
+                    <InkBar pct={x.ink} />
+                  </div>
+                  <div className="bd-got">
+                    {x.correct.length === 0 && <span className="hint">Nobody yet…</span>}
+                    {x.correct.map((id: string) => (
+                      <div key={id} className="bd-got-one">
+                        <Avatar p={get(id)} size="sm" />
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        );
+        break;
+      }
+      body = (
+        <div className="bd-stage">
+          <div className="bd-head">
+            <span className="bd-chip">
+              {v.mode === 'live' ? `Turn ${v.n} of ${v.total}` : `Drawing ${v.n} of ${v.total}`}
+            </span>
+            <span className={`bd-value t${e.value}`}>{TIER_NAME[e.value]} · {e.value}</span>
+          </div>
+          <div className="bd-main">
+            <div className="bd-art">
+              <DrawingView id={e.pad} live={live} />
+              <div className="bd-by">
+                by <Avatar p={get(e.artist)} size="sm" />
+              </div>
+              {v.mode === 'live' && <InkBar pct={v.inkLeft} />}
+            </div>
+            <div className="bd-side">
+              <h2>{v.phase === 'liveGuess' ? 'Pencils down. Last guesses!' : 'What is it?'}</h2>
+              <p className="hint">Type your guess on your phone{v.mode === 'live' ? '. Faster is worth more.' : '. Guess as often as you like.'}</p>
+              <h3>Got it</h3>
+              <div className="bd-got">
+                {e.correct.length === 0 && <span className="hint">Nobody yet…</span>}
+                {e.correct.map((id: string) => (
+                  <div key={id} className="bd-got-one">
+                    <Avatar p={get(id)} size="sm" />
+                    {e.approved.includes(id) && <small className="bd-approved">approved by artist</small>}
+                  </div>
+                ))}
+              </div>
+              {v.wrong?.length > 0 && (
+                <>
+                  <h3>Guesses</h3>
+                  <div className="bubble-row bd-live-guesses">
+                    {v.wrong.map((g: { player: string; text: string }, i: number) => (
+                      <span key={i} className="bd-wrong-one">
+                        “{g.text}” <small>{get(g.player)?.name}</small>
+                      </span>
+                    ))}
+                  </div>
+                </>
+              )}
+            </div>
+          </div>
+        </div>
+      );
+      break;
+    }
+    case 'reveal': {
+      if (v.entries?.length > 1) {
+        body = (
+          <div className="bd-stage">
+            <div className="bd-head">
+              <span className="bd-chip">They were…</span>
+            </div>
+            <div className="bd-duo-screen">
+              {v.entries.map((x: any, i: number) => (
+                <div key={x.pad} className="bd-duo-card revealed" style={{ animationDelay: `${i * 0.6}s` }}>
+                  <div className="bd-art">
+                    <DrawingView id={x.pad} replay />
+                    <div className="bd-by">
+                      by <Avatar p={get(x.artist)} size="sm" />
+                    </div>
+                  </div>
+                  <h1 className="bd-answer" style={{ animationDelay: `${0.4 + i * 0.6}s` }}>{x.prompt}</h1>
+                  <p className="bd-duo-math">
+                    {x.value} × {x.correct.length}/{x.eligible} × {(0.4 + 0.6 * (x.inkLeft / 100)).toFixed(2)} = <b>{x.artistPts}</b>
+                  </p>
+                  <div className="bd-got">
+                    {x.correct.map((id: string) => (
+                      <div key={id} className="bd-got-one">
+                        <Avatar p={get(id)} size="sm" badge={`+${x.points[id]}`} />
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        );
+        break;
+      }
+      const e = v.entry;
+      const frac = e.eligible ? e.correct.length / e.eligible : 0;
+      body = (
+        <div className="bd-stage">
+          <div className="bd-head">
+            <span className="bd-chip">It was…</span>
+          </div>
+          <div className="bd-main">
+            <div className="bd-art">
+              <DrawingView id={e.pad} replay />
+              <div className="bd-by">
+                by <Avatar p={get(e.artist)} size="sm" />
+              </div>
+            </div>
+            <div className="bd-side">
+              <h1 className="bd-answer">{e.prompt}</h1>
+              <div className="bd-math">
+                <div>
+                  <b>{e.value}</b>
+                  <small>{TIER_NAME[e.value]}</small>
+                </div>
+                <span>×</span>
+                <div>
+                  <b>{Math.round(frac * 100)}%</b>
+                  <small>
+                    {e.correct.length}/{e.eligible} got it
+                  </small>
+                </div>
+                <span>×</span>
+                <div>
+                  <b>{(0.4 + 0.6 * (e.inkLeft / 100)).toFixed(2)}</b>
+                  <small>{e.inkLeft}% ink left</small>
+                </div>
+                <span>=</span>
+                <div className="bd-total">
+                  <b>{e.artistPts}</b>
+                  <small>for the artist</small>
+                </div>
+              </div>
+              <div className="bd-got">
+                {e.correct.map((id: string) => (
+                  <div key={id} className="bd-got-one">
+                    <Avatar p={get(id)} size="sm" badge={`+${e.points[id]}`} />
+                    {e.approved.includes(id) && <small className="bd-approved">accepted “{e.guesses?.[id]?.at(-1)}”</small>}
+                  </div>
+                ))}
+              </div>
+              <WrongGuesses guesses={e.guesses} approved={e.approved} get={get} />
+            </div>
+          </div>
+        </div>
+      );
+      break;
+    }
+    case 'lineup':
+      body = (
+        <div className="bd-stage">
+          <div className="bd-head">
+            <Round v={v} />
+            <span className="bd-chip">
+              Drawing {v.n} of {v.total}: pick its prompt
+            </span>
+          </div>
+          <div className="bd-lineup">
+            <div className="bd-lineup-item bd-lineup-one" key={v.drawing.label}>
+              <span className="bd-letter">{v.drawing.label}</span>
+              <DrawingView id={v.drawing.pad} />
+            </div>
+            <div className="bd-options">
+              <h3>Prompts</h3>
+              {v.options.map((o: string) => (
+                <div key={o} className="bd-option">
+                  {o}
+                </div>
+              ))}
+            </div>
+          </div>
+          <PlayerRow players={inGame.filter((p: any) => p.id !== v.drawing.artist)} done={v.done} />
+        </div>
+      );
+      break;
+    case 'board':
+      body = (
+        <div className="bd-stage">
+          <div className="bd-head">
+            <Round v={v} />
+            <span className="bd-chip">Match every drawing to its prompt on your phone</span>
+          </div>
+          <div className="bd-board">
+            <div className="drawing-grid" style={{ gridTemplateColumns: `repeat(${cols(v.drawings.length)}, 1fr)` }}>
+              {v.drawings.map((d: any, i: number) => (
+                <div key={d.label} className="bd-lineup-item bd-board-card" style={{ animationDelay: `${i * 0.08}s` }}>
+                  <span className="bd-letter">{d.label}</span>
+                  <DrawingView id={d.pad} />
+                </div>
+              ))}
+            </div>
+            <div className="bd-options">
+              <h3>Prompts</h3>
+              {v.options.map((o: string, i: number) => (
+                <div key={o} className="bd-option" style={{ animationDelay: `${0.3 + i * 0.05}s` }}>
+                  {o}
+                </div>
+              ))}
+              <p className="hint">{v.decoys > 0 ? `${v.decoys} of these were never drawn.` : 'No decoys: every prompt was drawn.'}</p>
+            </div>
+          </div>
+          <PlayerRow players={inGame} done={v.done} />
+        </div>
+      );
+      break;
+    case 'lineupReveal':
+      body = (
+        <div className="bd-stage">
+          <div className="bd-head">
+            <span className="bd-chip">The answers</span>
+            {v.decoys?.length > 0 && <span className="hint">Decoys: {v.decoys.join(', ')}</span>}
+          </div>
+          <div className="drawing-grid" style={{ gridTemplateColumns: `repeat(${cols(v.drawings.length)}, 1fr)` }}>
+            {v.drawings.map((d: any, i: number) => (
+              <div key={d.label} className="bd-lineup-item revealed" style={{ animationDelay: `${i * 0.25}s` }}>
+                <span className="bd-letter">{d.label}</span>
+                <DrawingView id={d.pad} />
+                <div className="bd-card-foot">
+                  <b>{d.prompt}</b>
+                  <span>
+                    {d.correct.length}/{d.eligible} · {d.inkLeft}% ink · <Avatar p={get(d.artist)} size="sm" showName={false} /> +{d.artistPts}
+                  </span>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      );
+      break;
+    case 'livePick':
+      body = (
+        <div className="screen-center">
+          <Round v={v} />
+          <div className="bd-pickers">
+            {(v.artists ?? [v.artist]).map((a: string, i: number) => (
+              <div key={a} className={`bd-picker ${v.picked?.includes(a) ? 'picked' : ''}`} style={{ animationDelay: `${i * 0.15}s` }}>
+                <Avatar p={get(a)} size="lg" />
+                <small>{v.picked?.includes(a) ? 'Ready!' : 'Choosing…'}</small>
+              </div>
+            ))}
+          </div>
+          <h1 className="screen-title">
+            {(v.artists ?? [v.artist]).map((a: string) => get(a)?.name).join(' & ')} {(v.artists?.length ?? 1) > 1 ? 'are picking prompts…' : 'is picking a prompt…'}
+          </h1>
+        </div>
+      );
+      break;
+    case 'scores':
+      body = (
+        <div className="screen-center">
+          <ScoresTitle snap={snap} round={v.round} rounds={v.rounds} deltas={v.deltas} />
+          <Scoreboard snap={snap} deltas={v.deltas} />
+        </div>
+      );
+      break;
+    default:
+      body = <div className="screen-center" />;
+  }
+  return <div className="game bd">{body}</div>;
+}
+
+function cols(n: number) {
+  return n <= 2 ? n : n <= 4 ? 2 : n <= 6 ? 3 : 4;
+}
+
+function Round({ v }: { v: any }) {
+  return v.rounds > 1 ? (
+    <span className="bd-chip">
+      Round {v.round} of {v.rounds}
+    </span>
+  ) : null;
+}
+
+function InkBar({ pct }: { pct: number }) {
+  return (
+    <div className="ink bd-inkbar">
+      <div className="ink-fill" style={{ width: `${pct}%`, background: pct > 35 ? '#2a9d8f' : pct > 15 ? '#f4a261' : '#e63946' }} />
+      <span>{pct}% ink left</span>
+    </div>
+  );
+}
+
+function WrongGuesses({ guesses, approved = [], get }: { guesses: Record<string, string[]>; approved?: string[]; get: ReturnType<typeof usePlayers> }) {
+  // An approved player's last guess is the accepted one: it is shown with their points, not here.
+  const all = Object.entries(guesses ?? {}).flatMap(([id, list]) => (approved.includes(id) ? list.slice(0, -1) : list).map((t) => ({ id, t })));
+  if (!all.length) return null;
+  return (
+    <div className="bd-wrong">
+      <h3>Nice tries</h3>
+      <div className="bubble-row">
+        {all.slice(0, 12).map((g, i) => (
+          <span key={i} className="bd-wrong-one">
+            “{g.t}” <small>{get(g.id)?.name}</small>
+          </span>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function ScoresTitle({ snap, round, rounds, deltas }: { snap: GameViewProps['snap']; round: number; rounds: number; deltas?: Record<string, number> }) {
+  return <h1 className="screen-title">{useScoresTitle(snap, round, rounds, deltas)}</h1>;
+}

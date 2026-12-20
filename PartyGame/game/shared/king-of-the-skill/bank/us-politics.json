@@ -1,0 +1,953 @@
+{
+  "category": "us-politics",
+  "questions": [
+    {
+      "id": "us-politics-001",
+      "difficulty": "easy",
+      "type": "typed",
+      "q": "Which branch of the US federal government does the president lead?",
+      "answers": [
+        "Executive",
+        "Executive branch",
+        "The executive"
+      ],
+      "exact": false
+    },
+    {
+      "id": "us-politics-002",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Which two chambers together make up the US Congress?",
+      "options": [
+        "Senate and Supreme Court",
+        "House and Cabinet",
+        "House and Supreme Court",
+        "House and Senate",
+        "Senate and Cabinet",
+        "Cabinet and Supreme Court"
+      ],
+      "answer": 3
+    },
+    {
+      "id": "us-politics-003",
+      "difficulty": "easy",
+      "type": "typed",
+      "q": "What collective name is given to the first ten amendments to the US Constitution?",
+      "answers": [
+        "Bill of Rights"
+      ],
+      "exact": false
+    },
+    {
+      "id": "us-politics-004",
+      "difficulty": "easy",
+      "type": "closest",
+      "kind": "number",
+      "q": "How many years are in one US presidential term?",
+      "answer": 4,
+      "unit": "years",
+      "min": 0,
+      "max": 15
+    },
+    {
+      "id": "us-politics-005",
+      "difficulty": "easy",
+      "type": "closest",
+      "kind": "number",
+      "q": "How old must someone be, at minimum, to serve as US president?",
+      "answer": 35,
+      "unit": "years",
+      "min": 0,
+      "max": 80
+    },
+    {
+      "id": "us-politics-006",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "What does the US House do when it votes to impeach a president?",
+      "options": [
+        "Brings formal charges",
+        "Removes the president from office",
+        "Grants the president a pardon",
+        "Elects an acting president",
+        "Schedules a new national election",
+        "Overturns a presidential veto"
+      ],
+      "answer": 0
+    },
+    {
+      "id": "us-politics-007",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "Which body casts the final confirmation vote on a nominee to the US Supreme Court?",
+      "options": [
+        "Supreme Court",
+        "House of Representatives",
+        "United States Senate",
+        "Electoral College",
+        "Senate Judiciary Committee",
+        "President's Cabinet"
+      ],
+      "answer": 2
+    },
+    {
+      "id": "us-politics-008",
+      "difficulty": "medium",
+      "type": "typed",
+      "q": "What name is given to the body of electors who formally choose the US president?",
+      "answers": [
+        "Electoral College"
+      ],
+      "exact": false
+    },
+    {
+      "id": "us-politics-009",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "number",
+      "q": "How many voting seats in the US House are apportioned among the states under the 1929 law?",
+      "answer": 435,
+      "unit": "seats",
+      "min": 0,
+      "max": 780
+    },
+    {
+      "id": "us-politics-010",
+      "difficulty": "easy",
+      "type": "closest",
+      "kind": "number",
+      "q": "In 2024, how many of the 538 electoral votes were needed for a presidential candidate to win a majority?",
+      "answer": 270,
+      "unit": "votes",
+      "min": 0,
+      "max": 538
+    },
+    {
+      "id": "us-politics-011",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "Which chamber chooses the US president if no candidate wins an Electoral College majority?",
+      "options": [
+        "Supreme Court",
+        "Senate",
+        "State legislatures",
+        "House of Representatives"
+      ],
+      "answer": 3
+    },
+    {
+      "id": "us-politics-012",
+      "difficulty": "hard",
+      "type": "typed",
+      "q": "What is it called when a president leaves a bill unsigned and Congress adjourns in time to prevent its return?",
+      "answers": [
+        "Pocket veto"
+      ],
+      "exact": false
+    },
+    {
+      "id": "us-politics-013",
+      "difficulty": "hard",
+      "type": "closest",
+      "kind": "percent",
+      "q": "What percentage of states must ratify a proposed amendment for it to become part of the US Constitution?",
+      "answer": 75,
+      "min": 0,
+      "max": 100
+    },
+    {
+      "id": "us-politics-052",
+      "difficulty": "easy",
+      "type": "typed",
+      "q": "What document lays out the basic structure and powers of the US government?",
+      "answers": [
+        "US Constitution",
+        "Constitution"
+      ],
+      "exact": false
+    },
+    {
+      "id": "us-politics-053",
+      "difficulty": "easy",
+      "type": "closest",
+      "kind": "number",
+      "q": "How many senators does each state have in the US Senate?",
+      "answer": 2,
+      "unit": "senators",
+      "min": 0,
+      "max": 12
+    },
+    {
+      "id": "us-politics-054",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "Which amendment says citizens who are at least 18 cannot be denied the vote because of their age?",
+      "options": [
+        "22nd",
+        "24th",
+        "15th",
+        "27th",
+        "26th",
+        "19th"
+      ],
+      "answer": 4
+    },
+    {
+      "id": "us-politics-055",
+      "difficulty": "medium",
+      "type": "typed",
+      "q": "What is it called when voting district boundaries are drawn to favor a party or group?",
+      "answers": [
+        "Gerrymandering"
+      ],
+      "exact": false
+    },
+    {
+      "id": "us-politics-056",
+      "difficulty": "hard",
+      "type": "closest",
+      "kind": "percent",
+      "q": "To the nearest percent, what share of senators present must agree to convict in an impeachment trial?",
+      "answer": 67,
+      "min": 0,
+      "max": 100
+    },
+    {
+      "id": "us-politics-076",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "number",
+      "q": "In 2024, how many votes did the Senate normally need for cloture on a bill if all 100 seats were filled?",
+      "answer": 60,
+      "unit": "votes",
+      "min": 0,
+      "max": 100
+    },
+    {
+      "id": "us-politics-014",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Who became the first woman to serve as US vice president in 2021?",
+      "options": [
+        "Susan Rice",
+        "Hillary Clinton",
+        "Nancy Pelosi",
+        "Elizabeth Warren",
+        "Kamala Harris",
+        "Amy Klobuchar"
+      ],
+      "answer": 4
+    },
+    {
+      "id": "us-politics-015",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Which federal law created health insurance marketplaces and is often called Obamacare?",
+      "options": [
+        "American Rescue Plan Act",
+        "Medicare Modernization Act",
+        "American Recovery and Reinvestment Act",
+        "No Surprises Act",
+        "Patient Safety and Quality Improvement Act",
+        "Affordable Care Act"
+      ],
+      "answer": 5
+    },
+    {
+      "id": "us-politics-016",
+      "difficulty": "easy",
+      "type": "typed",
+      "q": "In what city did Barack Obama give his 2008 election-night victory speech in Grant Park?",
+      "answers": [
+        "Chicago",
+        "Chicago Illinois",
+        "Chicago IL"
+      ],
+      "exact": false
+    },
+    {
+      "id": "us-politics-017",
+      "difficulty": "easy",
+      "type": "typed",
+      "q": "Which party won the 2008 US presidential election?",
+      "answers": [
+        "Democratic Party",
+        "Democratic",
+        "Democrats",
+        "Democrat"
+      ],
+      "exact": false
+    },
+    {
+      "id": "us-politics-018",
+      "difficulty": "easy",
+      "type": "closest",
+      "kind": "year",
+      "q": "In what year did supporters of Donald Trump storm the US Capitol while Congress met to certify the election?",
+      "answer": 2021,
+      "min": 1990,
+      "max": 2030
+    },
+    {
+      "id": "us-politics-019",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "Which state was at the center of the Bush v. Gore recount dispute in the 2000 presidential election?",
+      "options": [
+        "New Mexico",
+        "Michigan",
+        "Florida",
+        "Virginia",
+        "Pennsylvania",
+        "Ohio"
+      ],
+      "answer": 2
+    },
+    {
+      "id": "us-politics-020",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "What right did the Supreme Court recognize nationwide in Obergefell v. Hodges in 2015?",
+      "options": [
+        "The right to a jury in civil cases",
+        "The right to a public trial",
+        "The right to vote at age 18",
+        "The right to publish without prior restraint",
+        "The right of same-sex couples to marry",
+        "The right to counsel in felony trials"
+      ],
+      "answer": 4
+    },
+    {
+      "id": "us-politics-021",
+      "difficulty": "medium",
+      "type": "typed",
+      "q": "Which 2001 law expanded federal surveillance powers in response to the September 11 attacks?",
+      "answers": [
+        "USA PATRIOT Act",
+        "PATRIOT Act"
+      ],
+      "exact": false
+    },
+    {
+      "id": "us-politics-022",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "year",
+      "q": "In what year did the Supreme Court issue its Dobbs decision overturning Roe v. Wade?",
+      "answer": 2022,
+      "min": 1990,
+      "max": 2030
+    },
+    {
+      "id": "us-politics-023",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "order",
+      "q": "Order these US federal laws by when they were signed, earliest first.",
+      "items": [
+        "No Child Left Behind Act",
+        "Dodd-Frank Act",
+        "First Step Act",
+        "Inflation Reduction Act"
+      ]
+    },
+    {
+      "id": "us-politics-024",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "Which 2010 Supreme Court ruling struck down limits on independent political spending by corporations and unions?",
+      "options": [
+        "McCutcheon v. FEC",
+        "Citizens United v. FEC",
+        "Shelby County v. Holder",
+        "Bush v. Gore",
+        "Buckley v. Valeo",
+        "McConnell v. FEC"
+      ],
+      "answer": 1
+    },
+    {
+      "id": "us-politics-025",
+      "difficulty": "hard",
+      "type": "closest",
+      "kind": "number",
+      "q": "How many electoral votes did Joe Biden receive in the 2020 presidential election?",
+      "answer": 306,
+      "unit": "votes",
+      "min": 0,
+      "max": 538
+    },
+    {
+      "id": "us-politics-057",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Who won the 2016 presidential election against Hillary Clinton?",
+      "options": [
+        "Donald Trump",
+        "Joe Biden",
+        "Bernie Sanders",
+        "Barack Obama",
+        "John McCain",
+        "Mitt Romney"
+      ],
+      "answer": 0
+    },
+    {
+      "id": "us-politics-058",
+      "difficulty": "easy",
+      "type": "typed",
+      "q": "What three-letter abbreviation names the federal agency created in 2001 to handle transportation security?",
+      "answers": [
+        "TSA",
+        "Transportation Security Administration"
+      ],
+      "exact": false
+    },
+    {
+      "id": "us-politics-059",
+      "difficulty": "hard",
+      "type": "choice",
+      "q": "Which 2013 Supreme Court ruling invalidated the formula deciding which jurisdictions needed voting preclearance?",
+      "options": [
+        "Brnovich v. DNC",
+        "Crawford v. Marion County Election Board",
+        "Bush v. Gore",
+        "Citizens United v. FEC",
+        "Allen v. Milligan",
+        "Shelby County v. Holder"
+      ],
+      "answer": 5
+    },
+    {
+      "id": "us-politics-060",
+      "difficulty": "medium",
+      "type": "typed",
+      "q": "What five-letter word starts the name of the 2022 US law that funded semiconductor manufacturing?",
+      "answers": [
+        "CHIPS"
+      ],
+      "exact": false
+    },
+    {
+      "id": "us-politics-061",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "year",
+      "q": "In what year did the Senate confirm Ketanji Brown Jackson as the first Black woman on the US Supreme Court?",
+      "answer": 2022,
+      "min": 1980,
+      "max": 2035
+    },
+    {
+      "id": "us-politics-062",
+      "difficulty": "hard",
+      "type": "choice",
+      "q": "Which law signed in 2002 created the Election Assistance Commission?",
+      "options": [
+        "Help America Vote Act",
+        "Electoral Count Reform Act",
+        "National Voter Registration Act",
+        "Bipartisan Campaign Reform Act",
+        "Voting Rights Act",
+        "Federal Election Campaign Act"
+      ],
+      "answer": 0
+    },
+    {
+      "id": "us-politics-063",
+      "difficulty": "hard",
+      "type": "closest",
+      "kind": "number",
+      "q": "How many senators voted to convict Donald Trump on the abuse of power article at his first impeachment trial?",
+      "answer": 48,
+      "unit": "senators",
+      "min": 0,
+      "max": 100
+    },
+    {
+      "id": "us-politics-026",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Which Supreme Court case ruled that racial segregation in public schools was unconstitutional?",
+      "options": [
+        "Mapp v. Ohio",
+        "Loving v. Virginia",
+        "Miranda v. Arizona",
+        "Dred Scott v. Sandford",
+        "Plessy v. Ferguson",
+        "Brown v. Board of Education"
+      ],
+      "answer": 5
+    },
+    {
+      "id": "us-politics-027",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Who was the first president of the United States?",
+      "options": [
+        "George Washington",
+        "Thomas Jefferson",
+        "John Adams",
+        "Alexander Hamilton",
+        "James Madison",
+        "James Monroe"
+      ],
+      "answer": 0
+    },
+    {
+      "id": "us-politics-028",
+      "difficulty": "easy",
+      "type": "typed",
+      "q": "What was the name of the scandal that led to Richard Nixon's resignation?",
+      "answers": [
+        "Watergate",
+        "Watergate scandal"
+      ],
+      "exact": false
+    },
+    {
+      "id": "us-politics-029",
+      "difficulty": "easy",
+      "type": "closest",
+      "kind": "year",
+      "q": "When did the United States ratify the amendment that abolished slavery except as punishment for a crime?",
+      "answer": 1865,
+      "min": 1750,
+      "max": 2000
+    },
+    {
+      "id": "us-politics-030",
+      "difficulty": "easy",
+      "type": "closest",
+      "kind": "year",
+      "q": "In what year was the Declaration of Independence adopted by the Continental Congress?",
+      "answer": 1776,
+      "min": 1650,
+      "max": 1920
+    },
+    {
+      "id": "us-politics-031",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "Which landmark Supreme Court case established the principle of judicial review of federal laws?",
+      "options": [
+        "United States v. Nixon",
+        "Barron v. Baltimore",
+        "McCulloch v. Maryland",
+        "Gibbons v. Ogden",
+        "Martin v. Hunter's Lessee",
+        "Marbury v. Madison"
+      ],
+      "answer": 5
+    },
+    {
+      "id": "us-politics-032",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Which presidential program included the creation of the Social Security system?",
+      "options": [
+        "Great Society",
+        "Square Deal",
+        "Fair Deal",
+        "New Frontier",
+        "New Deal",
+        "New Freedom"
+      ],
+      "answer": 4
+    },
+    {
+      "id": "us-politics-033",
+      "difficulty": "medium",
+      "type": "typed",
+      "q": "What political scandal in the 1920s was named after a federal oil reserve in Wyoming?",
+      "answers": [
+        "Teapot Dome",
+        "Teapot Dome scandal"
+      ],
+      "exact": false
+    },
+    {
+      "id": "us-politics-034",
+      "difficulty": "medium",
+      "type": "typed",
+      "q": "What warnings about silence and counsel take their name from a 1966 Supreme Court decision?",
+      "answers": [
+        "Miranda warning",
+        "Miranda warnings",
+        "Miranda rights"
+      ],
+      "exact": false
+    },
+    {
+      "id": "us-politics-035",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "year",
+      "q": "When was the 19th Amendment, barring denial of voting rights on account of sex, ratified?",
+      "answer": 1920,
+      "min": 1800,
+      "max": 2030
+    },
+    {
+      "id": "us-politics-036",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Which 1896 Supreme Court case upheld a Louisiana law requiring segregated railway cars?",
+      "options": [
+        "Korematsu v. United States",
+        "Civil Rights Cases",
+        "Dred Scott v. Sandford",
+        "Plessy v. Ferguson",
+        "Loving v. Virginia",
+        "Brown v. Board of Education"
+      ],
+      "answer": 3
+    },
+    {
+      "id": "us-politics-037",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "order",
+      "q": "Order these by when each was signed or proclaimed, earliest first.",
+      "items": [
+        "Emancipation Proclamation (final)",
+        "Social Security Act",
+        "Civil Rights Act of 1964",
+        "Americans with Disabilities Act"
+      ]
+    },
+    {
+      "id": "us-politics-064",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Which president issued the Emancipation Proclamation?",
+      "options": [
+        "Ulysses S. Grant",
+        "Franklin Pierce",
+        "Andrew Jackson",
+        "James Buchanan",
+        "Andrew Johnson",
+        "Abraham Lincoln"
+      ],
+      "answer": 5
+    },
+    {
+      "id": "us-politics-065",
+      "difficulty": "easy",
+      "type": "typed",
+      "q": "What economic crisis gripped the US in the early 1930s and led to the New Deal?",
+      "answers": [
+        "Great Depression",
+        "The Great Depression"
+      ],
+      "exact": false
+    },
+    {
+      "id": "us-politics-066",
+      "difficulty": "easy",
+      "type": "closest",
+      "kind": "number",
+      "q": "How many times was Franklin D. Roosevelt elected US president?",
+      "answer": 4,
+      "unit": "elections",
+      "min": 0,
+      "max": 16
+    },
+    {
+      "id": "us-politics-067",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "Which president signed the Civil Rights Act of 1964 into law?",
+      "options": [
+        "Richard Nixon",
+        "John F. Kennedy",
+        "Harry S. Truman",
+        "Gerald Ford",
+        "Lyndon B. Johnson",
+        "Dwight D. Eisenhower"
+      ],
+      "answer": 4
+    },
+    {
+      "id": "us-politics-068",
+      "difficulty": "medium",
+      "type": "typed",
+      "q": "What was the 1980s scandal involving secret arms sales to Iran and support for the Contras called?",
+      "answers": [
+        "Iran–Contra affair",
+        "Iran-Contra affair",
+        "Iran Contra"
+      ],
+      "exact": false
+    },
+    {
+      "id": "us-politics-069",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "order",
+      "q": "Order these states by when they joined the Union, earliest first.",
+      "items": [
+        "Delaware",
+        "Ohio",
+        "California",
+        "Hawaii"
+      ]
+    },
+    {
+      "id": "us-politics-070",
+      "difficulty": "hard",
+      "type": "closest",
+      "kind": "year",
+      "q": "In what year was the 17th Amendment, which provided for direct election of US senators, ratified?",
+      "answer": 1913,
+      "min": 1750,
+      "max": 2025
+    },
+    {
+      "id": "us-politics-038",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Who served as US vice president during both of Bill Clinton's terms?",
+      "options": [
+        "Al Gore",
+        "Joe Biden",
+        "George H. W. Bush",
+        "Dan Quayle",
+        "Walter Mondale",
+        "Dick Cheney"
+      ],
+      "answer": 0
+    },
+    {
+      "id": "us-politics-039",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Who was US president for most of the time the United States fought in World War II?",
+      "options": [
+        "Woodrow Wilson",
+        "Calvin Coolidge",
+        "Franklin D. Roosevelt",
+        "Dwight Eisenhower",
+        "Harry Truman",
+        "Herbert Hoover"
+      ],
+      "answer": 2
+    },
+    {
+      "id": "us-politics-040",
+      "difficulty": "easy",
+      "type": "typed",
+      "q": "What is the first name of Barack Obama's wife?",
+      "answers": [
+        "Michelle",
+        "Michelle Obama"
+      ],
+      "exact": false
+    },
+    {
+      "id": "us-politics-041",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "year",
+      "q": "In what year did John F. Kennedy first take office as US president?",
+      "answer": 1961,
+      "min": 1870,
+      "max": 2030
+    },
+    {
+      "id": "us-politics-042",
+      "difficulty": "hard",
+      "type": "closest",
+      "kind": "location",
+      "q": "Pin Plains, the Georgia town where Jimmy Carter was born and later built his home.",
+      "answer": {
+        "lat": 32.034,
+        "lng": -84.393
+      },
+      "label": "Plains, Georgia, USA"
+    },
+    {
+      "id": "us-politics-043",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "Which former first lady was elected to the US Senate representing New York in 2000?",
+      "options": [
+        "Rosalynn Carter",
+        "Hillary Clinton",
+        "Pat Nixon",
+        "Laura Bush",
+        "Michelle Obama",
+        "Barbara Bush"
+      ],
+      "answer": 1
+    },
+    {
+      "id": "us-politics-044",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "Which office did Nancy Pelosi first take up in 2007?",
+      "options": [
+        "Secretary of State",
+        "Senate minority leader",
+        "Attorney general",
+        "Speaker of the House",
+        "Senate majority leader",
+        "Vice president"
+      ],
+      "answer": 3
+    },
+    {
+      "id": "us-politics-045",
+      "difficulty": "medium",
+      "type": "typed",
+      "q": "Which state did Bernie Sanders represent in the US Senate during his 2016 presidential campaign?",
+      "answers": [
+        "Vermont",
+        "VT"
+      ],
+      "exact": false
+    },
+    {
+      "id": "us-politics-046",
+      "difficulty": "hard",
+      "type": "closest",
+      "kind": "number",
+      "q": "What number was Lyndon B. Johnson in the usual sequence of US presidents?",
+      "answer": 36,
+      "unit": "president number",
+      "min": 0,
+      "max": 65
+    },
+    {
+      "id": "us-politics-047",
+      "difficulty": "medium",
+      "type": "closest",
+      "kind": "order",
+      "q": "Order these US secretaries of state by when each first took office, earliest first.",
+      "items": [
+        "George Marshall",
+        "Henry Kissinger",
+        "Colin Powell",
+        "John Kerry"
+      ]
+    },
+    {
+      "id": "us-politics-048",
+      "difficulty": "hard",
+      "type": "choice",
+      "q": "Who was the first woman to be sworn into the US Congress?",
+      "options": [
+        "Edith Nourse Rogers",
+        "Jeannette Rankin",
+        "Rebecca Latimer Felton",
+        "Alice Robertson",
+        "Shirley Chisholm",
+        "Margaret Chase Smith"
+      ],
+      "answer": 1
+    },
+    {
+      "id": "us-politics-049",
+      "difficulty": "hard",
+      "type": "typed",
+      "q": "Which president, previously a Hollywood actor, was president of the Screen Actors Guild?",
+      "answers": [
+        "Ronald Reagan",
+        "Reagan"
+      ],
+      "exact": false
+    },
+    {
+      "id": "us-politics-050",
+      "difficulty": "hard",
+      "type": "closest",
+      "kind": "year",
+      "q": "In what year did Shirley Chisholm first take office in the US House of Representatives?",
+      "answer": 1969,
+      "min": 1880,
+      "max": 2030
+    },
+    {
+      "id": "us-politics-071",
+      "difficulty": "easy",
+      "type": "choice",
+      "q": "Who served as Barack Obama's vice president?",
+      "options": [
+        "John Kerry",
+        "Tim Kaine",
+        "Joe Biden",
+        "Al Gore",
+        "Dick Cheney",
+        "Mike Pence"
+      ],
+      "answer": 2
+    },
+    {
+      "id": "us-politics-072",
+      "difficulty": "easy",
+      "type": "typed",
+      "q": "What was the first name of Eleanor Roosevelt's husband, who was US president?",
+      "answers": [
+        "Franklin",
+        "Franklin Roosevelt",
+        "Franklin D Roosevelt",
+        "Franklin Delano Roosevelt"
+      ],
+      "exact": false
+    },
+    {
+      "id": "us-politics-073",
+      "difficulty": "medium",
+      "type": "choice",
+      "q": "Which state elected Arnold Schwarzenegger governor in a 2003 recall election?",
+      "options": [
+        "Florida",
+        "California",
+        "Arizona",
+        "Washington",
+        "Nevada",
+        "New York"
+      ],
+      "answer": 1
+    },
+    {
+      "id": "us-politics-074",
+      "difficulty": "easy",
+      "type": "closest",
+      "kind": "order",
+      "q": "Order these presidents by when they first took office, earliest first.",
+      "items": [
+        "Ulysses S. Grant",
+        "Theodore Roosevelt",
+        "Harry S. Truman",
+        "Jimmy Carter"
+      ]
+    },
+    {
+      "id": "us-politics-075",
+      "difficulty": "hard",
+      "type": "choice",
+      "q": "Who was Lyndon B. Johnson's vice president and the Democratic presidential nominee in 1968?",
+      "options": [
+        "Walter Mondale",
+        "Sargent Shriver",
+        "Eugene McCarthy",
+        "Hubert Humphrey",
+        "George McGovern",
+        "Edmund Muskie"
+      ],
+      "answer": 3
+    },
+    {
+      "id": "us-politics-077",
+      "difficulty": "hard",
+      "type": "typed",
+      "q": "Give the first and last name of the vice president who served under both Thomas Jefferson and James Madison.",
+      "answers": [
+        "George Clinton"
+      ],
+      "exact": false
+    }
+  ]
+}

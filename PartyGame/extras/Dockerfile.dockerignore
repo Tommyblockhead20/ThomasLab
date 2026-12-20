@@ -1,0 +1,9 @@
+**
+!PartyGame
+!PartyGame/**
+PartyGame/node_modules
+PartyGame/build
+PartyGame/.env
+PartyGame/*.log
+PartyGame/backups
+PartyGame/.rooms-save.json*
