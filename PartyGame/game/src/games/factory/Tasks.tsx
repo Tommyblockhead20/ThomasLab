@@ -1,0 +1,112 @@
+import { useState } from 'react';
+import { blueprint } from '../../../shared/factory/work';
+import type { FactoryView } from '../../../server/games/factory';
+import { getNet } from '../../net';
+
+export function Tool({
+  job,
+  round,
+  onCommit,
+  onClose,
+  open,
+}: {
+  job: { key: string; label: string };
+  round: number;
+  onCommit: (s: string) => void;
+  onClose: () => void;
+  open: boolean;
+}) {
+  const pattern = blueprint(job.key, round)!;
+  const [picked, set] = useState<number[]>([]);
+  const cells = Array.from({ length: pattern.size }, (_, i) => i + 1);
+  return (
+    <section className="tw-tool">
+      <strong>
+        {job.label} · {pattern.title}
+      </strong>
+      <div className={'tw-jig jig-' + pattern.size}>
+        {cells.map((n) => (
+          <span key={n} className={pattern.marks.includes(n) ? 'mark' : ''}>
+            {pattern.marks.includes(n) ? (pattern.ordered ? pattern.marks.indexOf(n) + 1 : '●') : '·'}
+          </span>
+        ))}
+      </div>
+      <div className={'tw-jig jig-' + pattern.size}>
+        {cells.map((n) => (
+          <button
+            key={n}
+            aria-label={'Position ' + n}
+            aria-pressed={picked.includes(n)}
+            onClick={() =>
+              set((prev) =>
+                prev.includes(n)
+                  ? prev.filter((v) => v !== n)
+                  : prev.length < pattern.marks.length
+                    ? [...prev, n]
+                    : prev,
+              )
+            }
+          >
+            {picked.includes(n) ? (pattern.ordered ? picked.indexOf(n) + 1 : '●') : '○'}
+          </button>
+        ))}
+      </div>
+      <small>Copy the top pattern. Tap again to undo. Wrong pattern costs one trip.</small>
+      <div className="tw-control">
+        <button onClick={onClose}>Back</button>
+        <button disabled={!open || picked.length !== pattern.marks.length} onClick={() => onCommit(picked.join(''))}>
+          {pattern.verb}
+        </button>
+      </div>
+    </section>
+  );
+}
+export function Refit({ v, lag }: { v: FactoryView; lag: number }) {
+  const f = v.floors[0];
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  async function choose(key: string) {
+    setBusy(true);
+    setError('');
+    try {
+      await new Promise((done) => setTimeout(done, lag));
+      await getNet().act('factory:refit', { match: v.match, key });
+      await new Promise((done) => setTimeout(done, lag));
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <div className="tw-tool">
+      <strong>Choose your setup</strong>
+      {v.refit[0] && (
+        <>
+          <small>Place the benches, left to right</small>
+          <div className="tw-control">
+            <button disabled={busy} aria-pressed={!f.swapped} onClick={() => choose('normal')}>
+              A · B
+            </button>
+            <button disabled={busy} aria-pressed={f.swapped} onClick={() => choose('swap')}>
+              B · A
+            </button>
+          </div>
+        </>
+      )}
+      {v.refit[1] && (
+        <>
+          <small>Move the power driver to skip one assembly cycle</small>
+          <div className="tw-control">
+            {['A', 'B'].map((key, i) => (
+              <button key={key} disabled={busy} aria-pressed={f.driver === i} onClick={() => choose(key)}>
+                Bay {key}
+              </button>
+            ))}
+          </div>
+        </>
+      )}
+      <small>{error || (busy ? 'Moving…' : 'Saw, press and shipping stay fixed.')}</small>
+    </div>
+  );
+}

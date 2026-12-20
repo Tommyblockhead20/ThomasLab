@@ -28,6 +28,14 @@ try {
   await phone.getByText('Make Wheels', { exact: false }).first().waitFor();
   await phone.locator('.tw-lag select').selectOption('2000');
   await phone.getByRole('button', { name: /Make Wheels/ }).click();
+  await phone.locator('.tw-tool').waitFor();
+  if (process.env.FACTORY_SHOTS) await phone.screenshot({ path: process.env.FACTORY_SHOTS + '/toy-tool.png' });
+  const pins = await phone
+    .locator('.tw-jig span')
+    .evaluateAll((nodes) => nodes.flatMap((el, i) => (el.classList.contains('mark') ? [i] : [])));
+  assert.equal(pins.length, 3);
+  for (const pin of pins) await phone.locator('.tw-jig button').nth(pin).click();
+  await phone.getByRole('button', { name: 'Stamp metal' }).click();
   await phone
     .getByText(/Sending/)
     .first()
@@ -40,7 +48,7 @@ try {
   assert.equal(await phone.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
   await host.locator('.tw-trip').filter({ hasText: 'Alex' }).filter({ hasText: 'Press' }).waitFor();
   await host.locator('.tw-theatre canvas').waitFor();
-  assert.equal(await host.locator('.tw-tag').count(), 4);
+  assert.deepEqual((await host.locator('.tw-tag').allTextContents()).sort(), ['1', '2', '3', '4']);
   assert.equal(await phone.locator('.tw-theatre canvas').count(), 0);
   await host.waitForFunction(() => [...document.querySelectorAll<HTMLElement>('.tw-tag')].every((t) => t.style.left));
   if (process.env.FACTORY_SHOTS) {

@@ -9,7 +9,7 @@ export const ink = 0x263449,
   coral = 0xf24d39;
 export const paint = [0x16bcab, 0xff7138],
   trim = [0x067c82, 0xbe4029];
-export const helmets = [0xffbf17, 0xb192ff];
+export const helmets = [0xffbf17, 0xb192ff, 0x56caff, 0xff79a6];
 export const pi = Math.PI;
 export function group(parent: T.Object3D, x = 0, y = 0, z = 0) {
   const g = new T.Group();

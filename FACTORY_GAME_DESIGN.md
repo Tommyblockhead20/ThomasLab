@@ -4,6 +4,27 @@
 
 This is the starting design for a prototype. The competitive factory premise, phone controllers, shared TV and tolerance for poor connections are requirements. The theme, numbers and rules below are provisional. [FACTORY_FEASIBILITY.md](FACTORY_FEASIBILITY.md) covers the existing party pack, integration points and test infrastructure. This brief gives the faster control experiment priority over the report’s 12-second cycle. Keep both cadences available for comparison.
 
+## Current playtest decisions
+
+The [lab instructions](PartyGame/FACTORY.md) describe the playable version. These changes take precedence over the initial experiments below.
+
+- Each person keeps one of four numbers and helmet colors through rotations. The team emblem can change.
+- Walking and hauling are automatic. Making and fitting require manual work. Mark two cut lines, set three die pins or tighten three bolts in sequence. Corrections are local. Submit one finished pattern. A bad setup wastes a trip without taking parts away from a teammate. Shipping and moving stock remain quick actions.
+- **Next day** adds a third series mode with permanent crews, cumulative revenue and unfinished work retained. After day one, crews reposition the two benches and a powered driver between shifts. The driver saves one assembly cycle. Anchored equipment stays put. The daily featured toy pays one extra point.
+
+## Recipe shortlist for the next playtest
+
+Keep the current cart, tugboat and locomotive as controls. All three use a chassis and the boiler mainly functions as a second press output. Test whether the crew is choosing a production route or simply following the next highlighted part. The following are proposals only.
+
+| Toy | Parts | What to test |
+|---|---|---|
+| Pull wagon | Wood deck + wheels | A recognizable two-part warm-up and an easy first shipment. |
+| Sailboat | Wood deck + folded sail | A route that lets the second worker stay productive when the press is busy. |
+| Windmill | Wood post + folded sail + axle | Reuse the folded piece as a blade and ask whether people recognize that connection. |
+| Delivery truck | Wood deck + wheels + axle | A high-value order that competes with both the wagon and windmill for parts. |
+
+Try the sailboat first as a paper recipe. Replace the tugboat for one comparison. If folding gives crews a real reason to split work, prototype a folding fixture and test the windmill next. Hold off on a larger catalog until players can name the parts from across the room and explain why they chose one order over another.
+
 ## What a good moment sounds like
 
 > “I’ve got wheels for the cart.”
@@ -14,7 +35,7 @@ This is the starting design for a prototype. The competitive factory premise, ph
 
 The player changes one destination on their phone. On the TV their worker finishes loading the saw, trots over to the press, scoops up the wheels and fits them to the half-built locomotive. The other crew’s dispatch whistle sounds. Everyone can see the score is about to change.
 
-**Preserve the physical work.** Every useful load has a worker behind it. Players decide what to carry, where it goes and what a machine should make. Workers handle walking, aligning, pickup and the final lever pull automatically. Nobody can tap a finished product and have the whole factory build it.
+**Preserve the physical work.** Every useful load has a worker behind it. Players decide what to carry, where it goes and what a machine should make. Workers walk and pick up stock automatically. The player sets the tool and commits each cut, press or fastening pattern. Nobody can tap a finished product and have the whole factory build it.
 
 ## A series of short matches
 
@@ -25,11 +46,11 @@ The player changes one destination on their phone. On the TV their worker finish
 | Stay together | Keep the crews. Let them swap jobs and improve their strategy. | The crew with the most match points. |
 | Rotate teammates | Keep the same players and change partners. Show the new pairings on the TV and phones before work starts. | Each player keeps the match points earned with their various crews. Highest total wins. |
 
-**Scoring proposal.** Toy revenue decides each match. Award 2 match points for a win, 1 for a draw and 0 for a loss. Play every scheduled match. Give equal series positions to tied leaders. A blowout earns the same two points as a narrow win, so one rough start need not decide the evening. Show revenue and series standings separately.
+**Scoring for fresh matches.** Toy revenue decides each match. Award 2 match points for a win, 1 for a draw and 0 for a loss. Play every scheduled match. Give equal series positions to tied leaders. A blowout earns the same two points as a narrow win, so one rough start need not decide the evening. Show revenue and series standings separately.
 
 **Four-player rotation.** For players A, B, C and D use AB vs CD, AC vs BD, then AD vs BC. Everyone works with everyone else exactly once. This makes three matches the natural default for rotating teams. For a fourth or fifth, repeat distinct pairings from the first three in a seeded order without back-to-back repeats. Perfectly equal partner counts require a multiple of three. For larger groups, minimize repeat teammates using the pack’s pairing history.
 
-**Between matches.** Aim for 10–15 seconds. Show the last shipment, match result, series points and next partners together. Keep each player’s helmet symbol and update their team emblem. Clear stock, jobs, pending edits, machine timers and revenue. Carry forward only standings, pairing history and the schedule. Prepare a fresh identical order sequence for both sides. Give everyone the same opening planning window before the next scored clock starts.
+**Between fresh matches.** Aim for 10–15 seconds. Show the last shipment, match result, series points and next partners together. Keep each player’s helmet symbol and update their team emblem. Clear stock, jobs, pending edits, machine timers and revenue. Carry forward only standings, pairing history and the schedule. Prepare a fresh identical order sequence for both sides. Give everyone the same opening planning window before the next scored clock starts.
 
 ## The first match
 

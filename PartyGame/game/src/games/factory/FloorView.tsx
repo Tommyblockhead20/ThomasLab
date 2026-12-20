@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { FactoryView } from '../../../server/games/factory';
-import { parts, recipes, type Part, type Product } from '../../../shared/factory/sim';
+import { parts, recipes, price, type Part, type Product } from '../../../shared/factory/sim';
 
 export function Toy({ kind }: { kind: Product }) {
   return (
@@ -111,7 +111,7 @@ function Panel({ view: v, names, i }: { view: FactoryView; names: Record<string,
             return (
               <div key={id} className="tw-trip">
                 <strong>
-                  <em className={'tw-color-' + n}>{n + 1}</em>
+                  <em className={'tw-color-' + v.seats.indexOf(id)}>{v.seats.indexOf(id) + 1}</em>
                   {names[id]}
                 </strong>
                 <span>{job?.label ?? f.notes[id] ?? 'Standing by'}</span>
@@ -139,24 +139,29 @@ function Panel({ view: v, names, i }: { view: FactoryView; names: Record<string,
         })}
         <div className="tw-sign tw-dock">Ship</div>
         {[0, 1].map((n) => (
-          <div key={n} className={'tw-sign tw-bench-' + n}>
+          <div key={n} className={'tw-sign tw-bench-' + n + (f.driver === n ? ' tw-fast' : '')}>
             {n ? 'B' : 'A'}
+            {f.driver === n ? ' ⚡' : ''}
           </div>
         ))}
         {f.ids.map((id, n) => (
-          <div key={id} className={'tw-tag tw-tag-' + n + ' tw-color-' + n}>
-            {n + 1}
+          <div key={id} className={'tw-tag tw-tag-' + n + ' tw-color-' + v.seats.indexOf(id)}>
+            {v.seats.indexOf(id) + 1}
           </div>
         ))}
         {gain > 0 && <div className="tw-gain">Shipped +{gain}</div>}
       </div>
       <div className="tw-orders">
         {f.bays.map((b, n) => (
-          <div key={n} className={'tw-order' + (b.ready !== null ? ' ready' : '')}>
+          <div
+            key={n}
+            style={{ order: f.swapped ? 1 - n : n }}
+            className={'tw-order' + (b.ready !== null ? ' ready' : '')}
+          >
             <Toy kind={b.product} />
             <div>
               <b>
-                {n ? 'B' : 'A'} · {recipes[b.product].label} <span>+{recipes[b.product].value}</span>
+                {n ? 'B' : 'A'} · {recipes[b.product].label} <span>+{price(f, b.product)}</span>
               </b>
               {b.ready !== null ? (
                 <strong>
@@ -217,8 +222,10 @@ export function FloorView({ view, paused, stamp, names, time, fallback }: Props)
   return (
     <div ref={shell} className={'tw tw-theatre' + (failed ? ' schematic' : '')}>
       <div className="tw-marquee">
-        Match {view.round} / {view.count} <b>{time}</b>
-        <span>Make • Fit • Ship</span>
+        {view.days ? 'Day' : 'Match'} {view.round} / {view.count} <b>{time}</b>
+        <span>
+          {view.floors[0].featured ? recipes[view.floors[0].featured].label + ' bonus +1' : 'Make • Fit • Ship'}
+        </span>
       </div>
       {!failed && <canvas aria-label="Two toy workshops" ref={canvas} />}
       {view.floors.map((_, i) => (

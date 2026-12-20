@@ -1,11 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
 import type { GameViewProps } from '..';
 import type { FactoryView, Plan } from '../../../server/games/factory';
-import { parts, recipes, type Floor, type Part } from '../../../shared/factory/sim';
+import { parts, recipes, price, type Floor, type Part } from '../../../shared/factory/sim';
 import { getNet } from '../../net';
 import './factory.css';
 import { FloorView, Toy, PartIcon } from './FloorView';
 import './theatre.css';
+import './tasks.css';
+import { blueprint, checkWork } from '../../../shared/factory/work';
+import { Tool, Refit } from './Tasks';
 
 type Props = Omit<GameViewProps, 'view'> & { view: FactoryView };
 const icons = { cart: '🛒', train: '🚂', boat: '🚢' };
@@ -28,26 +31,43 @@ function useElapsed(key: string, paused: boolean) {
   }, [paused]);
   return Math.max(0, time - at.current.t);
 }
-function Summary(p: Props) {
+function Summary(p: Props & { lag?: number }) {
   const v = p.view;
   return (
     <section className="tw tw-summary">
       <small>
-        Match {v.round} / {v.count}
+        {v.days ? 'Day' : 'Match'} {v.round} / {v.count}
       </small>
       <h1>Shift complete</h1>
       {v.floors.map((f) => (
         <div key={f.ids[0]}>
-          {f.ids.map((id) => worker(p, id)).join(' + ')} · <b>{f.score} shipped value</b>
+          {f.ids.map((id) => worker(p, id)).join(' + ')} · <b>{f.score} revenue</b>
         </div>
       ))}
-      <h3>Series points</h3>
-      {p.snap.players.map((t) => (
-        <span key={t.id}>
-          {t.name} · {v.points[t.id] ?? 0}　
-        </span>
-      ))}
-      {v.nextTeams.length > 0 && (
+      {v.days && v.nextTeams.length > 0 && (
+        <>
+          <h3>Overnight refit</h3>
+          <p>Tomorrow · {[recipes.cart, recipes.boat, recipes.train][(v.round - 1) % 3].label} +1</p>
+          {v.floors.map((f) => (
+            <div key={f.ids[0]}>
+              {worker(p, f.ids[0])} · {f.swapped ? 'B → A' : 'A → B'} · Power driver on {f.driver ? 'B' : 'A'}
+            </div>
+          ))}
+          {p.snap.you && <Refit v={v} lag={p.lag ?? 0} />}
+          <small>Revenue, parts and open orders carry over.</small>
+        </>
+      )}
+      {!v.days && (
+        <>
+          <h3>Series points</h3>
+          {p.snap.players.map((t) => (
+            <span key={t.id}>
+              {t.name} · {v.points[t.id] ?? 0}　
+            </span>
+          ))}
+        </>
+      )}
+      {!v.days && v.nextTeams.length > 0 && (
         <>
           <h3>Next crews</h3>
           {v.nextTeams.map((ids) => (
@@ -62,9 +82,10 @@ function Bays({ f, slot }: { f: Floor; slot: number }) {
   return (
     <div className="tw-bays">
       {f.bays.map((b, i) => (
-        <div className="tw-bay" key={i}>
+        <div className="tw-bay" style={{ order: f.swapped ? 1 - i : i }} key={i}>
           <small>
-            Bay {i ? 'B' : 'A'} · +{recipes[b.product].value}
+            Bay {i ? 'B' : 'A'}
+            {f.driver === i ? ' ⚡' : ''} · +{price(f, b.product)}
           </small>
           <strong>
             <Toy kind={b.product} /> {recipes[b.product].label}
@@ -157,7 +178,7 @@ export function FactoryScreen(props: GameViewProps) {
       fallback={
         <div className="tw tw-tv">
           <div className="tw-head">
-            Match {v.round} / {v.count}
+            {v.days ? 'Day' : 'Match'} {v.round} / {v.count}
             <strong>{time}</strong>
           </div>
           <div className="tw-floors">
@@ -184,12 +205,15 @@ function Controller(p: Props & { lag: number }) {
   const plan = v.plans.find((a) => a.id === id && a.slot === slot);
   const sending = pending?.slot === slot && pending.revision > (plan?.revision ?? 0);
   const selected = sending ? pending.key : plan?.key;
-  const send = async (key: string) => {
+  const [draft, setDraft] = useState('');
+  useEffect(() => setError(''), [slot]);
+  const send = async (key: string, work?: string) => {
+    setDraft('');
     const n = Math.max(revision.current, plan?.revision ?? 0) + 1;
     revision.current = n;
-    const cmd = { match: v.match, slot, revision: n, key };
+    const cmd = { match: v.match, slot, revision: n, key, work };
     setPending(cmd);
-    setError('');
+    setError(checkWork(key, v.round, work) === 'mistake' ? 'Misfit · fix before departure' : '');
     try {
       await wait(p.lag);
       await getNet().act('factory:plan', cmd);
@@ -202,13 +226,20 @@ function Controller(p: Props & { lag: number }) {
     }
   };
   const other = v.plans.find((a) => a.id !== id && a.slot === slot && a.key);
-  const options = v.options.filter((j) => slot < v.limit - 1 || j.to === 'Dock');
+  const options = v.options.filter((j) => (v.days && v.round < v.count) || slot < v.limit - 1 || j.to === 'Dock');
+  const job = options.find((j) => j.key === draft);
+  useEffect(() => {
+    if (!job && draft) {
+      setDraft('');
+      setError('Parts changed. Pick another job.');
+    }
+  }, [draft, job]);
   return (
     <div className="tw tw-pad">
       <div className="tw-head">
         <b style={{ color: v.crewIndex ? '#ffab79' : '#74e1bf' }}>
           {v.crewIndex ? '◆ Copper' : '● Mint'}{' '}
-          <em className={'tw-color-' + f.ids.indexOf(id)}>{f.ids.indexOf(id) + 1}</em> {worker(p, id)}
+          <em className={'tw-color-' + v.seats.indexOf(id)}>{v.seats.indexOf(id) + 1}</em> {worker(p, id)}
         </b>
         <span>Revenue {f.score}</span>
       </div>
@@ -228,29 +259,50 @@ function Controller(p: Props & { lag: number }) {
             : 'Departure locked'}
       </b>
       <div aria-live="polite">
-        {err ||
-          (sending
-            ? 'Sending…'
-            : selected
-              ? '✓ Queued · tap again to cancel'
-              : other
-                ? 'Partner · ' + other.label
-                : 'Pick a job for your worker')}
+        {job
+          ? 'Keep working if the timer rolls over.'
+          : err ||
+            (sending
+              ? 'Sending…'
+              : selected
+                ? plan?.mistake
+                  ? 'Misfit · fix before departure'
+                  : '✓ Queued · tap again to cancel'
+                : other
+                  ? 'Partner · ' + other.label
+                  : 'Pick a job for your worker')}
       </div>
-      <div className="tw-jobs">
-        {options.map((j) => (
-          <button
-            key={j.key}
-            disabled={!open}
-            aria-pressed={selected === j.key}
-            onClick={() => void send(selected === j.key ? '' : j.key)}
-          >
-            {j.part ? <PartIcon part={j.part} /> : '🚚'} {j.label}
-            {other?.key === j.key ? ' · partner' : ''}
-          </button>
-        ))}
-      </div>
-      <small>One trip every 6 seconds. Parts arrive automatically. Fill a bay, then ship.</small>
+      {job ? (
+        <Tool
+          key={job.key}
+          job={job}
+          round={v.round}
+          open={open}
+          onClose={() => setDraft('')}
+          onCommit={(work) => void send(job.key, work)}
+        />
+      ) : (
+        <div className="tw-jobs">
+          {options.map((j) => (
+            <button
+              key={j.key}
+              disabled={!open}
+              aria-pressed={selected === j.key}
+              onClick={() => {
+                if (selected === j.key && !plan?.mistake && !err) void send('');
+                else if (blueprint(j.key, v.round)) {
+                  setDraft(j.key);
+                  setError('');
+                } else void send(j.key);
+              }}
+            >
+              {j.part ? <PartIcon part={j.part} /> : '🚚'} {j.label}
+              {other?.key === j.key ? ' · partner' : ''}
+            </button>
+          ))}
+        </div>
+      )}
+      {!job && <small>Copy the blueprint to make or fit parts. Fill a bay, then ship.</small>}
     </div>
   );
 }
@@ -279,7 +331,7 @@ export function FactoryPhone(props: GameViewProps) {
     <>
       {snapshot?.view.match === props.view.match ? (
         snapshot!.view.phase === 'break' ? (
-          <Summary {...snapshot!} />
+          <Summary {...snapshot!} lag={lag} />
         ) : (
           <Controller key={props.view.match} {...snapshot!} lag={lag} />
         )

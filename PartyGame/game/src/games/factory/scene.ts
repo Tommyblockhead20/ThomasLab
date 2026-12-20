@@ -1,8 +1,8 @@
 import * as T from 'three';
 import type { FactoryView } from '../../../server/games/factory';
 import { parts, type Floor } from '../../../shared/factory/sim';
-import { group, kit, item, person, helmets, pi, type Kit } from './models';
-import { workshop, platforms } from './workshop';
+import { group, kit, item, person, helmets, pi, ink, steel, type Kit } from './models';
+import { workshop, platforms as pads } from './workshop';
 
 type Point = [number, number];
 const ports: Record<string, Point> = {
@@ -20,7 +20,9 @@ const ease = (n: number) => {
   const v = Math.min(1, Math.max(0, n));
   return v * v * (3 - 2 * v);
 };
-function board(k: Kit, index: number) {
+function board(k: Kit, index: number, v0: FactoryView) {
+  const floor = v0.floors[index];
+  const platforms = floor.swapped ? [...pads].reverse() : pads;
   const scene = new T.Scene(),
     camera = new T.OrthographicCamera(-8, 8, 5, -5, 0.1, 80);
   camera.position.set(0, 16.5, 14);
@@ -36,6 +38,14 @@ function board(k: Kit, index: number) {
   sun.shadow.intensity = 0.55;
   scene.add(sun, new T.HemisphereLight(0xfffaff, 0xffd4b6, 1.55));
   const { wheel, ram } = workshop(k, scene, index);
+  if (floor.driver !== null) {
+    const tool = k.make(scene),
+      x = platforms[floor.driver] + 1.56;
+    tool.cyl(ink, x, 1.52, 3, 0.12, 0.94);
+    tool.box(0xffbb25, x - 0.22, 2, 3, 0.74, 0.36, 0.4);
+    tool.cyl(steel, x - 0.5, 1.68, 3, 0.07, 0.38);
+    tool.finish();
+  }
   const models = new Map<string, T.Mesh>();
   function load(parent: T.Object3D, kind: string, x: number, y: number, z: number, scale = 1) {
     if (!models.has(kind)) models.set(kind, item(k, new T.Group(), kind));
@@ -46,16 +56,17 @@ function board(k: Kit, index: number) {
     return mesh;
   }
   const workers = [0, 1].map((n) => {
-    const w = person(k, scene, index, n);
+    const seat = v0.seats.indexOf(floor.ids[n]);
+    const w = person(k, scene, index, seat);
     w.root.position.set(n ? 2 : -2, 0, 0.2);
     const cargo = group(w.body, 0, 0.83, 0.83);
     const ring = k.make(w.root);
-    ring.cyl(helmets[n], 0, 0.034, 0, 0.72, 0.026);
+    ring.cyl(helmets[seat], 0, 0.034, 0, 0.72, 0.026);
     ring.cyl(0x394251, 0, 0.056, 0, 0.592, 0.023);
     ring.finish();
     const dots = Array.from({ length: 9 }, () => {
       const b = k.make(scene);
-      b.cyl(helmets[n], 0, 0, 0, 0.09, 0.026, 'y', 8);
+      b.cyl(helmets[seat], 0, 0, 0, 0.09, 0.026, 'y', 8);
       return b.finish();
     });
     return { ...w, cargo, dots, origin: new T.Vector3(), pickup: new T.Vector3(), end: new T.Vector3() };
@@ -115,7 +126,12 @@ function board(k: Kit, index: number) {
         w.pickup.copy(w.origin);
         return;
       }
-      const at = (s: string) => new T.Vector3(ports[s][0] + (n ? 0.69 : -0.69), 0, ports[s][1] + (n ? 0.18 : -0.18));
+      const at = (s: string) =>
+        new T.Vector3(
+          (s === 'Bay A' ? platforms[0] : s === 'Bay B' ? platforms[1] : ports[s][0]) + (n ? 0.69 : -0.69),
+          0,
+          ports[s][1] + (n ? 0.18 : -0.18),
+        );
       w.pickup.copy(at(job.from));
       w.end.copy(at(job.to));
       const kind = job.to === 'Dock' ? f.bays[job.bay!].product : job.key.startsWith('make:') ? job.from : job.part!;
@@ -205,7 +221,7 @@ export function startScene(
   if (!gl) throw Error('WebGL 2 unavailable');
   const renderer = new T.WebGLRenderer({ canvas, context: gl, alpha: true, antialias: true });
   const k = kit();
-  const boards = panels.map((_, i) => board(k, i));
+  const boards = panels.map((_, i) => board(k, i, get().view));
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = T.PCFShadowMap;

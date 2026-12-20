@@ -1,11 +1,23 @@
+import { checkWork } from '../../shared/factory/work';
 import { randomUUID } from 'node:crypto';
 import { BaseGame, GameError, type GameContext } from '../framework/game';
-import { arrive, award, botChoice, choices, depart, floor, lanes, type Floor } from '../../shared/factory/sim';
+import {
+  arrive,
+  award,
+  botChoice,
+  choices,
+  depart,
+  floor,
+  nextDay,
+  lanes,
+  type Floor,
+} from '../../shared/factory/sim';
 
 export interface Plan {
   match: string;
   slot: number;
   revision: number;
+  work?: string;
   key: string;
 }
 const step = 6000;
@@ -13,9 +25,15 @@ export class Factory extends BaseGame {
   private ids: string[];
   private points: Record<string, number> = {};
   private floors: Floor[] = [];
-  private plans = new Map<number, Record<string, Plan & { label: string }>>();
+  private plans = new Map<number, Record<string, Plan & { label: string; mistake: boolean }>>();
   private cancel?: () => void;
   private start = 0;
+  private get days() {
+    return this.ctx.settings.mode === 'days';
+  }
+  private canRefit(f: Floor, id: string, part: number) {
+    return f.ids[part] === id || this.ctx.isBot(f.ids[part]);
+  }
   private slot = -2;
   private round = 0;
   private match = '';
@@ -34,12 +52,14 @@ export class Factory extends BaseGame {
     return this.ctx.now!();
   }
   private teams(round: number) {
-    return lanes(this.ids, 2, this.ctx.settings.rotate, round);
+    return lanes(this.ids, 2, this.ctx.settings.mode === 'rotate', round);
   }
   private reset() {
     this.match = randomUUID();
     this.plans.clear();
-    this.floors = this.teams(this.round).map((ids) => floor(ids, this.seed + this.round * 100));
+    if (this.days && this.round > 0) {
+      for (const f of this.floors) nextDay(f, this.limit, this.round);
+    } else this.floors = this.teams(this.round).map((ids) => floor(ids, this.seed + this.round * 100));
     this.slot = -2;
     this.start = this.now() + step * 2;
     this.go('shift');
@@ -55,8 +75,9 @@ export class Factory extends BaseGame {
   private resolve(f: Floor, slot: number) {
     const keys: Record<string, string> = {};
     const plans = this.plans.get(slot);
-    for (const id of f.ids) if (plans?.[id]) keys[id] = plans[id].key;
+    for (const id of f.ids) if (plans?.[id] && !plans[id].mistake) keys[id] = plans[id].key;
     depart(f, slot, keys);
+    for (const id of f.ids) if (plans?.[id]?.mistake) f.notes[id] = 'Misfit · retry the blueprint';
     for (const id of f.ids)
       if (this.ctx.isBot(id)) {
         const job = botChoice(f, slot);
@@ -78,10 +99,15 @@ export class Factory extends BaseGame {
       this.plans.delete(this.slot);
       if (this.slot === this.limit) {
         this.cancel?.();
-        award(this.floors, this.points);
+        if (this.days) {
+          for (const f of this.floors) {
+            for (const id of f.ids) this.points[id] = f.score;
+            if (f.driver === null && this.round + 1 < this.count) f.driver = 0;
+          }
+        } else award(this.floors, this.points);
         this.go(
           'break',
-          12,
+          this.days && this.round + 1 < this.count ? 24 : 12,
           () => {
             if (++this.round < this.count) this.reset();
             else this.finish();
@@ -102,8 +128,8 @@ export class Factory extends BaseGame {
         this.ids.map((id) => [
           id,
           [
-            { label: 'Series points', value: this.points[id] },
-            { label: 'Matches', value: this.count },
+            { label: this.days ? 'Total revenue' : 'Series points', value: this.points[id] },
+            { label: this.days ? 'Days' : 'Matches', value: this.count },
           ],
         ]),
       ),
@@ -120,6 +146,14 @@ export class Factory extends BaseGame {
   action(id: string, type: string, data: Plan) {
     this.advanceDue();
     const f = this.floors.find((t) => t.ids.includes(id));
+    if (type === 'factory:refit') {
+      if (!this.days || !f || this.phase !== 'break' || this.round + 1 >= this.count || data?.match !== this.match)
+        throw new GameError('The workshop is closed.');
+      if (this.canRefit(f, id, 0) && ['normal', 'swap'].includes(data.key)) f.swapped = data.key === 'swap';
+      else if (this.canRefit(f, id, 1) && ['A', 'B'].includes(data.key)) f.driver = data.key === 'A' ? 0 : 1;
+      else throw new GameError('That tool belongs to your partner.');
+      return;
+    }
     if (
       type !== 'factory:plan' ||
       !f ||
@@ -140,13 +174,24 @@ export class Factory extends BaseGame {
       revision < 1 ||
       typeof key !== 'string' ||
       key.length > 60 ||
-      (prev && (revision < prev.revision || (revision === prev.revision && key !== prev.key)))
+      (prev &&
+        (revision < prev.revision || (revision === prev.revision && (key !== prev.key || data.work !== prev.work))))
     )
       throw new GameError('Plan superseded.');
     if (prev?.revision === revision) return;
     const job = choices(this.project(f, slot), slot).find((j) => j.key === key);
     if (key && !job) throw new GameError('That job changed. Pick again.');
-    records[id] = { slot, key, revision, match, label: job?.label ?? 'Cancelled' };
+    const result = checkWork(key, this.round + 1, data.work);
+    if (result === 'invalid') throw new GameError('Complete the blueprint first.');
+    records[id] = {
+      slot,
+      key,
+      revision,
+      match,
+      work: data.work,
+      mistake: result === 'mistake',
+      label: result === 'mistake' ? 'Misfit · correct the pattern' : (job?.label ?? 'Cancelled'),
+    };
     this.plans.set(slot, records);
   }
   private view(id?: string) {
@@ -170,6 +215,9 @@ export class Factory extends BaseGame {
       slot: this.slot,
       remaining: this.start + this.limit * step - this.now(),
       floors,
+      days: this.days,
+      seats: this.ids,
+      refit: id && floors[0] ? [0, 1].map((n) => this.canRefit(floors[0], id, n)) : [],
       crewIndex: id ? this.floors.indexOf(floors[0]) : undefined,
       points: this.points,
       options,

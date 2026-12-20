@@ -19,6 +19,9 @@ type Bay = { product: Product; next: Product; serial: number; loaded: Part[]; re
 export type Floor = {
   ids: string[];
   score: number;
+  swapped: boolean;
+  driver: number | null;
+  featured?: Product;
   bays: Bay[];
   stock: Part[];
   rack: Part[];
@@ -41,6 +44,8 @@ export function floor(ids: string[], seed: number): Floor {
     ids,
     seed,
     score: 0,
+    swapped: false,
+    driver: null,
     bays: [bay(seed, 0, 0), bay(seed, 1, 0)],
     stock: [],
     rack: ['chassis'],
@@ -74,6 +79,16 @@ export function award(floors: Floor[], points: Record<string, number>) {
   const high = Math.max(...floors.map((f) => f.score));
   const value = floors.filter((f) => f.score === high).length === 1 ? 2 : 1;
   for (const f of floors) for (const id of f.ids) points[id] = (points[id] ?? 0) + (f.score === high ? value : 0);
+}
+export function price(f: Floor, p: Product) {
+  return recipes[p].value + (f.featured === p ? 1 : 0);
+}
+export function nextDay(f: Floor, limit: number, day: number) {
+  // Unfinished work keeps exactly its remaining processing time.
+  for (const r of f.running) r.ready = Math.max(0, r.ready - limit);
+  for (const b of f.bays) if (b.ready !== null) b.ready = Math.max(0, b.ready - limit);
+  f.notes = {};
+  f.featured = products[(day - 1) % products.length];
 }
 export function missing(b: Bay): Part[] {
   return recipes[b.product].needs.filter((p) => !b.loaded.includes(p));
@@ -156,12 +171,12 @@ export function arrive(f: Floor, slot: number) {
     if (job.to === 'Dock') {
       const i = job.bay!,
         b = f.bays[i];
-      f.score += recipes[b.product].value;
+      f.score += price(f, b.product);
       f.bays[i] = bay(f.seed, i, b.serial + 1);
     } else if (job.bay !== undefined) {
       const b = f.bays[job.bay];
       b.loaded.push(p);
-      if (!missing(b).length) b.ready = slot + 1;
+      if (!missing(b).length) b.ready = slot + (f.driver === job.bay ? 0 : 1);
     } else if (job.to === 'Rack') f.rack.push(p);
     else if (job.to !== 'Recycle') f.running.push({ part: p, ready: slot + parts[p].cycles });
   }

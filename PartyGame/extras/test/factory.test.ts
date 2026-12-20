@@ -1,3 +1,5 @@
+import { blueprint } from '../../game/shared/factory/work';
+const proof = (key: string) => blueprint(key, 1)?.marks.join('');
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { lanes, floor, award, arrive, depart, choices, recipes } from '../../game/shared/factory/sim';
@@ -78,13 +80,13 @@ test('series points follow each worker across teams', () => {
   assert.deepEqual(points, { a: 5, b: 3, c: 3, d: 1 });
 });
 
-function setup(humans = 0, minutes = 3, matches = 3, rotate = true) {
+function setup(humans = 0, minutes = 3, matches = 3, rotate: boolean | 'days' = true) {
   registerLab();
   MODULES.factory = { id: 'factory', create: (ctx) => new Factory(ctx) };
   const room = new Room('TEST', { emitTo() {} }, false, 123);
   room.gameId = 'factory';
   const players = seats.map((s, i) => room.addPlayer(s, i < humans ? s : null, i >= humans));
-  room.host('setSettings', { minutes, matches, rotate });
+  room.host('setSettings', { minutes, matches, mode: rotate === 'days' ? 'days' : rotate ? 'rotate' : 'fixed' });
   room.start();
   return { room, players, view: () => room.snapshot(null).view as FactoryView };
 }
@@ -134,7 +136,8 @@ test('a real Room executes delayed plans identically, pauses, resumes and reject
     const { room, players, view } = setup(4);
     const [a, b] = players;
     const match = view().match;
-    const edit = (key: string, revision: number) => room.action(a, 'factory:plan', { match, slot: 0, key, revision });
+    const edit = (key: string, revision: number) =>
+      room.action(a, 'factory:plan', { match, slot: 0, key, revision, work: proof(key) });
     t.mock.timers.tick(lag + 5500 + lag);
     edit('make:boiler', 1);
     edit('make:wheels', 2);
@@ -142,7 +145,13 @@ test('a real Room executes delayed plans identically, pauses, resumes and reject
     assert.throws(() => edit('make:boiler', 2));
     assert.throws(() => edit('make:boiler', 1));
     assert.equal(room.snapshot(players[2]).view.plans.length, 0);
-    room.action(b, 'factory:plan', { match, slot: 0, revision: 1, key: 'fit:0:0:chassis' });
+    room.action(b, 'factory:plan', {
+      match,
+      slot: 0,
+      revision: 1,
+      key: 'fit:0:0:chassis',
+      work: proof('fit:0:0:chassis'),
+    });
     room.host('pause', {});
     t.mock.timers.tick(30000);
     assert.throws(() => edit('', 3));
@@ -175,7 +184,14 @@ test('opposing crews ship together with fast and slow connections swapped', (t) 
       for (const seat of [0, 2]) {
         const delay = seat === slow ? 2000 : 0;
         setTimeout(
-          () => room.action(players[seat + (slot % 2)], 'factory:plan', { match, slot, key, revision: 1 }),
+          () =>
+            room.action(players[seat + (slot % 2)], 'factory:plan', {
+              match,
+              slot,
+              key,
+              revision: 1,
+              work: proof(key),
+            }),
           slot * 6000 + delay + 1000 + delay,
         );
       }
@@ -193,7 +209,7 @@ test('the last scheduled shipment counts, a job after closing does not', (t) => 
   const { room, players, view } = setup(4);
   const match = view().match;
   function job(slot: number, key: string, i = 0) {
-    room.action(players[i], 'factory:plan', { match, slot, key, revision: 1 });
+    room.action(players[i], 'factory:plan', { match, slot, key, revision: 1, work: proof(key) });
   }
   job(0, 'make:wheels');
   job(0, 'fit:0:0:chassis', 1);
@@ -208,4 +224,97 @@ test('the last scheduled shipment counts, a job after closing does not', (t) => 
   assert.equal(view().floors[0].score, 3);
   assert.equal(view().points[players[0].id], 2);
   room.dispose();
+});
+test('manual work rejects missing steps and a bad press setup loses a trip without consuming stock', (t) => {
+  t.mock.timers.enable({ apis: ['Date', 'setTimeout'], now: 10000 });
+  const { room, view, players } = setup(4);
+  const key = 'make:wheels',
+    match = view().match;
+  const plan = { match, slot: 0, key, revision: 1 };
+  const submit = (work?: string) => room.action(players[0], 'factory:plan', { ...plan, work });
+  assert.throws(() => submit());
+  assert.throws(() => submit('111'));
+  submit(proof(key) === '123' ? '124' : '123');
+  assert.equal(view().plans[0].mistake, true);
+  t.mock.timers.tick(12000);
+  const f = view().floors[0];
+  assert.match(f.notes[players[0].id], /Misfit/);
+  assert.deepEqual(f.trips, {});
+  assert.deepEqual(f.rack, ['chassis']);
+  room.dispose();
+});
+test('a revised blueprint rescues a mistake, and bolts must be tightened in order', (t) => {
+  t.mock.timers.enable({ apis: ['Date', 'setTimeout'], now: 10000 });
+  const { room, view, players } = setup(4);
+  const key = 'fit:0:0:chassis',
+    match = view().match;
+  const work = proof(key)!;
+  const plan = { match, slot: 0, key, revision: 1 };
+  room.action(players[0], 'factory:plan', { ...plan, work: [...work].reverse().join('') });
+  assert.equal(view().plans[0].mistake, true);
+  room.action(players[0], 'factory:plan', { ...plan, revision: 2, work });
+  t.mock.timers.tick(18000);
+  assert.deepEqual(view().floors[0].bays[0].loaded, ['chassis']);
+  room.dispose();
+});
+test('next day carries production, refits and revenue, without leaking old commands', (t) => {
+  t.mock.timers.enable({ apis: ['Date', 'setTimeout'], now: 10000 });
+  const { room, players, view } = setup(4, 3, 3, 'days');
+  const match = view().match;
+  const refit = (i: number, key: string) => room.action(players[i], 'factory:refit', { match, key });
+  assert.throws(() => refit(0, 'swap'));
+  const job = (slot: number, key: string, i = 0) =>
+    room.action(players[i], 'factory:plan', { match, slot, key, revision: 1, work: proof(key) });
+  job(0, 'make:wheels');
+  job(0, 'fit:0:0:chassis', 1);
+  t.mock.timers.tick(12000);
+  job(2, 'fit:0:0:wheels');
+  t.mock.timers.tick(12000);
+  job(4, 'ship:0:0');
+  t.mock.timers.tick(25 * 6000);
+  job(29, 'make:boiler');
+  t.mock.timers.tick(18000);
+  assert.equal(view().phase, 'break');
+  assert.throws(() => refit(1, 'swap'));
+  assert.throws(() => refit(0, 'B'));
+  refit(0, 'swap');
+  refit(1, 'B');
+  t.mock.timers.tick(24000);
+  const f = view().floors[0];
+  assert.equal(view().round, 2);
+  assert.equal(f.swapped, true);
+  assert.equal(f.driver, 1);
+  assert.equal(f.score, 3);
+  assert.equal(f.bays[0].serial, 1);
+  assert.equal(f.featured, 'cart');
+  assert.equal(f.running[0].ready, 1);
+  assert.deepEqual(
+    f.ids,
+    players.slice(0, 2).map((p) => p.id),
+  );
+  assert.throws(() => refit(0, 'normal'));
+  t.mock.timers.tick(18000);
+  assert.deepEqual(view().floors[0].stock, ['boiler']);
+  t.mock.timers.tick(174000);
+  t.mock.timers.tick(24000);
+  t.mock.timers.tick(192000);
+  t.mock.timers.tick(12000);
+  assert.equal(room.stage, 'results');
+  assert.deepEqual(
+    room.results?.standings.map((s) => s.score),
+    [3, 3, 0, 0],
+  );
+  room.dispose();
+});
+test('the powered bench completes on delivery and the featured product pays an extra point', () => {
+  const f = floor(['a', 'b'], 2);
+  f.stock = ['wheels'];
+  f.driver = 0;
+  f.featured = 'cart';
+  depart(f, 0, { a: 'fit:0:0:chassis', b: 'fit:0:0:wheels' });
+  arrive(f, 1);
+  assert.equal(f.bays[0].ready, 1);
+  depart(f, 1, { b: 'ship:0:0' });
+  arrive(f, 2);
+  assert.equal(f.score, 4);
 });
