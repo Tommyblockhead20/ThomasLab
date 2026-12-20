@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { FactoryView } from '../../../server/games/factory';
-import { parts, recipes, price, sets, type Part, type Product } from '../../../shared/factory/sim';
+import { parts, recipes, payout, queue, sets, type Part, type Product } from '../../../shared/factory/sim';
 
 export function Toy({ kind }: { kind: Product }) {
   return (
@@ -148,6 +148,7 @@ type Props = {
 };
 function Panel({ view: v, names, i }: { view: FactoryView; names: Record<string, string>; i: number }) {
   const f = v.floors[i];
+  const order = queue(f);
   const last = useRef(f.score);
   const [gain, setGain] = useState(0);
   useEffect(() => {
@@ -207,9 +208,9 @@ function Panel({ view: v, names, i }: { view: FactoryView; names: Record<string,
           );
         })}
         <div className="tw-sign tw-dock">Ship</div>
-        {[0, 1].map((n) => (
+        {[0, 1, 2, 3].map((n) => (
           <div key={n} className={'tw-sign tw-bench-' + n + (f.driver === n ? ' tw-fast' : '')}>
-            {n ? 'B' : 'A'}
+            {'ABCD'[n]}
             {f.driver === n ? ' ⚡' : ''}
           </div>
         ))}
@@ -224,13 +225,20 @@ function Panel({ view: v, names, i }: { view: FactoryView; names: Record<string,
         {f.bays.map((b, n) => (
           <div
             key={n}
-            style={{ order: f.swapped ? 1 - n : n }}
-            className={'tw-order' + (b.ready !== null && b.ready <= v.slot ? ' ready' : '')}
+            style={{ order: b.ticket }}
+            className={
+              'tw-order' +
+              (order[0] === n ? ' tw-first' : '') +
+              (b.ready !== null && b.ready <= v.slot ? ' ready' : '')
+            }
           >
             <Toy kind={b.product} />
             <div>
               <b>
-                {n ? 'B' : 'A'} · {recipes[b.product].label} <span>+{price(f, b.product)}</span>
+                {'ABCD'[n]} · {recipes[b.product].label}{' '}
+                <span>
+                  {order[0] === n ? '★ ' : ''}+{payout(f, n)}
+                </span>
               </b>
               {b.ready !== null ? (
                 <strong>
@@ -297,7 +305,7 @@ export function FloorView({ view, paused, stamp, names, time, fallback }: Props)
             ? sets[view.floors[0].set].name
             : view.floors[0].featured
               ? recipes[view.floors[0].featured].label + ' bonus +1'
-              : 'Make • Fit • Ship'}
+              : '★ Oldest first +1'}
         </span>
       </div>
       {!failed && <canvas aria-label="Two toy workshops" ref={canvas} />}

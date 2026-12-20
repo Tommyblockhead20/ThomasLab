@@ -50,18 +50,79 @@ test('one load, one claim, rotating priority and recovery', () => {
   assert.deepEqual(Object.keys(f.trips), ['a']);
   assert.equal(f.rack.length, 0);
   arrive(f, 1);
-  depart(f, 1, { a: 'make:body', b: 'make:boiler' });
-  assert.deepEqual(Object.keys(f.trips), ['b']);
+  assert(f.trips.a);
   arrive(f, 2);
-  assert.equal(f.stock.length, 0);
+  depart(f, 2, { a: 'make:body', b: 'make:boiler' });
+  assert.deepEqual(Object.keys(f.trips), ['b']);
   arrive(f, 3);
-  assert.deepEqual(f.stock, ['boiler']);
-  depart(f, 3, { a: 'store:boiler' });
+  assert.equal(f.stock.length, 0);
   arrive(f, 4);
-  assert.deepEqual(f.rack, ['boiler']);
-  depart(f, 4, { a: 'clear:boiler' });
+  assert.deepEqual(f.stock, ['boiler']);
+  depart(f, 4, { a: 'store:boiler' });
   arrive(f, 5);
+  assert.deepEqual(f.rack, ['boiler']);
+  depart(f, 5, { a: 'clear:boiler' });
+  arrive(f, 6);
   assert.deepEqual(f.rack, []);
+});
+test('rack placement and belt direction affect arrival, and a long trip keeps its worker and part', () => {
+  const near = floor(['a', 'b'], 1),
+    far = floor(['a', 'b'], 1);
+  near.rackLeft = true;
+  for (const f of [near, far]) depart(f, 0, { a: 'fit:0:0:chassis' });
+  assert.equal(near.trips.a.arrival, 1);
+  assert.equal(far.trips.a.arrival, 2);
+  assert(near.trips.a.seconds < far.trips.a.seconds);
+  arrive(far, 1);
+  depart(far, 1, { a: 'make:body' });
+  assert.equal(far.trips.a.key, 'fit:0:0:chassis');
+  assert.equal(far.bays[0].loaded.length, 0);
+  arrive(far, 2);
+  assert.deepEqual(far.bays[0].loaded, ['chassis']);
+  const times = [false, true].map((reverse) => {
+    const f = floor(['a', 'b'], 1);
+    f.bays[0].ready = 0;
+    f.positions.a = [0, -2.44];
+    f.reversed[0] = reverse;
+    depart(f, 0, { a: 'ship:0:0' });
+    return f.trips.a.arrival;
+  });
+  assert(times[0] < times[1]);
+});
+test('four tickets share one sequence and the oldest earns the bonus even on simultaneous deliveries', () => {
+  const f = floor(['a', 'b'], 1);
+  assert.equal(f.bays.length, 4);
+  f.bays[1].ready = 0;
+  depart(f, 0, { a: 'ship:1:0' });
+  arrive(f, 1);
+  assert.equal(f.score, 3);
+  assert.equal(f.bays[1].ticket, 5);
+  assert.equal(f.bays[1].product, 'train');
+  const g = floor(['a', 'b'], 1);
+  g.bays[0].ready = g.bays[1].ready = 0;
+  depart(g, 0, { a: 'ship:1:0', b: 'ship:0:0' });
+  arrive(g, 1);
+  assert.equal(g.score, 8);
+  assert.equal(g.bays[0].product, f.bays[1].product);
+  assert.deepEqual(
+    g.bays.map((b) => b.ticket),
+    [5, 6, 3, 4],
+  );
+});
+test('teammates can finish the same counter ticket without consuming either part twice', () => {
+  const f = floor(['a', 'b'], 1);
+  f.stock = ['body', 'fins'];
+  depart(f, 0, { a: 'fit:2:0:body', b: 'fit:2:0:fins' });
+  assert.equal(Object.keys(f.trips).length, 2);
+  assert.deepEqual(f.stock, []);
+  arrive(f, 1);
+  arrive(f, 2);
+  assert.deepEqual(new Set(f.bays[2].loaded), new Set(['body', 'fins']));
+  assert(choices(f, 3).some((j) => j.key === 'ship:2:0'));
+  depart(f, 3, { a: 'ship:2:0', b: 'ship:2:0' });
+  arrive(f, 4);
+  assert.equal(f.score, 3);
+  assert.equal(f.bays[2].ticket, 5);
 });
 test('each round has five distinct kits and equal work per active machine', () => {
   const kits = Object.values(recipes).map((r) => [...r.needs].sort().join('/'));
@@ -94,17 +155,18 @@ test('lathe accepts matching repeated widths and distinguishes a miscut from mal
 test('starter rack and work in progress reduce demand, and bots can build the whole catalog', () => {
   for (const [index, set] of sets.entries()) {
     const f = floor(['a', 'b'], 72, index);
-    if (!index) assert.deepEqual(demand(f), ['wheels', 'hull', 'boiler']);
+    if (!index) assert.deepEqual(demand(f).slice(0, 3), ['wheels', 'hull', 'boiler']);
     const shipped = new Set();
     for (let s = 0; s < 50; s++) {
       arrive(f, s);
       for (const id of f.ids) {
+        if (f.trips[id]) continue;
         const job = botChoice(f, s);
         if (!job) continue;
         if (job.to === 'Dock') shipped.add(f.bays[job.bay!].product);
         depart(f, s, { [id]: job.key });
       }
-      if (!index && s === 0) assert.deepEqual(demand(f), ['hull', 'boiler']);
+      if (!index && s === 0) assert.deepEqual(demand(f).slice(0, 2), ['hull', 'boiler']);
     }
     assert.deepEqual(shipped, new Set(set.toys));
   }
@@ -117,14 +179,15 @@ test('each recipe assembles, ships once and invalidates stale orders', () => {
     let s = 0;
     for (const p of recipes[product].needs) {
       depart(f, s, { a: 'fit:0:0:' + p });
-      arrive(f, ++s);
+      assert(f.trips.a);
+      while (f.trips.a) arrive(f, ++s);
     }
     assert(!choices(f, s).some((j) => j.to === 'Dock'));
     arrive(f, ++s);
     depart(f, s, { a: 'ship:0:0', b: 'ship:0:0' });
     assert.equal(f.score, 0);
     arrive(f, ++s);
-    assert.equal(f.score, recipes[product].value);
+    assert.equal(f.score, recipes[product].value + 1);
     depart(f, s, { a: 'ship:0:0' });
     assert.deepEqual(f.trips, {});
   }
@@ -303,7 +366,7 @@ test('opposing crews ship together with fast and slow connections swapped', (t) 
       [0, 'make:wheels'],
       [1, 'fit:0:0:chassis'],
       [2, 'fit:0:0:wheels'],
-      [4, 'ship:0:0'],
+      [5, 'ship:0:0'],
     ] as const) {
       // Both phones decide one second after seeing the newly opened slot.
       for (const seat of [0, 2]) {
@@ -321,10 +384,10 @@ test('opposing crews ship together with fast and slow connections swapped', (t) 
         );
       }
     }
-    for (let i = 0; i < 42; i++) t.mock.timers.tick(1000);
+    for (let i = 0; i < 49; i++) t.mock.timers.tick(1000);
     assert.deepEqual(
       view().floors.map((f) => f.score),
-      [3, 3],
+      [4, 4],
     );
     room.dispose();
   }
@@ -347,7 +410,7 @@ test('the last scheduled shipment counts, a job after closing does not', (t) => 
   assert.equal(view().floors[0].score, 0);
   assert.throws(() => job(30, 'ship:0:0'));
   t.mock.timers.tick(6000);
-  assert.equal(view().floors[0].score, 3);
+  assert.equal(view().floors[0].score, 4);
   assert.equal(view().points[players[0].id], 2);
   room.dispose();
 });
@@ -381,7 +444,7 @@ test('a revised blueprint rescues a mistake, and bolts must be tightened in orde
   room.action(players[0], 'factory:plan', { ...plan, work: [...work].reverse().join('') });
   assert.equal(view().plans[0].mistake, true);
   room.action(players[0], 'factory:plan', { ...plan, revision: 2, work });
-  t.mock.timers.tick(18000);
+  t.mock.timers.tick(24000);
   assert.deepEqual(view().floors[0].bays[0].loaded, ['chassis']);
   room.dispose();
 });
@@ -398,9 +461,9 @@ test('next day carries production, refits and revenue, without leaking old comma
   job(0, 'fit:0:0:chassis', 1);
   t.mock.timers.tick(12000);
   job(2, 'fit:0:0:wheels');
-  t.mock.timers.tick(12000);
-  job(4, 'ship:0:0');
-  t.mock.timers.tick(25 * 6000);
+  t.mock.timers.tick(18000);
+  job(5, 'ship:0:0');
+  t.mock.timers.tick(24 * 6000);
   job(29, 'make:boiler');
   t.mock.timers.tick(18000);
   assert.equal(view().phase, 'break');
@@ -414,7 +477,7 @@ test('next day carries production, refits and revenue, without leaking old comma
   assert.equal(view().round, 2);
   assert.equal(f.swapped, true);
   assert.equal(f.driver, 1);
-  assert.equal(f.score, 3);
+  assert.equal(f.score, 4);
   assert.equal(f.bays[0].serial, 1);
   assert.equal(f.featured, 'cart');
   assert.equal(f.running[0].ready, 1);
@@ -432,7 +495,7 @@ test('next day carries production, refits and revenue, without leaking old comma
   assert.equal(room.stage, 'results');
   assert.deepEqual(
     room.results?.standings.map((s) => s.score),
-    [3, 3, 0, 0],
+    [4, 4, 0, 0],
   );
   room.dispose();
 });
@@ -443,8 +506,9 @@ test('the powered bench completes on delivery and the featured product pays an e
   f.featured = 'cart';
   depart(f, 0, { a: 'fit:0:0:chassis', b: 'fit:0:0:wheels' });
   arrive(f, 1);
-  assert.equal(f.bays[0].ready, 1);
-  depart(f, 1, { b: 'ship:0:0' });
   arrive(f, 2);
-  assert.equal(f.score, 4);
+  assert.equal(f.bays[0].ready, 2);
+  depart(f, 2, { b: 'ship:0:0' });
+  arrive(f, 3);
+  assert.equal(f.score, 5);
 });

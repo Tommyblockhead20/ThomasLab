@@ -72,7 +72,14 @@ function MapView({ plan, f, expanded, copper }: { plan: Layout; f: Floor; expand
           </text>
         </g>
       )}
-      <path d="M75 87H287" stroke="#9bb2c5" strokeDasharray="7 6" strokeWidth="2" />
+      {[2, 3].map((i) => (
+        <g key={i} transform={`translate(${i === 2 ? 112 : 252} 87)`}>
+          <rect x="-40" y="-15" width="80" height="30" rx="5" fill="#ffca7e" />
+          <text y="5" fill="#182f44" fontSize="13">
+            Counter {'ABCD'[i]}
+          </text>
+        </g>
+      ))}
       <rect x="315" y="73" width="39" height="29" rx="6" fill="#122739" />
       <text x="334" y="94" fill="#c1ec70" fontSize="20">
         ♻

@@ -1,3 +1,4 @@
+import { journey, spawn, type Trip, type Point } from './travel';
 import { Rng } from '../rng';
 
 export const parts = {
@@ -55,7 +56,13 @@ export function direction(f: Layout, i: number) {
 }
 const materials = Object.keys(parts) as Part[];
 export type Job = { key: string; label: string; from: string; to: string; part?: Part; bay?: number };
-type Bay = { product: Product; next: Product; serial: number; index: number; loaded: Part[]; ready: number | null };
+type Bay = {
+  ticket: number;
+  product: Product;
+  serial: number;
+  loaded: Part[];
+  ready: number | null;
+};
 export type Floor = {
   ids: string[];
   score: number;
@@ -69,37 +76,35 @@ export type Floor = {
   stock: Part[];
   rack: Part[];
   running: { part: Part; ready: number }[];
-  trips: Record<string, Job>;
+  positions: Record<string, Point>;
+  trips: Record<string, Trip>;
   notes: Record<string, string>;
   priority: number;
   seed: number;
+  dealt: number;
 };
-function order(seed: number, lane: number, index: number, set: number) {
+// Both crews draw the same sequence, even if they clear different stations.
+function bay(seed: number, set: number, index: number, ticket: number, serial: number): Bay {
   const toys = sets[set].toys;
-  const deck = index < toys.length ? toys : new Rng(seed + Math.floor(index / toys.length)).shuffle(toys);
-  return deck[(index + lane * 3) % deck.length];
-}
-function bay(seed: number, lane: number, serial: number, set: number, index = 0): Bay {
-  return {
-    product: order(seed, lane, index, set),
-    next: order(seed, lane, index + 1, set),
-    index,
-    serial,
-    loaded: [],
-    ready: null,
-  };
+  const deck =
+    index < toys.length
+      ? [0, 3, 1, 4, 2].map((n) => toys[n])
+      : new Rng(seed + Math.floor(index / toys.length)).shuffle(toys);
+  return { ticket, product: deck[index % deck.length], serial, loaded: [], ready: null };
 }
 export function floor(ids: string[], seed: number, set = 0): Floor {
   return {
     ids,
     seed,
+    dealt: 4,
     score: 0,
     set,
     rackLeft: false,
     reversed: [false, false],
     swapped: false,
     driver: null,
-    bays: [bay(seed, 0, 0, set), bay(seed, 1, 0, set)],
+    positions: Object.fromEntries(ids.map((id, i) => [id, spawn(i)])),
+    bays: [0, 1, 2, 3].map((i) => bay(seed, set, i, i + 1, 0)),
     stock: [],
     rack: ['chassis'],
     running: [],
@@ -137,31 +142,39 @@ export function price(f: Floor, p: Product) {
   return recipes[p].value + (f.featured === p ? 1 : 0);
 }
 export function nextDay(f: Floor, limit: number, day: number) {
+  for (const job of Object.values(f.trips)) {
+    job.start -= limit;
+    job.arrival -= limit;
+  }
   // Unfinished work keeps exactly its remaining processing time.
   for (const r of f.running) r.ready = Math.max(0, r.ready - limit);
   for (const b of f.bays) if (b.ready !== null) b.ready = Math.max(0, b.ready - limit);
   f.notes = {};
   f.set = day;
-  f.bays.forEach((b, i) => {
-    b.index = -1;
-    b.next = order(f.seed, i, 0, day);
-  });
+  f.dealt = 0;
   f.featured = featuredToy(day);
 }
 function missing(b: Bay): Part[] {
   return recipes[b.product].needs.filter((p) => !b.loaded.includes(p));
 }
-const name = (i: number) => (i === 0 ? 'Bay A' : 'Bay B');
+export const name = (i: number) => ['Bay A', 'Bay B', 'Counter C', 'Counter D'][i];
+export function queue(f: Floor) {
+  return f.bays.map((_, i) => i).sort((i, j) => f.bays[i].ticket - f.bays[j].ticket);
+}
+export function payout(f: Floor, i: number) {
+  return price(f, f.bays[i].product) + Number(queue(f)[0] === i);
+}
 const machine = (p: Part) => parts[p].machine;
 export function choices(f: Floor, slot: number): Job[] {
   const jobs: Job[] = [];
   const taken = Object.values(f.trips);
   const available = [...f.stock, ...f.rack];
-  for (const [i, b] of f.bays.entries()) {
+  for (const i of queue(f)) {
+    const b = f.bays[i];
     if (b.ready !== null && b.ready <= slot && !taken.some((j) => j.bay === i)) {
       jobs.push({
         key: 'ship:' + i + ':' + b.serial,
-        label: 'Ship ' + recipes[b.product].label,
+        label: 'Ship ' + 'ABCD'[i] + ' · ' + recipes[b.product].label,
         from: name(i),
         to: 'Dock',
         bay: i,
@@ -212,7 +225,7 @@ export function depart(f: Floor, slot: number, plans: Record<string, string>) {
   for (let i = 0; i < f.ids.length; i++) {
     const id = f.ids[(f.priority + i) % f.ids.length],
       key = plans[id];
-    if (!key) continue;
+    if (!key || f.trips[id]) continue;
     const job = choices(f, slot).find((j) => j.key === key);
     if (!job) {
       f.notes[id] = 'Blocked · pick another job';
@@ -223,18 +236,25 @@ export function depart(f: Floor, slot: number, plans: Record<string, string>) {
       const bin = job.from === 'Rack' ? f.rack : f.stock;
       bin.splice(bin.indexOf(job.part), 1);
     }
-    f.trips[id] = job;
+    f.trips[id] = journey(f, id, job, slot);
   }
   if (conflict) f.priority = (f.priority + 1) % f.ids.length;
 }
 export function arrive(f: Floor, slot: number) {
-  for (const job of Object.values(f.trips)) {
+  // Simultaneous deliveries settle in ticket order, independent of seat or network order.
+  const due = Object.entries(f.trips)
+    .filter(([, job]) => job.arrival <= slot)
+    .sort(([, a], [, b]) => a.arrival - b.arrival || (f.bays[a.bay!]?.ticket ?? 0) - (f.bays[b.bay!]?.ticket ?? 0));
+  for (const [id, job] of due) {
+    delete f.trips[id];
+    f.positions[id] = job.haul[job.haul.length - 1];
     const p = job.part!;
     if (job.to === 'Dock') {
       const i = job.bay!,
         b = f.bays[i];
-      f.score += price(f, b.product);
-      f.bays[i] = bay(f.seed, i, b.serial + 1, f.set, b.index + 1);
+      f.score += payout(f, i);
+      const ticket = Math.max(...f.bays.map((b) => b.ticket)) + 1;
+      f.bays[i] = bay(f.seed, f.set, f.dealt++, ticket, b.serial + 1);
     } else if (job.bay !== undefined) {
       const b = f.bays[job.bay];
       b.loaded.push(p);
@@ -242,12 +262,11 @@ export function arrive(f: Floor, slot: number) {
     } else if (job.to === 'Rack') f.rack.push(p);
     else if (job.to !== 'Recycle') f.running.push({ part: p, ready: slot + parts[p].cycles });
   }
-  f.trips = {};
   for (const r of f.running) if (r.ready <= slot) f.stock.push(r.part);
   f.running = f.running.filter((r) => r.ready > slot);
 }
 export function demand(f: Floor) {
-  const needs = f.bays.flatMap(missing);
+  const needs = queue(f).flatMap((i) => missing(f.bays[i]));
   for (const p of [
     ...f.stock,
     ...f.rack,
@@ -263,8 +282,17 @@ export function botChoice(f: Floor, slot: number) {
   const options = choices(f, slot),
     needs = demand(f);
   return (
-    options.find((j) => j.bay !== undefined) ??
-    options.find((j) => j.part && needs.includes(j.part) && j.key.startsWith('make:')) ??
+    options.find((j) => j.to === 'Dock') ??
+    queue(f)
+      .map(
+        (i) =>
+          options.find((j) => j.bay === i) ??
+          options.find(
+            (j) =>
+              j.part && needs.includes(j.part) && missing(f.bays[i]).includes(j.part) && j.key.startsWith('make:'),
+          ),
+      )
+      .find(Boolean) ??
     options.find((j) => j.key.startsWith('store:') && !needs.includes(j.part!))
   );
 }

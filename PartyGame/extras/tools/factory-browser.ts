@@ -58,6 +58,9 @@ try {
     .first()
     .waitFor();
   assert.equal(await host.locator('.tw-floor').count(), 2);
+  assert.equal(await host.locator('.tw-order').count(), 8);
+  assert.equal(await host.locator('.tw-order.tw-first').count(), 2);
+  assert.equal(await phone.locator('.tw-bay').count(), 4);
   assert.equal(await phone.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
   await host.locator('.tw-trip').filter({ hasText: 'Alex' }).filter({ hasText: 'Press' }).waitFor();
   await host.locator('.tw-theatre canvas').waitFor();

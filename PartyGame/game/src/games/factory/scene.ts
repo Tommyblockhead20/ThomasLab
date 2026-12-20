@@ -4,27 +4,30 @@ import { direction, parts, type Floor } from '../../../shared/factory/sim';
 import { group, kit, item, person, helmets, pi, ink, steel, type Kit } from './models';
 import { workshop, platforms as pads } from './workshop';
 
-type Point = [number, number];
-const fixedPorts: Record<string, Point> = {
-  Timber: [-7.34, -2.44],
-  Dowel: [-2.43, -2.44],
-  Metal: [7.34, -2.44],
-  Saw: [-4.9, -2.44],
-  Lathe: [0, -2.44],
-  Press: [4.9, -2.44],
-  Bender: [-5.44, 0.36],
-  Rack: [2.43, -2.44],
-  'Bay A': [-5, 2.51],
-  'Bay B': [5, 2.51],
-  Dock: [0, 2.51],
-  Recycle: [6.4, 0.75],
-};
+import { counters, distance, station, type Point, type Trip } from '../../../shared/factory/travel';
+function elapsed(job: Trip, slot: number, progress: number) {
+  return (slot - job.start + progress) * 6;
+}
+function follow(path: Point[], fraction: number, from: T.Vector3, to: T.Vector3) {
+  let left = distance(path) * Math.max(0, Math.min(1, fraction));
+  for (let i = 1; i < path.length; i++) {
+    const a = path[i - 1],
+      b = path[i],
+      len = Math.hypot(a[0] - b[0], a[1] - b[1]);
+    if (left <= len || i === path.length - 1) {
+      from.set(a[0], 0, a[1]);
+      to.set(b[0], 0, b[1]);
+      return len ? Math.min(1, left / len) : 1;
+    }
+    left -= len;
+  }
+  return 1;
+}
 const ease = (n: number) => {
   const v = Math.min(1, Math.max(0, n));
   return v * v * (3 - 2 * v);
 };
 function board(k: Kit, index: number, v0: FactoryView) {
-  const ports = structuredClone(fixedPorts);
   const floor = v0.floors[index];
   const platforms = [...pads];
   if (floor.swapped) platforms.reverse();
@@ -63,7 +66,7 @@ function board(k: Kit, index: number, v0: FactoryView) {
   const workers = [0, 1].map((n) => {
     const seat = v0.seats.indexOf(floor.ids[n]);
     const w = person(k, scene, index, seat);
-    w.root.position.set(n ? 2 : -2, 0, 0.2);
+
     const cargo = group(w.body, 0, 0.83, 0.83);
     const ring = k.make(w.root);
     ring.cyl(helmets[seat], 0, 0.034, 0, 0.72, 0.026);
@@ -74,11 +77,11 @@ function board(k: Kit, index: number, v0: FactoryView) {
       b.cyl(helmets[seat], 0, 0, 0, 0.09, 0.026, 'y', 8);
       return b.finish();
     });
-    return { ...w, cargo, dots, origin: new T.Vector3(), pickup: new T.Vector3(), end: new T.Vector3() };
+    return { ...w, cargo, dots, origin: new T.Vector3(), end: new T.Vector3() };
   });
   const display = group(scene),
     toys: T.Object3D[] = [];
-  const pickups: T.Object3D[] = [];
+  const pickups: { mesh: T.Object3D; job: Trip }[] = [];
   const dispatched: T.Object3D[] = [];
   const animations: ((progress: number, reduced: boolean) => void)[] = [];
   const puffs = Array.from({ length: 10 }, (_, n) => {
@@ -95,8 +98,7 @@ function board(k: Kit, index: number, v0: FactoryView) {
     platforms[1] = -platforms[0];
     if (serial === key) return;
     stores.scale.x = f.rackLeft ? -1 : 1;
-    ports.Rack[0] = 2.43 * stores.scale.x;
-    ports.Dowel[0] = -ports.Rack[0];
+
     const first = !serial.startsWith(v.match + '/');
     serial = key;
     display.clear();
@@ -115,10 +117,27 @@ function board(k: Kit, index: number, v0: FactoryView) {
         load(display, p, -7.35 + (bins[m]++ ? 0.51 : -0.51), 1.22, 1.16, 0.75);
         return;
       }
-      load(display, p, ports[m][0] + (bins[m]++ ? 0.62 : -0.62), 1.21, -3.84, 0.9);
+      load(display, p, station(f, m)[0] + (bins[m]++ ? 0.62 : -0.62), 1.21, -3.84, 0.9);
     });
-    f.rack.forEach((p, n) => load(display, p, ports.Rack[0], 1 + n * 0.57, -4.77, 1.1));
+    f.rack.forEach((p, n) => load(display, p, station(f, 'Rack')[0], 1 + n * 0.57, -4.77, 1.1));
     f.bays.forEach((b, i) => {
+      const shipping = Object.values(f.trips).find((j) => j.bay === i && j.to === 'Dock');
+      if (i >= 2) {
+        const x = counters[i - 2];
+        if (b.ready !== null && b.ready <= v.slot) {
+          const toy = load(display, b.product, x, 1.07, 0, 1.1);
+          toys.push(toy);
+          if (shipping) pickups.push({ mesh: toy, job: shipping });
+        } else
+          b.loaded.forEach((p, n) => {
+            const mesh = load(display, p, x + (n - (b.loaded.length - 1) / 2) * 0.83, 1.07, 0, 0.7);
+            if (b.ready !== null)
+              animations.push((progress, reduced) => {
+                if (!reduced) mesh.position.y = 1.07 + 0.2 * Math.abs(Math.sin(progress * pi * 4));
+              });
+          });
+        return;
+      }
       const center = platforms[i],
         d = -direction(f, i);
       const line = lines.find((l) => l.d === Math.sign(center))!;
@@ -128,7 +147,7 @@ function board(k: Kit, index: number, v0: FactoryView) {
       const toy = b.ready === null ? null : load(display, b.product, center - d * 2.08, 0.95, 4.59, 1.18);
       if (toy) {
         toys.push(toy);
-        if (Object.values(f.trips).some((j) => j.bay === i && j.to === 'Dock')) pickups.push(toy);
+        if (shipping) pickups.push({ mesh: toy, job: shipping });
       }
       const incoming =
         active || !toy
@@ -162,29 +181,17 @@ function board(k: Kit, index: number, v0: FactoryView) {
     workers.forEach((w, n) => {
       w.cargo.clear();
       const job = f.trips[f.ids[n]];
-      w.origin.copy(w.root.position);
-      if (!first) w.origin.copy(w.end);
-      if (!job) {
-        w.end.copy(w.origin);
-        w.pickup.copy(w.origin);
-        return;
-      }
-      const at = (s: string) =>
-        new T.Vector3(
-          (s.startsWith('Bay ')
-            ? platforms[job.bay!] + direction(f, job.bay!) * (job.to === 'Dock' ? 2.05 : -2.05)
-            : ports[s][0]) + (n ? 0.69 : -0.69),
-          0,
-          ports[s][1] + (n ? 0.18 : -0.18),
-        );
-      w.pickup.copy(at(job.from));
-      w.end.copy(at(job.to));
+      const pos = f.positions[f.ids[n]];
+      w.root.position.set(pos[0], 0, pos[1]);
+      if (!job) return;
       const kind = job.to === 'Dock' ? f.bays[job.bay!].product : job.key.startsWith('make:') ? job.from : job.part!;
-      if (job.to === 'Dock') outgoing.push(kind);
-      else if (job.part && !job.key.startsWith('make:')) {
-        const [x] = ports[job.from];
-        pickups.push(
-          load(
+      if (job.to === 'Dock') {
+        if (job.arrival === v.slot + 1) outgoing.push(kind);
+      } else if (job.part && !job.key.startsWith('make:')) {
+        const [x] = station(f, job.from);
+        pickups.push({
+          job,
+          mesh: load(
             display,
             kind,
             job.from === 'Bender' ? -7.35 : x,
@@ -192,7 +199,7 @@ function board(k: Kit, index: number, v0: FactoryView) {
             job.from === 'Bender' ? 1.16 : job.from === 'Rack' ? -4.73 : -3.81,
             1,
           ),
-        );
+        });
       }
       load(w.cargo, kind, 0, 0, 0, job.to === 'Dock' ? 0.87 : 1.11);
     });
@@ -217,7 +224,7 @@ function board(k: Kit, index: number, v0: FactoryView) {
       mesh.scale.setScalar(1 - t);
     });
     toys.forEach((m) => (m.visible = true));
-    pickups.forEach((mesh) => (mesh.visible = progress < 0.38));
+    pickups.forEach(({ mesh, job }) => (mesh.visible = elapsed(job, v.slot, progress) < job.pickup));
     dispatched.forEach((mesh, n) => {
       mesh.visible = progress < 0.46 + n * 0.2;
       mesh.position.z = 3.9 + progress * 6 - n * 1.27;
@@ -234,31 +241,53 @@ function board(k: Kit, index: number, v0: FactoryView) {
     }
     workers.forEach((w, n) => {
       const job = f.trips[f.ids[n]];
-      const carrying = !!job && progress >= 0.38;
-      const from = carrying ? w.pickup : w.origin,
-        to = carrying ? w.end : w.pickup;
-      const step = carrying ? ease((progress - 0.42) / 0.49) : ease(progress / 0.34);
+      const timeInTrip = job ? elapsed(job, v.slot, progress) : 0;
+      const carrying = !!job && timeInTrip >= job.pickup;
+      const from = w.origin,
+        to = w.end;
+      const step = !job
+        ? 1
+        : carrying
+          ? follow(job.haul, (timeInTrip - job.pickup - 0.25) / (job.seconds - job.pickup - 0.25), from, to)
+          : follow(job.approach, timeInTrip / job.pickup, from, to);
       const moving = !!job && step > 0 && step < 1 && from.distanceTo(to) > 0.1;
-      w.root.position.lerpVectors(from, to, step);
-      if (moving) w.root.position.z += Math.sin(step * pi) * (n ? 0.38 : -0.38);
+      if (job) w.root.position.lerpVectors(from, to, step);
+      else w.root.position.x = f.positions[f.ids[n]][0];
+      w.root.position.x += n ? 0.32 : -0.32;
       const heading = Math.atan2(to.x - from.x, to.z - from.z);
       w.root.rotation.y = moving ? heading * (0.94 - 0.18 * Math.abs(Math.sin(heading))) : 0;
       const stride = moving && !reduced ? Math.sin(time * 16) : 0;
       w.body.position.y = Math.abs(stride) * 0.11;
       w.body.rotation.z = stride * 0.055;
       w.feet.forEach((leg, i) => (leg.rotation.x = (i ? 1 : -1) * stride * 0.62));
+      const working = job && timeInTrip >= job.seconds;
+      if (working) {
+        w.root.rotation.y =
+          job.to === 'Dock' || job.to.startsWith('Bay ')
+            ? 0
+            : job.to === 'Bender'
+              ? -pi / 2
+              : job.to === 'Recycle'
+                ? pi / 2
+                : pi;
+        if (!reduced) w.body.rotation.z = 0.09 * Math.sin(time * 10);
+      }
       w.cargo.visible = carrying;
-      w.cargo.position.y = 0.78 + (carrying ? ease((progress - 0.39) / 0.12) * 0.22 : 0);
+      w.cargo.position.y = 0.78 + (carrying ? ease((timeInTrip - job.pickup) / 0.4) * 0.22 : 0);
       w.dots.forEach((dot, j) => {
-        dot.visible = !!job;
+        dot.visible = moving;
         dot.position.lerpVectors(w.root.position, to, (j + 1) / 10);
         dot.position.y = 0.085;
       });
       label('.tw-tag-' + n, w.root.position.clone().add(new T.Vector3(0, 2.4, 0)));
     });
     for (const name of ['Saw', 'Lathe', 'Rack', 'Press'])
-      label(name === 'Rack' ? '.tw-stock' : '.tw-' + name.toLowerCase(), new T.Vector3(ports[name][0], 3.1, -5.66));
+      label(
+        name === 'Rack' ? '.tw-stock' : '.tw-' + name.toLowerCase(),
+        new T.Vector3(station(f, name)[0], 3.1, -5.66),
+      );
     if (f.set) label('.tw-bender', new T.Vector3(-7.35, 2.48, -0.16));
+    counters.forEach((x, i) => label('.tw-bench-' + (i + 2), new T.Vector3(x, 1.1, 0.85)));
     label('.tw-dock', new T.Vector3(0, 1, 5.75));
     platforms.forEach((x, n) => label('.tw-bench-' + n, new T.Vector3(x, 2.59, 4.74)));
   }

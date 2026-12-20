@@ -16,7 +16,13 @@ Fresh matches give each player 18 seconds to edit their own map. **Move lines** 
 
 Identical layouts skip voting. When a crew has different proposals, the TV and phones show the choices for ten seconds. Tap a map to vote or change your vote. The server chooses randomly among tied leaders, including when nobody votes. Bots defer to their human teammate. Both factories start together. The winner appears during the planning countdown.
 
-The default layout points both outputs inward. There is no artificial speed bonus for the shortest route. Test whether moving the rack helps partners follow their own work. If the layout feels cosmetic, try a single dock-side holding slot that can free an inward-facing line for the next kit while a worker still has to ship the previous toy. Watch for an overwhelming advantage before expanding automation.
+The default layout points both outputs inward. The route starts at the worker’s previous destination, includes the walk to the pickup and ends at the delivery station. Two center counters leave three crossings between aisles. Moving the rack, swapping lines and rotating a belt all change the route. Compare the times on your phone before choosing who goes where.
+
+## Ticket queue
+
+Each crew has four active tickets. A and B use the conveyor lines. C and D use fixed work counters. Either partner can fit a part to an open ticket, leave it there for the other player and ship the finished kit. The counters hold the parts for their own orders. Use the rack for loose stock.
+
+Read the queue left to right, top to bottom. Ship the gold ★ ticket to earn one extra point. The displayed price includes the bonus. You may ship any other ready ticket for base value. Simultaneous deliveries settle oldest first, so shipping the two oldest together can earn both bonuses. New tickets enter at the back. Both crews see the same sequence regardless of which station they clear first.
 
 ## First order
 
@@ -32,9 +38,7 @@ Try **Make Wheels** while your partner takes the rack chassis to Bay A. Choose t
 | Locomotive | Chassis | Boiler | Wheels | 5 |
 | Airplane | Wings | Body | Propeller | 5 |
 
-These are miniature toys. The boiler is a turned wooden imitation, the wheels are stamped discs and the enclosure supplies paint, axles and fasteners. Each two-tool pairing occurs once. The two larger kits share no parts with each other. Each tool has four operations per complete set of five orders. Each bay deals all five before reshuffling. A free chassis saves one saw job at opening.
-
-In 100 Classics bot simulations per duration (seeds 0–99, two workers per floor, no refit), make jobs split 700/800/800 over three minutes, 941/1017/1011 over four and 1166/1263/1235 over five, in saw/lathe/press order. These count starts, including unfinished trips. Check human completion times and mistakes separately, especially on the lathe.
+These are miniature toys. The boiler is a turned wooden imitation, the wheels are stamped discs and the enclosure supplies paint, axles and fasteners. Each two-tool pairing occurs once. The two larger kits share no parts with each other. Each tool has four operations per complete set of five orders. Each crew draws all five before reshuffling. A free chassis saves one saw job at opening.
 
 ## Later rounds
 
@@ -47,21 +51,27 @@ The bender wraps metal strip around a die. Tap its three numbered positions in o
 | 4 | Lakeside | Fishing rod, locomotive, sled, crane, rocket |
 | 5 | Air show | Helicopter, sled, cart, airplane, fishing rod |
 
-Both teams get the same set. Each full set from round two uses each machine three times. Actual demand depends on order sequence, starter inventory and player choices. In **Next day**, the overnight refit replaces the fresh setup. Open orders stay in place until shipped, then each line starts the new set. Parts for unfinished kits remain available.
+Both teams get the same set. Each full set from round two uses each machine three times. Actual demand depends on order sequence, starter inventory and player choices. In **Next day**, the overnight refit replaces the fresh setup. Open orders stay in place until shipped, then replacement orders draw from the new set. Parts for unfinished kits remain available.
 
 ## Manual work
 
 Each worker keeps their number and helmet for the whole series. Match the phone badge to the worker on the TV. Choose a job, then mark two cuts on the timber, match three dowel widths on the lathe, set the three press pins or tighten three bolts in the indicated order. Lathe taps cycle widths from 1 through 3. On other tools, tap again to undo. Only the committed pattern travels over the network. If the timer rolls over, continue the same task while it remains possible. A wrong pattern can be revised within the window. Otherwise it costs one trip and leaves the parts intact. Shipping, recycling and storage are direct buttons. Practice bots do not have to solve patterns.
 
-Each six-second window edits a trip that starts twelve seconds after that window opens. Tap another choice to replace it or tap the selected job again to cancel. Look at **Now** and **Next** before choosing the following trip. The available actions include projected machine output. A conflicting job may be blocked when the crews depart. The server rotates priority on conflicts. Bots take their jobs after the human choices.
+Each six-second window edits a trip that starts twelve seconds after that window opens. Tap another choice to replace it or tap the selected job again to cancel. Look at **Now** and **Next** before choosing the following trip. The available actions include projected machine output. A button’s time is the number of seconds the job reserves, rounded up to whole six-second windows. Walk time is based on route length at 2.65 scene units per second plus one second of handling. Extra time within the final window is spent at the destination. Long trips reserve the worker until arrival. A projected busy window shows a countdown instead of accepting a second job. A conflicting job may be blocked when the crews depart. The server rotates priority on conflicts. Bots take their jobs after the human choices.
 
 Shipping before or exactly at closing earns the toy’s value. In the first two modes, each shift starts fresh. A match win pays two series points per teammate, a draw pays one, and a loss pays zero. A twelve-second break shows the scores and next crews. A network drop retains the seat. Use host pause while reconnecting. Removing a participant cancels the series and returns everyone to the lobby.
 
 ## Next day
 
-Keep the same crew, stock, unfinished production, open orders and cumulative revenue over 3–5 days. The higher lifetime revenue wins. Between days the crew gets 24 seconds to refit. Each teammate can also place a power driver that saves one assembly cycle on the selected line. The same proposal and voting rules apply. The driver becomes available after day one. The saw, lathe, press and dock stay put. The line swap changes where the worker goes and where the orders appear. Travel time stays fixed. A different featured toy pays one extra point each day starting on day two.
+Keep the same crew, stock, unfinished production, open orders and cumulative revenue over 3–5 days. The higher lifetime revenue wins. Between days the crew gets 24 seconds to refit. Each teammate can also place a power driver that saves one assembly cycle on the selected line. The same proposal and voting rules apply. The driver becomes available after day one. The saw, lathe, press and dock stay put. The line swap changes where the worker goes and where the orders appear. Routes use the selected layout. A different featured toy pays one extra point each day starting on day two.
+
+## Travel playtest
+
+In 200 four-minute simulations (40 seeds for each set, rotating layout flags, two bots per crew), teams shipped 7–9 toys. Depending on the set, 42–53% of jobs took more than one window. Bots do not solve manual tasks. Test whether players can divide the floor to beat those routes and whether longer assignments create too much idle time. Tune the walking speed before adding progression systems.
 
 ## Developer map
+
+- `game/shared/factory/travel.ts` computes pickup and delivery paths, travel time and arrival windows for both server projections and real departures. The TV follows the paths sent by the server.
 
 - `game/shared/factory/sim.ts` owns the part catalog, recipes, order sequence, capacity checks, job resolution, teams, standings and bots. Time is measured in integer trips. Add new ingredients with unique IDs. Current recipes take one of each listed part.
 - `game/server/games/factory.ts` adapts the rules to the pack’s Room, including pausable deadlines, projections, scoped revisions, snapshots and one finish per series. Match IDs change on reset. Score comes only from server settlement.

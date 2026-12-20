@@ -1,3 +1,4 @@
+import { journey } from '../../shared/factory/travel';
 import { checkWork } from '../../shared/factory/work';
 import { randomUUID } from 'node:crypto';
 import { BaseGame, GameError, type GameContext } from '../framework/game';
@@ -122,7 +123,7 @@ export class Factory extends BaseGame {
     depart(f, slot, keys);
     for (const id of f.ids) if (plans?.[id]?.mistake) f.notes[id] = 'Misfit · retry the blueprint';
     for (const id of f.ids)
-      if (this.ctx.isBot(id)) {
+      if (this.ctx.isBot(id) && !f.trips[id]) {
         const job = botChoice(f, slot);
         if (job) {
           const notes = f.notes;
@@ -235,7 +236,11 @@ export class Factory extends BaseGame {
     )
       throw new GameError('Plan superseded.');
     if (prev?.revision === revision) return;
-    const job = choices(this.project(f, slot), slot).find((j) => j.key === key);
+    const projected = this.project(f, slot);
+    if (key && projected.trips[id]) throw new GameError('Still walking on that trip.');
+    const job = choices(projected, slot).find((j) => j.key === key);
+    if (job && journey(projected, id, job, slot).arrival > this.limit && !(this.days && this.round + 1 < this.count))
+      throw new GameError('Too far before closing.');
     if (key && !job) throw new GameError('That job changed. Pick again.');
     const result = checkWork(key, this.round + 1, data.work);
     if (result === 'invalid') throw new GameError('Complete the blueprint first.');
@@ -255,7 +260,14 @@ export class Factory extends BaseGame {
     const next = this.slot + 2;
     const projected =
       id && floors.length && this.phase === 'shift' && next < this.limit ? this.project(floors[0], next) : null;
-    const options = projected ? choices(projected, next) : [];
+    const busyUntil = projected && id ? projected.trips[id]?.arrival : undefined;
+    const options =
+      projected && id && !busyUntil
+        ? choices(projected, next)
+            .map((j) => ({ ...j, duration: journey(projected, id, j, next).arrival - next }))
+            .filter((j) => next + j.duration <= this.limit || (this.days && this.round + 1 < this.count))
+        : [];
+
     const plans = Array.from(this.plans.values()).flatMap((group) =>
       Object.entries(group)
         .filter(([seat]) => !id || floors[0]?.ids.includes(seat))
@@ -279,6 +291,7 @@ export class Factory extends BaseGame {
       decisions: floors.map((f) => this.results.get(f)),
       crewIndex: id ? this.floors.indexOf(floors[0]) : undefined,
       points: this.points,
+      busyUntil,
       options,
       needed: projected ? demand(projected) : [],
       nextTeams: this.round + 1 < this.count ? this.teams(this.round + 1) : [],

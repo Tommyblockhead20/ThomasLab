@@ -1,3 +1,4 @@
+import { counters } from '../../../shared/factory/travel';
 import * as T from 'three';
 import { type Kit, group, pi, paint, trim, ink, steel, ivory, gold, coral } from './models';
 
@@ -137,6 +138,13 @@ export function workshop(k: Kit, world: T.Scene, i: number, expanded: boolean) {
     handle.box(coral, 0.44, 0, 0, 1, 0.21, 0.32);
     handle.cyl(ivory, 0.77, 0.08, 0, 0.18, 0.48);
     handle.finish();
+  }
+  for (const x of counters) {
+    box(ink, x, 0.42, 0, 2.48, 0.84, 1.34, 0.12);
+    box(main, x, 0.75, 0, 2.6, 0.37, 1.48, 0.09);
+    box(0xbd7539, x, 0.96, 0, 2.7, 0.17, 1.54, 0.06);
+    for (const z of [-0.47, 0, 0.47]) box(0xffca7e, x, 1.04, z, 2.58, 0.08, 0.45, 0.03);
+    k.shadow(world, x, 0, 4.1, 2.5);
   }
   // Outbound rollers.
   box(ink, 0, 0.33, 5.12, 2.83, 0.68, 3.47, 0.12);
