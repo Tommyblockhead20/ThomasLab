@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Rumpus Room: an eight-game phone-controlled party pack.",
+  "description": "Thomas’s Complete Super Pack, a phone-controlled party game collection.",
   "scripts": {
     "factory": "tsx extras/tools/factory-lab.ts",
     "dev": "concurrently -k -n server,client \"tsx watch game/server/index.ts\" \"vite --configLoader native --host 0.0.0.0\"",

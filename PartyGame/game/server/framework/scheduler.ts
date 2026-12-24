@@ -84,6 +84,22 @@ export class Scheduler {
     }
   }
 
+  /** Moves the current phase's end to `ms` from now (never later than it already was). */
+  retimePhase(ms: number) {
+    if (!this.phase) return;
+    const t = this.tasks.get(this.phase.id);
+    if (!t) return;
+    const left = this.paused ? t.remaining : t.due - Date.now();
+    if (ms >= left) return;
+    this.phase.total -= left - ms;
+    if (this.paused) t.remaining = ms;
+    else {
+      if (t.handle) clearTimeout(t.handle);
+      t.due = Date.now() + ms;
+      this.arm(t);
+    }
+  }
+
   pause() {
     if (this.paused) return;
     this.paused = true;

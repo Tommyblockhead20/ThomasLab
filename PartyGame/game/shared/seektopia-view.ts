@@ -2,7 +2,7 @@ import type { Atlas, Link, Mode, Route, Town } from './seektopia-atlas';
 import type { Card, CurseEffect } from './seektopia-cards';
 import type { Clue, Question, RhymeOffer } from './seektopia-clues';
 
-export type Phase = 'hiding' | 'regional' | 'local' | 'reveal';
+export type Phase = 'planning' | 'hiding' | 'regional' | 'local' | 'reveal';
 export type Channel = 'move' | 'question' | 'investigate';
 export type Decision =
   | { kind: 'travel'; to: number; mode: Mode }
@@ -13,9 +13,11 @@ export type Decision =
   | { kind: 'cancel' }
   | { kind: 'enter' }
   | { kind: 'leave' };
-export interface Proposal { key: string; decision: Decision; label: string; voters: string[]; started: number }
+export interface Proposal { key: string; decision: Decision; label: string; voters: string[]; started: number; waiting?: boolean }
 /** origin: the site index it was asked from; town: the atlas cell of the town it was asked in (null on the open map). */
 export interface RecordClue extends Clue { id: number; questionId: string; question: string; at: string; origin: number; town: number | null; reference?: string;
+  /** The question was asked outside the hiding town. */
+  rejected?: boolean;
   /** Where the seekers stood when a distance survey finished. */
   later?: number }
 export interface PublicCurse {
@@ -32,10 +34,14 @@ export interface PublicView {
   phase: Phase; phaseSeq: number; round: number; rounds: number; hider: string; seekers: string[]; needed: number;
   atlas: Atlas; town?: Town; position: number; travel: Route | null; stopping: boolean; now: number; rate: number; phaseStarted: number;
   deadline: number | null; cap: number | null; target: number; speed: number; townSpeed: number; schedule: number; inspected: number[];
+  /** The projected end of the head start while the round is still in planning. */
+  hidingDeadline?: number;
   pool: Question[]; /** Why the party can't enter (regional) or leave (local) a town right now; null when it can. */
   townCheck: string | null; rejectedTowns: number[]; questionLock: number; lockReason: string; questionsBlocked: string[]; uses: Record<string, number>;
   /** Why each blocked question is blocked. */
   blockReasons: Record<string, string>;
+  /** Questions that can take votes now but must wait before being asked. */
+  queuedQuestions: string[];
   /** Easy mode: places the public clues rule out. */
   ruledOut?: number[];
   /** Questions already used here, plus clues that are limited to once per round. */

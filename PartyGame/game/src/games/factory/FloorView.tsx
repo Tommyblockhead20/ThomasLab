@@ -1,6 +1,19 @@
 import { useEffect, useRef, useState } from 'react';
 import type { FactoryView } from '../../../server/games/factory';
-import { parts, recipes, payout, patience, sets, type Part, type Product } from '../../../shared/factory/sim';
+import {
+  parts,
+  recipes,
+  payout,
+  patience,
+  sets,
+  machinesFor,
+  name,
+  itemLabel,
+  lateFee,
+  type Machine,
+  type Part,
+  type Product,
+} from '../../../shared/factory/sim';
 
 export function Toy({ kind }: { kind: Product }) {
   return (
@@ -61,6 +74,66 @@ export function Toy({ kind }: { kind: Product }) {
           <path fill="#43b8d3" d="M5 36h70L60 54H18z" />
           <path d="M16 43h47" stroke="white" />
         </>
+      ) : kind === 'racer' ? (
+        <>
+          <path fill="#e74734" d="M4 45V32L22 28L30 17H46L52 29L76 36V45Z" />
+          <path fill="#7de4f9" d="M29 28L35 20H44L48 28Z" />
+          <path fill="#ffbc30" d="M2 20H16V26H2ZM8 26H12V32H8Z" />
+          {[20, 60].map((x) => (
+            <g key={x}>
+              <circle cx={x} cy="47" r="10" fill="#39465a" />
+              <circle cx={x} cy="47" r="4.5" fill="#ffbf36" />
+            </g>
+          ))}
+        </>
+      ) : kind === 'turtle' ? (
+        <>
+          <path fill="#8fcf6a" d="M58 34Q60 20 71 22Q79 25 75 35Q70 42 58 42Z" />
+          <circle cx="70" cy="29" r="1.6" fill="#202e40" />
+          <path fill="#3f9b63" d="M8 42Q10 12 36 12Q62 12 62 42Z" />
+          <path d="M24 20L18 38M36 14V40M48 20L54 38" stroke="#a6e07c" />
+          {[20, 50].map((x) => (
+            <g key={x}>
+              <circle cx={x} cy="48" r="9" fill="#39465a" />
+              <circle cx={x} cy="48" r="4" fill="#ffbf36" />
+            </g>
+          ))}
+        </>
+      ) : kind === 'glider' ? (
+        <>
+          <path fill="#42bdd6" d="M34 34L2 14H16L52 28Z" />
+          <path fill="#fff3d6" d="M6 40Q30 24 62 28Q76 31 76 37Q74 44 56 44H20Z" />
+          <path fill="#7de4f9" d="M50 29Q60 20 69 31Z" />
+          <path fill="#30acca" d="M36 40L22 60H36L56 40Z" />
+          <path fill="#ed533e" d="M6 40L2 24H12L20 34Z" />
+        </>
+      ) : kind === 'sailboat' ? (
+        <>
+          <path d="M38 5V44" strokeWidth="5" />
+          <path fill="#f07f8b" d="M43 6L70 38H43Z" />
+          <path fill="#fff3d6" d="M33 14V38H12Z" />
+          <path fill="#43b8d3" d="M6 43H75L62 59H19Z" />
+        </>
+      ) : kind === 'parade' ? (
+        <>
+          <path fill="#f07f8b" d="M10 6H70V24L60 19L50 24L40 19L30 24L20 19L10 24Z" />
+          <path d="M14 6V38M66 6V38" strokeWidth="4" />
+          <path fill="#ffc33e" d="M5 34H75V47H5Z" />
+          <path d="M12 40H68" stroke="#e74734" strokeDasharray="5 5" />
+          {[20, 60].map((x) => (
+            <g key={x}>
+              <circle cx={x} cy="51" r="9" fill="#39465a" />
+              <circle cx={x} cy="51" r="4" fill="#ffbf36" />
+            </g>
+          ))}
+        </>
+      ) : kind === 'windmill' ? (
+        <>
+          <path fill="#dea15e" d="M28 60L33 26H47L52 60Z" />
+          <path fill="#e74734" d="M31 28Q40 14 49 28Z" />
+          <path fill="#fff3d6" d="M40 26L34 2H46ZM40 26L64 20V32ZM40 26L46 50H34ZM40 26L16 32V20Z" />
+          <circle cx="40" cy="26" r="5" fill="#ffbf36" />
+        </>
       ) : (
         <>
           {kind === 'train' ? (
@@ -99,7 +172,21 @@ export function PartIcon({ part }: { part: Part }) {
       strokeWidth="2.3"
       strokeLinejoin="round"
     >
-      {part === 'rails' ? (
+      {part === 'skids' ? (
+        <path d="M3 11H25L31 6M3 23H25L31 18" stroke="#ad662e" strokeWidth="5" fill="none" />
+      ) : part === 'tower' ? (
+        <path d="M9 24L13 5H21L25 24Z" fill="#dea15e" />
+      ) : part === 'blank' ? (
+        <path d="M3 23L29 5" stroke="#bd803b" strokeWidth="5" />
+      ) : part === 'hub' ? (
+        <path d="M14 2H20V11H31V17H20V26H14V17H3V11H14Z" fill="#ffcd5a" />
+      ) : part === 'rotor' ? (
+        <path d="M3 13H31M17 5V23" stroke="#66c6d9" strokeWidth="6" />
+      ) : part === 'sail' || part === 'banner' ? (
+        <path d={part === 'sail' ? 'M7 3L29 23H7Z' : 'M5 5H29V21L17 16L5 21Z'} fill="#f07f8b" />
+      ) : part === 'canopy' || part === 'shell' ? (
+        <path d="M4 22Q4 5 17 5Q30 5 30 22Z" fill={part === 'canopy' ? '#76dcff' : '#a6cd69'} />
+      ) : part === 'rails' ? (
         <path strokeWidth="4" fill="none" d="M3 11H24Q30 11 30 4M3 24H24Q30 24 30 17" />
       ) : part === 'hook' ? (
         <path fill="none" strokeWidth="4" d="M12 3V18Q17 31 27 18V12L22 16" />
@@ -138,6 +225,52 @@ export function PartIcon({ part }: { part: Part }) {
     </svg>
   );
 }
+/** Small sign for the machine that makes a part, so an order card says where to go. */
+export function MachineIcon({ machine }: { machine: Machine }) {
+  return (
+    <svg className="tw-machine-icon" viewBox="0 0 24 24" role="img" aria-label={machine} stroke="#eef6ff" strokeWidth="2" fill="none" strokeLinecap="round" strokeLinejoin="round">
+      <title>{machine}</title>
+      {machine === 'Saw' ? (
+        <>
+          <circle cx="12" cy="12" r="8" />
+          <path d="M12 2.5l1.6 2.2M21.5 12l-2.2 1.6M12 21.5l-1.6-2.2M2.5 12l2.2-1.6M18.7 5.3l-.4 2.7M18.7 18.7l-2.7-.4M5.3 18.7l.4-2.7M5.3 5.3l2.7.4" />
+          <circle cx="12" cy="12" r="2" fill="#eef6ff" />
+        </>
+      ) : machine === 'Lathe' ? (
+        <>
+          <path d="M3 8v8M21 8v8" />
+          <rect x="6" y="10" width="12" height="4" rx="2" />
+          <path d="M12 4a4 3 0 0 1 4 3M12 20a4 3 0 0 1-4-3" />
+        </>
+      ) : machine === 'Press' ? (
+        <>
+          <path d="M4 21h16M6 21V3h12v18" />
+          <path d="M9 7h6v5H9zM12 12v3" />
+          <path d="M8 18h8" strokeWidth="3" />
+        </>
+      ) : machine === 'Bender' ? (
+        <>
+          <path d="M4 20V11a7 7 0 0 1 14 0" strokeWidth="3" />
+          <circle cx="11" cy="11" r="2.4" />
+          <path d="M18 11l2-3M18 11l-3-1" />
+        </>
+      ) : machine === 'Molder' ? (
+        <>
+          <path d="M5 9h14l-2 11H7z" />
+          <path d="M9 4h6v5H9z" />
+          <path d="M12 13c-2 2-2 4 0 4s2-2 0-4z" fill="#eef6ff" />
+        </>
+      ) : (
+        <>
+          <path d="M5 20h14M8 20V9h10v4" />
+          <path d="M8 9V5h7" />
+          <path d="M17 13v4" strokeWidth="1.4" />
+          <path d="M14 17h6" />
+        </>
+      )}
+    </svg>
+  );
+}
 type Props = {
   fallback: React.ReactNode;
   view: FactoryView;
@@ -149,17 +282,23 @@ type Props = {
 function Panel({ view: v, names, i }: { view: FactoryView; names: Record<string, string>; i: number }) {
   const f = v.floors[i];
 
-  const last = useRef(f.score);
-  const [gain, setGain] = useState(0);
+  const last = useRef({ score: f.score, missed: f.missed, match: v.match });
+  const [gain, setGain] = useState('');
   useEffect(() => {
-    const diff = f.score - last.current;
-    last.current = f.score;
-    if (diff > 0) {
-      setGain(diff);
-      const t = setTimeout(() => setGain(0), 2700);
+    const previous = last.current;
+    last.current = { score: f.score, missed: f.missed, match: v.match };
+    const missed = f.missed - previous.missed;
+    const diff = f.score - previous.score;
+    if (previous.match !== v.match) {
+      setGain('');
+      return;
+    }
+    if (missed > 0 || diff > 0) {
+      setGain(missed > 0 ? 'Expired −' + missed * lateFee : 'Shipped +' + diff);
+      const t = setTimeout(() => setGain(''), 2700);
       return () => clearTimeout(t);
     }
-  }, [f.score]);
+  }, [f.score, f.missed, v.match]);
   return (
     <section className={'tw-floor tw-team-' + i}>
       <div className="tw-crew">
@@ -180,7 +319,7 @@ function Panel({ view: v, names, i }: { view: FactoryView; names: Record<string,
                       ? v.decisions[i]?.tie
                         ? 'Won tie-break'
                         : 'Layout chosen'
-                      : (f.feedback[id] ?? job?.label ?? f.notes[id] ?? 'Standing by')}
+                      : (f.feedback[id] ?? job?.label ?? f.notes[id] ?? f.locations[id] ?? 'Standing by')}
                 </span>
                 {job && (
                   <span className="tw-sr">
@@ -194,36 +333,51 @@ function Panel({ view: v, names, i }: { view: FactoryView; names: Record<string,
         <strong className="tw-score">{f.score}</strong>
       </div>
       <div className="tw-world">
-        {(f.set ? ['Saw', 'Lathe', 'Bender', 'Press', 'Rack'] : ['Saw', 'Lathe', 'Rack', 'Press']).map((m) => {
+        {machinesFor(f.set).map((m) => {
           const running = f.running.find((r) => parts[r.part].machine === m);
-          const stock = m === 'Rack' ? f.rack : f.stock.filter((x) => parts[x].machine === m);
+          const stock = f.stock.filter((x) => parts[x].machine === m);
           return (
-            <div
-              key={m}
-              className={'tw-sign tw-' + (m === 'Rack' ? 'stock' : m.toLowerCase()) + (running ? ' working' : '')}
-            >
-              {running ? (running.part === 'prop' ? 'Prop' : parts[running.part].label) + '…' : m}
-              {stock.length > 0 ? ' ×' + stock.length : ''}
+            <div key={m} className={'tw-sign tw-' + m.toLowerCase() + (running ? ' working' : '')}>
+              {m}
+              {running ? ' · Making ' + parts[running.part].label : stock.length ? ' · ' + parts[stock[0]].label + ' ready' : null}
             </div>
           );
         })}
-        <div className="tw-sign tw-dock">Ship</div>
-        {f.bays.map((b, n) =>
-          b.loaded.length || f.driver === n ? (
-            <div key={n} className={'tw-sign tw-bench-' + n + (f.driver === n ? ' tw-fast' : '')}>
-              {f.driver === n ? '⚡' : ''}
-              {b.ready !== null ? (b.ready <= v.slot ? 'Ready' : 'Working') : b.loaded.length + '/3'}
+        {[
+          'Timber',
+          'Metal',
+          ...(machinesFor(f.set).includes('Lathe') ? ['Dowel'] : []),
+          ...(machinesFor(f.set).includes('Molder') ? ['Plastic'] : []),
+          ...(machinesFor(f.set).includes('Sewing') ? ['Fabric'] : []),
+          'Dock',
+          'Recycle',
+        ].map((place) => (
+          <div key={place} className={'tw-sign tw-sign-location tw-' + place.toLowerCase()}>
+            {place}
+          </div>
+        ))}
+        {f.bays.map((b, n) => (
+          <div key={n} className={'tw-sign tw-sign-location tw-bench-' + n + (f.driver === n ? ' tw-fast' : '')}>
+            {name(f, n)}
+            {b.ready !== null ? (b.ready <= v.slot ? ' · Ready' : ' · Working') : null}
+          </div>
+        ))}
+        {[0, 1].map((n) =>
+          (['in', 'out'] as const).map((end) => (
+            <div key={end + n} className={'tw-sign tw-sign-location tw-belt-end tw-belt-' + end + '-' + n}>
+              {end === 'in' ? 'In' : 'Out'}
             </div>
-          ) : null,
+          )),
         )}
         {f.ids.map((id, n) => (
           <div key={id} className={'tw-tag tw-tag-' + n + ' tw-color-' + v.seats.indexOf(id)}>
             {v.seats.indexOf(id) + 1}
           </div>
         ))}
-        {gain > 0 && <div className="tw-gain">Shipped +{gain}</div>}
+        {gain && <div className="tw-gain">{gain}</div>}
       </div>
       <div className="tw-orders">
+        {!f.orders.length && <span>Waiting for orders</span>}
         {f.orders.map((t, i) => (
           <div key={t.ticket} className={'tw-order' + (!i ? ' tw-first' : '')}>
             <Toy kind={t.product} />
@@ -238,6 +392,8 @@ function Panel({ view: v, names, i }: { view: FactoryView; names: Record<string,
                 {recipes[t.product].needs.map((p) => (
                   <span key={p}>
                     <PartIcon part={p} />
+                    <span>{itemLabel(p)}</span>
+                    <MachineIcon machine={parts[p].machine} />
                   </span>
                 ))}
               </div>

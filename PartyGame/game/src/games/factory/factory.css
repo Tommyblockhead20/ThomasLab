@@ -192,13 +192,141 @@
   padding: 7px;
   border-radius: 8px;
 }
-@media (prefers-reduced-motion: reduce) {
-  .tw-track i {
-    transition: none;
-  }
-}
 
 .game-factory .modal-back .modal {
   max-height: 90dvh;
   overflow: auto;
 }
+
+/* Station actions and destinations scroll independently without moving the split. */
+.phone-main:has(.tw-console) {
+  padding: 6px 8px;
+}
+.phone-main.scene .tw-console {
+  animation: none !important;
+}
+.tw-console {
+  position: fixed;
+  inset: 62px max(8px, calc((100vw - 544px) / 2)) 0;
+  min-height: 0;
+  gap: 0;
+  grid-template-rows: minmax(0, 2fr) minmax(0, 1fr);
+}
+.phone-main:has(.tw-console) > .tw-lag {
+  position: fixed;
+  top: 5px;
+  right: 5px;
+  z-index: 11;
+}
+.tw-local,
+.tw-destinations {
+  overflow: auto;
+  overscroll-behavior: contain;
+  min-height: 0;
+}
+.tw-local {
+  padding: 8px;
+}
+.tw-local .tw-hand {
+  margin: 4px 0 12px;
+  color: #d5e3f3;
+}
+.tw-destinations {
+  padding: 8px 4px max(8px, env(safe-area-inset-bottom));
+  border-top: 2px solid #7194a3;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  background: #122536;
+}
+/* One row per part of the room: back wall, middle floor, front. Left to right as on the TV. */
+.tw-pad-row {
+  display: flex;
+  gap: 5px;
+  flex: 1 1 0;
+  min-height: 34px;
+}
+.tw-pad-row:empty {
+  display: none;
+}
+.tw-pad-row button {
+  flex: 1 1 0;
+  min-width: 0;
+}
+.tw-destinations button {
+  background: #23465d;
+  color: #f4f7fc;
+  font: inherit;
+  font-size: 13px;
+  border: 1px solid #779aa9;
+  border-radius: 6px;
+  padding: 3px;
+  touch-action: manipulation;
+}
+/* Each kind of place has its own colour, so the pad reads at a glance. */
+.tw-destinations button[data-kind='supply'] { background: #8a4f22; border-color: #d99a5b; }
+.tw-destinations button[data-kind='machine'] { background: #1f5f8f; border-color: #6fc0f0; }
+.tw-destinations button[data-kind='belt'] { background: #59429a; border-color: #a893ea; }
+.tw-destinations button[data-kind='counter'] { background: #4c5a66; border-color: #93a5b3; }
+.tw-destinations button[data-kind='dock'] { background: #1f7a4a; border-color: #6fdc9f; }
+.tw-destinations button[data-kind='recycle'] { background: #7d2f3b; border-color: #e0808d; }
+.tw-destinations button[aria-current] {
+  background: #75ddca;
+  color: #132538;
+  opacity: 1;
+}
+.tw-destinations button:disabled:not([aria-current]) {
+  opacity: 0.55;
+}
+
+.tw-destinations button[data-walking] {
+  background: #ffce6a;
+  color: #132538;
+  opacity: 1;
+}
+
+/* Station panel: what you hold, what is here, what you can do. */
+.tw-square { display: inline-grid; place-items: center; width: 62px; height: 62px; border-radius: 14px; border: 3px solid #fff4cd; background: #f3ead2; vertical-align: top; }
+.tw-square[data-state='empty'] { border: 3px dashed #6f8da0; background: #0b1a2880; }
+.tw-square[data-state='waiting'] { border-color: #e9a55c; }
+.tw-square[data-state='ready'] { border-color: #6fe39a; box-shadow: 0 0 10px #6fe39a88; }
+.tw-square[data-state='working'] { border-color: #ffd05a; animation: tw-busy 1s ease-in-out infinite; }
+.tw-pad .tw-square :is(.tw-toy, .tw-part, .tw-raw) { width: 48px; height: 40px; margin: 0; }
+.tw-holding { display: flex; justify-content: space-between; gap: 12px; margin: 6px 0 10px; }
+.tw-holding > div { display: flex; flex-direction: column; align-items: center; gap: 3px; }
+.tw-here > span { display: flex; gap: 6px; }
+.tw-note { margin: 0 0 10px; padding: 9px 12px; border-radius: 10px; background: #122435; color: #d8e8f2; text-align: center; }
+.tw-note[data-full] { background: #5a2f1c; color: #ffe3b8; font-weight: 800; }
+.tw-raw { width: 40px; height: 33px; flex-shrink: 0; }
+.tw-pad .tw-jobs button { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 60px; line-height: 1.2; }
+.tw-pad .tw-jobs button :is(.tw-toy, .tw-part, .tw-raw) { width: 38px; height: 31px; flex-shrink: 0; margin: 0; }
+.tw-pad .tw-jobs button[data-op='run'], .tw-pad .tw-jobs button[data-op='build'] { background: #ffd05a; box-shadow: 0 3px #b9702c; }
+.tw-pad .tw-jobs button[data-op='deliver'] { background: #7fe8a8; box-shadow: 0 3px #2f8a55; }
+.tw-pad .tw-jobs button[data-op='trash'] { background: #f3a3ab; box-shadow: 0 3px #a34350; }
+.tw-pad .tw-jobs button:only-child { grid-column: 1 / -1; }
+.tw-sold { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin: 10px 0; }
+.tw-sold .tw-toy { width: 52px; height: 42px; }
+.tw-atwork { display: flex; align-items: center; justify-content: center; gap: 14px; padding: 8px 12px; margin-bottom: 10px; border-radius: 14px; background: #0f2233; }
+.tw-atwork > svg { width: 132px; height: 70px; overflow: visible; }
+.tw-atwork > span { display: flex; flex-direction: column; gap: 2px; }
+.tw-atwork b { color: #ffd05a; font-size: 18px; }
+.tw-pad .tw-atwork small :is(.tw-toy, .tw-part) { width: 28px; height: 23px; vertical-align: middle; }
+.aw-spin { animation: aw-spin .5s linear infinite; }
+.aw-feed { animation: aw-feed 1.4s ease-in-out infinite alternate; }
+.aw-stripes { animation: aw-stripes .35s linear infinite; }
+.aw-tool { animation: aw-feed 1.1s ease-in-out infinite alternate; }
+.aw-bend { animation: aw-bend 1.2s ease-in-out infinite alternate; }
+.aw-stamp { animation: aw-stamp .8s ease-in infinite; }
+.aw-needle { animation: aw-stamp-small .22s ease-in-out infinite alternate; }
+.aw-arm { animation: aw-stamp-small .5s ease-in-out infinite alternate; }
+.aw-arm.late { animation-delay: -.25s; }
+.aw-spark { animation: aw-spark .9s ease-out infinite; }
+@keyframes tw-busy { 50% { transform: scale(.94); opacity: .75; } }
+@keyframes aw-spin { to { transform: rotate(360deg); } }
+@keyframes aw-feed { from { transform: translateX(-9px); } to { transform: translateX(9px); } }
+@keyframes aw-stripes { to { stroke-dashoffset: -14; } }
+@keyframes aw-bend { to { transform: rotate(-70deg); } }
+@keyframes aw-stamp { 0%, 100% { transform: none; } 45%, 60% { transform: translateY(11px); } }
+@keyframes aw-stamp-small { to { transform: translateY(7px); } }
+@keyframes aw-spark { from { transform: none; opacity: 1; } to { transform: translate(var(--dx), -30px); opacity: 0; } }
+:root.calm :is(.tw-atwork *, .tw-square) { animation: none !important; }

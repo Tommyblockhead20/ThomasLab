@@ -62,8 +62,8 @@ class Net {
     this.socket.on('narrate', (e: NarrationEvent) => this.onNarrate(e));
     this.socket.on('sfx', (e: { name: SfxName }) => this.onSfx(e.name));
     this.socket.on('kicked', (e: { reason?: string; screen?: boolean } | undefined) => {
-      if (e?.screen) clearHost();
-      else clearSession();
+        if (e?.screen) clearHost();
+        else if (e?.reason !== 'replaced') clearSession();
       this.set({ kicked: true, kickReason: e?.reason ?? null, snap: null });
     });
   }

@@ -92,18 +92,35 @@ try {
   const contexts = await Promise.all(['Anna', 'Bram', 'Clio'].map(() => browser!.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, reducedMotion: 'reduce' })));
   const players = await Promise.all(contexts.map((context, i) => phone(context, join!, ['Anna', 'Bram', 'Clio'][i])));
   console.log('Three phone contexts joined ' + lanUrl);
+  for (const viewport of [{ width: 1280, height: 720 }, { width: 1920, height: 1011 }]) {
+    await host.setViewportSize(viewport);
+    await host.waitForFunction(() => {
+      const panel = document.querySelector<HTMLElement>('.spotlight');
+      const body = panel?.querySelector<HTMLElement>('.spot-body');
+      return panel && body && body.querySelector('.spot-actions') && body.offsetTop >= 0 && body.offsetTop + body.offsetHeight <= panel.clientHeight;
+    });
+  }
+  await host.setViewportSize({ width: 1440, height: 900 });
   const secondHost = track(await browser.newPage());
   await secondHost.goto(hostUrl + '/party/#host');
   const secondRoom = await until(() => snapshots.get(secondHost), 'independent room');
   assert.notEqual(lobby.code, secondRoom.code);
   await host.getByRole('button', { name: 'Start Seektopia', exact: true }).click({ force: true });
-  await until(() => view(host)?.phase === 'hiding', 'first hiding phase');
+  const planning = await until(() => view(host)?.phase === 'planning' && view(host), 'first planning phase');
+  const firstHider = players.find(page => snapshots.get(page)?.you?.id === planning.hider)!;
+  const firstSeeker = players.find(page => page !== firstHider)!;
+  const privatePlan = await until(() => view(firstHider)?.private, 'private route preview');
+  await firstHider.getByRole('button', { name: 'Open map', exact: true }).click();
+  await selectPlace(firstHider, privatePlan.reachable[0]);
+  await firstHider.locator('.sk-plans').first().waitFor();
+  assert.equal(await firstHider.locator('.sk-plans button').count(), 0, 'Route previews cannot dispatch the hider');
+  await firstSeeker.getByRole('dialog', { name: 'You’re seeking' }).waitFor();
   const questionWall = host.getByRole('region', { name: 'Round questions' });
   await questionWall.waitFor();
   assert.equal(await questionWall.locator('[data-question]').count(), view(host)!.pool.length);
   assert.deepEqual(await questionWall.locator('[data-question]').evaluateAll(rows => rows.map(row => row.getAttribute('data-question'))),
     QUESTION_CATEGORIES.flatMap(category => view(host)!.pool.filter(q => q.category === category).map(q => q.id)));
-  await questionWall.getByRole('heading', { name: 'Transport' }).waitFor();
+  await questionWall.getByRole('heading', { name: 'Routes' }).waitFor();
   await host.getByText('Coach road', { exact: true }).waitFor();
   assert.equal(await host.locator('[data-line$="-rail"]').count(), 3);
   assert.equal(await host.locator('[data-line="mirror-wren-canal"], [data-line="cross-canal"]').count(), 2);
@@ -132,7 +149,10 @@ try {
     const hider = players.find(page => snapshots.get(page)?.you?.id === opening.hider)!;
     const seekers = players.filter(page => page !== hider);
     const secret = await until(() => view(hider)?.private, 'hider’s private view');
-    for (const page of players) await page.getByRole('button', { name: 'Got it', exact: true }).click();
+    for (const page of players) {
+      await page.locator('.sk-role').waitFor({ state: 'hidden' });
+      assert.ok(await page.getByRole('heading', { name: 'Head start', exact: true }).isVisible());
+    }
     if (round === 1) {
       const vip = players.find(page => snapshots.get(page)?.canHost)!;
       await vip.getByRole('button', { name: 'Add 10 seconds' }).click();
@@ -188,8 +208,13 @@ try {
       snapshots.delete(hider);
       await hider.reload();
       await until(() => snapshots.get(hider)?.you?.id === clientId && view(hider)?.private?.exploring === spot.id, 'hider resumes the same private seat');
-      await hider.getByRole('button', { name: 'Got it', exact: true }).click();
-
+      const room = server.rooms.get(lobby.code)!;
+      room.game?.devAction?.('card', 'limit');
+      room.publish();
+      await hider.getByRole('button', { name: /^Hand\b/ }).click();
+      await hider.locator('.sk-card').filter({ hasText: 'Double-Lined Coat' }).click({ position: { x: 20, y: 32 } });
+      await hider.getByRole('button', { name: 'Play this card', exact: true }).click();
+      await until(() => view(hider)?.private?.handLimit === 7, 'whole card selects a playable power-up');
       for (const page of seekers) await page.getByRole('button', { name: 'Questions', exact: true }).click();
       const question = view(seekers[0])!.pool.find(q => q.rule === 'within')!;
       const button = 'Vote to ask: ' + question.text;

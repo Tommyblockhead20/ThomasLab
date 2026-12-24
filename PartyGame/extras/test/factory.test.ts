@@ -17,7 +17,19 @@ import {
   patience,
   payout,
   botChoice,
+  manualChoices,
+  rawStock,
+  machinesFor,
+  legacySets,
+  manualBotChoice,
+  rotationFor,
+  closeOrders,
+  layoutKey,
+  performLocal,
+  stationInfo,
+  nextDay,
 } from '../../game/shared/factory/sim';
+import { center, defaultPlace, type Cell } from '../../game/shared/factory/travel';
 import { registerLab } from '../../game/shared/factory/lab';
 import { Room } from '../../game/server/framework/room';
 import { MODULES } from '../../game/server/games';
@@ -25,7 +37,24 @@ import { Factory, type FactoryView } from '../../game/server/games/factory';
 import { GAMES } from '../../game/shared/games';
 
 const seats = ['a', 'b', 'c', 'd'];
-test('factory is absent from the regular picker', () => assert(!GAMES.some((g) => g.id === 'factory')));
+const K = (o: { rack?: Cell; swap?: boolean; rev?: [boolean, boolean]; driver?: number }) =>
+  layoutKey({
+    place: {
+      ...defaultPlace,
+      ...(o.rack ? { Rack: o.rack } : {}),
+      ...(o.swap ? { belt0: defaultPlace.belt1, belt1: defaultPlace.belt0 } : {}),
+    },
+    reversed: o.rev ?? [false, false],
+    driver: o.driver ?? null,
+  });
+const A = K({ rack: [3, 4], rev: [true, false] }),
+  B = K({ rev: [false, true] }),
+  D = K({}),
+  S = K({ swap: true });
+test('factory is in the regular picker with manual controls by default', () => {
+  const meta = GAMES.find((g) => g.id === 'factory');
+  assert.deepEqual(meta?.players, [4, 6]);
+});
 test('every partnership in three matches, complete lineups through 16 seats', () => {
   const pairs = new Set<string>();
   for (let m = 0; m < 3; m++) for (const team of lanes(seats, 2, true, m)) pairs.add(team.join(''));
@@ -48,6 +77,7 @@ test('every partnership in three matches, complete lineups through 16 seats', ()
 test('one load, one claim, rotating priority and recovery', () => {
   const f = floor(seats.slice(0, 2), 1);
   f.rack = ['chassis'];
+  f.place = { ...f.place, Rack: [7, 0] };
   const plan = { b: 'fit:0:0:chassis:rack', a: 'fit:0:0:chassis:rack' };
   depart(f, 0, plan);
   assert.deepEqual(Object.keys(f.trips), ['a']);
@@ -61,6 +91,7 @@ test('one load, one claim, rotating priority and recovery', () => {
   assert.equal(f.stock.length, 0);
   arrive(f, 4);
   assert.deepEqual(f.stock, ['boiler']);
+  f.place = { ...f.place, Rack: defaultPlace.Rack };
   depart(f, 4, { a: 'store:boiler' });
   arrive(f, 5);
   assert.deepEqual(f.rack, ['boiler']);
@@ -71,7 +102,8 @@ test('one load, one claim, rotating priority and recovery', () => {
 test('rack placement and belt direction affect arrival, and a long trip keeps its worker and part', () => {
   const near = floor(['a', 'b'], 1),
     far = floor(['a', 'b'], 1);
-  near.rackLeft = true;
+  near.place = { ...near.place, Rack: [3, 4] };
+  far.place = { ...far.place, Rack: [7, 0] };
   near.rack = ['chassis'];
   far.rack = ['chassis'];
   for (const f of [near, far]) depart(f, 0, { a: 'fit:0:0:chassis:rack' });
@@ -88,10 +120,10 @@ test('rack placement and belt direction affect arrival, and a long trip keeps it
     const f = floor(['a', 'b'], 1);
     f.bays[0].product = 'cart';
     f.bays[0].ready = 0;
-    f.positions.a = [0, -2.44];
+    f.positions.a = center(3, 1);
     f.reversed[0] = reverse;
     depart(f, 0, { a: 'ship:0:0' });
-    return f.trips.a.arrival;
+    return f.trips.a.seconds;
   });
   assert(times[0] < times[1]);
 });
@@ -147,18 +179,196 @@ test('counters accept arbitrary parts. Both workers can transfer, misassemble an
   assert.equal(combine(['wheels', 'chassis', 'boiler']), 'train');
   assert.equal(combine(['wheels', 'wheels']), null);
 });
-test('each round has five distinct kits and equal work per active machine', () => {
+test('each round has distinct kits supported by the available machines', () => {
   const kits = Object.values(recipes).map((r) => [...r.needs].sort().join('/'));
   assert.equal(new Set(kits).size, kits.length);
   for (const [i, set] of sets.entries()) {
     const counts: Record<string, number> = {};
-    assert.equal(new Set(set.toys).size, 5);
+    assert.equal(new Set(set.toys).size, set.toys.length);
     for (const toy of set.toys)
       for (const part of recipes[toy].needs) {
         const m = parts[part].machine;
         counts[m] = (counts[m] ?? 0) + 1;
       }
-    assert.deepEqual(counts, i ? { Saw: 3, Press: 3, Lathe: 3, Bender: 3 } : { Saw: 4, Lathe: 4, Press: 4 });
+    assert(Object.keys(counts).every((m) => machinesFor(i).some((machine) => machine === m)));
+  }
+  assert.equal(rawStock.length, 5);
+  assert.equal(machinesFor(4).length, 6);
+  assert.equal(new Set(sets.flatMap((set) => set.toys)).size, 15);
+});
+test('orders arrive on a shared seeded schedule and expiration costs revenue once', () => {
+  const a = floor(['a', 'b'], 123, 0, true, 40);
+  const b = floor(['c', 'd'], 123, 0, true, 40);
+  assert.deepEqual(
+    a.orders.map((t) => t.product),
+    ['sled'],
+  );
+  const due = a.orders[0].due!;
+  const next = a.nextOrder;
+  assert(next >= 12 && next <= 14);
+  for (let slot = 1; slot <= next; slot++) {
+    arrive(a, slot);
+    arrive(b, slot);
+  }
+  assert.deepEqual(a.orders, b.orders);
+  assert.deepEqual(
+    a.orders.map((t) => t.product),
+    ['sled', 'cart'],
+  );
+  b.held.c = 'sled';
+  depart(b, due - 1, { c: 'deliver:Dock:sled' });
+  assert.equal(b.trips.c.arrival, due);
+  arrive(a, due);
+  arrive(b, due);
+  assert.equal(a.score, -2);
+  assert.equal(b.score, -2);
+  assert.equal(
+    a.orders.some((t) => t.ticket === 1),
+    false,
+  );
+  arrive(a, due + 1);
+  assert.equal(a.missed, 1);
+  assert.equal(a.score, -2);
+  const open = a.orders.length;
+  assert(open > 0);
+  // Orders still inside their timer at closing leave without a fee.
+  closeOrders(a);
+  assert.equal(a.orders.length, 0);
+  assert.equal(a.score, -2);
+  assert.equal(a.missed, 1);
+});
+test('difficulty controls initial equipment and pools ramp up by round', () => {
+  assert.deepEqual(
+    [0, 1, 2, 3, 4].map((r) => machinesFor(rotationFor(r, 'starter')).length),
+    [2, 3, 4, 5, 6],
+  );
+  assert.equal(machinesFor(rotationFor(0, 'standard')).length, 4);
+  assert.equal(machinesFor(rotationFor(0, 'expert')).length, 6);
+  assert.deepEqual(sets[0].toys, ['sled', 'cart']);
+  assert.equal(blueprint('run:Press:wheels', 1, true)?.marks.length, 2);
+  assert.equal(blueprint('run:Press:wheels', 1)?.marks.length, 3);
+});
+test('two manual bots ship the opening sled and avoid recycling supply', () => {
+  const f = floor(['a', 'b'], 123, 0, true, 40);
+  let shipped = 0;
+  for (let slot = 0; slot < 40; slot++) {
+    arrive(f, slot);
+    shipped += Object.values(f.feedback).filter((s) => s.startsWith('Shipped')).length;
+    for (const id of f.ids) {
+      if (f.trips[id]) continue;
+      const job = manualBotChoice(f, id, slot);
+      if (!job) continue;
+      assert(job.op !== 'trash' || (f.held[id] ?? '') in recipes);
+      depart(f, slot, { [id]: job.key });
+    }
+  }
+  assert(shipped >= 2, String(shipped));
+});
+test('station bots split parts of one order and ship on the live controller path', (t) => {
+  t.mock.timers.enable({ apis: ['Date', 'setTimeout'], now: 1000 });
+  const room = new Room('TEST', { emitTo() {} }, false, 7);
+  room.gameId = 'factory';
+  for (let i = 0; i < 4; i++) room.addPlayer('Bot ' + i, null, true);
+  room.start();
+  const v = () => room.snapshot(null).view as FactoryView;
+  t.mock.timers.tick(18000);
+  // The two parts of a cart can be worked in parallel at different tools.
+  const f = floor(['a', 'b'], 1, 0, true);
+  f.orders[0].product = 'cart';
+  const first = manualBotChoice(f, 'a', 0)!;
+  const second = manualBotChoice(f, 'b', 0, [first])!;
+  assert.notEqual(first.from, second.from);
+  assert.deepEqual(new Set([first.cargo, second.cargo]), new Set(['Timber', 'Metal']));
+  f.held.a = 'cart';
+  assert.equal(manualBotChoice(f, 'b', 0), undefined);
+  assert.equal(manualBotChoice(f, 'a', 0)?.op, 'deliver');
+  for (let i = 0; i < 206; i++) t.mock.timers.tick(350);
+  assert(v().floors.every((f) => f.score > 0));
+  room.dispose();
+});
+test('manual pickup, loading and tool operation are individually resolved', () => {
+  const f = floor(seats, 1, 0, true);
+  const take = (slot: number, op: string, station: string, cargo?: string, part?: string) => {
+    const j = manualChoices(f, 'a', slot).find(
+      (j) => j.op === op && j.from === station && (!cargo || j.cargo === cargo) && (!part || j.part === part),
+    );
+    assert(j);
+    depart(f, slot, { a: j.key });
+    const arrival = f.trips.a.arrival;
+    arrive(f, arrival);
+    return arrival;
+  };
+  assert(manualChoices(f, 'a', 0).every((j) => j.op === 'pick'));
+  let slot = take(0, 'pick', 'Metal');
+  assert.equal(f.held.a, 'Metal');
+  assert.equal(f.stock.length, 0);
+  slot = take(slot, 'place', 'Saw');
+  assert.equal(f.held.a, undefined);
+  assert.equal(f.inputs.Saw, 'Metal');
+  assert(!manualChoices(f, 'a', slot).some((j) => j.op === 'run' && j.from === 'Saw'), 'metal gives the saw nothing to make');
+  slot = take(slot, 'pick', 'Saw', 'Metal');
+  slot = take(slot, 'place', 'Press');
+  slot = take(slot, 'run', 'Press', undefined, 'wheels');
+  assert.equal(f.stock.length, 0);
+  arrive(f, ++slot);
+  assert.deepEqual(f.stock, ['wheels']);
+  slot = take(slot, 'pick', 'Press', 'wheels');
+  take(slot, 'place', 'Left belt');
+  assert.deepEqual(f.bays[0].loaded, ['wheels']);
+  f.bays[0].loaded.push('chassis');
+  const build = manualChoices(f, 'a', slot + 5).find((j) => j.key.startsWith('build:0:'))!;
+  depart(f, slot + 5, { a: build.key });
+  arrive(f, slot + 9);
+  assert.equal(f.bays[0].product, 'cart');
+  assert.equal(f.score, 0);
+  slot = take(slot + 10, 'pick', 'Left belt out', 'cart');
+  assert.equal(f.score, 0);
+  take(slot, 'deliver', 'Dock', 'cart');
+  assert(f.score > 0);
+});
+test('the normal registry starts five and six with two complete manual crews', (t) => {
+  t.mock.timers.enable({ apis: ['Date', 'setTimeout'], now: 1000 });
+  for (const n of [5, 6]) {
+    const room = new Room('TEST', { emitTo() {} }, false, 456);
+    room.gameId = 'factory';
+    const people = Array.from({ length: n }, (_, i) => room.addPlayer(String(i), 'Player ' + i, false));
+    room.start();
+    const v = room.snapshot(null).view as FactoryView;
+    assert.deepEqual(
+      v.floors.map((f) => f.ids.length),
+      [3, 3],
+    );
+    assert(v.floors.every((f) => f.manual));
+    assert.equal(v.seats.includes('factory-relief'), n === 5);
+    assert(people.every((p) => v.seats.includes(p.id)));
+    t.mock.timers.tick(18000);
+    const first = people[0];
+    const msg = { match: v.match };
+    assert.throws(() => room.action(first, 'factory:interact', { ...msg, key: 'pick:Metal:Metal' }), /unavailable/);
+    assert.throws(
+      () => room.action(first, 'factory:plan', { ...msg, key: 'pick:Metal:Metal', slot: 0 }),
+      /Choose a station/,
+    );
+    room.action(first, 'factory:walk', { ...msg, key: 'Metal' });
+    // A walk can be redirected mid-move; station actions still wait for arrival.
+    room.action(first, 'factory:walk', { ...msg, key: 'Timber' });
+    assert.equal((room.snapshot(null).view as FactoryView).floors.find((f) => f.trips[first.id])?.trips[first.id].to, 'Timber');
+    assert.throws(
+      () => room.action(first, 'factory:interact', { ...msg, key: 'pick:Metal:Metal' }),
+      /Finish walking/,
+    );
+    room.action(first, 'factory:walk', { ...msg, key: 'Metal' });
+    room.disconnect('0');
+    room.resume(first.id, first.token, 'returned');
+    const late = room.addPlayer('Latecomer', 'late', false);
+    assert.equal(late.inGame, false);
+    assert(room.snapshot(first).view.floors[0].trips[first.id]);
+    t.mock.timers.tick(4500);
+    assert.equal(room.snapshot(first).view.location, 'Metal');
+    room.action(first, 'factory:interact', { ...msg, key: 'pick:Metal:Metal' });
+    assert.equal(room.snapshot(first).view.held, 'Metal');
+    assert.throws(() => room.action(first, 'factory:interact', { ...msg, key: 'place:Press:Metal' }), /unavailable/);
+    room.dispose();
   }
 });
 test('bending requires ordered work and unlocks with rescue orders', () => {
@@ -176,7 +386,7 @@ test('lathe accepts matching repeated widths and distinguishes a miscut from mal
   assert.equal(checkWork('make:wheels', 1, '111'), 'invalid');
 });
 test('bots can build the whole catalog', () => {
-  for (const [index, set] of sets.entries()) {
+  for (const [index, set] of legacySets.entries()) {
     const f = floor(['a', 'b'], 72, index);
     const shipped = new Set();
     for (let s = 0; s < 50; s++) {
@@ -230,11 +440,15 @@ test('series points follow each worker across teams', () => {
 
 function setup(humans = 0, minutes = 3, matches = 3, rotate: boolean | 'days' = true) {
   registerLab();
-  MODULES.factory = { id: 'factory', create: (ctx) => new Factory(ctx) };
+  MODULES.factory = { id: 'factory', create: (ctx) => new Factory(ctx, false) };
   const room = new Room('TEST', { emitTo() {} }, false, 123);
   room.gameId = 'factory';
   const players = seats.map((s, i) => room.addPlayer(s, i < humans ? s : null, i >= humans));
-  room.host('setSettings', { minutes, matches, mode: rotate === 'days' ? 'days' : rotate ? 'rotate' : 'fixed' });
+  room.host('setSettings', {
+    minutes,
+    matches,
+    mode: rotate === 'days' ? 'days' : rotate ? 'rotate' : 'fixed',
+  });
   room.start();
   return { room, players, view: () => room.snapshot(null).view as FactoryView };
 }
@@ -246,32 +460,32 @@ test('private drafts, vote isolation, revision ordering and synchronized start',
     room.action(players[i], 'factory:refit', { match, key, revision });
   const vote = (i: number, key: string, revision = 1) =>
     room.action(players[i], 'factory:vote', { match, key, revision });
-  assert.throws(() => edit(1, '1000111'));
-  edit(0, '1001-11', 2);
-  assert.throws(() => edit(0, '0000-11'));
-  edit(1, '0010-11');
-  assert.equal(room.snapshot(players[0]).view.draft.key, '1001-11');
-  assert.equal(room.snapshot(players[1]).view.draft.key, '0010-11');
-  assert(!view().floors[0].rackLeft);
-  assert.throws(() => vote(0, '1001-11'));
+  assert.throws(() => edit(1, K({ driver: 1 })));
+  edit(0, A, 2);
+  assert.throws(() => edit(0, D));
+  edit(1, B);
+  assert.equal(room.snapshot(players[0]).view.draft.key, A);
+  assert.equal(room.snapshot(players[1]).view.draft.key, B);
+  assert.deepEqual(view().floors[0].place.Rack, defaultPlace.Rack);
+  assert.throws(() => vote(0, A));
   t.mock.timers.tick(18000);
   assert.equal(view().phase, 'vote');
   assert.equal(room.snapshot(players[2]).view.ballots[0].length, 1);
-  assert.throws(() => vote(2, '1001-11'));
-  assert.throws(() => vote(0, '0000-11'));
-  assert.throws(() => edit(1, '0000-11', 3));
-  vote(0, '0010-11');
-  vote(0, '1001-11', 2);
-  vote(1, '1001-11');
-  assert.throws(() => vote(0, '0010-11'));
+  assert.throws(() => vote(2, A));
+  assert.throws(() => vote(0, D));
+  assert.throws(() => edit(1, D, 3));
+  vote(0, B);
+  vote(0, A, 2);
+  vote(1, A);
+  assert.throws(() => vote(0, B));
   t.mock.timers.tick(10000);
   assert.equal(view().phase, 'shift');
   assert.equal(view().slot, -2);
   assert.equal(direction(view().floors[0], 0), -1);
-  assert(view().floors[0].rackLeft);
+  assert.deepEqual(view().floors[0].place.Rack, [3, 4]);
   assert.equal(view().decisions[0]?.tie, false);
-  assert(!view().floors[1].swapped);
-  assert.throws(() => vote(0, '0010-11', 3));
+  assert.deepEqual(view().floors[1].place.belt0, defaultPlace.belt0);
+  assert.throws(() => vote(0, B, 3));
   room.dispose();
 });
 test('split and empty ballots pick a tied proposal once, agreement skips voting', (t) => {
@@ -281,22 +495,22 @@ test('split and empty ballots pick a tied proposal once, agreement skips voting'
     const match = view().match;
     const act = (seat: number, type: string, key: string) =>
       room.action(players[seat], type, { key, revision: 1, match });
-    act(0, 'factory:refit', '1000-11');
-    if (mode === 'agree') act(1, 'factory:refit', '1000-11');
+    act(0, 'factory:refit', S);
+    if (mode === 'agree') act(1, 'factory:refit', S);
     t.mock.timers.tick(18000);
     if (mode === 'agree') {
       assert.equal(view().phase, 'shift');
-      assert(view().floors[0].swapped);
+      assert.deepEqual(view().floors[0].place.belt0, defaultPlace.belt1);
     } else {
       if (mode === 'split') {
-        act(0, 'factory:vote', '1000-11');
-        act(1, 'factory:vote', '0000-11');
+        act(0, 'factory:vote', S);
+        act(1, 'factory:vote', D);
       }
       t.mock.timers.tick(10000);
       const winner = view().decisions[0]!;
       assert(winner.tie);
       assert(players.slice(0, 2).some((p) => p.id === winner.winner));
-      assert.equal(view().floors[0].swapped, winner.winner === players[0].id);
+      assert.equal(view().floors[0].place.belt0[0] === defaultPlace.belt1[0], winner.winner === players[0].id);
     }
     room.dispose();
   }
@@ -502,19 +716,20 @@ test('next day carries production, refits and revenue, without leaking old comma
   job(29, 'make:boiler');
   t.mock.timers.tick(18000);
   assert.equal(view().phase, 'break');
-  refit(0, '1000111');
-  refit(1, '0000011');
-  t.mock.timers.tick(24000);
+  refit(0, K({ swap: true, driver: 1 }));
+  refit(1, K({ driver: 1 }));
+  assert.equal(view().perkOffers[0].length, 3);
+  t.mock.timers.tick(30000);
   assert.equal(view().phase, 'vote');
-  room.action(players[1], 'factory:vote', { match, key: '1000111', revision: 1 });
+  room.action(players[1], 'factory:vote', { match, key: K({ swap: true, driver: 1 }), revision: 1 });
   t.mock.timers.tick(10000);
   const f = view().floors[0];
   assert.equal(view().round, 2);
-  assert.equal(f.swapped, true);
+  assert.deepEqual(f.place.belt0, defaultPlace.belt1);
   assert.equal(f.driver, 1);
   assert.equal(f.score, 6);
   assert.equal(f.bays[0].serial, 1);
-  assert.equal(f.featured, 'cart');
+  assert.equal(f.featured, 'racer');
   assert.equal(f.running[0].ready, 1);
   assert.deepEqual(
     f.ids,
@@ -524,7 +739,7 @@ test('next day carries production, refits and revenue, without leaking old comma
   t.mock.timers.tick(18000);
   assert.deepEqual(view().floors[0].stock, ['boiler']);
   t.mock.timers.tick(174000);
-  t.mock.timers.tick(24000);
+  t.mock.timers.tick(30000);
   t.mock.timers.tick(192000);
   t.mock.timers.tick(12000);
   assert.equal(room.stage, 'results');
@@ -548,4 +763,80 @@ test('the powered bench completes on delivery and the featured product pays an e
   depart(f, 3, { b: 'ship:0:0' });
   arrive(f, 4);
   assert.equal(f.score, 7);
+});
+test('next day upgrades: three different directions, and each one changes the workshop', async () => {
+  const { perkOffers, applyPerk, payout: pay, price: cost } = await import('../../game/shared/factory/sim');
+  const { journey: trip } = await import('../../game/shared/factory/travel');
+  const f = floor(['a', 'b'], 7, 2, true);
+  const cards = perkOffers(f, 2, 99);
+  assert.equal(cards.length, 3);
+  assert.equal(new Set(cards.map((k) => k.split(':')[0] === 'line' ? 'line' : k.startsWith('turbo') ? 'turbo' : 'crew')).size, 3);
+  const before = cost(f, 'boat');
+  applyPerk(f, 'line:boat');
+  assert.equal(cost(f, 'boat'), before + 2);
+  assert(!perkOffers(f, 2, 99).includes('line:boat'));
+  const slow = floor(['a', 'b'], 7, 2, true);
+  const fast = floor(['a', 'b'], 7, 2, true);
+  applyPerk(fast, 'shoes');
+  const job = manualChoices(slow, 'a', 0)[0];
+  assert(trip(fast, 'a', job, 0).seconds < trip(slow, 'a', job, 0).seconds);
+  fast.orders.push({ ticket: 1, product: 'cart', born: 0, due: 20 });
+  slow.orders.push({ ticket: 1, product: 'cart', born: 0, due: 20 });
+  applyPerk(fast, 'wrap');
+  assert.equal(pay(fast, 0, 0), pay(slow, 0, 0) + 2);
+});
+
+test('a machine has two spots: load the next material while the first part is made, then it is full', () => {
+  const f = floor(seats.slice(0, 2), 1, 0, true);
+  const act = (id: string, op: string, slot = 0) => {
+    const j = manualChoices(f, id, slot).find((j) => j.op === op && j.from === 'Saw');
+    if (j) performLocal(f, id, j, slot);
+    return Boolean(j);
+  };
+  const bring = () => (f.held.a = 'Timber');
+  bring();
+  assert(act('a', 'place'));
+  assert(manualChoices(f, 'a', 0).every((j) => j.op !== 'run' || parts[j.part!].source === 'Timber'), 'only what timber can become');
+  assert(act('a', 'run'));
+  assert.equal(stationInfo(f, 'a', 'Saw', 0).making, f.running[0].part);
+  bring();
+  assert(act('a', 'place'), 'the second spot is open while the saw runs');
+  assert(!act('a', 'run'), 'but only one part is cut at a time');
+  arrive(f, 1);
+  assert(act('a', 'run', 1), 'the second job can start with the first part still there');
+  arrive(f, 2);
+  assert.equal(f.stock.length, 2);
+  bring();
+  assert(!act('a', 'place', 2));
+  const info = stationInfo(f, 'a', 'Saw', 2);
+  assert(info.full && /full/.test(info.text));
+});
+
+test('an open tool belongs to whoever opened it, and bots leave a working person alone', () => {
+  const f = floor(seats.slice(0, 2), 1, 0, true);
+  f.orders = [{ ticket: 1, product: 'sled', born: 0, due: 99 }];
+  f.inputs.Saw = 'Timber';
+  const jobs = (id: string) => manualChoices(f, id, 0).filter((j) => j.from === 'Saw');
+  assert(jobs('b').some((j) => j.op === 'run'));
+  // Standing at the saw is enough to keep a bot off the job.
+  assert.equal(manualBotChoice(f, 'b', 0)?.op, 'run');
+  assert.notEqual(manualBotChoice(f, 'b', 0, [], ['Saw'])?.from, 'Saw');
+  // With the tool open nobody else can finish it or take the material, person or bot.
+  f.using.a = 'Saw';
+  assert.deepEqual(jobs('b'), []);
+  assert(jobs('a').some((j) => j.op === 'run'));
+  assert.equal(stationInfo(f, 'b', 'Saw', 0).user, 'a');
+  performLocal(f, 'a', jobs('a').find((j) => j.op === 'run')!, 0);
+  assert.equal(f.using.a, undefined);
+});
+
+test('the shift report lists what sold and starts empty the next day', () => {
+  const f = floor(seats.slice(0, 2), 1, 0, true);
+  f.held.a = 'sled';
+  performLocal(f, 'a', manualChoices(f, 'a', 0).find((j) => j.op === 'deliver')!, 0);
+  assert.equal(f.shipped.length, 1);
+  assert.equal(f.shipped[0].paid, f.score);
+  assert.equal(f.shipped[0].by, 'a');
+  nextDay(f, 40, 1);
+  assert.deepEqual(f.shipped, []);
 });

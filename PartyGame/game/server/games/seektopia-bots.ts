@@ -54,7 +54,7 @@ export interface SeekerStats {
   asked: number; sequence: string[]; useless: string[]; splits: string[]; waits: number[]; trips: number[]; townChecks: number; rejected: number; stuck: string | null;
 }
 /** Sim hooks: force the Nth question to an id; wander = never ask just to confirm a town. */
-export interface SeekerOptions { force?: { at: number; id: string }; wander?: boolean }
+export interface SeekerOptions { force?: { at: number; id: string }; wander?: boolean; /** Easy-mode marks: photos narrow nothing. */ ignorePhotos?: boolean }
 
 /** Greedy split score: the expected number of candidates left after the answer (lower is better). */
 function splitScore(q: Question, sites: Site[], at: Site, cands: number[], d: Distance, later?: Site) {
@@ -134,7 +134,7 @@ export class SeekerBrain {
   }
   private read(clue: RecordClue) {
     const g = this.g;
-    if (/^Rejected/.test(clue.text)) {
+    if (clue.rejected) {
       this.stats.rejected++;
       this.towns = this.towns.filter(c => c !== clue.town);
       if (g.visitCell === clue.town) this.blocks = [];
@@ -147,6 +147,7 @@ export class SeekerBrain {
     if (!regional) { this.confirmed = true; this.towns = [clue.town!]; }
     const q = (regional ? g.regionalPool : g.pool).find(q => q.id === clue.questionId);
     if (!q) return;
+    if (clue.photo && this.options.ignorePhotos) return;
     const sites = regional ? g.atlas.cells : g.visit!.blocks;
     // A survey compares the start with where the seekers ended up; an abandoned one has no end point.
     if (q.rule === 'warmer' && clue.later === undefined) return;

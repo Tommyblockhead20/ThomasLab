@@ -41,6 +41,19 @@ test('sentence ballots include single-word sentences and unfinished tails from b
   assert.deepEqual([...first, ...second].map(s => s.text), ['Run.', 'A goose escaped', 'The train left']);
 });
 
+test('free play skips the vote and finishes without awarding wins', () => {
+  const { errors, phases, results, room } = runGame({
+    game: 'plothand',
+    players: 2,
+    setup: (room) => { room.trackWins = true; },
+  });
+  assert.deepEqual(errors, []);
+  assert.ok(!phases.includes('vote'));
+  assert.equal(results.headline, 'Free play complete');
+  assert.deepEqual(results.standings.map(({ rank }) => rank), [0, 0]);
+  assert.equal(room.wins.size, 0);
+});
+
 for (const [players, mode] of [[4, 'rotate'], [7, 'auto'], [5, 'owners'], [4, 'teams']] as const) {
   test(`plays through: ${players} players, ${mode}`, () => {
     let maxWords = 0;

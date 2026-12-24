@@ -4,13 +4,13 @@ import type { Mode } from './seektopia-atlas';
 export type Power = 'veto' | 'reroll' | 'copy' | 'trade1' | 'trade2' | 'trade3' | 'limit';
 export interface PowerDef { id: Power; name: string; text: string }
 export const POWERS: PowerDef[] = [
-  { id: 'veto', name: 'Sealed Warrant', text: 'Cancel the incoming question and forfeit its card draw.' },
-  { id: 'reroll', name: 'Smudged Type', text: 'Replace the incoming question with another of the same kind and category.' },
-  { id: 'copy', name: 'Carbon Copy', text: 'Duplicate another card in your hand (not a Carbon Copy or Double-Lined Coat).' },
-  { id: 'trade1', name: 'Penny Post', text: 'Discard one other card and draw two directly into hand.' },
-  { id: 'trade2', name: 'Parcel Office', text: 'Discard two other cards and draw three directly into hand.' },
-  { id: 'trade3', name: 'Dead Letter Sale', text: 'Discard three other cards and draw four directly into hand.' },
-  { id: 'limit', name: 'Double-Lined Coat', text: 'Permanently gain one hand slot this round and draw a card into it.' },
+  { id: 'veto', name: 'Sealed Warrant', text: 'Veto the question. Skip its card draw.' },
+  { id: 'reroll', name: 'Smudged Type', text: 'Swap in an available question from the same category.' },
+  { id: 'copy', name: 'Carbon Copy', text: 'Copy a card in your hand, except Carbon Copy or Double-Lined Coat.' },
+  { id: 'trade1', name: 'Penny Post', text: 'Discard one other card. Keep two new cards.' },
+  { id: 'trade2', name: 'Parcel Office', text: 'Discard two other cards. Keep three new cards.' },
+  { id: 'trade3', name: 'Dead Letter Sale', text: 'Discard three other cards. Keep four new cards.' },
+  { id: 'limit', name: 'Double-Lined Coat', text: 'Gain one hand slot this round. Draw a card into it.' },
 ];
 
 export type CurseEffect =
@@ -64,18 +64,16 @@ add('horse', 'Farrier’s Holiday', 'Block new horseback trips.', 'regional', 12
 add('row', 'Borrowed Oars', 'Block new rowboat trips.', 'regional', 120, { type: 'block-mode', mode: 'row' });
 add('bridge', 'Mind the Planks', 'Close a nearby bridge with a walking detour.', 'regional', 60, { type: 'bridge' });
 // Other ways to slow the party down.
-add('rain', 'Cloudburst', 'Roll for walking speed at each step of a walk that starts or ends in a settlement.', 'regional', 60, { type: 'dice-speed', settlements: true });
-add('cobbles', 'Fresh Cobbles', 'At each intersection, roll to go straight (1–2), left (3–4), or right (5–6). Follow the planned route if that street is unavailable.', 'local', 60, { type: 'dice-turn' }, { prepare: 'square' });
-add('boots', 'Muddy Bootlaces', 'Roll for walking speed at each step.', 'both', 60, { type: 'dice-speed', settlements: false });
+add('rain', 'Cloudburst', 'Seekers roll for speed each step on walks to or from towns.', 'regional', 60, { type: 'dice-speed', settlements: true });
+add('cobbles', 'Fresh Cobbles', 'Seekers roll at junctions: straight 1–2, left 3–4, right 5–6. If blocked, follow the route.', 'local', 60, { type: 'dice-turn' }, { prepare: 'square' });
+add('boots', 'Muddy Bootlaces', 'Seekers roll for speed each walking step.', 'both', 60, { type: 'dice-speed', settlements: false });
 add('platform', 'Wrong Platform', 'Cancel a waiting ride or end a moving ride at the next stop.', 'regional', 60, { type: 'disembark' });
 add('hold', 'Hold Your Horses', 'Block new trips and questions.', 'both', 30, { type: 'hold' });
 add('gate', 'Stuck Gate', 'Roll 4 or higher to enter or leave town. A failed roll locks the gate for 30s.', 'both', 120, { type: 'jammed', lockout: 30 });
 // Questions off the board for a while.
-add('match', 'Mixed-Up Gazette', 'Block Landmarks questions.', 'both', 120, { type: 'block-category', category: 'Landmarks' });
-add('measure', 'Bent Yardstick', 'Block Distance questions.', 'both', 120, { type: 'block-category', category: 'Distance' });
-add('radar', 'Compass on the Fritz', 'Block Orientation questions.', 'both', 120, { type: 'block-category', category: 'Orientation' });
+add('match', 'Mixed-Up Gazette', 'Block Places questions.', 'both', 120, { type: 'block-category', category: 'Places' });
+add('radar', 'Compass on the Fritz', 'Block Position questions.', 'both', 120, { type: 'block-category', category: 'Position' });
 add('thermo', 'Quicksilver Shortage', 'Block elevation and distance comparisons, including surveys.', 'both', 120, { type: 'block-clue', clue: 'compare' });
-add('tentacles', 'Misfiled Survey', 'Block Town life questions.', 'both', 120, { type: 'block-category', category: 'Town life' });
 add('sketch', 'Wet Ink', 'Block photo questions.', 'local', 120, { type: 'block-clue', clue: 'photo' });
 // Errands: no questions until the seekers go somewhere.
 add('bells', 'Ring the Vespers', 'Check in at a church to unlock questions.', 'both', 120, { type: 'visit', tag: 'church', count: 1, gate: 'question' }, { prepare: 'church' });
@@ -102,16 +100,16 @@ export const cardValue = (c: Pick<Card, 'key' | 'seconds'>) => c.seconds ?? (c.k
 /** Seconds a time card can be counted on for when paying a time cost: the dice card always rolls at least one. */
 export const cardFloor = (c: Pick<Card, 'key' | 'seconds'>) => c.seconds ?? (c.key === 'dice' ? DICE_STEP : 0);
 export const CARD_SPECS: CardSpec[] = [
-  ...BONUSES.map(seconds => ({ kind: 'time' as const, key: String(seconds), name: '+' + seconds + ' seconds', text: 'Adds time to your score if retained.', seconds })),
-  { kind: 'time' as const, key: 'dice', name: '+15s × a die', text: 'Rolled at the end of the round: worth ' + DICE_STEP + ' seconds times the roll if retained.' },
+  ...BONUSES.map(seconds => ({ kind: 'time' as const, key: String(seconds), name: '+' + seconds + ' seconds', text: 'Keep it to add time to your score.', seconds })),
+  { kind: 'time' as const, key: 'dice', name: '+15s × a die', text: 'Keep it and roll at round end. Score 15s per pip.' },
   ...POWERS.map(p => ({ kind: 'power' as const, key: p.id, name: p.name, text: p.text })),
   ...CURSES.map(c => ({ kind: 'curse' as const, key: c.id, name: c.name, text: c.text + [
-    ['visit', 'climb', 'water', 'return'].includes(c.effect.type) ? (c.effect.type === 'visit' && c.scope !== 'local' ? ' Check-in is automatic on arrival: ' + CHECK_IN + 's in town, or a walk to the building and back on the atlas.' : ' Check-in is automatic on arrival and takes ' + CHECK_IN + 's.') : '',
-    c.effect.type === 'block-mode' ? ' Seekers can vote to reopen it at a marked stop.' : '',
-    c.effect.type === 'dice-speed' ? ' Speeds for rolls 1–6 are 60%, 70%, 80%, 90%, 100%, and 120%. To cast, roll and walk that many blocks in your hiding town.' : '',
+    ['visit', 'climb', 'water', 'return'].includes(c.effect.type) ? (c.effect.type === 'visit' && c.scope !== 'local' ? ' ' + CHECK_IN + 's in town, or a walk there and back.' : ' Check-in takes ' + CHECK_IN + 's.') : '',
+    c.effect.type === 'block-mode' ? ' Seekers can reopen service at a marked stop.' : '',
+    c.effect.type === 'dice-speed' ? ' To cast, roll and walk that many blocks.' : '',
     c.cost ? ' Discard ' + c.cost + ' other card.' : '',
     c.timeCost ? ' Sacrifice a time card worth at least ' + c.timeCost + ' seconds.' : '',
-    c.prepare ? ' Visit a ' + (c.prepare === 'blacksmith' ? 'smithy' : c.prepare) + ' in your hiding town first.' : '',
-    c.gamble ? ' The card fizzles on a roll of 1 or 2.' : '',
+    c.prepare ? ' To cast, visit a ' + (c.prepare === 'blacksmith' ? 'smithy' : c.prepare) + ' first.' : '',
+    c.gamble ? ' Fails on 1–2.' : '',
   ].join('') })),
 ];

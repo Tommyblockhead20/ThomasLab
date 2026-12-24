@@ -9,7 +9,7 @@ export const ink = 0x263449,
   coral = 0xf24d39;
 export const paint = [0x16bcab, 0xff7138],
   trim = [0x067c82, 0xbe4029];
-export const helmets = [0xffbf17, 0xb192ff, 0x56caff, 0xff79a6];
+export const helmets = [0xffbf17, 0xb192ff, 0x56caff, 0xff79a6, 0x8ce368, 0xff9164];
 export const pi = Math.PI;
 export function group(parent: T.Object3D, x = 0, y = 0, z = 0) {
   const g = new T.Group();
@@ -198,6 +198,20 @@ export function item(k: Kit, parent: T.Object3D, kind: string) {
   } else if (kind === 'prop') {
     for (const d of [-1, 1]) box(ink, 0, 0.49, 0, 1.22, 0.17, 0.15, 0.07, d * 0.74);
     cyl(gold, 0, 0.49, 0, 0.2, 0.23, 'z');
+  } else if (kind === 'skids') {
+    for (const z of [-0.28, 0.28]) {
+      box(0xc87e43, 0, 0.13, z, 1.21, 0.2, 0.18);
+      box(0xe5a462, 0.53, 0.23, z, 0.39, 0.2, 0.18, 0, -0.53);
+    }
+  } else if (kind === 'blank') {
+    cyl(0xcc8e4d, 0, 0.12, 0, 0.1, 1.3, 'x');
+    cyl(ink, -0.47, 0.12, 0, 0.14, 0.34, 'x');
+  } else if (kind === 'tower') {
+    cyl(0xe4aa71, 0, 0.43, 0, 0.31, 0.86);
+    cyl(ink, 0, 0.01, 0, 0.42, 0.12);
+  } else if (kind === 'hub' || kind === 'rotor') {
+    cyl(steel, 0, 0.15, 0, 0.34, 0.18, 'y', 12);
+    for (const a of [0, pi / 2]) box(gold, 0, 0.27, 0, 0.8, 0.12, 0.15, 0, 0, a);
   } else if (kind === 'wheels') {
     for (const x of [-0.28, 0.28]) {
       cyl(ink, x, 0.33, 0, 0.34, 0.26, 'z');
@@ -230,6 +244,36 @@ export function item(k: Kit, parent: T.Object3D, kind: string) {
     } else {
       box(gold, 0, 0.57, 0, 1.5, 0.15, 0.75);
       box(ink, 0.89, 0.67, 0, 0.09, 0.88, 0.1, 0.03, -0.48);
+    }
+  } else if (kind === 'Plastic' || kind === 'canopy' || kind === 'shell' || kind === 'turtle') {
+    const paint = kind === 'turtle' ? 0x83bd43 : 0x44c2ee;
+    for (const y of [0.19, 0.34, 0.49]) cyl(paint, 0, y, 0, 0.49 - y * 0.42, 0.17, 'y', 20);
+    if (kind === 'turtle') {
+      box(0x426f42, 0.44, 0.16, 0, 0.36, 0.27, 0.35);
+      for (const x of [-0.28, 0.28]) for (const z of [-0.26, 0.26]) cyl(ink, x, 0.1, z, 0.13, 0.1, 'z');
+    }
+  } else if (
+    kind === 'Fabric' ||
+    kind === 'sail' ||
+    kind === 'banner' ||
+    kind === 'sailboat' ||
+    kind === 'glider' ||
+    kind === 'windmill' ||
+    kind === 'parade' ||
+    kind === 'racer'
+  ) {
+    const paint = kind === 'sailboat' ? 0x228fbe : kind === 'glider' ? 0xf6ac27 : 0xf36486;
+    box(paint, 0, 0.16, 0, 1.27, 0.25, 0.64);
+    if (kind === 'glider') box(ivory, 0, 0.41, 0, 0.35, 0.14, 1.68);
+    else if (kind === 'racer') {
+      box(0x79d7f1, 0, 0.44, 0, 0.51, 0.28, 0.47);
+      for (const x of [-0.46, 0.46]) for (const z of [-0.34, 0.34]) cyl(ink, x, 0.18, z, 0.17, 0.13, 'z');
+    } else if (kind === 'windmill') {
+      cyl(ink, 0, 0.59, 0, 0.18, 0.95);
+      for (const a of [0.65, 2.22]) box(ivory, 0, 0.98, 0.22, 1.28, 0.19, 0.12, 0, a);
+    } else if (kind !== 'Fabric') {
+      cyl(ink, 0, 0.48, 0, 0.05, 0.9);
+      box(ivory, 0.27, 0.68, 0, 0.53, 0.48, 0.12, 0.02, kind === 'sailboat' ? 0.28 : 0);
     }
   } else if (kind === 'Metal') {
     for (const x of [-0.23, 0.23]) box(steel, x, 0.22, 0, 0.42, 0.39, 0.83);

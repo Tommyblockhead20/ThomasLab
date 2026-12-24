@@ -308,8 +308,13 @@ export function makeAtlas(seed: number, players: number, size = 0, density = 30)
   const nearestTrack = (path: Hex[]) => Math.min(...path.map(c => hexDistance(c, uplandStart)));
   cityApproaches.sort((a, b) => nearestTrack(a) - nearestTrack(b));
   const [trunk, opposite] = cityApproaches;
-  const upland = [...joinTrunk('rail', uplandStart, trunk, (a, b) => railCost(a, b) + (parallel('rail', a, b) ? 5 : 0),
-    c => landNeighbors(c).filter(n => n !== firstCity && !opposite.includes(n))), firstCity];
+  // A web, not a hub: the Upland line meets the valley a few stations out rather than at the start city, and the
+  // cross-country coaches set off from valley towns too, so the first hider has no instant pick of every direction.
+  const uplandJunction = trunk[Math.max(0, trunk.length - 4)];
+  const upland = joinTrunk('rail', uplandStart, trunk.slice(0, trunk.indexOf(uplandJunction) + 1), (a, b) => railCost(a, b) + (parallel('rail', a, b) ? 5 : 0),
+    c => landNeighbors(c).filter(n => n !== firstCity && !opposite.includes(n)));
+  const westHub = approach[Math.round((approach.length - 1) * .5)];
+  const eastHub = easternRail[Math.round((easternRail.length - 1) * .5)];
   const coastalCost = (a: Hex, b: Hex) => railCost(a, b) + Math.abs(b.x - shoreAt(b.y) + 2) * .84 +
     (rail.includes(b) && b !== shoreJunction ? 42 : 0);
   const northCoast = corridor('rail', ports[0], shoreJunction, coastalCost, c => landNeighbors(c).filter(n => n === shoreJunction || n.y < mouthRow));
@@ -322,15 +327,19 @@ export function makeAtlas(seed: number, players: number, size = 0, density = 30)
   const roadCost = (a: Hex, b: Hex) => hasApproach('road', a, b) ? 1 : 1.3 + Math.abs(a.elevation - b.elevation) / 36 +
     Math.max(0, b.elevation - 63) / 25 + (parallel('rail', a, b) || parallel('channel', a, b) ? 2.3 : 0) +
     (parallel('road', a, b) ? 3 : 0);
-  const westernCoach = corridor('road', closestLand(width * .075, height * .87), firstCity, roadCost);
+  // Where the map leaves no room for a coach to reach its valley town, it falls back to the city.
+  const either = (first: () => Hex[], fallback: () => Hex[]) => { try { return first(); } catch { return fallback(); } };
+  const westernCoach = either(() => corridor('road', closestLand(width * .075, height * .87), westHub, roadCost),
+    () => corridor('road', closestLand(width * .075, height * .87), firstCity, roadCost));
   const rimCost = (a: Hex, b: Hex) => roadCost(a, b) + Math.max(0, b.x - width * .18) * 1.6;
   const northRim = corridor('road', coach[0], railStart, rimCost);
   const westRim = [...northRim, ...corridor('road', railStart, westernCoach[0], (a, b) =>
     rimCost(a, b) + (northRim.includes(b) && b !== westernCoach[0] ? 500 : 0)).slice(1)];
   const lakeCoach = corridor('road', reservoir, ports.at(-1)!, (a, b) =>
     roadCost(a, b) + Math.max(0, height * .65 - b.y) * .82);
-  const crossCoach = corridor('road', firstCity, estuaryPort ?? shoreJunction, (a, b) =>
-    roadCost(a, b) + .28 * Math.abs(b.y - (mouthRow - height * .14)));
+  const crossCost = (a: Hex, b: Hex) => roadCost(a, b) + .28 * Math.abs(b.y - (mouthRow - height * .14));
+  const crossCoach = either(() => corridor('road', eastHub, estuaryPort ?? shoreJunction, crossCost),
+    () => corridor('road', firstCity, estuaryPort ?? shoreJunction, crossCost));
   const offshore = (a: Hex, b: Hex, within: (n: Hex) => boolean) => corridor('ferry', a, b,
     (_a, b) => 1 + Math.max(0, shoreAt(b.y) + 1 - b.x) * .3, c => neighbors(c).filter(n => n === b || (n.biome === 'sea' && within(n))));
   const ferry = estuaryPort ? [
@@ -372,7 +381,7 @@ export function makeAtlas(seed: number, players: number, size = 0, density = 30)
       for (const c of stops(path.filter(c => !riverIds.has(c.id)), [.23, .72])) mark(c, 'lock');
     }
   }
-  service('valley-rail', 'Valley Main Express', 'train', rail, [firstCity, ...stops(rail, [0, .31, .69, 1])]);
+  service('valley-rail', 'Valley Main Express', 'train', rail, rail.filter(c => new Set([firstCity, uplandJunction, westHub, eastHub, ...stops(rail, [0, 1])]).has(c)));
   service('upland-rail', 'Upland Express', 'train', upland, stops(upland, [0, .43, 1]));
   service('shore-rail', 'Coast Express', 'train', coastRail, [shoreJunction, ...stops(coastRail, [0, .24, .78, 1])]);
   const riverLandings = stops(river, [.15, .39, .66, 1]);
@@ -443,6 +452,7 @@ export function makeAtlas(seed: number, players: number, size = 0, density = 30)
   function road(a: Hex, b: Hex, bridge: boolean) {
     const pass = a.biome === 'mountain' || b.biome === 'mountain';
     connect(a, b, 'walk', { bridge, pass });
+    if (bridge) { mark(a, 'bridge'); mark(b, 'bridge'); }
     // Riding follows lower saddles and gentle slopes, regardless of which way the road runs.
     if (!pass || Math.max(a.elevation, b.elevation) <= 102 && Math.abs(a.elevation - b.elevation) <= 19) connect(a, b, 'horse');
     roots[root(a.id)] = root(b.id);
@@ -813,6 +823,7 @@ export function makeTown(atlas: Atlas, hex: Hex): Town {
     const wardRow = TOWN_WARDS[Math.floor(y * TOWN_WARDS.length / height)];
     const region = wardRow[Math.floor(x * wardRow.length / width)];
     if (water && y >= height - 2) tags.push('water');
+    if (hex.tags.includes('river') && y === height - 1) tags.push('river');
     if (x === 0 || y === 0 || x === width - 1 || y === height - 1) tags.push('edge');
     blocks.push({ id, x, y, name: kind === 'stable' && hex.tags.includes('coach') ? 'Coach Yard' : label + (count > 1 ? ' ' + count : ''), tags, region, kind,
       elevation: Math.max(0, hex.elevation + (height - y) * 2 + rng.int(6)), height: kind === 'church' ? 5 : kind === 'green' || kind === 'field' ? 0 : rng.int(4) + 1, streetDegree: 0, streets: [],

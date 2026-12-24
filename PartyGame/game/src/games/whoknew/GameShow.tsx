@@ -1,0 +1,70 @@
+// The Who Knew? studio along the top of the TV: what is on the big screen, who stands in the middle, and how each player did.
+import type { PlayerInfo, Snapshot } from '../../../shared/types';
+import type { Mood } from '../../ui/character-models';
+import { stageSet } from '../../ui/StageSet';
+import type { Show } from './three/show';
+
+const kit = () => import('./three/show');
+const Studio = stageSet<Awaited<ReturnType<typeof kit>>, Show>('game show', kit, (k, el) => new k.GameShow(el));
+/** Whether the studio can be drawn. */
+export const useStudio = Studio.use;
+
+const HEIGHT: Record<string, number> = { intro: 38, ask: 50, question: 33, reveal: 29, scores: 38 };
+
+/** The right answer in as few words as fit on the screen. */
+function answerOf(q: any, name: (id: string) => string): string {
+  const c = q.correct;
+  if (q.input === 'pick' || q.input === 'multi') {
+    const right = q.options.filter((o: any) => c?.includes(o.value)).map((o: any) => (o.player ? name(o.player) : o.label));
+    return right.length > 5 ? `${right.length} of you!` : right.join(right.length > 2 ? ', ' : ' & ') || 'Nobody!';
+  }
+  if (q.input === 'rank') return `1. ${name(c[0])}`;
+  if (q.input === 'match') return 'All matched up';
+  return `${Number(c).toLocaleString('en-US')}${q.unit ? ` ${q.unit}` : ''}`;
+}
+
+function showOf(snap: Snapshot, v: any, category: Record<string, string>): Show {
+  const players = snap.players.filter((p) => p.inGame), q = v.q, name = (id: string) => players.find((p) => p.id === id)?.name ?? '?', has = (id: string) => players.some((p) => p.id === id);
+  const show: Show = { id: `${v.phase}|${v.seq}`, players, board: { top: '', main: 'Who Knew?', tone: 'plain' }, middle: [], winners: [], desk: {}, mood: {}, party: false };
+  const each = (f: (p: PlayerInfo) => [text: string, tone: Show['desk'][string]['tone'], mood: Mood]) => { for (const p of players) { const [text, tone, mood] = f(p); show.desk[p.id] = { text, tone }; show.mood[p.id] = mood; } };
+  const done: string[] = v.done ?? [], points: Record<string, number> = v.points ?? {};
+  if (v.phase === 'intro') each(() => ['?', 'off', 'wave']);
+  if (v.phase === 'ask') {
+    show.board = { top: v.opening ? 'First up' : `Before round ${v.round + 1}`, main: v.opening ? 'All about you' : 'A few more', tone: 'plain' };
+    each((p) => (done.includes(p.id) ? ['✓', 'on', 'clap'] : ['…', 'off', 'think']));
+  }
+  if (q && (v.phase === 'question' || v.phase === 'reveal')) {
+    const people: string[] = (q.options ?? []).flatMap((o: any) => (o.player && has(o.player) ? [o.player] : []));
+    // Two people being compared, a small group being asked about, or whoever is in the hot seat.
+    show.middle = people.length === 2 ? people : q.brake && has(q.brake) ? [q.brake] : q.subset && q.about?.length <= 4 ? q.about.filter(has) : [];
+    if (v.phase === 'question') {
+      show.board = { top: `Round ${q.round}${q.mult > 1 ? ` · ${q.mult}× points` : ''}`, main: category[q.category] ?? q.category, tone: 'ask' };
+      each((p) => (done.includes(p.id) ? ['✓', 'on', 'clap'] : ['', 'off', show.middle.includes(p.id) ? 'idle' : 'think']));
+    } else {
+      show.board = { top: q.input === 'rank' ? 'Top of the list' : 'The answer', main: answerOf(q, name), tone: 'good' };
+      show.winners = q.input === 'pick' || q.input === 'multi' ? people.filter((id) => q.correct?.includes(id)) : q.input === 'rank' ? [q.correct[0]].filter(has) : [];
+      const answered = Object.keys(v.answers ?? {}), hits = answered.filter((id) => points[id] > 0).length;
+      each((p) => {
+        const got = points[p.id] ?? 0, star = show.winners.includes(p.id) && show.winners.length <= 2;
+        if (!answered.includes(p.id) && !got) return ['–', 'off', star ? 'dance' : 'idle'];
+        return [v.team ? (got ? '✓' : '✗') : got ? `+${got}` : '0', got ? 'good' : 'bad', star ? 'dance' : got ? 'cheer' : 'sad'];
+      });
+      show.party = answered.length > 1 && hits === answered.length;
+    }
+  }
+  if (v.phase === 'scores') {
+    const top = Math.max(1, ...players.map((p) => p.score)), low = Math.min(...players.map((p) => p.score));
+    show.board = v.team ? { top: `Round ${v.round} of ${v.rounds}`, main: `Team: ${v.team.total}`, tone: 'plain' } : { top: `After round ${v.round} of ${v.rounds}`, main: 'Scores', tone: 'plain' };
+    each((p) => [String(p.score), p.score === top ? 'on' : 'off', p.score === top ? 'dance' : p.score === low && low < top ? 'sad' : 'clap']);
+    if (!v.team) show.rise = Object.fromEntries(players.map((p) => [p.id, Math.max(0, p.score) / top]));
+  }
+  return show;
+}
+
+export function GameShowStage({ snap, v, category }: { snap: Snapshot; v: any; category: Record<string, string> }) {
+  const show = showOf(snap, v, category);
+  return (
+    <Studio.Stage cast state={show} height={HEIGHT[v.phase] ?? 36}
+      tags={show.players.map((p) => ({ id: p.id, node: <div className="avatar-name" style={{ '--pc': p.color } as React.CSSProperties}>{p.name}</div> }))} />
+  );
+}

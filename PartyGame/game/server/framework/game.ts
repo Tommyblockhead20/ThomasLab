@@ -1,4 +1,5 @@
 import type { Rng } from '../../shared/rng';
+import type { EarnedAchievement } from '../../shared/achievements';
 import type { Award, ResultsRecap, StatRow, GameId, GlobalSettings, SfxName } from '../../shared/types';
 import type { Pads } from './pads';
 import type { PlaytestContext } from './playtest';
@@ -9,9 +10,12 @@ export class GameError extends Error {}
 export interface FinishInfo {
   headline: string;
   awards: Award[];
+  unranked?: boolean;
   verdict?: string;
   /** Per-player stat rows for their phone (id -> rows). The first numeric row is tracked as the personal best. */
   stats?: Record<string, StatRow[]>;
+  /** Per-player achievements earned in this game (saved for signed-in accounts). */
+  achievements?: Record<string, EarnedAchievement[]>;
   recap?: ResultsRecap;
 }
 
@@ -33,6 +37,10 @@ export interface GameContext {
   /** A visible timer that is not scaled (animations, reveals). */
   fixedTimer(seconds: number, onExpire: () => void, label?: string): void;
   clearTimer(): void;
+  /** How long a game's opening rules screen stays up: long enough to read them, or 0 to skip it (already played this session). */
+  introSeconds?(seconds: number): number;
+  /** Brings the current phase's end forward to `seconds` from now, so the countdown shows the real time left. */
+  retime?(seconds: number): void;
   /** Pausable background callback (not shown). */
   after(ms: number, fn: () => void): () => void;
   /** Session time in milliseconds, excluding host pauses. */
@@ -97,6 +105,23 @@ export abstract class BaseGame implements Game {
     this.phase = phase;
     this.phaseSeq++;
     this.ctx.clearTimer();
+    if (phase === 'intro' && seconds && this.ctx.introSeconds) {
+      seconds = this.ctx.introSeconds(seconds);
+      if (!seconds && next) {
+        // Seen it before tonight: move on before the screens are ever sent the rules (publishing waits a tick).
+        const seq = this.phaseSeq;
+        queueMicrotask(() => {
+          if (this.phaseSeq !== seq) return;
+          try {
+            next();
+          } catch (e) {
+            console.error(e);
+          }
+        });
+        this.ctx.update();
+        return;
+      }
+    }
     if (seconds && next) (opts.fixed ? this.ctx.fixedTimer : this.ctx.timer)(seconds, next, opts.label);
     this.ctx.update();
   }

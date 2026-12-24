@@ -2,17 +2,42 @@
 import { useEffect, useState } from 'react';
 import { GAME_BY_ID } from '../../../shared/games';
 import { CATEGORY_ICONS, CATEGORY_NAMES } from '../../../shared/kingskill-rules';
-import { Avatar, usePlayers } from '../../ui/common';
+import { Avatar, Star, usePlayers } from '../../ui/common';
 import { callout } from '../../ui/fx';
 import type { GameViewProps } from '../index';
+import { Dethrone } from './Dethrone';
+import { ThroneRoom, useThrone } from './ThroneRoom';
 import { WorldMap } from './WorldMap';
 
-const ANIM_ICON: Record<string, string> = { crown: '👑💥', pushed: '🫸⛰️', guillotine: '🪓', trapdoor: '🕳️', catapult: '🪨', thief: '🦝👑' };
-const ANIM_TEXT: Record<string, string> = { crown: 'Crown knocked clean off!', pushed: 'Shoved off the hill!', guillotine: 'Off with their crown!', trapdoor: 'Trapdoor!', catapult: 'Catapulted into the moat!', thief: 'Crown stolen!' };
 const LEVEL = ['Easy', 'Easy', 'Medium', 'Medium', 'Hard'];
 
+/** What kind of answer a question wants. */
+export function answerStyle(q: { type: string; kind?: string }): { cls: string; text: string } {
+  if (q.type === 'choice') return { cls: 'choice', text: 'Multiple choice' };
+  if (q.type === 'typed') return { cls: 'typed', text: 'Type it' };
+  if (q.kind === 'location') return { cls: 'closest', text: 'Closest pin' };
+  if (q.kind === 'order') return { cls: 'closest', text: 'Put in order' };
+  return { cls: 'closest', text: 'Closest number' };
+}
+export function AnswerStyle({ q }: { q: { type: string; kind?: string } }) {
+  const s = answerStyle(q);
+  return <p className={`ks-style ks-style-${s.cls}`}>{s.text}</p>;
+}
+
 export function KingScreen({ snap, view }: GameViewProps) {
-  const v = view ?? {};
+  const v = view ?? {}, throne = useThrone(), body = <KingBody snap={snap} view={v} throne={throne} />;
+  // The dethroning fills the screen by itself.
+  if (!throne || v.phase === 'dethrone' || !v.phase) return body;
+  return (
+    <div className="ks-hall">
+      <ThroneRoom snap={snap} v={v} short={!!v.answerPt} />
+      {body}
+    </div>
+  );
+}
+
+/** Everything but the throne room. With it above (`throne`), the ruler and who has answered are already on show. */
+function KingBody({ snap, view: v, throne }: { snap: GameViewProps['snap']; view: any; throne: boolean }) {
   const get = usePlayers(snap);
   const nm = (id?: string) => (id ? (get(id)?.name ?? '?') : '?');
   if (v.phase === 'intro')
@@ -35,15 +60,12 @@ export function KingScreen({ snap, view }: GameViewProps) {
       ))}
     </div>
   );
-  const king = v.solo && (
+  const chip = v.cat && <span className="ks-chip">{CATEGORY_ICONS[v.cat]} {v.catName}</span>;
+  const king = throne ? null : v.solo && (
     <div className="ks-king">
       <span className="ks-crown">👑</span>
-      <Avatar p={get(v.solo)} />
-      {v.cat && (
-        <span className="ks-chip">
-          {CATEGORY_ICONS[v.cat]} {v.catName}
-        </span>
-      )}
+      <Star p={get(v.solo)} size={150} mood={v.phase === 'question' ? 'think' : undefined} />
+      {chip}
     </div>
   );
   switch (v.phase) {
@@ -53,10 +75,12 @@ export function KingScreen({ snap, view }: GameViewProps) {
           <p className="ks-chip">
             Round {v.round}/{v.rounds}
           </p>
-          <div className="ks-king big">
-            <span className="ks-crown">👑</span>
-            <Avatar p={get(v.solo)} />
-          </div>
+          {!throne && (
+            <div className="ks-king">
+              <span className="ks-crown">👑</span>
+              <Star p={get(v.solo)} size={300} mood="cheer" />
+            </div>
+          )}
           <h2>{v.why}</h2>
         </div>
       );
@@ -79,6 +103,7 @@ export function KingScreen({ snap, view }: GameViewProps) {
         <div className="screen-center ks-stage">
           {king}
           {v.question.don ? <h3 className="ks-don">Double or nothing</h3> : ladder}
+          <div className="ks-tags">{throne && chip}<AnswerStyle q={v.question} /></div>
           <h1 className="ks-q">{v.question.q}</h1>
           {v.question.options && (
             <ol className="ks-options">
@@ -88,13 +113,24 @@ export function KingScreen({ snap, view }: GameViewProps) {
             </ol>
           )}
           {v.question.items && <p className="ks-order">{v.question.items.map((x: any) => x.label).join(' · ')}</p>}
-          {v.question.type !== 'closest' && <MobLock readMs={v.question.readMs} seq={v.question.seq} />}
-          <div className="zo-done">
+          {v.question.type !== 'closest' && (v.question.graceMs ? <p className="ks-lock">Everyone go! Mob times +{v.question.graceMs / 1000} s</p> : <MobLock readMs={v.question.readMs} seq={v.question.seq} />)}
+          {!throne && <div className="zo-done">
             {Object.keys(v.scores).map((id) => (
               <Avatar key={id} p={get(id)} size="sm" dim={!v.answered.includes(id)} badge={v.answered.includes(id) ? '✓' : undefined} />
             ))}
-          </div>
+          </div>}
         </div>
+      );
+    case 'dethrone':
+      return (
+        <Dethrone
+          key={v.outcome?.text}
+          anim={v.outcome?.anim ?? 'crown'}
+          king={get(v.solo)}
+          taker={get(v.outcome?.by)}
+          title={v.outcome?.kind === 'don-lose' ? 'BUSTED!' : 'DETHRONED!'}
+          text={v.outcome?.text ?? ''}
+        />
       );
     case 'reveal':
     case 'retired': {
@@ -102,11 +138,9 @@ export function KingScreen({ snap, view }: GameViewProps) {
       const bad = o?.kind === 'dethroned' || o?.kind === 'don-lose';
       return (
         <div className="screen-center ks-stage">
-          {bad ? (
-            <div className={`ks-anim ks-anim-${o.anim}`}>
-              <span className="ks-anim-icon">{ANIM_ICON[o.anim] ?? '💥'}</span>
-              <Avatar p={get(v.solo)} />
-              <b>{ANIM_TEXT[o.anim]}</b>
+          {throne ? null : bad ? (
+            <div className="ks-king">
+              <Avatar p={get(v.solo)} dim />
             </div>
           ) : (
             king
@@ -115,8 +149,10 @@ export function KingScreen({ snap, view }: GameViewProps) {
           <KsCallout v={v} name={get(v.solo)?.name} />
           <h1 className="ks-q small">{v.question?.q}</h1>
           <h2 className="ks-answer ks-answer-in">✔ {v.answer}</h2>
-          {v.answerPt && <WorldMap answer={v.answerPt} pins={v.pins} colorOf={(id) => get(id)?.color ?? '#ccc'} />}
           <h2 className={bad ? 'ks-bad' : 'ks-good'}>{o?.text}</h2>
+          {/* Map and results sit side by side so the whole reveal fits on one screen. */}
+          <div className={v.answerPt ? 'ks-revealgrid' : undefined}>
+          {v.answerPt && <WorldMap answer={v.answerPt} pins={v.pins} colorOf={(id) => get(id)?.color ?? '#ccc'} />}
           <table className="ks-results">
             <tbody>
               {v.results.map((r: any) => (
@@ -125,12 +161,17 @@ export function KingScreen({ snap, view }: GameViewProps) {
                     <Avatar p={get(r.id)} size="sm" />
                   </td>
                   <td><span className={`ks-mark ${r.void ? 'void' : r.correct === true ? 'yes' : r.correct === false ? 'no' : ''}`}>{r.void ? '–' : r.correct === true ? '✓' : r.correct === false ? '✗' : ''}</span> {r.text}</td>
-                  <td>{r.ms != null ? `${(r.ms / 1000).toFixed(2)}s` : r.miss}</td>
+                  <td>
+                    {r.miss}
+                    {r.miss && r.ms != null ? ' · ' : ''}
+                    {r.ms != null && <RaceTime ms={r.ms} penaltyMs={r.penaltyMs} delay={1600 + v.results.indexOf(r) * 90} />}
+                  </td>
                   <td>{r.points ? `+${r.points}` : ''} {r.tag && <b>{r.tag}</b>}</td>
                 </tr>
               ))}
             </tbody>
           </table>
+          </div>
         </div>
       );
     }
@@ -149,6 +190,19 @@ export function KingScreen({ snap, view }: GameViewProps) {
   }
 }
 
+/** A reveal time. With a penalty it plays out: the real time, "+3 s" pops in, then the official time. */
+function RaceTime({ ms, penaltyMs, delay }: { ms: number; penaltyMs?: number; delay: number }) {
+  const s = (x: number) => `${(x / 1000).toFixed(2)}s`;
+  if (!penaltyMs) return <>{s(ms)}</>;
+  return (
+    <span className="ks-race">
+      <span className="ks-race-raw" style={{ animationDelay: `${delay + 700}ms` }}>{s(ms)}</span>
+      <span className="ks-race-pen" style={{ animationDelay: `${delay}ms` }}>+{penaltyMs / 1000}s</span>
+      <b className="ks-race-new" style={{ animationDelay: `${delay + 700}ms` }}>{s(ms + penaltyMs)}</b>
+    </span>
+  );
+}
+
 function MobLock({ readMs, seq }: { readMs: number; seq: number }) {
   const [t0] = useState(() => performance.now());
   const [left, setLeft] = useState(readMs);
@@ -164,9 +218,8 @@ function KsCallout({ v, name }: { v: any; name?: string }) {
   const k = v.outcome?.kind;
   useEffect(() => {
     const t = setTimeout(() => {
-      if (k === 'dethroned') callout('DETHRONED', { sub: name, tone: 'hot', burst: 'smoke' });
-      else if (k === 'don-lose') callout('BUSTED', { sub: 'Double or nothing. Nothing.', tone: 'hot' });
-      else if (k === 'retired' || k === 'don-win') callout('RETIRED A CHAMPION', { sub: name, tone: 'gold', burst: 'confetti' });
+      if (k === 'dethroned' || k === 'don-lose') return; // had its own scene
+      if (k === 'retired' || k === 'don-win') callout('RETIRED A CHAMPION', { sub: name, tone: 'gold', burst: 'confetti' });
       else if (v.streak >= 3) callout(v.streak >= 5 ? 'UNSTOPPABLE' : 'ON FIRE', { sub: `${v.streak} in a row`, tone: 'hot', burst: 'sparks' });
     }, 900);
     return () => clearTimeout(t);

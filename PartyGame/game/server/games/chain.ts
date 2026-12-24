@@ -21,12 +21,13 @@
 //     link by link with its authors, the room talks, and everyone picks exactly E players (E = evil count,
 //     public). The E most-voted players are accused; a tie at the boundary goes to a runoff; a runoff that
 //     is still tied means the evil team escapes. Good wins only if the accused set IS the evil team.
+import { adultOk, adultOnly, type Rating } from '../../shared/types';
 import { nextBotStrokes } from '../framework/bot-doodles';
 import { botDumb, botGood } from '../framework/bots';
 import { cleanText } from '../../shared/text';
 import type { Rng } from '../../shared/rng';
 import { BaseGame, GameError, assignRoles, tally, type GameContext, type GameModule } from '../framework/game';
-import { CATEGORIES, CATEGORY_BY_KEY, CRIMES, SUSPECT_NAMES, type AttrCategory } from './chain-content';
+import { CATEGORIES, CATEGORY_BY_KEY, CRIMES, SUSPECT_NAMES, narrowCategory, type AttrCategory } from './chain-content';
 
 export type ChainRole = 'murderer' | 'accomplice' | 'detective';
 type LinkKind = 'draw' | 'write';
@@ -52,7 +53,7 @@ export function evilCount(n: number, adjust = 0): number {
 }
 
 const LINEUP = 8;
-const WRITE_TIME = 20;
+const WRITE_TIME = 25;
 const ACCUSE_TIME = 75;
 const HUNT_TIME = 45;
 const RUNOFF_TIME = 30;
@@ -115,7 +116,8 @@ export function routeChains(n: number, stages: number, evil: boolean[], rng: Rng
 
 /**
  * Builds a lineup where only the real suspect matches every detail that was dealt as a clue.
- * The frame target differs from the real suspect in exactly two dealt details; everyone else in at least two.
+ * Every other suspect differs from the real one in exactly two dealt details where it can (three only if it must),
+ * so the whole lineup looks alike and a single bent clue really matters. The frame target is one of them.
  */
 export function buildLineup(cats: AttrCategory[], covered: string[], rng: Rng, size = LINEUP): { suspects: Suspect[]; culprit: number; frame: number } {
   const names = rng.sample(SUSPECT_NAMES, size);
@@ -128,15 +130,18 @@ export function buildLineup(cats: AttrCategory[], covered: string[], rng: Rng, s
   // Frame target: the real suspect with exactly two dealt details changed.
   const frameAttrs = { ...real };
   const swap = rng.sample(covered, Math.min(2, covered.length));
-  for (const k of swap) frameAttrs[k] = rng.pick(CATEGORY_BY_KEY[k].options.filter((x) => x.key !== real[k])).key;
+  for (const k of swap) frameAttrs[k] = rng.pick(cats.find((c) => c.key === k)!.options.filter((x) => x.key !== real[k])).key;
   seen.add(sig(frameAttrs));
   const others: Record<string, string>[] = [];
+  const free = cats.filter((c) => !covered.includes(c.key));
   for (let tries = 0; others.length < size - 2 && tries < 5000; tries++) {
-    // Mix: start from the real suspect or the frame and change a few details, so details overlap a lot.
-    const base = rng.chance(0.5) ? real : frameAttrs;
-    const a = { ...base };
-    for (const c of rng.sample(cats, 2 + rng.int(Math.max(1, cats.length - 2)))) a[c.key] = rng.pick(c.options).key;
-    if (diffs(a) < 2 || !shares(a) || seen.has(sig(a))) continue;
+    // Start from the real suspect and change exactly two dealt details (three after many tries), plus the odd
+    // undealt one, so every suspect is a near-miss of the real one.
+    const a = { ...real };
+    const n = Math.min(covered.length, tries < 3000 ? 2 : 3);
+    for (const k of rng.sample(covered, n)) a[k] = rng.pick(cats.find((c) => c.key === k)!.options.filter((x) => x.key !== real[k])).key;
+    for (const c of free) if (rng.chance(0.4)) a[c.key] = rng.pick(c.options).key;
+    if (diffs(a) < Math.min(2, covered.length) || !shares(a) || seen.has(sig(a))) continue;
     seen.add(sig(a));
     others.push(a);
   }
@@ -172,6 +177,7 @@ export class ChainOfCustody extends BaseGame {
   cases = 1;
   caseNo = 1;
   pastAwards: { title: string; playerId: string; detail: string; icon: string }[] = [];
+  earnedAch = new Map<string, Set<string>>();
   clues = new Map<string, string>(); // player -> category key
   chains: Chain[] = [];
   stages = 0;
@@ -200,7 +206,7 @@ export class ChainOfCustody extends BaseGame {
     const ids = ctx.ids();
     const n = ids.length;
     const s = ctx.settings;
-    const mature = ctx.global.rating === 'mature';
+    const mature = adultOk(ctx.global.rating);
     this.villain = mature ? 'murderer' : 'culprit';
     // Auto: two cases at 4-5 players, where one lap is only 2-3 links long.
     const want = Number(s.cases) || 0;
@@ -219,7 +225,7 @@ export class ChainOfCustody extends BaseGame {
     const ids = ctx.ids();
     const n = ids.length;
     const s = ctx.settings;
-    const mature = ctx.global.rating === 'mature';
+    const mature = adultOk(ctx.global.rating);
     const pool = (mature ? CRIMES.mature : CRIMES.family).filter((c) => c !== this.crime);
     this.crime = ctx.rng.pick(pool.length ? pool : mature ? CRIMES.mature : CRIMES.family);
 
@@ -235,7 +241,7 @@ export class ChainOfCustody extends BaseGame {
 
     // Clues and lineup
     const k = Math.max(3, Math.min(6, Number(s.attributes) || 5));
-    this.cats = ctx.rng.sample(CATEGORIES, k);
+    this.cats = ctx.rng.sample(CATEGORIES, k).map((c) => narrowCategory(c, (xs) => ctx.rng.pick(xs)));
     const dealOrder = ctx.rng.shuffle(ids);
     this.clues.clear();
     dealOrder.forEach((id, i) => this.clues.set(id, this.cats[i % k].key));
@@ -409,7 +415,8 @@ export class ChainOfCustody extends BaseGame {
     const good = this.good();
     const right = good.filter((id) => this.accuseVotes.get(id) === this.culprit);
     this.goodWonAccuse = right.length * 2 > good.length;
-    for (const id of right) this.award(id, 200);
+    // Spotting the culprit is worth more the fewer teammates did: 300, +100 for each good player who missed.
+    for (const id of right) this.award(id, 300 + 100 * (good.length - right.length));
     const name = this.suspects[this.culprit].name;
     if (this.goodWonAccuse) {
       this.ctx.narrate(`Most of the good team picked ${name}, and that's right! Case closed.`, true);
@@ -478,7 +485,9 @@ export class ChainOfCustody extends BaseGame {
   private endHunt() {
     if (this.phase !== 'hunt') return;
     this.hunt = huntResult([...this.huntVotes.values()], this.evil.length);
-    for (const [id, picks] of this.huntVotes) if (!this.isEvil(id)) for (const p of picks) if (this.isEvil(p)) this.award(id, 100);
+    // Good players: 250 per evil player named, +300 for naming the whole evil team exactly. Evil players lose
+    // 75 for every good player who named them. Being named while good costs nothing.
+    this.scoreBallots(this.huntVotes, 250, 300);
     this.runoff = this.hunt.tied.length ? { tied: this.hunt.tied, slots: this.hunt.slots } : null;
     this.accused = this.hunt.accused;
     this.ctx.narrate(this.runoff ? `It's a tie. ${this.runoff.tied.length} players are tied for ${this.runoff.slots} ${this.runoff.slots === 1 ? 'spot' : 'spots'}. Runoff!` : 'The votes are in.', true);
@@ -492,6 +501,8 @@ export class ChainOfCustody extends BaseGame {
 
   private endRunoff() {
     if (this.phase !== 'runoff' || !this.runoff) return;
+    // The runoff counts too: 150 per evil player picked from the tied list, -75 per good vote for an evil player.
+    this.scoreBallots(this.runoffVotes, 150, 0);
     const r = huntResult([...this.runoffVotes.values()], this.runoff.slots);
     const filtered = { accused: r.accused.filter((p) => this.runoff!.tied.includes(p)), tied: r.tied };
     if (r.tied.length || filtered.accused.length < this.runoff.slots) {
@@ -501,6 +512,15 @@ export class ChainOfCustody extends BaseGame {
     this.accused = [...this.accused, ...filtered.accused];
     this.runoff = null;
     this.judgeHunt();
+  }
+
+  private scoreBallots(votes: Map<string, string[]>, perHit: number, exactBonus: number) {
+    for (const [id, picks] of votes) {
+      if (this.isEvil(id)) continue;
+      const hits = picks.filter((p) => this.isEvil(p));
+      this.award(id, perHit * hits.length + (exactBonus && hits.length === this.evil.length && picks.length === hits.length ? exactBonus : 0));
+      for (const e of hits) this.award(e, -75);
+    }
   }
 
   private judgeHunt() {
@@ -518,8 +538,10 @@ export class ChainOfCustody extends BaseGame {
       accusationVotes: this.accuseVotes.size, huntVoters: this.huntVotes.size,
       chains: this.chains.map(chain => ({ total: chain.route.length, missing: chain.links.filter(link => link?.missing).length })),
     });
-    if (winner === 'good') for (const id of this.good()) this.award(id, this.goodWonAccuse ? 1000 : 600);
-    else for (const id of this.evil) this.award(id, this.roles.get(id) === 'murderer' ? 1200 : 1000);
+    // Team bonuses are kept below what sharp individual play earns, so a good detective on a losing team can still
+    // outscore the evil players who beat them.
+    if (winner === 'good') for (const id of this.good()) this.award(id, this.goodWonAccuse ? 600 : 400);
+    else for (const id of this.evil) this.award(id, this.roles.get(id) === 'murderer' ? 700 : 600);
     const murderer = this.evil.find((id) => this.roles.get(id) === 'murderer')!;
     this.ctx.narrate(
       winner === 'good' ? `Case closed! The ${this.villain} was ${this.ctx.name(murderer)}.` : `The evil team gets away with it! ${this.ctx.name(murderer)} was the ${this.villain} all along.`,
@@ -545,6 +567,20 @@ export class ChainOfCustody extends BaseGame {
     // automatically, so the last award celebrates the murderer instead.
     const murderer = this.evil.find((id) => this.roles.get(id) === 'murderer')!;
     awards.push({ title: this.winner === 'evil' ? 'Got Away With It' : 'Caught Red-Handed', playerId: murderer, detail: `The ${this.villain}, secretly ${this.suspects[this.culprit].name} all along.`, icon: this.winner === 'evil' ? '🏃' : '🚔' });
+    const huntCounts = new Map(tally([...this.huntVotes.values()].flat()).map((x) => [x.option, x.count]));
+    const unanimousGood = this.goodWonAccuse && good.length > 0 && good.every((g) => this.accuseVotes.get(g) === this.culprit);
+    for (const id of this.ctx.ids()) {
+      const evil = this.evil.includes(id);
+      const give = (aid: string) => {
+        if (!this.earnedAch.has(id)) this.earnedAch.set(id, new Set());
+        this.earnedAch.get(id)!.add(aid);
+      };
+      if (this.winner === 'good' && !evil && unanimousGood) give('cc_hunch');
+      if (this.winner === 'evil' && evil && (huntCounts.get(id) ?? 0) === 0) give('cc_saboteur');
+      const ballot = this.huntVotes.get(id) ?? [];
+      const exactHunt = ballot.length === this.evil.length && this.evil.every((e) => ballot.includes(e));
+      if (this.winner === 'good' && !this.goodWonAccuse && !evil && exactHunt) give('cc_dragnet');
+    }
     const verdict = this.winner === 'good' ? `Good team wins! ${this.how}` : `Evil team wins! ${this.how}`;
     if (this.cases > 1) {
       for (const a of awards) a.detail = `Case ${this.caseNo}: ${a.detail}`;
@@ -566,7 +602,8 @@ export class ChainOfCustody extends BaseGame {
       { label: 'Your side', value: (this.winner === 'evil') === evilSide(id) ? 'Won' : 'Lost' },
       ...(evilSide(id) ? [] : [{ label: 'First accusation', value: this.accuseVotes.get(id) === this.culprit ? 'Right' : 'Wrong' }]),
     ]]));
-    this.ctx.finish({ headline: this.winner === 'good' ? `The good team caught the ${this.villain}` : `The ${this.villain} got away with it`, awards, verdict, stats });
+    const achievements = Object.fromEntries([...this.earnedAch].map(([id, s]) => [id, [...s]]));
+    this.ctx.finish({ headline: this.winner === 'good' ? `The good team caught the ${this.villain}` : `The ${this.villain} got away with it`, awards, verdict, stats, achievements });
   }
 
   // ---------- input ----------
@@ -660,7 +697,7 @@ export class ChainOfCustody extends BaseGame {
       name: s.name,
       attrs: this.cats.map((c) => {
         const opt = c.options.find((x) => x.key === s.attrs[c.key])!;
-        return { cat: c.name, label: opt.label, emoji: opt.emoji };
+        return { cat: c.name, label: opt.label, emoji: opt.emoji, kind: c.key, key: opt.key };
       }),
     }));
   }
@@ -818,7 +855,7 @@ export class ChainOfCustody extends BaseGame {
         const frameVal = this.suspects[this.frame].attrs[cat];
         const truth = this.optionLabel(cat, this.realValue(cat));
         // Dumb bots write a random value; smart ones mostly pass the truth along (evil ones push the frame).
-        const text = dumb ? this.optionLabel(cat, r.pick(CATEGORY_BY_KEY[cat].options).key) : evil && frameVal !== this.realValue(cat) ? this.optionLabel(cat, frameVal) : botGood(g, r, 1.45) ? truth : this.optionLabel(cat, r.pick(CATEGORY_BY_KEY[cat].options).key);
+        const text = dumb ? this.optionLabel(cat, r.pick(this.cats.find((c) => c.key === cat)!.options).key) : evil && frameVal !== this.realValue(cat) ? this.optionLabel(cat, frameVal) : botGood(g, r, 1.45) ? truth : this.optionLabel(cat, r.pick(this.cats.find((c) => c.key === cat)!.options).key);
         return this.action(id, 'write', { text: `someone with ${text}` });
       }
       case 'accuse':

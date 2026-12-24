@@ -1,3 +1,4 @@
+import { factoryMeta } from './factory/meta';
 import type { GameId } from './types';
 
 export interface SettingOption {
@@ -31,6 +32,8 @@ export interface GameMeta {
   genres: string[];
   settings: SettingDef[];
   experimental?: boolean;
+  /** Kept in the pack but off the lobby shelf until the host shows hidden games. */
+  hidden?: boolean;
 }
 
 const yesNo = [
@@ -56,19 +59,20 @@ export const GAMES: GameMeta[] = [
     palette: { bg: '#102b30', bg2: '#244a48', accent: '#f1c278', accent2: '#dc7658', ink: '#fff4da' },
     genres: ['Deduction', 'Strategy'],
     rules: [
-      'The hider has two minutes to reach a settlement in secret.',
+      'Plan your route, then use your head start to reach a settlement in secret.',
       'Seekers travel together. A strict majority can dispatch the party or ask a clue.',
       'Questions earn the hider cards. Enter towns, confirm with a question, and stand on the hiding block.',
       'Everyone hides once. Search time plus retained bonus cards decides the winner.',
     ],
     settings: [
       { key: 'atlasSeed', label: 'Atlas', default: 0, options: [{ value: 0, label: 'Shuffle' }, { value: 27, label: 'Alder Reach' }, { value: 91, label: 'Copper Coast' }, { value: 185, label: 'Westmere' }] },
-      { key: 'hidingTime', label: 'Hiding window', default: 120, options: [30, 60, 120, 180].map(value => ({ value, label: value + ' seconds' })) },
+      { key: 'hidingTime', label: 'Hiding window', default: 0, options: [0, 30, 60, 120, 180].map(value => ({ value, label: value ? value + ' seconds' : 'Fit the map' })) },
+      { key: 'pace', label: 'Planning and card pace', options: speed, default: 'normal', advanced: true },
       { key: 'regionSize', label: 'Atlas size', default: 0, advanced: true, options: [0, 200, 280, 400, 560, 704].map(value => ({ value, label: value ? '~' + value + ' hexes' : 'Scale by group size' })) },
       { key: 'density', label: 'Hiding settlements', default: 30, advanced: true, options: [25, 30, 35].map(value => ({ value, label: value + '% of land' })) },
       { key: 'travel', label: 'Transport speeds', default: 0.6, advanced: true, options: [{ value: 0.4, label: 'Leisurely' }, { value: 0.6, label: 'Standard' }, { value: 1, label: 'Brisk' }, { value: 1.6, label: 'Express' }] },
       { key: 'easy', label: 'Difficulty', default: 0, options: [{ value: 0, label: 'Hard: mark the map yourself' }, { value: 1, label: 'Easy: rule out places automatically' }] },
-      { key: 'pool', label: 'Question limit', default: 18, advanced: true, options: [12, 18, 24, 30].map(value => ({ value, label: 'Up to ' + value })) },
+      { key: 'pool', label: 'Question limit', default: 20, advanced: true, options: [12, 18, 20, 24, 28].map(value => ({ value, label: 'Up to ' + value })) },
       { key: 'curseStrength', label: 'Curse duration', default: 1, advanced: true, options: [{ value: 0, label: 'Off' }, { value: 0.65, label: 'Mild' }, { value: 1, label: 'Standard' }, { value: 1.3, label: 'Fierce' }] },
       { key: 'searchCap', label: 'Overall search limit', default: 0, advanced: true, options: [0, 5, 10, 20, 30].map(value => ({ value, label: value ? value + ' minutes' : 'Until found' })) },
     ],
@@ -86,7 +90,7 @@ export const GAMES: GameMeta[] = [
     palette: { bg: '#2b1055', bg2: '#7597de', accent: '#ffd166', accent2: '#ef476f', ink: '#ffffff' },
     rules: [
       'Everyone answers a few quick questions about themselves, and a few more between rounds. Skip anything you like.',
-      'Three rounds of trivia where every answer is someone in this room.',
+      'Guess facts and opinions about the people in the room.',
       'Pick, rank, guess and estimate on your phone. Closer guesses earn more.',
     ],
     settings: [
@@ -110,13 +114,14 @@ export const GAMES: GameMeta[] = [
     minutes: [10, 15],
     palette: { bg: '#fdf6e3', bg2: '#e9dcc0', accent: '#1d3557', accent2: '#e63946', ink: '#1d3557' },
     rules: [
-      'Pick a prompt: harder ones are worth more.',
-      'Draw it with a small tank of ink. Erasing uses ink too.',
+      'Pick a prompt. Classic uses easy prompts; harder prompts earn more in the other modes.',
+      'Draw with limited ink. Erasing is free and spent ink stays spent.',
       'Everyone else guesses. You score for each correct guess and for ink left over.',
     ],
     settings: [
       { key: 'mode', label: 'Mode', options: [{ value: 'match', label: 'Line-up: pick each drawing’s prompt from a list' }, { value: 'classic', label: 'Classic: type your guesses' }, { value: 'live', label: 'Live: guess while they draw' }], default: 'match' },
       { key: 'rounds', label: 'Rounds', options: [{ value: 0, label: 'Auto (Line-up 4, Classic 3, Live 2)' }, { value: 1, label: '1' }, { value: 2, label: '2' }, { value: 3, label: '3' }, { value: 4, label: '4' }], default: 0 },
+      { key: 'lineupSource', label: 'Line-up prompts', options: [{ value: 'sets', label: 'Matched sets: each drawing’s choices are 6 prompts on its topic' }, { value: 'mixed', label: 'Mixed: one shared list with random decoys' }], default: 'sets', help: 'Line-up mode only. Matched sets cover up to 10 players; bigger rooms use the mixed list.' },
       { key: 'matchStyle', label: 'Line-up style', options: [{ value: 'lineup', label: 'One drawing at a time' }, { value: 'board', label: 'Board: every drawing at once, tap prompts onto them' }], default: 'lineup', help: 'Line-up mode only.' },
       { key: 'decoys', label: 'Decoy prompts', options: [{ value: 'auto', label: 'Auto (4 small rooms, down to 1 at 13+)' }, { value: 0, label: 'None' }, { value: 1, label: '1' }, { value: 2, label: '2' }, { value: 3, label: '3' }, { value: 4, label: '4' }], default: 'auto', advanced: true, help: 'Line-up mode only: prompts in the list that nobody drew.' },
       { key: 'componentDecoys', label: 'Lookalike decoys', options: [{ value: true, label: 'On' }, { value: false, label: 'Off' }], default: true, advanced: true, help: 'Multiple-choice modes: each drawing adds a similar prompt nobody drew ("snail" adds "slug"), up to 6 a round.' },
@@ -142,7 +147,7 @@ export const GAMES: GameMeta[] = [
     rules: [
       'Everyone gets one true clue. It travels the room: drawn, described, drawn again.',
       'Some of you are secretly the murderer and accomplices. Bend the evidence without getting caught.',
-      'Everyone accuses in silence. Miss, and the chains come out for a hunt for the whole evil team.',
+      'Vote in secret, then see how the clues changed. If you miss, the second-chance hunt can reveal the evil team.',
     ],
     settings: [
       { key: 'evil', label: 'Evil players', options: [{ value: 0, label: 'Standard' }, { value: -1, label: 'One fewer' }, { value: 1, label: 'One more' }], default: 0 },
@@ -168,9 +173,9 @@ export const GAMES: GameMeta[] = [
     minutes: [12, 18],
     palette: { bg: '#2d0b16', bg2: '#6b1d2f', accent: '#f6c667', accent2: '#c7f0db', ink: '#fbeee0' },
     rules: [
-      'Innocent players know the event and their character. The murderer only gets a vague hint.',
-      'Draw what you were doing. Then the crime is revealed. Defend your drawing out loud.',
-      'More evidence, more drawings, then a secret vote. Catch the murderer or let them slip away.',
+      'Innocent players know the event. The murderer only gets a vague hint.',
+      'Draw what you were doing. Then the crime is revealed. Defend your drawing out loud, without naming the place.',
+      'One more drawing, then a secret vote. Catch the murderer, but if they guess the place, they still slip away.',
     ],
     settings: [
       { key: 'cases', label: 'Mysteries', options: [{ value: 1, label: '1' }, { value: 2, label: '2' }, { value: 3, label: '3' }], default: 2 },
@@ -179,11 +184,11 @@ export const GAMES: GameMeta[] = [
       { key: 'defenseTime', label: 'Time per defense', options: [{ value: 15, label: '15 s' }, { value: 25, label: '25 s' }, { value: 35, label: '35 s' }], default: 25, advanced: true },
       { key: 'defenseBatch', label: 'Alibis on screen at once', options: [{ value: 0, label: 'Auto (1, or 2 at 9+ players)' }, { value: 1, label: '1' }, { value: 2, label: '2' }, { value: 3, label: '3' }], default: 0, advanced: true },
       { key: 'crossExam', label: 'Cross-examination (another player asks one question)', options: [{ value: 'auto', label: 'Auto (6 or fewer players)' }, { value: 'on', label: 'Always' }, { value: 'off', label: 'Never' }], default: 'auto', advanced: true },
-      { key: 'tamper', label: 'Tampered evidence (the murderer may swap clue #2)', options: yesNo, default: false, advanced: true },
     ],
   },
   {
     id: 'silentwitness',
+    hidden: true,
     title: 'Silent Witness',
     genres: ['Drawing', 'Hidden role', 'Deduction'],
     tagline: 'Two witnesses sketch the culprit. One of them is lying.',
@@ -221,7 +226,7 @@ export const GAMES: GameMeta[] = [
     rules: [
       'You hold word cards. Small words like "the" and "was" are always free.',
       'You also pick one plot card: any word of your own (2+ letters), usable a few times per story.',
-      'On your turn, add up to two cards (plus any free words) to the story.',
+      'On your turn, add word cards and any free words to the story. The default is two cards per turn.',
       'Waiting? Play quick puzzles to win new cards.',
       'Stories are read aloud and voted on (3+ players). In teams (6+ players, 3–4 teams) you pick between the other teams’ stories.',
       'Each story aims for 40+ words. Team score = words written (cards and plot card, not free words) × share of votes.',
@@ -239,6 +244,7 @@ export const GAMES: GameMeta[] = [
   },
   {
     id: 'zoning',
+    hidden: true,
     title: 'Zoning Out',
     genres: ['Strategy', 'City builder'],
     tagline: 'Build a shared town where your neighbors help or hurt your income.',
@@ -251,7 +257,7 @@ export const GAMES: GameMeta[] = [
     rules: [
       'Keep 1 of 2 secret goals. Pull it off for an extra $10.',
       'Poorest first, play 1 of your 3 cards on a plot: corners $3, by a road $2, back lots $1.',
-      'Want a called plot? Bid $1 more. They can match, ties go to them, and the loser picks again.',
+      'Challenge a claimed plot by bidding $1 more. In live bidding, its first claimant can match. In blind bidding, the first claimant wins ties.',
       'Buildings pay every round and help (+) or hurt (−) their neighbors. A matching card upgrades your own for free. Most cash wins.',
     ],
     settings: [
@@ -275,8 +281,9 @@ export const GAMES: GameMeta[] = [
     minutes: [12, 18],
     palette: { bg: '#1b1b1e', bg2: '#373f51', accent: '#58a4b0', accent2: '#ff9f1c', ink: '#f4f4f9' },
     rules: [
-      'Bolt up to three parts on your robot. Where you put them matters.',
-      'See three possible events, tweak your robot, then vote on which one actually happens.',
+      'Start with up to three parts, including at most one uncommon.',
+      'Between events, add or upgrade one part and remove any you like.',
+      'The course is rolled from the votes. Robots behind in the standings get more weight.',
       'Robots compete on their own. Points for every robot you beat.',
     ],
     settings: [
@@ -307,14 +314,41 @@ export const GAMES: GameMeta[] = [
     settings: [
       { key: 'rounds', label: 'Turns each', options: [{ value: 0, label: 'Auto (3 up to 5 players, 2 for 6–8, 1 for 9+)' }, { value: 1, label: '1' }, { value: 2, label: '2' }, { value: 3, label: '3' }], default: 0 },
       { key: 'round2Order', label: 'Round 2 order', options: [{ value: 'chain', label: 'Same as round 1' }, { value: 'worst', label: 'Worst to best' }], default: 'chain' },
+      { key: 'timing', label: 'King’s head start', options: [{ value: 'read', label: 'Mob waits for the question to be read' }, { value: 'grace', label: 'Everyone answers at once, mob gets extra time added' }], default: 'read', help: 'Read: the mob unlocks after the question is read and must beat the king’s time. Extra time: anyone can answer straight away, but the mob’s times get the penalty below added.' },
+      { key: 'grace', label: 'Mob time penalty', options: [{ value: 2, label: '+2 s' }, { value: 3, label: '+3 s' }, { value: 5, label: '+5 s' }], default: 3, help: 'Added to the mob’s times with “Everyone answers at once”, and in both modes when someone ties the king on a closest-answer question.' },
       { key: 'guillotine', label: 'Cartoon guillotine', options: yesNo, default: true, help: 'One of the random dethroning animations.' },
-      { key: 'openTime', label: 'Question stays open for', options: [{ value: 10, label: '10 s' }, { value: 15, label: '15 s' }, { value: 20, label: '20 s' }], default: 15, advanced: true, help: 'After the read. The first correct answer ends it sooner.' },
-      { key: 'choiceWindow', label: 'Mob time after the king answers (multiple choice)', options: [{ value: 2, label: '2 s' }, { value: 3, label: '3 s' }, { value: 5, label: '5 s' }], default: 2, advanced: true },
-      { key: 'typedWindow', label: 'Mob time after the king answers (typed)', options: [{ value: 3, label: '3 s' }, { value: 5, label: '5 s' }, { value: 8, label: '8 s' }], default: 5, advanced: true },
+      { key: 'openTime', label: 'Question stays open for', options: [{ value: 10, label: '10 s' }, { value: 15, label: '15 s' }, { value: 20, label: '20 s' }], default: 15, advanced: true, help: 'After the read. Once someone is right, everyone else gets a few last seconds.' },
+      { key: 'choiceWindow', label: 'Mob time to answer after the read (multiple choice)', options: [{ value: 3, label: '3 s' }, { value: 4, label: '4 s' }, { value: 6, label: '6 s' }], default: 3, advanced: true },
+      { key: 'typedWindow', label: 'Mob time to answer after the read (typed)', options: [{ value: 4, label: '4 s' }, { value: 6, label: '6 s' }, { value: 9, label: '9 s' }], default: 6, advanced: true },
       { key: 'closestTime', label: 'Closest-answer time', options: [{ value: 15, label: '15 s' }, { value: 20, label: '20 s' }, { value: 30, label: '30 s' }], default: 20, advanced: true },
       { key: 'mobDelay', label: 'Extra mob wait per player over 3', options: [{ value: 0, label: 'None' }, { value: 300, label: '0.3 s' }, { value: 500, label: '0.5 s' }], default: 300, advanced: true },
     ],
   },
+  {
+    id: 'sayless',
+    title: 'Say Less',
+    genres: ['Word', 'Guessing'],
+    tagline: 'Describe a secret using only fill-in sentences while everyone races to guess it.',
+    blurb: 'Describe a secret using only fill-in sentences and the words you are dealt, while everyone races to type the answer. Big rooms talk in tag teams; mature rooms can turn on the After Dark deck.',
+    icon: '🗣️',
+    players: [3, 10],
+    ideal: [4, 10],
+    minutes: [11, 16],
+    palette: { bg: '#2b0f2e', bg2: '#5a1f4f', accent: '#ff5d8f', accent2: '#ffd23f', ink: '#fff4f8' },
+    rules: [
+      'Talkers pick a secret, then describe it by filling in sentences from the words on offer, or point at a guess: “It’s the opposite of …”.',
+      'Everyone else types guesses, read out by the TV. Faster right guesses score more.',
+      'Talkers score when their secret is guessed, with a bonus for doing it in few sentences.',
+      'Tap a guess to mark it warm. At 7+ players, talkers work in tag teams.',
+    ],
+    settings: [
+      { key: 'spice', label: 'Content', options: [{ value: 'room', label: 'Match the room rating' }, { value: 'clean', label: 'Clean only' }, { value: 'mixed', label: 'Mixed (3 of the 5 picks are 18+)' }, { value: 'afterdark', label: 'After Dark only (18+)' }], default: 'room', help: '18+ secrets only ever appear when the room rating allows 18+. Match: Mixed rooms get Mixed, 18+ only rooms get After Dark only.' },
+      { key: 'talkers', label: 'Talkers', options: [{ value: 'auto', label: 'Auto (tag teams at 7+)' }, { value: 'solo', label: 'Always solo' }, { value: 'pairs', label: 'Tag teams (4+ players)' }], default: 'auto' },
+      { key: 'rounds', label: 'Turns each', options: [{ value: 0, label: 'Auto (2 up to 4 players, else 1)' }, { value: 1, label: '1' }, { value: 2, label: '2' }], default: 0 },
+      { key: 'talkTime', label: 'Time per secret', options: [{ value: 90, label: '90 s' }, { value: 110, label: '110 s' }, { value: 150, label: '150 s' }], default: 110 },
+    ],
+  },
+  factoryMeta,
 ];
 
 /** Rough play time for n players: slides from minutes[0] at the fewest players to minutes[1] at the most.
@@ -358,10 +392,20 @@ export function roundsLabel(g: GameMeta, n: number, settings: Record<string, unk
       return robots >= 9 && s.heats !== 'off' ? `${pl(Math.max(3, num('events') - 2), 'event')} (heats + final)` : pl(num('events'), 'event');
     }
     case 'kingskill': { const t = num('rounds') || (p <= 5 ? 3 : p <= 8 ? 2 : 1); return `${pl(t, 'turn')} each (${t * p} total)`; }
+    case 'sayless': {
+      const tag = p >= 4 && (s.talkers === 'pairs' || (s.talkers === 'auto' && p >= 7));
+      const t = num('rounds') || (tag ? 1 : p <= 4 ? 2 : 1);
+      const turns = (tag ? Math.floor(p / 2) : p) * t;
+      return pl(turns, 'secret');
+    }
     default: return '';
   }
 }
 
+/** Pack order on the shelf and everywhere else games are listed; anything not named keeps its place after these. */
+const PACK_ORDER: GameId[] = ['botched', 'barelydrawn', 'kingskill', 'sayless'];
+const rank = (id: GameId) => (PACK_ORDER.includes(id) ? PACK_ORDER.indexOf(id) : PACK_ORDER.length);
+GAMES.sort((a, b) => rank(a.id) - rank(b.id));
 export const GAME_BY_ID = Object.fromEntries(GAMES.map((g) => [g.id, g])) as Record<GameId, GameMeta>;
 
 export function defaultSettings(id: GameId): Record<string, unknown> {
@@ -371,7 +415,7 @@ export function defaultSettings(id: GameId): Record<string, unknown> {
 /** Accepts only declared keys whose value is one of the declared options. */
 export type Pace = 'fast' | 'normal' | 'slow';
 /** Settings that are a clock or a speed. Their options are always listed short to long. */
-const isPaceKey = (key: string) => key === 'pace' || /(Time|Window)$/.test(key);
+const isPaceKey = (key: string) => key === 'pace' || key === 'minutes' || /(Time|Window)$/.test(key);
 
 /** One-tap pace preset: every timing setting goes to its shortest option, its default or its longest. */
 export function applyPace(id: GameId, pace: Pace, base = defaultSettings(id)) {

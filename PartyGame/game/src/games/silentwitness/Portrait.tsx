@@ -1,13 +1,21 @@
 // Simple SVG suspect portrait built from four traits: hair colour, eyewear, shirt and headwear.
 // Original artwork, drawn with basic shapes so it stays readable at thumbnail size on a TV.
 
+import { Mugshot } from '../../ui/LineupStage';
+
 export type Traits = { hair: string; eyes: string; top: string; hat: string };
 
 const HAIR: Record<string, string> = { black: '#23201f', blonde: '#ecc75a', red: '#c4462b', brown: '#7a4a26', gray: '#a9b2bd', purple: '#923ed9' };
 const TOP: Record<string, string> = { red: '#d8343a', blue: '#2f6fd6', green: '#2f9e4f', yellow: '#f2c230', striped: '#f7f5ee', star: '#f7f5ee' };
 const SKIN = '#e9b98f';
 
-export function SuspectPortrait({ traits, size = 96, className = '' }: { traits: Traits; size?: number; className?: string }) {
+/** The same person for the 3D models. */
+export const traitPerson = (t: Traits) => ({ skin: SKIN, hair: HAIR[t.hair] ?? '#555', shirt: TOP[t.top] ?? '#777', pattern: t.top === 'striped' || t.top === 'star' ? (t.top as 'striped' | 'star') : undefined, wear: { eyes: t.eyes, hat: t.hat } });
+
+export function SuspectPortrait(p: { traits: Traits; size?: number; className?: string }) {
+  return <Mugshot suspect={traitPerson(p.traits)} size={(p.size ?? 96) * 1.15} flat={<FlatPortrait {...p} />} />;
+}
+function FlatPortrait({ traits, size = 96, className = '' }: { traits: Traits; size?: number; className?: string }) {
   const hair = HAIR[traits.hair] ?? '#555';
   const top = TOP[traits.top] ?? '#777';
   return (

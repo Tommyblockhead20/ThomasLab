@@ -83,7 +83,7 @@ export function RobotSide({ robot, color, boost, flipped, onSlot, highlight = []
         const p = robot[s];
         const { x, y, angle, dx, dy } = attachments[s];
         const px = x + dx, py = y + L + dy;
-        const mirror = s === 'front' && (p === 'wedge' || p === 'scoop');
+        const mirror = s === 'front' && p === 'wedge';
         const rotation = p === 'spikes' ? angle + (s === 'front' ? 180 : s === 'rear' ? -180 : 0) :
           s === 'under' && (p === 'booster' || p === 'fan') ? -90 : 0;
         const hot = highlight.includes(s);
@@ -153,5 +153,9 @@ export function lerpFrame(frames: number[][][], k: number, r: number): number[] 
   let dr = b[2] - a[2];
   if (dr > Math.PI) dr -= Math.PI * 2;
   if (dr < -Math.PI) dr += Math.PI * 2;
-  return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, a[2] + dr * f, f < 0.5 ? a[3] : b[3], a[4] ?? 0];
+  const out = [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, a[2] + dr * f, f < 0.5 ? a[3] : b[3], a[4] ?? 0];
+  // Rumble Run: sideways position in the shared lane.
+  // After it (or straight after the hit points in arenas): where the decoy is, and the hits it has left.
+  for (let j = 5; j < a.length; j++) out.push(a[j] + ((b[j] ?? a[j]) - a[j]) * f);
+  return out;
 }

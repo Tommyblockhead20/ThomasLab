@@ -84,28 +84,54 @@ const expected = new Map<string, number>();
 const subs = new Set<() => void>();
 let batch: string[] = [];
 let batchTimer: number | null = null;
+const MAX_CACHED_DRAWINGS = 240;
+let cacheScope = '';
+let cacheEpoch = 0;
+
+function syncDrawingCache() {
+  const snap = getNet().state.snap;
+  const scope = snap ? `${snap.code}:${snap.gameSeq}` : '';
+  if (scope === cacheScope) return;
+  cacheScope = scope;
+  cacheEpoch++;
+  cache.clear();
+  expected.clear();
+  pending.clear();
+  batch = [];
+  if (batchTimer !== null) window.clearTimeout(batchTimer);
+  batchTimer = null;
+}
 
 function flushFetch() {
+  syncDrawingCache();
   batchTimer = null;
   const ids = batch.splice(0, 40);
   if (!ids.length) return;
+  const epoch = cacheEpoch;
   getNet()
     .request<{ drawings: Record<string, DrawingData | null> }>('drawing:get', { ids })
     .then((r) => {
+      syncDrawingCache();
+      if (epoch !== cacheEpoch) return;
       for (const id of ids) {
         pending.delete(id);
         const d = r.drawings[id];
-        if (d && d.v >= (cache.get(id)?.v ?? -1)) cache.set(id, d);
+        if (d && d.v >= (cache.get(id)?.v ?? -1)) {
+          cache.delete(id);
+          cache.set(id, d);
+          if (cache.size > MAX_CACHED_DRAWINGS) cache.delete(cache.keys().next().value!);
+        }
         if (d && d.v < (expected.get(id) ?? 0)) requestDrawing(id);
         else if (d) expected.delete(id);
       }
       subs.forEach((s) => s());
     })
-    .catch(() => ids.forEach((id) => pending.delete(id)));
+    .catch(() => { if (epoch === cacheEpoch) ids.forEach((id) => pending.delete(id)); });
   if (batch.length) batchTimer = window.setTimeout(flushFetch, 50);
 }
 
 function requestDrawing(id: string) {
+  syncDrawingCache();
   if (pending.has(id)) return;
   pending.add(id);
   batch.push(id);
@@ -114,6 +140,8 @@ function requestDrawing(id: string) {
 
 /** Returns the drawing, refreshing when `live` (polls while it is being drawn). */
 export function useDrawing(id: string | null | undefined, live = false): DrawingData | null {
+  syncDrawingCache();
+  const epoch = cacheEpoch;
   const [, force] = useState(0);
   useEffect(() => {
     const s = () => force((x) => x + 1);
@@ -126,6 +154,8 @@ export function useDrawing(id: string | null | undefined, live = false): Drawing
     if (!id) return;
     const net = getNet();
     const refresh = ({ id: changed, v }: { id: string; v: number }) => {
+      syncDrawingCache();
+      if (epoch !== cacheEpoch) return;
       if (changed !== id || v <= (cache.get(id)?.v ?? -1)) return;
       expected.set(id, Math.max(expected.get(id) ?? 0, v));
       requestDrawing(id);
@@ -144,7 +174,7 @@ export function useDrawing(id: string | null | undefined, live = false): Drawing
       clearInterval(t);
       net.socket.off('drawing:changed', refresh);
     };
-  }, [id, live]);
+  }, [id, live, epoch]);
   return id ? (cache.get(id) ?? null) : null;
 }
 

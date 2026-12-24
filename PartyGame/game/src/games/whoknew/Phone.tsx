@@ -1,6 +1,6 @@
 // Who Knew? phone controller.
 import { useState } from 'react';
-import { ChoiceList, ErrorText, LookAtTV, NumberEntry, RankList, TextEntry, Waiting, useSend } from '../../ui/common';
+import { ChoiceList, ErrorText, LookAtTV, NumberEntry, RankList, TextEntry, Waiting, useAtDeadline, useSend } from '../../ui/common';
 import type { GameViewProps } from '../index';
 
 export function WhoKnewPhone({ snap, view }: GameViewProps) {
@@ -177,6 +177,7 @@ function DateEntry({ busy, onSubmit }: { busy: boolean; onSubmit: (v: { m: numbe
   const [m, setM] = useState(0);
   const [d, setD] = useState(0);
   const [y, setY] = useState(0);
+  useAtDeadline(() => m && d && y && onSubmit({ m, d, y })); // a filled-in date counts when time runs out
   return (
     <div className="stack gap">
       <div className="row gap">

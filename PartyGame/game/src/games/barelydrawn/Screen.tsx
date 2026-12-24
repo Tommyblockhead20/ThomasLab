@@ -24,10 +24,8 @@ export function BarelyDrawnScreen({ snap, view }: GameViewProps) {
             {GAME_BY_ID.barelydrawn.rules.map((r) => (
               <li key={r}>{r}</li>
             ))}
+            <li>Your score = prompt value × share who got it × (40% + 60% × ink left).</li>
           </ul>
-          <p className="bd-formula">
-            Your score = prompt value × share who got it × (40% + 60% × ink left)
-          </p>
         </div>
       );
       break;

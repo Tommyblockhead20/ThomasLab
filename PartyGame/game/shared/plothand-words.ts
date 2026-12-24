@@ -127,10 +127,10 @@ const ADVERBS = w(`
   `);
 
 const MATURE = {
-  n: w('hangover tequila vodka beer wine bartender mistress taxes coffin corpse ex casino lottery jackpot butt blood'),
-  v: w('seduce strip murder poison stab smuggle bribe kidnap drown bet gamble undress divorce'),
-  a: w('drunk sexy shameless bloody filthy naked'),
-  r: w('shamelessly drunkenly'),
+  n: w('hangover tequila vodka bartender mistress ex butt boobs dick condom vibrator dildo lube nipple thong lingerie handcuffs whip stripper threesome orgy hookup nudes boner orgasm sex porn booty'),
+  v: w('seduce strip undress spank lick moan grind hook fondle fuck bang sext straddle grope cheat climax suck ride'),
+  a: w('drunk sexy shameless filthy naked horny kinky slutty sweaty steamy naughty sticky'),
+  r: w('shamelessly drunkenly naughtily passionately'),
 };
 
 export interface Card {

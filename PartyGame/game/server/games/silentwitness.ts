@@ -18,9 +18,11 @@
 //     the murderer is watching who trusts whom.
 // Finally a secret accusation. Plurality wins; a tie or no votes means nobody is arrested. If the murderer
 // is caught, they get one guess at the true witness: right, and the murderer's side steals the win.
+import { adultOk, adultOnly, type Rating } from '../../shared/types';
 import { nextBotStrokes } from '../framework/bot-doodles';
 import { botDumb, botGood } from '../framework/bots';
 import type { Rng } from '../../shared/rng';
+import { ACHIEVEMENT_TARGETS } from '../../shared/achievements';
 import { BaseGame, GameError, assignRoles, tally, type GameContext, type GameModule } from '../framework/game';
 import { CATS, CAT_KEYS, CRIMES, valueOf, type TraitCat, type Traits } from './witness-content';
 
@@ -145,7 +147,7 @@ export class SilentWitness extends BaseGame {
     super(ctx);
     const ids = ctx.ids();
     if (ids.length < 5) throw new GameError('Silent Witness needs at least 5 players.');
-    this.mature = ctx.global.rating === 'mature';
+    this.mature = adultOk(ctx.global.rating);
     this.villain = this.mature ? 'murderer' : 'culprit';
     this.rounds = Math.max(3, Math.min(4, Number(ctx.settings.rounds) || 3));
     const forced: Record<string, Role> = {};
@@ -364,8 +366,28 @@ export class SilentWitness extends BaseGame {
       { label: 'Your side', value: won(id) ? 'Won' : 'Lost' },
       ...(this.roles.get(id) === 'investigator' ? [{ label: 'Trusted the true witness', value: `${believers.get(id) ?? 0} of ${this.history.length}` }] : []),
     ]]));
+    const achievements = Object.fromEntries(
+      this.ctx.ids().map((id) => {
+        const list: string[] = [];
+        if (this.outcome === 'solved' && id === this.trueW) list.push('sw_hero');
+        if ((id === this.falseW && this.outcome === 'escaped' && this.accused === this.decoy) || (id === this.murderer && this.outcome === 'found')) {
+          list.push('sw_frame');
+        }
+        if (
+          this.roles.get(id) === 'investigator' &&
+          this.outcome === 'solved' &&
+          this.history.length >= ACHIEVEMENT_TARGETS.sw_judge_min_rounds &&
+          (believers.get(id) ?? 0) === this.history.length &&
+          this.accuseVotes.get(id) === this.murderer
+        ) {
+          list.push('sw_judge');
+        }
+        return [id, list];
+      }),
+    );
     this.ctx.finish({
       stats,
+      achievements,
       headline: this.outcome === 'solved' ? `The ${this.villain} was caught` : this.outcome === 'found' ? `The ${this.villain} was caught, but found the true witness` : `The ${this.villain} got away`,
       awards,
       verdict: `${this.ctx.name(this.murderer)} was the ${this.villain}. Witness ${this.labels.get(this.trueW)} (${this.ctx.name(this.trueW)}) told the truth; Witness ${this.labels.get(this.falseW)} (${this.ctx.name(this.falseW)}) lied.`,

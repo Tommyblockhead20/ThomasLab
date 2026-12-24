@@ -300,6 +300,41 @@ bachelor party|bachelorette party|office party
 awkward first date|third wheel|blind date
 ghosting|left on read|leaving on seen
 beer belly|dad bod|food baby
+boobs|butt|pecs
+penis|eggplant|banana
+butt crack|cleavage|peach
+thong|bikini|speedo
+condom|balloon|glove
+vibrator|electric toothbrush|massager
+dildo|cucumber|baton
+lingerie|swimsuit|pajamas
+hickey|bruise|mosquito bite
+whip|lasso|leash
+eggplant emoji|cucumber|zucchini
+peach emoji|butt|apricot
+morning wood|tent pole|alarm clock
+strip club|nightclub|casino
+stripper pole|fire pole|maypole
+lap dance|musical chairs|piggyback
+handcuffs on a bed|arrested|chained to a bed
+nude beach|sunbathing|naked mole rat
+sex swing|hammock|tire swing
+dominatrix|lion tamer|catwoman
+spanking|swatting a fly|high five
+nipple tassels|bottle caps|party poppers
+sexting|selfie|texting while driving
+strip poker|poker night|truth or dare
+body shots|drinking game|beer pong
+blow-up doll|inflatable pool toy|mannequin
+sixty-nine|yin and yang|cartwheel
+doggy style|leapfrog|crawling
+missionary position|push-ups|planking
+one-night stand|sleepover|camping overnight
+booty call|prank call|pizza delivery
+threesome|third wheel|group hug
+mile high club|airplane bathroom|turbulence
+getting walked in on|surprise party|knocking on the door
+happy ending massage|spa day|back rub
 `;
 
 /** prompt key → its lookalike decoys. */

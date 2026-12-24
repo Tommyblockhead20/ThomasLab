@@ -1,7 +1,7 @@
 // Botched phone controller: robot builder, tinkering, lobby stats and voting.
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { getNet } from '../../net';
-import { BASES, EVENT_BY_ID, MULTI, PART_BY_ID, SLOTS, SLOT_NAME, UPGRADABLE, applyTinker, bars, cannotAdd, cannotUpgrade, extras, filledSlots, partsOf, type EventDef, type PartId, type Robot, type Slot } from '../../../shared/botched-rules';
+import { BASES, EVENT_BY_ID, MULTI, PART_BY_ID, SLOTS, SLOT_NAME, ST, START_PART_LIMIT, STEEL, applyTinker, bars, cannotAdd, cannotBuildAdd, cannotUpgrade, extras, filledSlots, type EventDef, type PartId, type Robot, type Slot } from '../../../shared/botched-rules';
 import { ErrorText, LookAtTV, Waiting, usePlayers, useSend } from '../../ui/common';
 import type { GameViewProps } from '../index';
 import { RobotPic } from './Robot';
@@ -38,7 +38,7 @@ export function BotchedPhone({ snap, view }: GameViewProps) {
       return (
         <>
           {teamHint}
-          <Builder robot={robot} hand={v.hand ?? []} color={color} limit={v.limit} busy={busy} error={error} onChange={(r, ready) => send('build', { robot: r, ready })} />
+          <Builder robot={robot} hand={v.hand ?? []} color={color} busy={busy} error={error} onChange={(r, ready) => send('build', { robot: r, ready })} />
         </>
       );
     case 'modify':
@@ -48,11 +48,11 @@ export function BotchedPhone({ snap, view }: GameViewProps) {
           <Modify robot={robot} color={color} v={v} send={send} busy={busy} error={error} />
         </>
       );
-    case 'reveal':
     case 'lobby':
       return (
         <div className="phone-task bt-phone-pane">
-          <p className="phone-label">{v.phase === 'lobby' ? 'Make your case: which event suits your robot?' : 'Your robot'}</p>
+          <p className="phone-label">Make your case: which event suits your robot?</p>
+          {robot.box && <p className="bt-box-open" role="status"><PartArt part={robot[robot.box]!} size={44} /><span>Your mystery box is <b>{PART_BY_ID[robot[robot.box]!].name}</b><small>{PART_BY_ID[robot[robot.box]!].note}</small></span></p>}
           <div className="bt-workbench" style={{ borderTopColor: color }}><RobotPic robot={robot} color={color} size={240} /></div>
           <Bars robot={robot} candidates={v.candidates} />
         </div>
@@ -80,10 +80,19 @@ export function BotchedPhone({ snap, view }: GameViewProps) {
         return <LookAtTV text={`${EVENT_BY_ID[v.event as 'drag']?.name ?? 'Event'} · ${stage}`} sub={v.racing ? 'Your robot is in this one. Watch the TV.' : v.stage === 'final' ? 'You missed the final. Cheer anyway.' : 'Your robot races in the other heat.'} />;
       }
       return <LookAtTV text={`${EVENT_BY_ID[v.event as 'drag']?.name ?? 'Event'} in progress`} sub="Watch your robot on the TV." />;
+    case 'fight':
+      if (!v.racing) return <LookAtTV text={EVENT_BY_ID[v.event as 'drag']?.name ?? 'Fight'} sub="Your robot fights in the other heat." />;
+      if (!v.driving) return <LookAtTV text={`${EVENT_BY_ID[v.event as 'drag']?.name ?? 'Fight'} in progress`} sub="Your robot drives itself. Watch the TV." />;
+      if (v.state === ST.out) return <LookAtTV text="You're out!" sub="Watch the TV for the rest." />;
+      if (v.pedals) return <PedalPad started={v.started} state={v.state} canBoost={v.canBoost} charge={v.charge} waiting={v.waiting} tug={v.event === 'tug'} />;
+      return <DrivePad started={v.started} state={v.state} canBoost={v.canBoost} />;
+    case 'live':
+      if (!v.racing) return <LookAtTV text="Manual Mode" sub="Your robot races in the other heat. Watch the TV." />;
+      return <ManualPad started={v.started} done={v.done} hits={v.hits} />;
     case 'heat':
       return <LookAtTV text={!v.ran ? 'Heat results' : v.through ? "You're in the final!" : `Out in the heat (${v.place}${ord(v.place)})`} sub={v.ran ? undefined : v.through ? 'Your robot made the final.' : 'Your heat is still to come.'} />;
     case 'results':
-      return <LookAtTV text={v.mine ? `You placed ${v.mine.place}${ord(v.mine.place)}` : 'Results'} sub={v.mine ? `${v.mine.label} · +${Math.round(v.mine.points)}` : undefined} />;
+      return <LookAtTV text={v.mine ? `You placed ${v.mine.place}${ord(v.mine.place)}` : 'Results'} sub={v.mine ? `${v.mine.label} · +${Math.round(v.mine.points)}${v.mine.sponsor ? ` (${v.mine.sponsor} from your sponsor)` : ''}` : undefined} />;
     default:
       return <LookAtTV />;
   }
@@ -92,12 +101,17 @@ export function BotchedPhone({ snap, view }: GameViewProps) {
 const ord = (n: number) => (n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] ?? 'th');
 
 /** Tap a part, then a glowing spot on the robot. Tap a filled spot to clear it. */
-function Builder({ robot, hand, color, limit, busy, error, onChange }: { robot: Robot; hand: PartId[]; color: string; limit: number; busy: boolean; error: string | null; onChange: (r: Robot, ready: boolean) => void }) {
+function Builder({ robot, hand, color, busy, error, onChange }: { robot: Robot; hand: PartId[]; color: string; busy: boolean; error: string | null; onChange: (r: Robot, ready: boolean) => void }) {
   const [part, setPart] = useState<PartId | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
   const count = extras(robot);
-  const fits = part ? PART_BY_ID[part].slots.filter((s) => !cannotAdd(robot, part, s, limit)) : [];
+  // The bars show the latest thing touched: the part being tried, or the last change made to the robot.
+  const [trying, setTrying] = useState(false);
+  const fits = part ? PART_BY_ID[part].slots.filter((s) => !cannotBuildAdd(robot, part, s)) : [];
+  const tryOn = (p: PartId): Robot | null => { const s = PART_BY_ID[p].slots.find((x) => !cannotBuildAdd(robot, p, x)); return s ? { ...robot, [s]: p } : null; };
+  const tried = trying && part ? tryOn(part) : null;
   const onSlot = (s: Slot) => {
+    setTrying(false);
     if (robot[s]) {
       const r = { ...robot };
       delete r[s];
@@ -105,7 +119,7 @@ function Builder({ robot, hand, color, limit, busy, error, onChange }: { robot: 
       return onChange(r, false);
     }
     if (!part) return setMsg('Pick a part first.');
-    const why = cannotAdd(robot, part, s, limit);
+    const why = cannotBuildAdd(robot, part, s);
     if (why) return setMsg(why);
     setMsg(null);
     setPart(null);
@@ -113,20 +127,21 @@ function Builder({ robot, hand, color, limit, busy, error, onChange }: { robot: 
   };
   return (
     <div className="phone-task bt-phone-pane">
-      <header className="bt-workhead"><h2>Build your robot</h2><span>{count} / {limit} parts</span></header>
+      <header className="bt-workhead"><h2>Build your robot</h2><span>{count} / {START_PART_LIMIT} parts · 1 uncommon max</span></header>
       <div className="bt-workbench" style={{ borderTopColor: color }}>
         <RobotPic robot={robot} color={color} size={300} onSlot={onSlot} highlight={fits} />
       </div>
       <div className="bt-bases">
         {BASES.map((b) => (
-          <button key={b.id} className={`bt-base ${(robot.base ?? 'box') === b.id ? 'on' : ''}`} aria-pressed={(robot.base ?? 'box') === b.id} disabled={busy} onClick={() => onChange({ ...robot, base: b.id }, false)} title={b.good}>
+          <button key={b.id} className={`bt-base ${(robot.base ?? 'box') === b.id ? 'on' : ''}`} aria-pressed={(robot.base ?? 'box') === b.id} disabled={busy} onClick={() => (setTrying(false), onChange({ ...robot, base: b.id }, false))} title={b.good}>
             <RobotPic robot={{ base: b.id }} color={color} size={76} compact />
             <b>{b.name}</b>
           </button>
         ))}
       </div>
       {(msg || !part) && <p className="hint bt-work-hint">{msg ?? `${BASES.find((b) => b.id === (robot.base ?? 'box'))?.good}. Pick a part, then a spot.`}</p>}
-      <PartGrid hand={hand} robot={robot} limit={limit} part={part} onPick={(p) => setPart(part === p ? null : p)} canUse={(p) => PART_BY_ID[p].slots.some((s) => !cannotAdd(robot, p, s, limit))} />
+      <PartGrid hand={hand} robot={robot} part={part} onPick={(p) => (setTrying(part !== p), setPart(part === p ? null : p))} canUse={(p) => PART_BY_ID[p].slots.some((s) => !cannotBuildAdd(robot, p, s))} />
+      <LatestBars robot={robot} tried={tried} />
       <button className="btn bt-commit" disabled={busy} onClick={() => onChange(robot, true)}>
         {count === 0 ? 'Lock in stock robot' : 'Lock in robot'}
       </button>
@@ -142,6 +157,7 @@ function Modify({ robot, color, v, send, busy, error }: { robot: Robot; color: s
   const [add, setAdd] = useState<{ part: PartId; slot: Slot } | null>(null);
   const [part, setPart] = useState<PartId | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
+  const [trying, setTrying] = useState(false);
   const ch = v.change;
   // Whatever is picked counts if time runs out, even without "Lock it in" (a choice locked in earlier still wins).
   useEffect(() => {
@@ -175,22 +191,29 @@ function Modify({ robot, color, v, send, busy, error }: { robot: Robot; color: s
   const res = applyTinker(robot, { removes, add: add ?? undefined }, hand);
   const preview = 'robot' in res ? res.robot : mid;
   const fits = part ? targets(part) : [];
+  const attempt = trying && part && fits[0] ? applyTinker(robot, { removes, add: { part, slot: fits[0] } }, hand) : null;
+  const tried = attempt && 'robot' in attempt ? attempt.robot : null;
+  /** Puts parts back or takes them off. The new part stays unless it no longer fits, and then it says so. */
+  const remove = (next: Slot[]) => {
+    setRemoves(next);
+    if (!add || !('error' in applyTinker(robot, { removes: next, add }, hand))) return;
+    setAdd(null);
+    setMsg(`${PART_BY_ID[add.part].name} no longer fits, so it's back in the crate.`);
+  };
   const onSlot = (s: Slot) => {
     setMsg(null);
-    if (add?.slot === s) return setAdd(null);
+    setTrying(false);
     if (part && fits.includes(s)) {
+      if (add && (add.part !== part || add.slot !== s)) setMsg(`${PART_BY_ID[part].name} ${add.part === part ? 'moved' : `replaced ${PART_BY_ID[add.part].name}`}: one new part per round.`);
       setAdd({ part, slot: s });
       return setPart(null);
     }
-    if (robot[s]) {
-      if (add && removes.includes(s) === false && add.slot === s) return;
-      setRemoves((r) => (r.includes(s) ? r.filter((x) => x !== s) : [...r, s]));
-      if (add) setAdd(null); // removals can change where the add fits, so pick it again
-      return;
-    }
+    if (add?.slot === s) return setAdd(null);
+    if (robot[s]) return remove(removes.includes(s) ? removes.filter((x) => x !== s) : [...removes, s]);
     setMsg(part ? "That part can't go there." : 'Pick a part from the crate, or tap one of yours to remove it.');
   };
   const label = 'label' in res ? res.label : '';
+  const upgrade = !!add && mid[add.slot] === add.part;
   const upgradeHere = part ? fits.filter((s) => mid[s] === part) : [];
   return (
     <div className="phone-task bt-phone-pane">
@@ -205,10 +228,21 @@ function Modify({ robot, color, v, send, busy, error }: { robot: Robot; color: s
       <div className="bt-workbench" style={{ borderTopColor: color }}>
         <RobotPic robot={preview} color={color} size={280} onSlot={onSlot} highlight={part ? fits : filledSlots(robot)} />
       </div>
+      <div className={`bt-newpart ${add ? 'full' : ''}`} role="status">
+        {add ? (
+          <>
+            <PartArt part={add.part} size={36} />
+            <span><b>{upgrade ? 'Upgrading' : 'Adding'} {PART_BY_ID[add.part].name}</b><small>That's your one new part this round.</small></span>
+            <button className="btn small ghost" onClick={() => (setAdd(null), setMsg(null))}>Take off</button>
+          </>
+        ) : (
+          <span><b>New part: none yet</b><small>You get one new part or upgrade this round.</small></span>
+        )}
+      </div>
       {removes.length > 0 && (
         <div className="bt-removing">
           {removes.map((s) => (
-            <button key={s} className="bt-chip" onClick={() => setRemoves((r) => r.filter((x) => x !== s))}>
+            <button key={s} className="bt-chip" onClick={() => (setMsg(null), remove(removes.filter((x) => x !== s)))}>
               ✕ {PART_BY_ID[robot[s]!]?.name} <small>(undo)</small>
             </button>
           ))}
@@ -216,21 +250,24 @@ function Modify({ robot, color, v, send, busy, error }: { robot: Robot; color: s
       )}
       <p className="hint">
         {msg ??
-          (part
+          (part && add && part !== add.part
+            ? `Placing this takes ${PART_BY_ID[add.part].name} back off. Only one new part per round.`
+            : part
             ? upgradeHere.length
               ? `Tap its own spot to upgrade it (★2), or another glowing spot${MULTI.includes(part) ? ' for a second copy' : ''}.`
               : 'Tap a glowing spot.'
             : add
-              ? `${PART_BY_ID[add.part].name} → ${SLOT_NAME[add.slot]}. Tap it again to take it back.`
-              : 'Tap your parts to remove them (any number). Then add or upgrade one part.')}
+              ? 'Tap your parts to remove them, or lock it in.'
+              : 'Pick one part from the crate. Tap your own parts to remove any.')}
       </p>
-      <PartGrid hand={hand} robot={mid} limit={v.limit} part={part} onPick={(p) => setPart(part === p ? null : p)} canUse={(p) => targets(p).length > 0} owned={partsOf(robot)} />
+      <PartGrid hand={hand} robot={mid} part={part} onPick={(p) => (setTrying(part !== p), setPart(part === p ? null : p))} canUse={(p) => targets(p).length > 0} showUpgrades chosen={add?.part} />
+      <LatestBars robot={preview} tried={tried} candidates={v.candidates} />
       <div className="bt-modes">
         <button className="btn" disabled={busy || !label} onClick={() => send('modify', { op: 'set', removes, add })}>
           {label ? 'Lock it in' : 'Pick a change'}
         </button>
         <button className="btn small ghost" disabled={busy} onClick={() => send('modify', { op: 'pass' })}>
-          Leave it as is
+          Change nothing
         </button>
       </div>
       <ErrorText error={error ?? ('error' in res && (removes.length || add) ? res.error : null)} />
@@ -239,51 +276,153 @@ function Modify({ robot, color, v, send, busy, error }: { robot: Robot; color: s
 }
 
 /** This round's crate shows illustrated parts and the details for the selected part. */
-function PartGrid({ hand, robot, limit, part, onPick, canUse, owned = [] }: { hand: PartId[]; robot: Robot; limit: number; part: PartId | null; onPick: (p: PartId) => void; canUse?: (p: PartId) => boolean; owned?: PartId[] }) {
+function PartGrid({ hand, robot, part, onPick, canUse, showUpgrades = false, chosen }: { hand: PartId[]; robot: Robot; part: PartId | null; onPick: (p: PartId) => void; canUse: (p: PartId) => boolean; showUpgrades?: boolean; /** The one new part already on the robot: the rest step back. */ chosen?: PartId }) {
   const order = { rare: 0, uncommon: 1, common: 2 } as const;
   const parts = hand.map((p) => PART_BY_ID[p]).filter(Boolean).sort((a, b) => order[a.rarity] - order[b.rarity]);
   const sel = part ? PART_BY_ID[part] : null;
   return (
     <>
-      {sel && (
-        <div className={`bt-part-info ${sel.rarity}`}>
-          <b>
-            <PartArt part={sel.id} size={38} /> {sel.name}
-          </b>
-          <span className="up">+ {sel.good}</span>
-          <span className="down">− {sel.bad}</span>
-          <small>
-            Tap a glowing spot ({sel.where}).{UPGRADABLE.includes(sel.id) ? ' Upgradable once.' : ''}
-            {MULTI.includes(sel.id) ? ' Can stack copies.' : ''}
-          </small>
-        </div>
-      )}
       <div className="bt-parts">
-        {parts.map((p) => (
-          <button key={p.id} className={`bt-part ${p.rarity} ${part === p.id ? 'on' : ''}`} aria-pressed={part === p.id} disabled={canUse ? !canUse(p.id) : !p.slots.some((s) => !cannotAdd(robot, p.id, s, limit))} onClick={() => onPick(p.id)}>
-            <PartArt part={p.id} />
-            <b>{p.name}</b>
-            {owned.includes(p.id) && <em className="bt-owned">{UPGRADABLE.includes(p.id) ? '★ upgrade' : '+ copy'}</em>}
-          </button>
-        ))}
+        {parts.map((p) => {
+          const slots = showUpgrades ? SLOTS.filter((slot) => robot[slot] === p.id) : [];
+          const badge = chosen === p.id ? '✓ on your robot' : slots.some((slot) => !cannotUpgrade(robot, slot)) ? '★ upgrade' : slots.length && MULTI.includes(p.id) ? '+ copy' : null;
+          return (
+            <button key={p.id} className={`bt-part ${p.rarity} ${part === p.id ? 'on' : ''} ${chosen === p.id ? 'chosen' : chosen ? 'aside' : ''}`} aria-pressed={part === p.id} disabled={!canUse(p.id)} onClick={() => onPick(p.id)}>
+              <PartArt part={p.id} />
+              <b>{p.name}</b>
+              {badge && <em className="bt-owned">{badge}</em>}
+            </button>
+          );
+        })}
       </div>
+      <p className="bt-part-note" role="status">
+        {sel?.note}
+        {sel && STEEL.includes(sel.id) && <small>Steel: slower in magnet fields</small>}
+      </p>
     </>
   );
 }
 
-function Bars({ robot, candidates = [], compact }: { robot: Robot; candidates?: EventDef[]; compact?: boolean }) {
+/** Ten little blocks a rating. `was`: the robot before the change, so gained blocks show green and lost ones orange. */
+function Bars({ robot, was, candidates = [], compact }: { robot: Robot; was?: Robot; candidates?: EventDef[]; compact?: boolean }) {
   const keys = new Set(candidates.flatMap((c) => c.keys as string[]));
+  const before = was && Object.fromEntries(bars(was).map((b) => [b.key, b.value]));
   return (
     <div className={`bt-bars ${compact ? 'compact' : ''}`}>
-      {bars(robot).map((b) => (
-        <div key={b.key} className={keys.has(b.key) ? 'key' : ''}>
-          <span>{b.label}</span>
-          <div className="bt-meter" role="meter" aria-label={b.label} aria-valuemin={0} aria-valuemax={10} aria-valuenow={b.value}>
-            <i style={{ width: `${b.value * 10}%` }} />
+      {bars(robot).map((b) => {
+        const old = before?.[b.key] ?? b.value;
+        return (
+          <div key={b.key} className={keys.has(b.key) ? 'key' : ''}>
+            <span>{b.label}</span>
+            <div className="bt-blocks" role="meter" aria-label={b.label} aria-valuemin={0} aria-valuemax={10} aria-valuenow={b.value}>
+              {Array.from({ length: 10 }, (_, k) => <i key={k} className={k < Math.min(old, b.value) ? 'on' : k < b.value ? (b.cost ? 'loss' : 'gain') : k < old ? (b.cost ? 'gain' : 'loss') : ''} />)}
+            </div>
+            <b aria-hidden="true">{b.value}</b>
           </div>
-          <b aria-hidden="true">{b.value.toFixed(1)}</b>
-        </div>
-      ))}
+        );
+      })}
+    </div>
+  );
+}
+
+/** Bars showing only the latest thing touched: a part being tried on, or else the last change made to the robot. */
+function LatestBars({ robot, tried, candidates }: { robot: Robot; tried: Robot | null; candidates?: EventDef[] }) {
+  const [seen, setSeen] = useState<{ now: Robot; before?: Robot }>({ now: robot });
+  const changed = JSON.stringify(seen.now) !== JSON.stringify(robot);
+  if (changed) setSeen({ now: robot, before: seen.now });
+  return <Bars robot={tried ?? robot} was={tried ? robot : changed ? seen.now : seen.before} candidates={candidates} />;
+}
+
+/** What the thumbs are doing, sent to the server as it changes. */
+function useControls() {
+  const now = useRef({ x: 0, y: 0, boost: false });
+  const sent = useRef('');
+  // The stick moves far more often than the live ticks (10 a second), so send at that pace, and only what changed.
+  useEffect(() => {
+    const t = setInterval(() => {
+      const s = JSON.stringify(now.current);
+      if (s === sent.current || (!sent.current && !now.current.x && !now.current.y && !now.current.boost)) return;
+      sent.current = s;
+      getNet().act('steer', now.current).catch(() => { sent.current = 'retry'; });
+    }, 80);
+    return () => clearInterval(t);
+  }, []);
+  return now;
+}
+
+/** Remote control in a race: hold to go, hold to boost. Let go and the robot rolls to a stop. */
+function PedalPad({ started, state, canBoost, charge, waiting, tug }: { started: boolean; state: number; canBoost: boolean; charge: number; waiting: boolean; tug: boolean }) {
+  const now = useControls();
+  const [held, setHeld] = useState({ go: false, boost: false });
+  const press = (k: 'go' | 'boost', on: boolean) => {
+    if (k === 'go') now.current.x = on ? 1 : 0;
+    else now.current.boost = on;
+    setHeld((h) => ({ ...h, [k]: on }));
+    if (on && navigator.vibrate) navigator.vibrate(10);
+  };
+  const hold = (k: 'go' | 'boost') => ({
+    onPointerDown: (e: React.PointerEvent<HTMLButtonElement>) => { e.preventDefault(); e.currentTarget.setPointerCapture(e.pointerId); press(k, true); },
+    onPointerUp: () => press(k, false),
+    onPointerCancel: () => press(k, false),
+    onLostPointerCapture: () => press(k, false),
+  });
+  if (state === ST.done) return <LookAtTV text="Finished!" />;
+  if (state === ST.sunk) return <LookAtTV text="You sank!" sub="Watch the TV for the rest." />;
+  const label = !started ? 'Get ready…' : waiting ? 'Your leg is coming up…' : state === ST.flipped ? 'Flipped over!' : state === ST.spin ? 'Spinning out!' : state === ST.stuck ? 'Stuck!' : state === ST.air ? 'Flying!' : charge <= 0 ? 'Battery flat!' : held.go ? 'Watch the TV!' : tug ? 'Hold to pull!' : 'Hold to go!';
+  return (
+    <div className="phone-stack bt-drive bt-pedals">
+      <p className="phone-label">{label}</p>
+      <div className="bt-charge" role="meter" aria-label="Battery" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(charge * 100)}><i style={{ width: `${charge * 100}%`, background: charge < 0.25 ? '#ef6f6c' : '#7ce38b' }} /><span>Battery</span></div>
+      <div className="bt-pedal-row">
+        {canBoost && <button className={`bt-manual-btn duck ${held.boost ? 'held' : ''}`} {...hold('boost')}>BOOST<small>uses battery</small></button>}
+        <button className={`bt-manual-btn jump ${held.go ? 'held' : ''}`} {...hold('go')}><span aria-hidden="true">▶</span>{tug ? 'PULL' : 'GO'}<small>hold</small></button>
+      </div>
+    </div>
+  );
+}
+
+/** Remote control: a stick that steers in the direction you push it on the TV, plus a boost button if the robot has one. */
+function DrivePad({ started, state, canBoost }: { started: boolean; state: number; canBoost: boolean }) {
+  const [at, setAt] = useState({ x: 0, y: 0 });
+  const now = useControls();
+  const move = (e: React.PointerEvent<HTMLDivElement>) => {
+    const r = e.currentTarget.getBoundingClientRect();
+    let x = (e.clientX - r.left - r.width / 2) / (r.width * 0.36), y = -(e.clientY - r.top - r.height / 2) / (r.height * 0.36);
+    const l = Math.hypot(x, y);
+    if (l > 1) { x /= l; y /= l; }
+    x = Math.round(x * 100) / 100;
+    y = Math.round(y * 100) / 100;
+    Object.assign(now.current, { x, y });
+    setAt({ x, y });
+  };
+  const stop = () => { Object.assign(now.current, { x: 0, y: 0 }); setAt({ x: 0, y: 0 }); };
+  return (
+    <div className="phone-stack bt-drive">
+      <p className="phone-label">{!started ? 'Get ready…' : state === ST.flipped ? 'Flipped over!' : state === ST.spin ? 'Spinning out!' : state === ST.stuck ? 'Swimming back…' : 'You’re driving! Watch the TV.'}</p>
+      <div className="bt-stick" role="application" aria-label="Steering stick" onPointerDown={(e) => { e.preventDefault(); e.currentTarget.setPointerCapture(e.pointerId); move(e); }} onPointerMove={(e) => e.currentTarget.hasPointerCapture(e.pointerId) && move(e)} onPointerUp={stop} onPointerCancel={stop}>
+        <i style={{ transform: `translate(calc(-50% + ${at.x * 36}cqw), calc(-50% - ${at.y * 36}cqw))` }} />
+      </div>
+      {canBoost && (
+        <button className="bt-manual-btn duck bt-boost" onPointerDown={(e) => { e.preventDefault(); e.currentTarget.setPointerCapture(e.pointerId); now.current.boost = true; }} onPointerUp={() => (now.current.boost = false)} onPointerCancel={() => (now.current.boost = false)}>
+          BOOST<small>hold</small>
+        </button>
+      )}
+    </div>
+  );
+}
+
+/** Manual Mode controller: two big buttons. Presses go straight to the server (no busy lock), so mashing works. */
+function ManualPad({ started, done, hits }: { started: boolean; done: boolean; hits: number }) {
+  const press = (move: 'jump' | 'duck') => {
+    if (navigator.vibrate) navigator.vibrate(10);
+    getNet().act('manual', { move }).catch(() => {});
+  };
+  if (done) return <LookAtTV text="Finished!" sub={hits ? `${hits} hit${hits > 1 ? 's' : ''} on the way.` : 'Clean run!'} />;
+  return (
+    <div className="phone-stack bt-manual-pad">
+      <p className="phone-label">{started ? 'Watch your lane on the TV!' : 'Get ready…'}</p>
+      <button className="bt-manual-btn jump" onPointerDown={(e) => { e.preventDefault(); press('jump'); }}>JUMP<small>over logs</small></button>
+      <button className="bt-manual-btn duck" onPointerDown={(e) => { e.preventDefault(); press('duck'); }}>DUCK<small>under bars</small></button>
     </div>
   );
 }

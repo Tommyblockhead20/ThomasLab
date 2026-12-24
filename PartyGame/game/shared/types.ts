@@ -11,7 +11,8 @@ export type GameId =
   | 'zoning'
   | 'botched'
   | 'kingskill'
-  | 'seektopia';
+  | 'seektopia'
+  | 'sayless';
 
 export type Role = 'screen' | 'player';
 
@@ -28,16 +29,29 @@ export interface PlayerInfo {
   bot?: boolean;
   /** Games won tonight; present only while the host's win tracker is on. */
   wins?: number;
+  /** True when signed into a password-protected account that saves stats and achievements. */
+  account?: boolean;
+  /** Cosmetics their character is wearing (ids from cosmetics.ts). */
+  look?: string[];
 }
 
+/** Content rating: family = clean only, mature = mixed (18+ alongside clean, the default), adult = 18+ only where a game has it. */
+export type Rating = 'family' | 'mature' | 'adult';
+/** May this room see 18+ content? */
+export const adultOk = (r: string | undefined): boolean => r !== 'family';
+/** Should this room see only 18+ content where a game has enough of it? */
+export const adultOnly = (r: string | undefined): boolean => r === 'adult';
+
 export interface GlobalSettings {
-  rating: 'family' | 'mature';
+  rating: Rating;
   /** Multiplies every timed phase. 1 = normal, 1.5 / 2 = extended timers for accessibility. */
   timerScale: number;
   /** How quickly developer bots act: fast is the old pace, normal and slow are easier to follow. */
   botSpeed: 'slow' | 'normal' | 'fast';
   /** How well bots play: easy mostly guesses, smart mostly plays well. */
   botSkill?: 'dumb' | 'smart';
+  /** When a game's opening rules are shown: every time, only its first time tonight (default), or never. */
+  rules?: 'always' | 'first' | 'never';
   /** The host's sound level, which every phone follows (0..1). */
   volume?: number;
   /** The host's mute switch; mutes phones too. */
@@ -63,6 +77,7 @@ export interface Award {
 
 export interface Results {
   gameId: GameId;
+  /** Unranked games use rank 0 and still include personal stats. */
   standings: { id: string; score: number; rank: number }[];
   awards: Award[];
   headline: string;
@@ -74,6 +89,48 @@ export interface Results {
   myStats?: StatRow[];
   /** A list the TV scrolls through after the awards (Who Knew?: everyone's answers). */
   recap?: ResultsRecap;
+  /** Achievements newly unlocked by signed-in players in this match. */
+  unlocked?: UnlockedAchievement[];
+}
+
+export interface UnlockedAchievement {
+  playerId: string;
+  achievementId: string;
+  /** Unset: newly unlocked and saved. 'again': the account already had it. 'guest': earned, but not saved (no account). */
+  note?: 'again' | 'guest';
+}
+
+export interface AccountAchievementEntry {
+  at: number;
+  /** Best qualifying value recorded when unlocking (preserved for future rebalancing). */
+  value?: number;
+  /** Threshold active when unlocked. */
+  target?: number;
+}
+
+export interface AccountGameSummary {
+  played: number;
+  wins: number;
+  bestScore: number;
+  bestStat?: { label: string; value: number; lower?: boolean };
+}
+
+export interface AccountHistoryItem {
+  at: number;
+  game: GameId;
+  rank: number;
+  of: number;
+  score: number;
+  rows: StatRow[];
+}
+
+export interface AccountView {
+  name: string;
+  gamesPlayed: number;
+  wins: number;
+  achievements: Record<string, AccountAchievementEntry>;
+  perGame: Partial<Record<GameId, AccountGameSummary>>;
+  history: AccountHistoryItem[];
 }
 export interface ResultsRecap {
   title: string;
@@ -113,10 +170,16 @@ export interface Snapshot {
   dev: boolean;
   /** The host may add bots (developer tools, or ALLOW_BOTS=1 on the server). */
   botsAllowed?: boolean;
+  /** During a game's rules screen: how many people tapped "Got it" (it moves on once everyone has). */
+  introReady?: { count: number; need: number; mine: boolean };
   /** Incremented every time a game starts so clients can reset local state. */
   gameSeq: number;
   /** Lobby votes for what to play next. Counts only; who voted for what stays private. */
   pick: PickState;
+  /** This phone's signed-in account stats & achievements, or null when playing as a guest. */
+  account?: AccountView | null;
+  /** TV only: can the host open a group profile here, and which one is open. */
+  group?: { available: boolean; name: string | null };
 }
 
 export interface PickState {
@@ -140,6 +203,8 @@ export interface NarrationEvent {
   text: string;
   /** Interrupt anything currently being read. */
   interrupt?: boolean;
+  /** The first line of a game: the narrator says who they are if they haven't yet. */
+  hello?: boolean;
   /** Host or VIP asked the TV to stop talking now. */
   skip?: boolean;
 }
@@ -179,6 +244,9 @@ export type HostCommand =
   | 'setSettings'
   | 'resetSettings'
   | 'setGlobal'
+  | 'groupSignIn'
+  | 'groupSignOut'
+  | 'groupPassword'
   | 'start'
   | 'pause'
   | 'resume'

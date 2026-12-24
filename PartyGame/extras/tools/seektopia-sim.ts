@@ -308,4 +308,4 @@ if (best.size) {
   log('Best available question still split nothing (bot gave up asking):');
   for (const [id, n] of [...best].sort((a, b) => b[1] - a[1]).slice(0, 12)) log('  ' + id.padEnd(28), n + 'x');
 }
-writeFileSync(new URL('./seektopia-sim-report.txt', import.meta.url), out.join('\n') + '\n');
+if (process.env.SIM_REPORT !== 'off') writeFileSync(new URL('./seektopia-sim-report.txt', import.meta.url), out.join('\n') + '\n');

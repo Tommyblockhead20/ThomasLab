@@ -224,7 +224,7 @@ function Tile({ word, className, onTap, onLong, disabled }: { word: string; clas
 }
 
 function Write({ v, send, busy, error, get }: { v: any; send: Send; busy: boolean; error: string | null; get: ReturnType<typeof usePlayers> }) {
-  const [toks, setToks] = useState<string[]>([]);
+  const [toks, setToks] = useState<string[]>(v.demo ?? []); // `demo`: the sample line on the TV's tour
   const [formsOf, setFormsOf] = useState<{ word: string; pos: string } | null>(null);
   const [typing, setTyping] = useState('');
   const teams = v.mode === 'teams';
@@ -233,9 +233,9 @@ function Write({ v, send, busy, error, get }: { v: any; send: Send; busy: boolea
   const canAdd = teams ? v.myTurn : !v.submitted;
   const plot = v.customLeft === 0 ? null : v.custom;
   const text = build(toks);
-  const check = useMemo(() => (text.trim() ? checkTurn(text.trim(), v.hand ?? [], plot) : null), [text, v.hand, plot]);
+  const check = useMemo(() => (text.trim() ? checkTurn(text.trim(), v.hand ?? [], plot, v.turnCards ?? 1) : null), [text, v.hand, plot, v.turnCards]);
   useEffect(() => {
-    if (!teams) setToks([]);
+    if (!teams) setToks(v.demo ?? []);
   }, [v.turn, teams]);
 
   const add = (w: string) => setToks((t) => (t.length >= MAX_TURN_WORDS + 8 ? t : [...t, w]));
@@ -243,6 +243,23 @@ function Write({ v, send, busy, error, get }: { v: any; send: Send; busy: boolea
   const submit = async () => {
     if (await send('play', { text: text.trim() })) setToks([]);
   };
+  // The type box doubles as a search: one word so far filters the free words like a folder ("an" → an, and,
+  // another…); once a second word starts, the full list comes back. Typed words that can't be played turn red.
+  const typedToks = typing.match(/[A-Za-z'’-]+|[.,!?"]/g) ?? [];
+  const words = typing.trim().split(/\s+/).filter(Boolean);
+  const prefix = words.length === 1 && !/\s$/.test(typing) ? words[0].toLowerCase().replace(/[^a-z'’-]/g, '') : '';
+  const shownFree = prefix ? FREE_LIST.filter((w) => w.toLowerCase().startsWith(prefix)) : FREE_LIST;
+  const canStart = (p: string) =>
+    FREE_LIST.some((w) => w.toLowerCase().startsWith(p)) ||
+    (v.hand ?? []).some((c: any) => c.word.toLowerCase().startsWith(p)) ||
+    (!!plot && plot.toLowerCase().startsWith(p));
+  const typedBad = typedToks.filter((t, i) => {
+    if (!/[A-Za-z]/.test(t)) return false;
+    if (tokenize(t, v.hand ?? [], plot)[0]?.kind !== 'bad') return false;
+    // The word still being typed is only wrong once nothing playable starts with it.
+    const last = i === typedToks.length - 1 && !/[\s.,!?"]$/.test(typing);
+    return !(last && canStart(t.toLowerCase()));
+  });
   const formList = formsOf ? [...forms(formsOf.word, formsOf.pos as 'n')].sort((a, b) => a.length - b.length) : [];
   if (formsOf && formsOf.pos === 'n') formList.push(`${formsOf.word}'s`);
 
@@ -274,7 +291,7 @@ function Write({ v, send, busy, error, get }: { v: any; send: Send; busy: boolea
           )}
           {/* the line being built: tap a tile in it to remove it */}
           <div className="ph-line" aria-live="polite">
-            {toks.length === 0 && <i className="hint">Tap words below. One card or your plot word, plus any small words.</i>}
+            {toks.length === 0 && <i className="hint">Tap words below. {(v.turnCards ?? 1) > 1 ? `Up to ${v.turnCards} cards (your plot word counts as one)` : 'One card or your plot word'}, plus any small words.</i>}
             {toks.map((t, i) => (
               <button key={i} type="button" className={`ph-tok ${kindOf(t)}`} onClick={() => setToks((x) => x.filter((_, j) => j !== i))}>
                 {t}
@@ -292,6 +309,13 @@ function Write({ v, send, busy, error, get }: { v: any; send: Send; busy: boolea
             <button className="btn ghost small" disabled={!toks.length} onClick={() => setToks([])}>
               Clear
             </button>
+          </div>
+          <div className="ph-punct">
+            {PUNCT.map((p) => (
+              <button key={p} type="button" className="ph-tok punct" onClick={() => add(p)}>
+                {p}
+              </button>
+            ))}
           </div>
 
           <p className="ph-section">Your words <span className="hint">(hold for other forms: burp → burped)</span></p>
@@ -333,34 +357,49 @@ function Write({ v, send, busy, error, get }: { v: any; send: Send; busy: boolea
             </div>
           )}
 
-          <p className="ph-section">Free words</p>
-          <div className="ph-free">
-            {FREE_LIST.map((w) => (
-              <button key={w} type="button" className="ph-tok free" onClick={() => add(w)}>
-                {w}
-              </button>
-            ))}
-          </div>
           <form
             className="row ph-typeword"
             onSubmit={(e) => {
               e.preventDefault();
-              const w = typing.trim().replace(/[^A-Za-z'’-]/g, '');
-              if (w) add(w);
+              if (typedBad.length) return;
+              for (const w of typedToks) add(w);
               setTyping('');
             }}
           >
-            <input value={typing} onChange={(e) => setTyping(e.target.value)} placeholder="…or type a word" autoCapitalize="off" autoComplete="off" maxLength={20} />
-            <button className="btn ghost small" disabled={!typing.trim()}>
+            <input
+              className={typedBad.length ? 'ph-bad' : ''}
+              value={typing}
+              onChange={(e) => setTyping(e.target.value)}
+              placeholder="Type or search…"
+              autoCapitalize="off"
+              autoComplete="off"
+              maxLength={80}
+            />
+            <button className="btn ghost small" disabled={!typedToks.length || typedBad.length > 0}>
               +
             </button>
           </form>
-
-          <p className="ph-section">Punctuation</p>
-          <div className="ph-punct">
-            {PUNCT.map((p) => (
-              <button key={p} type="button" className="ph-tok punct" onClick={() => add(p)}>
-                {p}
+          {typedBad.length > 0 && (
+            <div className="ph-tiles ph-badwords">
+              {typedBad.map((w, i) => (
+                <span key={w + i} className="ph-tok bad">
+                  {w}
+                </span>
+              ))}
+            </div>
+          )}
+          <div className="ph-free">
+            {shownFree.map((w) => (
+              <button
+                key={w}
+                type="button"
+                className="ph-tok free"
+                onClick={() => {
+                  add(w);
+                  if (prefix) setTyping('');
+                }}
+              >
+                {w}
               </button>
             ))}
           </div>

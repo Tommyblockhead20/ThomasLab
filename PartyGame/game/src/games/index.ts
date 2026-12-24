@@ -1,3 +1,4 @@
+import { FactoryPhone, FactoryScreen } from './factory/Game';
 // Client-side game registry: the presentation-screen view and the phone controller for each game.
 import type { ComponentType } from 'react';
 import type { GameId, Snapshot } from '../../shared/types';
@@ -9,7 +10,6 @@ import { BarelyDrawnPhone } from './barelydrawn/Phone';
 import { BarelyDrawnScreen } from './barelydrawn/Screen';
 import { ChainPhone } from './chain/Phone';
 import { ChainScreen } from './chain/Screen';
-import { NotReadyPhone, NotReadyScreen } from './NotReady';
 import { PlotHandPhone } from './plothand/Phone';
 import { PlotHandScreen } from './plothand/Screen';
 import { ZoningPhone } from './zoning/Phone';
@@ -21,6 +21,8 @@ import { SilentWitnessScreen } from './silentwitness/Screen';
 import { WhoKnewPhone } from './whoknew/Phone';
 import { WhoKnewScreen } from './whoknew/Screen';
 import { SeektopiaPhone, SeektopiaScreen } from './seektopia/Game';
+import { SayLessPhone } from './sayless/Phone';
+import { SayLessScreen } from './sayless/Screen';
 
 export interface GameViewProps {
   snap: Snapshot;
@@ -31,10 +33,8 @@ export interface ClientGame {
   Phone: ComponentType<GameViewProps>;
 }
 
-const notReady: ClientGame = { Screen: NotReadyScreen, Phone: NotReadyPhone };
-
 export const CLIENT_GAMES: Record<GameId, ClientGame> = {
-  factory: notReady, // Replaced only by the standalone lab.
+  factory: {Phone:FactoryPhone,Screen:FactoryScreen},
   seektopia: { Screen: SeektopiaScreen, Phone: SeektopiaPhone },
   whoknew: { Screen: WhoKnewScreen, Phone: WhoKnewPhone },
   barelydrawn: { Screen: BarelyDrawnScreen, Phone: BarelyDrawnPhone },
@@ -45,4 +45,5 @@ export const CLIENT_GAMES: Record<GameId, ClientGame> = {
   zoning: { Screen: ZoningScreen, Phone: ZoningPhone },
   botched: { Screen: BotchedScreen, Phone: BotchedPhone },
   kingskill: { Screen: KingScreen, Phone: KingPhone },
+  sayless: { Screen: SayLessScreen, Phone: SayLessPhone },
 };

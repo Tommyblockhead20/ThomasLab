@@ -8,6 +8,8 @@ cd /d "%~dp0"
 set "SEEKTOPIA_LOCAL=1"
 set "VITE_SEEKTOPIA_LOCAL=1"
 set "ALLOW_DEV_TOOLS=0"
+rem Bots: the host screen can add them from Settings.
+set "ALLOW_BOTS=1"
 set "ONLINE=1"
 for %%A in (%*) do (
   if /i "%%~A"=="dev" set "ALLOW_DEV_TOOLS=1"

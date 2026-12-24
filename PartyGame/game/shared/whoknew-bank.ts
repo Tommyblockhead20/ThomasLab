@@ -142,7 +142,7 @@ export const BANK: BankQ[] = [
 
   // nostalgia polls: one era's pop culture, only for the generation that grew up with it
   c({ id: 'gxHang', ask: 'Best place to hang out as a teen?', short: 'Teen hangout', options: ['The mall', 'The arcade', 'The roller rink', 'A parking lot', 'Someone’s basement'], gens: ['genx', 'boomer'], later: true }),
-  c({ id: 'bmDate', ask: 'Best date night back in the day?', short: 'Classic date night', options: ['Drive-in movie', 'Soda fountain', 'Sock hop', 'Roller rink', 'Bowling alley'], gens: ['boomer'], later: true, mature: true }),
+  c({ id: 'bmDate', ask: 'Best date night back in the day?', short: 'Classic date night', options: ['Drive-in movie', 'Soda fountain', 'Sock hop', 'Roller rink', 'Bowling alley'], gens: ['boomer'], later: true }),
 
   // ---------- city (only when most of the room lives in the same city) ----------
   n({ id: 'cityYears', ask: 'How many years have you lived in {city}?', short: 'Years in {city}', unit: 'years', min: 0, max: 90, city: true, later: true, cmp: 'has lived in {city} longer', top: 'has lived in {city} the longest', est: 'How many years has {name} lived in {city}?', say: '{name} has lived in {city} for {v} years.' }),
@@ -174,7 +174,7 @@ export const BANK: BankQ[] = [
   s({ id: 'snow', ask: 'How much do you love snow?', short: 'Love of snow', rate: 'their love of snow', lo: 'Move me south', hi: 'Let it snow' }),
   s({ id: 'hometown', ask: 'How much do you miss the place you grew up?', short: 'Missing their hometown', rate: 'how much they miss their hometown', lo: 'Never miss it', hi: 'Miss it every day', later: true }),
   s({ id: 'gullible', ask: 'How easily could someone convince you of a fake fact?', short: 'Gullibility', rate: 'their own gullibility', lo: 'Almost impossible', hi: 'Very easily' }),
-  s({ id: 'pda', ask: 'How awkward are you about public displays of affection?', short: 'PDA awkwardness', rate: 'how awkward PDA makes them', lo: 'Not at all', hi: 'Extremely awkward', mature: true }),
+  s({ id: 'pda', ask: 'How awkward are you about public displays of affection?', short: 'PDA awkwardness', rate: 'how awkward PDA makes them', lo: 'Not at all', hi: 'Extremely awkward' }),
 
   // ---------- multiple choice ----------
   c({ id: 'vacation', ask: 'Pick a vacation.', short: 'Ideal vacation', options: ['Beach', 'Mountains', 'Big city', 'Theme park', 'Road trip', 'Stay home'] }),
@@ -216,9 +216,21 @@ export const BANK: BankQ[] = [
   c({ id: 'treehouse', ask: 'Live in a treehouse or a houseboat?', short: 'Treehouse or houseboat', options: ['Treehouse', 'Houseboat'] }),
   c({ id: 'lastPage', ask: 'Do you read the last page of a book first?', short: 'Reads the ending first', options: ['Never', 'Sometimes', 'Always'] }),
   c({ id: 'senses', ask: 'Lose your sense of taste or smell?', short: 'Taste or smell', options: ['Taste', 'Smell'] }),
-  c({ id: 'regift', ask: 'Have you ever regifted a present?', short: 'Regifted', options: ['Yes, on purpose', 'No', 'Yes, by mistake'], mature: true }),
-  c({ id: 'peek', ask: 'What would you do if your partner left their phone unlocked?', short: 'Unlocked phone', options: ['Leave it', 'Glance at the lock screen', 'Look through it'], mature: true, na: 'No partner' }),
-  c({ id: 'search', ask: 'Who would you rather see your search history: your boss or your mom?', short: 'Boss or mom', options: ['My boss', 'My mom'], mature: true }),
+  c({ id: 'regift', ask: 'Have you ever regifted a present?', short: 'Regifted', options: ['Yes, on purpose', 'No', 'Yes, by mistake'] }),
+  c({ id: 'xBody', ask: 'Your body count?', short: 'Body count', options: ['0', '1 to 3', '4 to 10', '11 to 25', 'More than 25'], mature: true }),
+  c({ id: 'xPublic', ask: 'Ever had sex somewhere you could have been caught?', short: 'Risky public hookup', options: ['Never', 'Once', 'A few times', 'That is the whole point'], mature: true }),
+  c({ id: 'xNudes', ask: 'Ever sent a nude?', short: 'Sent a nude', options: ['Never', 'Yes', 'Yes, and regretted it'], mature: true }),
+  c({ id: 'xThree', ask: 'Ever had a threesome?', short: 'Threesome', options: ['No, never would', 'No, but I would', 'Yes'], mature: true }),
+  c({ id: 'xToy', ask: 'How many sex toys do you own?', short: 'Sex toys owned', options: ['None', 'One', '2 to 4', '5 or more', 'I lost count'], mature: true }),
+  c({ id: 'xFake', ask: 'Ever faked an orgasm?', short: 'Faked it', options: ['Never', 'Once or twice', 'Regularly'], mature: true }),
+  c({ id: 'xTime', ask: 'Favorite time for sex?', short: 'Favorite time for sex', options: ['Morning', 'Afternoon', 'Night', 'Whenever'], mature: true }),
+  c({ id: 'xOne', ask: 'Ever had a one-night stand?', short: 'One-night stand', options: ['Never', 'Once', 'More than once'], mature: true }),
+  c({ id: 'xWalk', ask: 'Ever been walked in on during sex?', short: 'Walked in on', options: ['No', 'Yes, by a roommate', 'Yes, by family', 'Yes, by a stranger'], mature: true }),
+  c({ id: 'xApp', ask: 'Ever hooked up with someone from a dating app?', short: 'Dating app hookup', options: ['Never', 'Once', 'Lots of times'], mature: true }),
+  s({ id: 'xKink', ask: 'How kinky are you, honestly?', short: 'Kinkiness', rate: 'how kinky they are', lo: 'Lights off, missionary', hi: 'Bring the whip', mature: true }),
+  s({ id: 'xLoud', ask: 'How loud are you in bed?', short: 'Loud in bed', rate: 'how loud they are in bed', lo: 'Silent', hi: 'Neighbors complain', mature: true }),
+  c({ id: 'peek', ask: 'What would you do if your partner left their phone unlocked?', short: 'Unlocked phone', options: ['Leave it', 'Glance at the lock screen', 'Look through it'], na: 'No partner' }),
+  c({ id: 'search', ask: 'Who would you rather see your search history: your boss or your mom?', short: 'Boss or mom', options: ['My boss', 'My mom'] }),
 
   // ---------- short answers (rare: one per ask at most) ----------
   t({ id: 'dreamJob', ask: 'Your job if money did not matter:', short: 'Dream job', placeholder: 'e.g. lighthouse keeper' }),

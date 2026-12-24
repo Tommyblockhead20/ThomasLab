@@ -17,12 +17,19 @@
 //   artist  = value x correctFraction x (0.4 + 0.6 x inkLeft)       value is 100 / 150 / 200
 //   guesser = 50 / 75 / 100 by prompt value (classic: x1, x0.75, then x0.5 from the third try on; live: see above)
 //   inkLeft is the fraction of YOUR OWN tank left, so a smaller adaptive tank does not lower it by itself.
+import { adultOk, adultOnly, type Rating } from '../../shared/types';
 import { botDumb, botGood } from '../framework/bots';
 import { nextBotStrokes } from '../framework/bot-doodles';
 import { matchesAnswer, normalizeAnswer, cleanText } from '../../shared/text';
+import { ACHIEVEMENT_TARGETS, type EarnedAchievement } from '../../shared/achievements';
 import { BaseGame, GameError, type GameContext, type GameModule } from '../framework/game';
 import { PROMPTS, type Prompt } from './barelydrawn-prompts';
 import { LOOKALIKES } from './barelydrawn-lookalikes';
+import { SETS, type PromptSet } from './barelydrawn-sets';
+/** Ink tanks are 50% bigger than the setting's number (Normal 100 holds 150), so sparse is a choice, not a cap. */
+export const INK_SCALE = 1.5;
+/** Matched sets cover at most this many artists per round (one set per tier each). */
+const SETS_MAX_PLAYERS = 10;
 
 type Mode = 'classic' | 'match' | 'live';
 /** Extra prompts in the line-up list that nobody drew (the most, for small rooms). */
@@ -58,6 +65,8 @@ interface Entry {
   blank: boolean;
   /** live: when the first correct guess landed. */
   firstAt?: number;
+  /** Matched sets: the line-up for this drawing (its whole set). */
+  options?: Prompt[];
 }
 
 export function artistScore(value: number, correctFraction: number, inkLeft: number) {
@@ -110,6 +119,9 @@ export class BarelyDrawn extends BaseGame {
   used: Set<string>;
   known: Set<string>;
   botStrokes = new Map<string, number>();
+  /** Matched-set line-up: each drawing's choices are its own set of six. */
+  sets: boolean;
+  setOf = new Map<string, PromptSet>();
 
   constructor(ctx: GameContext) {
     super(ctx);
@@ -120,6 +132,7 @@ export class BarelyDrawn extends BaseGame {
     this.adaptive = s.adaptiveInk !== false && s.adaptiveInk !== 0;
     this.drawTime = Number(s.drawTime) || 45;
     this.matchStyle = s.matchStyle === 'board' ? 'board' : 'lineup';
+    this.sets = this.mode === 'match' && s.lineupSource !== 'mixed' && ctx.ids().length <= SETS_MAX_PLAYERS;
     this.used = ctx.used('barelydrawn');
     this.known = new Set(PROMPTS.flatMap((p) => [p.text, ...p.aliases]).map(normalizeAnswer));
     ctx.narrate('Welcome to Barely Drawn! Draw your prompt with as little ink as you dare. Every drop you save is worth points, if anyone can still tell what it is.', true);
@@ -128,7 +141,7 @@ export class BarelyDrawn extends BaseGame {
 
   // ---------- prompts ----------
   private pool(value: number, taken: Set<string>) {
-    const ok = (p: Prompt) => p.value === value && !taken.has(p.key) && (this.ctx.global.rating === 'mature' || !p.mature);
+    const ok = (p: Prompt) => p.value === value && !taken.has(p.key) && (adultOk(this.ctx.global.rating) || !p.mature);
     let list = PROMPTS.filter((p) => ok(p) && !this.used.has(p.key));
     if (!list.length) {
       for (const p of PROMPTS) if (p.value === value) this.used.delete(p.key);
@@ -136,7 +149,24 @@ export class BarelyDrawn extends BaseGame {
     }
     return list;
   }
+  private setFor(value: number, taken: Set<string>): Prompt {
+    const rating = this.ctx.global.rating;
+    const ok = (s: PromptSet) => s.value === value && !taken.has('set:' + s.id) && (adultOk(rating) || !s.mature);
+    let list = SETS.filter((s) => ok(s) && !this.used.has('set:' + s.id));
+    if (!list.length) {
+      for (const s of SETS) if (s.value === value) this.used.delete('set:' + s.id);
+      list = SETS.filter(ok);
+    }
+    // 18+ only rooms draw from the 18+ sets first.
+    if (adultOnly(rating) && list.some((s) => s.mature)) list = list.filter((s) => s.mature);
+    const set = this.ctx.rng.pick(list);
+    taken.add('set:' + set.id);
+    const p = this.ctx.rng.pick(set.prompts);
+    this.setOf.set(p.key, set);
+    return p;
+  }
   private offerFor(taken: Set<string>): Prompt[] {
+    if (this.sets) return TIERS.map((v) => this.setFor(v, taken));
     // Classic offers three easy prompts.
     return (this.mode === 'classic' ? [100, 100, 100] : TIERS).map((v) => {
       const p = this.ctx.rng.pick(this.pool(v, taken));
@@ -148,7 +178,7 @@ export class BarelyDrawn extends BaseGame {
   // ---------- round flow ----------
   /** This artist's ink tank for the current round. */
   tank(id: string) {
-    return Math.round(this.inkMax * (this.mode === 'classic' ? CLASSIC_INK : 1) * (this.adaptive ? (this.tankFor.get(id) ?? 1) : 1));
+    return Math.round(this.inkMax * INK_SCALE * (this.mode === 'classic' ? CLASSIC_INK : 1) * (this.adaptive ? (this.tankFor.get(id) ?? 1) : 1));
   }
 
   private startRound() {
@@ -169,7 +199,7 @@ export class BarelyDrawn extends BaseGame {
     this.picked.clear();
     const taken = new Set<string>();
     for (const id of this.ctx.ids()) this.offers.set(id, this.offerFor(taken));
-    this.ctx.narrate(this.round === 1 ? (this.mode === 'classic' ? 'Pick a prompt to draw.' : 'Pick a prompt. Harder ones are worth more, if people get them.') : `Round ${this.round}. Pick your next prompt.${this.adaptive ? ' Heads up: the more people got your last drawing, the less ink you get now.' : ''}`);
+    this.ctx.narrate(this.round === 1 ? (this.mode === 'classic' ? 'Pick a prompt to draw.' : 'Pick a prompt. Harder ones are worth more, if people get them.') : `Round ${this.round}. Pick your next prompt.${this.adaptive && this.round === 2 ? ' Heads up: the more people got your last drawing, the less ink you get now.' : ''}`);
     this.go('pick', 12, () => this.endPick());
   }
 
@@ -180,6 +210,8 @@ export class BarelyDrawn extends BaseGame {
     if (this.picked.has(id)) throw new GameError('You already picked.');
     this.picked.set(id, p);
     this.used.add(p.key);
+    const set = this.setOf.get(p.key);
+    if (set) this.used.add('set:' + set.id);
   }
 
   private endPick() {
@@ -188,7 +220,7 @@ export class BarelyDrawn extends BaseGame {
     this.drawDone.clear();
     this.botStrokes.clear();
     for (const id of this.ctx.ids()) this.pads.set(id, this.ctx.pads.create(id, { inkMax: this.tank(id), colorCost: !!this.ctx.settings.colorCost, mono: !this.ctx.settings.colors }));
-    this.ctx.narrate("Draw! Erasing is free, but it won't give ink back.");
+    this.ctx.narrate(this.round === 1 ? "Draw! Erasing is free, but it won't give ink back." : 'Draw!');
     this.ctx.sfx('start');
     this.go('draw', this.drawTime, () => this.endDraw());
   }
@@ -379,6 +411,11 @@ export class BarelyDrawn extends BaseGame {
       // Not enough drawings to match; score nothing and move on.
       return this.endRound();
     }
+    if (this.sets) {
+      for (const e of drawn) e.options = [...(this.setOf.get(e.prompt.key)?.prompts ?? [e.prompt])].sort((a, b) => a.text.localeCompare(b.text));
+      this.lineupOptions = [...new Map(drawn.flatMap((e) => e.options!).map((p) => [p.key, p])).values()].sort((a, b) => a.text.localeCompare(b.text));
+      return this.openLineup(drawn, this.lineupOptions.length - drawn.length);
+    }
     const taken = new Set(this.entries.map((e) => e.prompt.key));
     const decoys: Prompt[] = [];
     const setting = this.ctx.settings.decoys;
@@ -407,6 +444,16 @@ export class BarelyDrawn extends BaseGame {
       decoys.push(p);
     }
     this.lineupOptions = [...drawn.map((e) => e.prompt), ...decoys].sort((a, b) => a.text.localeCompare(b.text));
+    this.openLineup(drawn, decoys.length);
+  }
+
+  /** The choices for one drawing: its own set in matched-set rooms, otherwise the shared list. */
+  private optionsFor(e: Entry | undefined) {
+    return (this.matchStyle === 'lineup' && e?.options) || this.lineupOptions;
+  }
+
+  private openLineup(drawn: Entry[], nDecoys: number) {
+    const decoys = { length: nDecoys };
     this.entries = this.ctx.rng.shuffle([...drawn]);
     this.entries.forEach((e, i) => {
       e.label = LABELS[i] ?? String(i + 1);
@@ -420,7 +467,7 @@ export class BarelyDrawn extends BaseGame {
       this.ctx.narrate(`Every drawing is up at once. Tap a prompt onto each one, then lock in.${fakes}`, true);
       return this.go('board', 20 + 6 * drawn.length, () => this.endLineup());
     }
-    this.ctx.narrate(`Line-up time. One drawing at a time: pick its prompt from the list.${fakes}`);
+    this.ctx.narrate(this.sets ? 'Line-up time. One drawing at a time: which of these six did they draw?' : `Line-up time. One drawing at a time: pick its prompt from the list.${fakes}`);
     this.nextLineup();
   }
 
@@ -440,7 +487,7 @@ export class BarelyDrawn extends BaseGame {
     if (e.artist === id) throw new GameError('You drew this one. Sit back.');
     const m = this.matches.get(id) ?? {};
     if (m[e.label]) throw new GameError('Already locked in.');
-    if (typeof key !== 'string' || !this.lineupOptions.some((p) => p.key === key)) throw new GameError('Pick a prompt.');
+    if (typeof key !== 'string' || !this.optionsFor(e).some((p) => p.key === key)) throw new GameError('Pick a prompt.');
     m[e.label] = key;
     this.matches.set(id, m);
     const waiting = this.ctx.activeIds().filter((g) => g !== e.artist && !this.matches.get(g)?.[e.label]);
@@ -586,7 +633,24 @@ export class BarelyDrawn extends BaseGame {
       { label: 'Drawings guessed', value: `${mine(id).filter((e) => e.correct.size).length} of ${mine(id).length}` },
       { label: 'Average ink left', value: mine(id).length ? `${Math.round((100 * mine(id).reduce((t, e) => t + e.inkLeft, 0)) / mine(id).length)}%` : '-' },
     ]]));
-    this.ctx.finish({ headline: `${scored.filter((e) => e.correct.size).length} of ${scored.length} drawings got guessed`, awards, stats });
+    const T = ACHIEVEMENT_TARGETS;
+    const achievements = Object.fromEntries(
+      this.ctx.ids().map((id) => {
+        const list: EarnedAchievement[] = [];
+        const own = mine(id);
+        const miserBest = own
+          .filter((e) => e.eligible.length >= 2 && e.correct.size / e.eligible.length >= 0.5)
+          .reduce((m, e) => Math.max(m, Math.round(e.inkLeft * 100)), -1);
+        if (miserBest >= T.bd_miser_ink_pct) list.push({ id: 'bd_miser', value: miserBest });
+        const guessable = this.all.filter((e) => !e.blank && e.artist !== id && e.eligible.includes(id)).length;
+        const myHits = hits.get(id) ?? 0;
+        const guessPct = guessable > 0 ? Math.round((100 * myHits) / guessable) : 0;
+        if (myHits >= T.bd_eye_min_hits && guessPct >= T.bd_eye_pct) list.push({ id: 'bd_eye', value: guessPct });
+        if (own.some((e) => e.eligible.length >= T.bd_sweep_min_guessers && e.correct.size === e.eligible.length)) list.push('bd_sweep');
+        return [id, list];
+      }),
+    );
+    this.ctx.finish({ headline: `${scored.filter((e) => e.correct.size).length} of ${scored.length} drawings got guessed`, awards, stats, achievements });
   }
 
   // ---------- input ----------
@@ -749,8 +813,8 @@ export class BarelyDrawn extends BaseGame {
           drawing: { label: this.lineupCur.label, pad: this.lineupCur.pad, artist: this.lineupCur.artist },
           n: this.li + 1,
           total: this.entries.length,
-          options: this.lineupOptions.map((p) => p.text),
-          decoys: this.lineupOptions.length - this.entries.length,
+          options: this.optionsFor(this.lineupCur).map((p) => p.text),
+          decoys: this.lineupCur.options ? this.lineupCur.options.length - 1 : this.lineupOptions.length - this.entries.length,
           done: [...this.matches].filter(([, m]) => m[this.lineupCur.label]).map(([g]) => g),
         };
       case 'board':
@@ -763,7 +827,7 @@ export class BarelyDrawn extends BaseGame {
           placed: Object.fromEntries([...this.matches].map(([g, m]) => [g, Object.keys(m).length])),
         };
       case 'lineupReveal':
-        return { ...base, drawings: this.entries.map((e) => this.entryPublic(e, true)), decoys: this.lineupOptions.filter((p) => !this.entries.some((e) => e.prompt.key === p.key)).map((p) => p.text) };
+        return { ...base, drawings: this.entries.map((e) => this.entryPublic(e, true)), decoys: this.sets ? [] : this.lineupOptions.filter((p) => !this.entries.some((e) => e.prompt.key === p.key)).map((p) => p.text) };
       case 'livePick':
         return { ...base, artist: this.liveArtist, artists: this.group, picked: [...this.picked.keys()], n: this.ti + 1, total: this.liveGroups.length };
       case 'liveDraw':
@@ -848,8 +912,8 @@ export class BarelyDrawn extends BaseGame {
           total: this.entries.length,
           artist: e.artist,
           mine: e.artist === id,
-          options: this.lineupOptions.map((p) => ({ value: p.key, label: p.text })),
-          picked: picked ? this.lineupOptions.find((p) => p.key === picked)?.text : null,
+          options: this.optionsFor(e).map((p) => ({ value: p.key, label: p.text })),
+          picked: picked ? this.optionsFor(e).find((p) => p.key === picked)?.text : null,
         };
       }
       case 'livePick':
@@ -944,7 +1008,7 @@ export class BarelyDrawn extends BaseGame {
     }
     const lc = this.phase === 'lineup' ? this.lineupCur : null;
     if (lc && lc.artist !== id && !this.matches.get(id)?.[lc.label]) {
-      const key = botGood(this.ctx.global, r, 1.1) ? lc.prompt.key : r.pick(this.lineupOptions).key;
+      const key = botGood(this.ctx.global, r, 1.1) ? lc.prompt.key : r.pick(this.optionsFor(lc)).key;
       return this.action(id, 'match', { key });
     }
   }

@@ -3,15 +3,40 @@
 // and the scene adds a crowd, dust, boost flames, splashes, a live order board and commentary.
 // The simulation is untouched: this only draws the frames the server sent.
 import { useEffect, useRef } from 'react';
-import { ARENA_EVENTS, BRAWL_EVENTS, COURSE, JUMP, POND, ST, TUG_TIE, hillAngle, legAt, legHeight, type EventId, type Leg, type PartId, type Robot, type Slot } from '../../../shared/botched-rules';
+import type { Bot, Frame, World } from './three/world';
+import { ARENA_EVENTS, BRAWL_EVENTS, COURSE, DECOY, JUMP, OIL, SAIL, POND, POTATO, RUMBLE, SLOTS, ST, TUG_TIE, hillAngle, hotHeight, hotLegs, legAt, legHeight, ringAt, rumbleLine, rumbleWidth, type EventId, type GadgetLog, type HotRun, type Leg, type PartId, type Robot, type Slot } from '../../../shared/botched-rules';
 import type { PlayerInfo } from '../../../shared/types';
 import { lerpFrame } from './Robot';
+import { playSfx } from '../../audio';
+import { characterPic } from '../../ui/character';
+import { graphics } from '../../ui/graphics';
 
 /** Seconds of "3, 2, 1, GO" before the frames start. Matches COUNTDOWN in server/games/botched.ts. */
 export const COUNTDOWN = 3;
+/** Replays run at this share of real speed, and start this long after the finish. */
+const SLOW = 0.4, REPLAY_AT = 1.4, REPLAY = 6;
+/** The moment worth seeing again: a tight finish, the last robot out, the winning jump, or else the biggest upset. `t` in simulation seconds. */
+function highlight(S: any, kind: EventId): { t: number; who: number } | null {
+  const F: number[][][] = S.frames, hits: { t: number; who: number; st: number }[] = [];
+  for (let k = 1; k < F.length; k++) F[k].forEach((f, i) => { if (f[3] !== F[k - 1][i]?.[3]) hits.push({ t: k * S.dt, who: i, st: f[3] }); });
+  const of = (...st: number[]) => hits.filter((h) => st.includes(h.st));
+  if (ARENA_EVENTS.includes(kind) || kind === 'potato') return of(ST.out).at(-1) ?? of(ST.flipped).at(-1) ?? null;
+  const best = (S.value as number[] | undefined)?.indexOf(Math.max(...(S.value ?? [0]))) ?? -1, home = of(ST.done);
+  if (kind === 'jump') return home.find((h) => h.who === best) ?? home[0] ?? null;
+  const close = home.length > 1 && home[1].t - home[0].t < 1.2 * S.speed;
+  return (close ? home[0] : (of(ST.out).at(-1) ?? of(ST.flipped)[0] ?? home[0] ?? of(ST.sunk).at(-1))) ?? null;
+}
 
 type V3 = [number, number, number];
-interface Cam { x: number; y: number; z: number; s: number; cx: number; cy: number }
+interface Cam { x: number; y: number; z: number; s: number; cx: number; cy: number; /** The 3D camera, when there is one: where a spot lands on this canvas. */ view?: (x: number, y: number, z: number) => [number, number] }
+
+// ---------- 3D ----------
+type World3D = typeof import('./three/world');
+let world3D: World3D | null = null, fetching: Promise<unknown> | null = null;
+/** Fetches the 3D stadium (big, so only when Botched is on). Without it, or without WebGL, everything is drawn flat as before. */
+export function loadStadium3D() {
+  fetching ??= import('./three/world').then((m) => (world3D = m)).catch((e) => console.warn('The 3D stadium is unavailable; drawing it flat.', e));
+}
 interface Poly { v: V3[]; f: number[][]; color: string; glow?: boolean; wing?: true }
 interface Pose { x: number; y: number; z: number; yaw: number; pitch: number; flip: boolean; sc: number }
 
@@ -26,7 +51,7 @@ const dot = (a: V3, b: V3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 const sub = (a: V3, b: V3): V3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 const cross = (a: V3, b: V3): V3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
-const P = (c: Cam, X: number, Y: number, Z: number): [number, number] => [c.cx + (X - c.x + (Y - c.y) * KX) * c.s, c.cy - (Z - c.z + (Y - c.y) * KY) * c.s];
+const P = (c: Cam, X: number, Y: number, Z: number): [number, number] => c.view ? c.view(X, Y, Z) : [c.cx + (X - c.x + (Y - c.y) * KX) * c.s, c.cy - (Z - c.z + (Y - c.y) * KY) * c.s];
 /** Small deterministic hash in [0, 1). */
 const hash = (n: number) => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
 
@@ -72,9 +97,12 @@ function plate(profile: [number, number][], y0: number, y1: number, color: strin
 const PART_COLOR: Record<PartId, string> = {
   booster: '#8d99ae', motor: '#6c757d', bigWheels: '#222', grippy: '#222', armor: '#adb5bd', counterweight: '#343a40',
   hammer: '#b08968', wedge: '#ced4da', battery: '#2a9d8f', suspension: '#ffb703', wings: '#f1f3f5', floats: '#ffd60a',
-  fan: '#90e0ef', spikes: '#6a994e', scoop: '#e9c46a', magnet: '#e63946', treads: '#2b2b2b', spring: '#f4a261',
+  fan: '#90e0ef', spikes: '#6a994e', magnet: '#e63946', treads: '#2b2b2b',
   nitro: '#7b2cbf', gyro: '#4cc9f0', forcefield: '#80ffdb',
   riserBlocks: '#bc6c25', waterJet: '#0077b6', flywheel: '#dee2e6',
+  pontoons: '#ffd166', plow: '#f4a261', springLegs: '#c77dff', rotor: '#adb5bd', bumper: '#e76f51', solar: '#1d3557',
+  grappler: '#8d6e63', decoy: '#ffafcc', ballast: '#495057', overclock: '#06d6a0', minibot: '#ef476f', remote: '#a084ca',
+  oil: '#343a40', spikeGun: '#db6567', balloon: '#ff5d73', sail: '#f4f1de', repair: '#42a99b', sponsor: '#ffd166', mystery: '#a084ca',
 };
 
 interface Built { polys: Poly[]; top: number; booster: { at: V3; dir: V3 } | null; waterJet: V3 | null }
@@ -146,18 +174,32 @@ function buildRobot(r: Robot, color: string): Built {
         polys.push(box(x0 - .1, x1 + .1, inner, outer, zw, zw + .06, c, { wing: true }));
         polys.push(box(x0 - .11, x0 - .04, inner, outer, zw + .006, zw + .068, shade(c, .72), { wing: true }));
       }
+    } else if (part === 'balloon') {
+      polys.push(box(x - .02, x + .02, -.02, .02, za, za + .55, '#d8e7ec'));
+      for (const [r0, r1, h0, h1] of [[.1, .26, .5, .62], [.26, .34, .62, .78], [.34, .34, .78, .98], [.34, .24, .98, 1.14], [.24, .08, 1.14, 1.22]])
+        polys.push(extrude([[r0, h0], [r1, h1]].map(([rad, h]) => Array.from({ length: 10 }, (_, i): V3 => [x + Math.cos(i * Math.PI / 5) * rad, Math.sin(i * Math.PI / 5) * rad, za + h])), c));
+    } else if (part === 'sail') {
+      polys.push(box(x - .03, x + .03, -.03, .03, za, za + 1.05, '#8b5e3c'));
+      // Bellied forward: the wind comes from the robots ahead, swirling in behind them.
+      const belly = [[-.5, 0], [-.25, .16], [0, .22], [.25, .16], [.5, 0]];
+      polys.push(extrude([[za + .22, 1], [za + .98, .8]].map(([h, w]) => [...belly.map(([y, b]): V3 => [x + .04 + b, y * w, h]), ...belly.slice().reverse().map(([y, b]): V3 => [x + .01 + b, y * w, h])]), c));
+      polys.push(extrude([[za + .5, .95], [za + .68, .88]].map(([h, w]) => [...belly.map(([y, b]): V3 => [x + .055 + b, y * w, h]), ...belly.slice().reverse().map(([y, b]): V3 => [x + b, y * w, h])]), '#e07a5f'));
+    } else if (part === 'spikeGun') {
+      polys.push(box(x0, x1 - .08, -.24, .24, za, zb, c));
+      for (const y of [-.15, 0, .15]) { polys.push(tube(x1 - .1, x1 + .12, y, z, .05, '#495057')); polys.push(tube(x1 + .12, x1 + .26, y, z, .018, '#e2edf0')); }
+    } else if (part === 'sponsor') {
+      polys.push(box(slot === 'rear' ? x1 - .06 : x0, slot === 'front' ? x0 + .06 : x1, -.3, .3, za, slot === 'front' || slot === 'rear' ? zb : za + .06, c));
     } else if (part === 'floats') {
       if (slot.startsWith('top')) for (const y of [-.34, .34]) polys.push(tube(x0 - .11, x1 + .11, y, za + .15, .14, c));
       else for (const y of [-.76, .76]) {
         polys.push(box(-.53, .53, Math.min(0, y), Math.max(0, y), z0, z0 + .08, cap));
         polys.push(tube(-.92, .92, y, z0 + .06, .18, c));
       }
-    } else if (part === 'wedge' || part === 'scoop') {
+    } else if (part === 'wedge') {
       const dir = slot === 'front' ? 1 : -1;
       const root = dir * (hl - .05), lip = root + dir * .61;
       const floor = .075 + lift;
-      polys.push(plate(part === 'scoop' ? [[root, za + .27], [lip - dir * .18, floor + .03], [lip, floor + .07], [lip, floor], [root, za + .17]] :
-        [[root, floor], [lip, floor], [root, za + .29]], -.55, .55, c));
+      polys.push(plate([[root, floor], [lip, floor], [root, za + .29]], -.55, .55, c));
     } else if (part === 'armor') {
       if (slot === 'front') polys.push(box(hl - .03, hl + .14, -.62, .62, za - .06, zb + .08, c));
       else if (slot === 'rear') polys.push(box(-hl - .14, -hl + .03, -.62, .62, za - .06, zb + .08, c));
@@ -312,6 +354,77 @@ function emit(list: Part[], n: number, at: V3, o: { spread?: number; up?: number
   }
 }
 
+// ---------- the crowd ----------
+/** How tall people are, in metres: the players' characters by the barrier, and spectators in the front row, shrinking a little with every row back. */
+const FAN_TALL = 2.25, SEATED = 1.35, ROW_SHRINK = 0.93;
+const HAIR = ['#3b2417', '#5b3a29', '#1f1a17', '#a9743a', '#d9b36c', '#7a2e1d'];
+const SKIN = ['#f1c27d', '#e0ac69', '#c68642', '#8d5524', '#ffdbac'];
+/** One spectator standing at (x, y) in pixels, `u` pixels tall. Big head and stubby body, like the players' characters. `h` (0 to 1) picks the looks. */
+function drawSpectator(ctx: CanvasRenderingContext2D, x: number, y: number, u: number, h: number, el: number) {
+  const shirt = CROWD[Math.floor(h * 97) % CROWD.length], skin = SKIN[Math.floor(h * 53) % SKIN.length], hair = HAIR[Math.floor(h * 71) % HAIR.length];
+  const wave = Math.sin(el * (5 + h * 4) + h * 30), up = h > 0.72 && wave > -0.2;
+  const headY = y - u * 0.7, r = u * 0.25;
+  ctx.lineCap = 'round';
+  ctx.strokeStyle = shirt;
+  ctx.lineWidth = u * 0.13;
+  for (const side of [-1, 1]) {
+    ctx.beginPath();
+    ctx.moveTo(x + side * u * 0.17, y - u * 0.38);
+    if (up) ctx.lineTo(x + side * u * (0.33 + wave * 0.04), y - u * 0.74);
+    else ctx.lineTo(x + side * u * 0.26, y - u * 0.16);
+    ctx.stroke();
+  }
+  ctx.fillStyle = shirt;
+  ctx.beginPath();
+  ctx.roundRect(x - u * 0.21, y - u * 0.5, u * 0.42, u * 0.5, [u * 0.16, u * 0.16, u * 0.06, u * 0.06]);
+  ctx.fill();
+  ctx.fillStyle = hair;
+  ctx.beginPath(); ctx.arc(x, headY - u * 0.03, r * 1.08, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = skin;
+  ctx.beginPath(); ctx.ellipse(x, headY + u * 0.035, r * 0.92, r * 0.86, 0, 0, Math.PI * 2); ctx.fill();
+  if (u < 16) return; // too small to have a face
+  ctx.fillStyle = '#23191a';
+  for (const side of [-1, 1]) { ctx.beginPath(); ctx.arc(x + side * u * 0.085, headY + u * 0.03, u * 0.027, 0, Math.PI * 2); ctx.fill(); }
+}
+type Mood = 'idle' | 'cheer' | 'sad';
+export interface Fan { p: PlayerInfo; at: number }
+/** Metres of stand per seat along a track; the row of players repeats, so a few are always somewhere in the shot. */
+const SEAT = 4.2;
+/** Angle round the arena where player i of n stands. */
+const arenaSpot = (i: number, n: number) => Math.PI * (0.14 + (0.72 * (i + 0.5)) / n);
+function drawFans(ctx: CanvasRenderingContext2D, cam: Cam, fans: Fan[], mood: (f: Fan) => Mood, el: number, where: 'track' | 'arena' | 'tug', size: number, ground: (x: number) => number, lanes: number, spans: [number, number][]) {
+  if (!fans.length) return;
+  const draw = (f: Fan, i: number, x: number, y: number, z: number, h = FAN_TALL) => {
+    const m = mood(f);
+    const beat = el * 3.4 + i * 0.37;
+    const pic = characterPic(f.p, m, Math.floor(beat) % 2);
+    if (!pic) return;
+    const [px, py] = P(cam, x, y, z + (m === 'cheer' ? Math.abs(Math.sin(beat * Math.PI)) * 0.35 : 0));
+    const w = h * 1.5 * cam.s;
+    ctx.drawImage(pic, px - w / 2, py - w * 0.96, w, w);
+  };
+  if (where === 'arena') {
+    // Spread along the front row of the stands behind the ring.
+    const r = size + 3.4;
+    fans.forEach((f, i) => {
+      const a = arenaSpot(i, fans.length);
+      draw(f, i, Math.cos(a) * r, Math.sin(a) * r, 0.1);
+    });
+  } else if (where === 'tug') {
+    const y = (lanes - 1) * TUG_LANE + 4.2;
+    fans.forEach((f, i) => draw(f, i, -13 + (26 * (i + 0.5)) / fans.length, y, 0));
+  } else {
+    const [x0, x1] = viewRange(cam, size);
+    for (let k = Math.floor(x0 / SEAT); k * SEAT <= x1; k++) {
+      // Everyone in turn, starting one further along each time round.
+      const n = fans.length, block = Math.floor(k / n), seat = (((k - block * n + block) % n) + n) % n;
+      const x = k * SEAT + hash(k) * 2.4;
+      if (spans.some(([a, b]) => x > a - 1 && x < b + 1)) continue;
+      draw(fans[seat], seat, x, size + 2.6, ground(x));
+    }
+  }
+}
+
 // ---------- event layouts ----------
 type Kind = EventId;
 /** Events set on ice or snow: colder sky, snowfall, snowbanks. */
@@ -382,12 +495,15 @@ function waterSpans(kind: Kind, legs?: Leg[]): [number, number][] {
   if (legs) return legs.filter((g) => g.kind === 'water').map((g) => [g.from, g.to]);
   return kind === 'water' ? [[POND.dock, POND.far]] : [];
 }
+/** Rumble Run: how far apart the shared lane is drawn, per metre sideways in the simulation. */
+const RUMBLE_LANE = 1.6;
 function surface(kind: Kind, x: number, legs?: Leg[]): string {
   if (legs) { const g = legAt(legs, Math.max(0, x)); return g.kind === 'kicker' ? 'ramp' : g.kind === 'ramp' && kind === 'pass' ? 'snow' : x < 0 ? 'flat' : g.kind; }
   if (kind === 'water') return x < POND.dock ? 'dock' : x < POND.far ? 'water' : 'grass';
   if (kind === 'obstacle') { const s = COURSE.find((g) => x >= g.from && x < g.to); return s ? s.kind : 'flat'; }
   if (kind === 'jump') return x > JUMP.runway ? 'sand' : 'flat';
   if (kind === 'hill') return 'dirt';
+  if (kind === 'rumble') return x >= RUMBLE.rough[0] && x < RUMBLE.rough[1] ? 'rough' : 'flat';
   if (kind === 'ice') return 'ice';
   if (kind === 'mud') return 'mud';
   return 'flat';
@@ -396,15 +512,17 @@ const SURF: Record<string, [string, string]> = {
   flat: ['#4a4e69', '#555a78'], rough: ['#7f6a55', '#8c7660'], log: ['#7f6a55', '#8c7660'], ramp: ['#9a8c98', '#a99ba6'], gravel: ['#a8a29e', '#b5afab'],
   water: ['#2a9df4', '#3aa9f8'], dock: ['#a47148', '#b07d52'], grass: ['#6a994e', '#73a456'], sand: ['#e9c46a', '#efcc78'], dirt: ['#9c6644', '#a86f4b'],
   ice: ['#cfe8f5', '#e2f2fa'], mud: ['#5a3d24', '#654429'], snow: ['#eef4f8', '#f8fbfd'],
+  shallow: ['#5fb6d9', '#6cc0e0'], belt: ['#2f3e46', '#3a4a52'], sidebelt: ['#3d3a4b', '#474457'], magnet: ['#7d4f5b', '#8a5966'],
+  lava: ['#c1440e', '#e0611a'],
 };
 
 interface Msg { text: string; at: number; color?: string }
 
 // ---------- the component ----------
-export function Stadium({ sim, robots, players }: { sim: any; robots: Robot[]; players: (PlayerInfo | undefined)[] }) {
-  const ref = useRef<HTMLCanvasElement>(null);
-  const live = useRef({ sim, robots, players });
-  live.current = { sim, robots, players };
+export function Stadium({ sim, robots, players, crowd = [] }: { sim: any; robots: Robot[]; players: (PlayerInfo | undefined)[]; /** Everyone in the game, to hide in the stands. `at`: whose robot they cheer for (its index here), or -1. */ crowd?: Fan[] }) {
+  const ref = useRef<HTMLCanvasElement>(null), hostRef = useRef<HTMLDivElement>(null);
+  const live = useRef({ sim, robots, players, crowd });
+  live.current = { sim, robots, players, crowd };
   useEffect(() => {
     const cv = ref.current!;
     const ctx = cv.getContext('2d')!;
@@ -414,28 +532,49 @@ export function Stadium({ sim, robots, players }: { sim: any; robots: Robot[]; p
     const n = live.current.robots.length;
     const arena = ARENA_EVENTS.includes(kind);
     const brawl = BRAWL_EVENTS.includes(kind);
-    const legs: Leg[] | undefined = live.current.sim.extra.legs;
-    const spans = waterSpans(kind, legs);
+    // Hot Potato: the ground under the whole track changes with time, so its one leg is refreshed every frame.
+    let hot: HotRun | undefined = live.current.sim.extra.hot;
+    let legs: Leg[] | undefined = live.current.sim.extra.legs;
+    let holderWas = -1, passedAt = -9, surfaceWas = 0;
+    let spans = waterSpans(kind, legs);
     const wet = (x: number) => spans.some(([a, b]) => x >= a && x < b);
     const icy = (x: number) => kind === 'ice' || kind === 'icesumo' || (!!legs && legAt(legs, Math.max(0, x)).kind === 'ice');
+    const here0 = (x: number) => (legs ? legAt(legs, Math.max(0, x)).kind : kind);
     /** When each robot started spinning out on the ice (for the spin animation). */
     const spinAt: number[] = [];
     const wingOpen: number[] = [];
+    /** Each robot's decoy's health last frame. */
+    const decoyLeft: number[] = [];
+    /** How many of the gadget events so far have been announced. */
+    const told = { slicks: 0, hits: 0, shots: 0, pops: 0 };
     const tug = kind === 'tug';
     let tugRound = -1, tugBanner = 0;
     const tugDone = new Set<string>();
-    const LANE = n > 10 ? 2 : n > 8 ? 2.3 : 2.7;
-    const TW = n * LANE + 1.4;
-    const laneY = (i: number) => 1.4 + i * LANE;
+    // Relay: one lane per team. Rumble Run: everyone shares one wide lane.
+    const relay: { teams: number[][]; ends: number[] } | undefined = live.current.sim.extra.relay;
+    const shared = !!live.current.sim.extra.shared;
+    const teamOf = (i: number) => (relay ? relay.teams.findIndex((t) => t.includes(i)) : i);
+    const lanes = relay ? relay.teams.length : n;
+    const LANE = shared ? RUMBLE_LANE : lanes > 10 ? 2 : lanes > 8 ? 2.3 : 2.7;
+    const TW = shared ? 2 * (rumbleLine(n) * LANE + 0.9) : lanes * LANE + 1.4;
+    const laneY = (i: number) => 1.4 + teamOf(i) * LANE;
+    /** Live fights: the play head trails the newest frame a little, so it stays smooth when an update is late. */
+    let head = 0;
     const len: number = live.current.sim.extra.length ?? 100;
-    const ground = groundFn(kind, len, legs);
+    let ground = groundFn(kind, len, legs);
     const cam: Cam = { x: 0, y: arena ? 0 : TW / 2, z: 0, s: 22, cx: VW / 2, cy: VH * 0.56 };
     const parts: Part[] = [];
     const msgs: Msg[] = [];
     const prev: { st: number; x: number; y: number; z: number; hp: number }[] = [];
     const flags = new Set<string>();
     let leader = -1, leaderSince = 0, finishers = 0;
-    const say = (text: string, el: number, color?: string) => { msgs.push({ text, at: el, color }); if (msgs.length > 4) msgs.shift(); };
+    /** How excited the crowd is; every bit of commentary stirs it up. */
+    let buzz = 0;
+    /** Set while a replay is running; `done` once it has been shown. */
+    let replay: { t: number; who: number; at: number } | null = null, replayed = false, endedAt = 0, now3 = 0;
+    let world: World | null = null, flat = false;
+    loadStadium3D();
+    const say = (text: string, el: number, color?: string) => { buzz = 1; if (replay) return; msgs.push({ text, at: el, color }); if (msgs.length > 4) msgs.shift(); };
 
     const resize = () => {
       const dpr = Math.min(2, window.devicePixelRatio || 1);
@@ -448,22 +587,56 @@ export function Stadium({ sim, robots, players }: { sim: any; robots: Robot[]; p
     ro.observe(cv);
 
     const tick = (now: number) => {
-      const { sim: S, robots: R, players: PL } = live.current;
+      const { sim: S, robots: built, players: PL } = live.current;
+      // In a fight the decoy drives itself, so it isn't on its robot.
+      const R = arena || shared ? built.map((r) => { const s = SLOTS.find((x) => r[x] === 'decoy'); return s ? { ...r, [s]: undefined } : r; }) : built.slice();
       const dtR = Math.min(0.1, (now - last) / 1000);
       last = now;
       const el = (now - t0) / 1000;
-      const simT = Math.max(0, el - COUNTDOWN) * S.speed;
-      const k = Math.min(S.frames.length - 1, simT / S.dt);
-      const ended = k >= S.frames.length - 1;
+      const end = S.frames.length - 1;
+      if (S.live) {
+        head = Math.min(end, head + dtR / S.dt);
+        if (end - head > 4) head = end - 1.5;
+      }
+      let k = S.live ? head : Math.min(end, (Math.max(0, el - COUNTDOWN) * S.speed) / S.dt);
+      let simT = S.live ? head * S.dt : Math.max(0, el - COUNTDOWN) * S.speed;
+      const ended = k >= end && (!S.live || S.over);
+      if (ended && !endedAt) endedAt = el;
+      if (ended && S.replay && !replayed && el > endedAt + REPLAY_AT) {
+        replayed = true;
+        const h = highlight(S, kind);
+        if (h && end > 10) { replay = { ...h, at: el }; prev.length = 0; parts.length = 0; world?.rewind(); playSfx('whoosh'); }
+      }
+      if (replay) {
+        // It ends a moment after the big moment.
+        const long = (REPLAY - 1.6) * SLOW * S.speed, from = Math.max(0, replay.t - long * 0.72), at = from + (el - replay.at) * SLOW * S.speed;
+        if (at > Math.min(end * S.dt, from + long)) { replay = null; prev.length = 0; world?.rewind(); }
+        else { simT = at; k = Math.min(end, at / S.dt); }
+      }
+      now3 = replay ? replay.at + (el - replay.at) * SLOW : el;
+      for (const [t, i] of (S.extra.gadgets as GadgetLog | undefined)?.pops ?? []) {
+        const at = t <= simT && SLOTS.find((x) => R[i][x] === 'balloon');
+        if (at) R[i] = { ...R[i], [at]: undefined };
+      }
       const name = (i: number) => PL[i]?.name ?? 'Robot';
       const col = (i: number) => PL[i]?.color ?? '#888';
       const fr = R.map((_, i) => lerpFrame(S.frames, k, i));
 
       ctx.setTransform(cv.width / VW, 0, 0, cv.height / VH, 0, 0);
 
+      if (hot) {
+        hot = S.extra.hot as HotRun; // live runs add blasts and gates as they happen
+        legs = hotLegs(hot, simT);
+        spans = waterSpans(kind, legs);
+        const run = hot;
+        ground = (x) => (x < 0 ? 0 : hotHeight(run, simT, x));
+        const now = hot.surfaces.filter((g) => g.at <= simT).length - 1;
+        if (now !== surfaceWas) { surfaceWas = now; playSfx('whoosh'); }
+      }
+
       // poses
       const fi = Math.floor(k);
-      const rd: number = tug ? S.extra.roundAt[fi] ?? 0 : 0;
+      const rd: number = tug ? S.frames[fi]?.[0]?.[4] ?? 0 : 0;
       const round = tug ? S.extra.rounds[rd] : null;
       const poses: { pose: Pose; st: number; alpha: number; hp: number }[] = fr.map((f, i) => {
         const [x, y, rot, st, hp] = f;
@@ -477,7 +650,7 @@ export function Stadium({ sim, robots, players }: { sim: any; robots: Robot[]; p
           return { pose: { x: side * (TUG_GAP + TUG_K * v) + strain, y: 1.5 + m * TUG_LANE, z: 0, yaw: side < 0 ? 0 : Math.PI, pitch: el > COUNTDOWN && !ended ? 0.12 : 0, flip: false, sc: 1.35 }, st, alpha: 1, hp: v };
         }
         if (arena) {
-          const dist = Math.hypot(x, y), Rr = S.extra.radius;
+          const dist = Math.hypot(x, y), Rr = ringAt(kind as EventId, S.extra.radius, simT);
           const fall = st === ST.out && dist > Rr ? -Math.min(6, (dist - Rr) * 3) : st === ST.stuck && dist > Rr ? -0.45 : 0;
           return { pose: { x, y, z: fall, yaw: rot, pitch: 0, flip: st === ST.flipped, sc: 1.25 }, st, alpha: st === ST.out ? 0.35 : 1, hp };
         }
@@ -486,11 +659,12 @@ export function Stadium({ sim, robots, players }: { sim: any; robots: Robot[]; p
         const pitch = kind === 'hill' || kind === 'jump' || legs ? (flip ? 0 : rot) : kind === 'obstacle' && x >= 31 && x < 46 ? 0.35 : 0;
         // Spinning out on ice: two and a half turns that slow down as the robot stops.
         let yaw = 0;
-        if (st === ST.stuck && icy(x) && spinAt[i] != null) {
-          const p = clamp((el - spinAt[i]) / (1.5 / S.speed), 0, 1);
+        if ((st === ST.spin || (st === ST.stuck && icy(x))) && spinAt[i] != null) {
+          const p = clamp((now3 - spinAt[i]) / ((st === ST.spin ? OIL.spin : 1.5) / S.speed), 0, 1);
           yaw = Math.PI * 5 * (1 - (1 - p) * (1 - p));
         }
-        return { pose: { x, y: laneY(i), z, yaw, pitch, flip, sc: 1.35 }, st, alpha: st === ST.sunk ? 0.3 : 1, hp };
+        const ly = shared ? TW / 2 + (f[5] ?? 0) * LANE : laneY(i);
+        return { pose: { x, y: ly, z, yaw, pitch, flip, sc: shared ? 1.2 : 1.35 }, st, alpha: st === ST.sunk ? 0.3 : st === ST.out && shared ? 0.45 : 1, hp };
       });
 
       // commentary and bursts from state changes
@@ -502,20 +676,35 @@ export function Stadium({ sim, robots, players }: { sim: any; robots: Robot[]; p
           if (st !== p.st) {
             if (st === ST.boost && !flags.has(`b${i}`)) { flags.add(`b${i}`); say(`${name(i)} fires the booster!`, el, col(i)); }
             if (st === ST.flipped) { say(`${name(i)} is upside down!`, el, col(i)); emit(parts, 26, [x, py, pz + 0.8], { colors: ['#ffd166', '#fff', '#ff9f1c'], spread: 3, up: 4, life: 0.7, size: 0.15 }); }
+            if (st === ST.spin) { spinAt[i] = now3; say(`${name(i)} hits the oil!`, el, col(i)); emit(parts, 18, [x, py, pz + 0.2], { colors: ['#120e1a', '#3b3050', '#8f7ac0'], spread: 3, up: 2, life: 0.8, size: 0.2 }); }
             if (st === ST.stuck) {
               const here = legs ? legAt(legs, Math.max(0, x)).kind : kind;
               if (icy(x) && !arena) {
-                spinAt[i] = el;
+                spinAt[i] = now3;
                 emit(parts, 24, [x, py, pz + 0.2], { colors: ['#ffffff', '#dff1fb', '#bfe3f5'], spread: 4, up: 2, life: 0.9, size: 0.2, g: 3 });
               }
-              say(kind === 'moat' ? `${name(i)} is in the moat!` : kind === 'hill' ? `${name(i)} has run out of puff.` : icy(x) ? `${name(i)} spins out!` : here === 'mud' ? `${name(i)} is stuck in the mud!` : wet(x) ? `${name(i)} belly-flops!` : `${name(i)} is stuck on a log!`, el, col(i));
+              say(kind === 'moat' ? `${name(i)} is in the moat!` : kind === 'hill' ? `${name(i)} has run out of puff.` : icy(x) ? `${name(i)} spins out!` :
+                here === 'magnet' ? `${name(i)} is stuck to the magnet!` : here === 'sidebelt' ? `${name(i)} tips over on the side belt!` : here === 'lava' ? `${name(i)} overheats!` : here === 'kicker' ? `${name(i)} botches the landing!` :
+                shared ? `${name(i)} got hammered!` : here === 'mud' ? `${name(i)} is stuck in the mud!` : wet(x) ? `${name(i)} belly-flops!` : `${name(i)} is stuck on a log!`, el, col(i));
             }
             if (st === ST.sunk) { say(`${name(i)} has sunk!`, el, col(i)); }
-            if (st === ST.out) { say(arena ? `${name(i)} is out!` : `${name(i)} has come to a stop.`, el, col(i)); emit(parts, 30, [x, py, pz + 0.5], { colors: ['#ffd166', '#ef476f', '#fff'], spread: 3, up: 4, life: 0.8, size: 0.18 }); }
+            if (st === ST.out) { say(hot ? `BOOM! ${name(i)} is out!` : arena ? `${name(i)} is out!` : shared ? `${name(i)} is wrecked!` : here0(x) === 'lava' ? `${name(i)} cooked its battery on the lava.` : `${name(i)} has come to a stop.`, el, col(i)); emit(parts, 30, [x, py, pz + 0.5], { colors: ['#ffd166', '#ef476f', '#fff'], spread: 3, up: 4, life: 0.8, size: 0.18 });
+              if (hot) {
+                emit(parts, 70, [x, py, pz + 0.9], { colors: ['#ff7b2e', '#ffd166', '#fff3c4', '#ef476f'], spread: 9, up: 9, life: 0.9, size: 0.38 });
+                emit(parts, 26, [x, py, pz + 0.9], { colors: ['#444', '#666', '#888'], spread: 4, up: 3, life: 1.8, size: 0.7, g: -0.5 });
+                emit(parts, 24, [x, py, pz + 0.9], { colors: ['#e9c46a', '#f3e3b0'], spread: 7, up: 10, life: 1.4, size: 0.24, g: 9 });
+                playSfx('crash');
+              } }
             if (st === ST.air && !flags.has(`a${i}`)) { flags.add(`a${i}`); say(`${name(i)} takes off!`, el, col(i)); }
-            if (st === ST.done) {
+            const team = relay?.teams[teamOf(i)];
+            if (st === ST.done && team && team[team.length - 1] !== i) {
+              const nx = team[team.indexOf(i) + 1];
+              say(`${name(i)} hands off to ${name(nx)}!`, el, col(i));
+              emit(parts, 16, [x, py, pz + 1], { colors: ['#ffd166', '#fff'], spread: 2, up: 3, life: 0.6, size: 0.14 });
+            } else if (st === ST.done) {
               finishers++;
               if (kind === 'jump') say(`${name(i)} lands at ${Math.max(0, x - JUMP.runway).toFixed(1)} m!`, el, col(i));
+              else if (hot) say(`${name(i)} never got caught!`, el, col(i));
               else say(finishers === 1 ? `${name(i)} wins it!` : `${name(i)} crosses the line.`, el, col(i));
               emit(parts, 50, [x, py, pz + 1.5], { colors: ['#ef476f', '#ffd166', '#06d6a0', '#118ab2', '#f15bb5', '#fff'], spread: 4, up: 6, life: 1.6, size: 0.22, g: 4 });
             }
@@ -537,10 +726,12 @@ export function Stadium({ sim, robots, players }: { sim: any; robots: Robot[]; p
       });
 
       // leader changes in races
+      const prog = (i: number) => (relay ? fr[i][4] : fr[i][0]);
       if (!arena && !tug && kind !== 'jump' && el > COUNTDOWN + 1.5 && !ended) {
         let best = -1;
-        fr.forEach((f, i) => { if (f[3] !== ST.sunk && (best < 0 || f[0] > fr[best][0] + 0.3)) best = i; });
-        if (best >= 0 && best !== leader && fr[best][0] > 5) {
+        fr.forEach((f, i) => { if (f[3] !== ST.sunk && f[3] !== ST.out && (best < 0 || prog(i) > prog(best) + 0.3)) best = i; });
+        if (relay && best >= 0) best = relay.teams[teamOf(best)].find((m) => fr[m][3] !== ST.done) ?? best;
+        if (best >= 0 && best !== leader && prog(best) > 5) {
           if (leader >= 0 && el - leaderSince > 1.5) say(`${name(best)} takes the lead!`, el, col(best));
           leader = best;
           leaderSince = el;
@@ -556,7 +747,7 @@ export function Stadium({ sim, robots, players }: { sim: any; robots: Robot[]; p
           const v = fr[a][0];
           const key = `${rd}-${m}`;
           // Round over (the pause frames before the next round): a rope near the middle is a tie.
-          const over = ended || (S.extra.roundAt[fi + 3] ?? rd + 1) !== rd;
+          const over = ended || (S.live ? !!round.over : (S.frames[fi + 3]?.[0]?.[4] ?? rd + 1) !== rd);
           if (over && Math.abs(v) < TUG_TIE && !tugDone.has(key)) {
             tugDone.add(key);
             say(`${name(a)} and ${name(b)} tie! Half a win each.`, el);
@@ -583,7 +774,7 @@ export function Stadium({ sim, robots, players }: { sim: any; robots: Robot[]; p
         Object.assign(cam, { x: 0, y: 0, z: 0, s, cx: VW / 2 - 40, cy: VH * 0.58 });
       } else {
         // Follow the robots still going (sunk ones drop out of the shot); if every robot has sunk, frame where they went down.
-        const afloat = poses.filter((p) => p.st !== ST.sunk);
+        const afloat = poses.filter((p) => p.st !== ST.sunk && !((hot || shared) && p.st === ST.out));
         const shot = afloat.length ? afloat : poses;
         const xs = shot.map((p) => p.pose.x);
         const zs = shot.map((p) => p.pose.z);
@@ -604,35 +795,139 @@ export function Stadium({ sim, robots, players }: { sim: any; robots: Robot[]; p
       }
 
       // particles update
+      const dtP = replay ? dtR * SLOW : dtR;
       for (const p of parts) {
-        p.life += dtR;
-        p.vz -= p.g * dtR;
-        p.x += p.vx * dtR; p.y += p.vy * dtR; p.z += p.vz * dtR;
+        p.life += dtP;
+        p.vz -= p.g * dtP;
+        p.x += p.vx * dtP; p.y += p.vy * dtP; p.z += p.vz * dtP;
       }
       for (let i = parts.length - 1; i >= 0; i--) if (parts[i].life > parts[i].max) parts.splice(i, 1);
 
       // ---- draw ----
-      drawBackdrop(ctx, cam, kind);
-      if (tug) drawTugField(ctx, cam, S.extra.rounds, rd, el, fr);
-      else if (arena) drawArena(ctx, cam, S, el);
-      else drawTrack(ctx, cam, kind, len, ground, TW, el, n, laneY, legs, spans);
+      // the players themselves, dotted about the front row
+      const fans = live.current.crowd;
+      const heroAt = ended && !replay && el > endedAt + (S.replay && replayed ? REPLAY_AT + 1 : 1.2) && !hot && !tug && S.value ? (S.value as number[]).indexOf(Math.max(...(S.value as number[]))) : -1;
+      const lead = !tug && el > COUNTDOWN ? fr.reduce((b, f, i) => (f[3] === ST.out || f[3] === ST.sunk ? b : b < 0 || (arena ? f[4] > fr[b][4] : f[0] > fr[b][0]) ? i : b), -1) : -1;
+      const moodOf = (f: Fan): Mood => {
+        const st = f.at >= 0 ? fr[f.at]?.[3] : undefined;
+        if (st === ST.out || st === ST.sunk || st === ST.flipped) return 'sad';
+        return st === ST.done || st === ST.boost || (f.at >= 0 && f.at === lead) || (ended && f.at < 0) ? 'cheer' : 'idle';
+      };
+      const toys: GadgetLog | undefined = S.extra.gadgets;
+      if (world && graphics.classic) { world.dispose(); world = null; cam.view = undefined; Object.assign(cam, { x: 0, y: arena ? 0 : TW / 2, z: 0, s: 22, cx: VW / 2, cy: VH * 0.56 }); }
+      if (!world && !flat && !graphics.classic && world3D) {
+        try {
+          world = new world3D.World({
+            kind, arena, tug, hot: !!hot, width: TW, length: len, lanes: Array.from({ length: lanes }, (_, i) => 1.4 + i * LANE), radius: S.extra.radius ?? 0,
+            ropes: tug ? Math.max(1, ...S.extra.rounds.map((q: any) => q.pairs.length)) : 0, inset: (x) => (kind === 'rumble' ? (rumbleLine(n) - rumbleWidth(Math.max(0, x), n)) * RUMBLE_LANE : 0), fans: fans.map((f) => f.p),
+          }, hostRef.current!);
+        } catch (e) {
+          console.warn('The 3D stadium could not start; drawing it flat.', e);
+          flat = true;
+        }
+      }
+      if (world && !world3D!.healthy()) { world.dispose(); world = null; flat = true; cam.view = undefined; }
+      buzz = Math.max(0, buzz - dtR * 0.6);
+      if (world) {
+        const ago = (list: [number, number, ...number[]][] | undefined, i: number) => (list ?? []).reduce((a, q) => (q[1] === i && q[0] <= simT ? Math.min(a, (simT - q[0]) / S.speed) : a), 9);
+        const age = hot ? simT - (hot.surfaces.filter((g) => g.at <= simT).at(-1)?.at ?? 0) : 0;
+        const gateUp = hot?.gates.find((q) => simT >= q.t && simT < q.t + POTATO.gate + 0.7);
+        const frame: Frame = {
+          dt: replay ? dtR * SLOW : dtR, el, countdown: COUNTDOWN, t: now3, ended, replay: replay?.who ?? null, hero: heroAt >= 0 && poses[heroAt].st !== ST.sunk ? heroAt : null, calm: document.documentElement.classList.contains('calm'),
+          bots: poses.map(({ pose, st, hp }, i): Bot => ({
+            r: R[i], color: col(i), x: pose.x, y: pose.y, z: pose.z, yaw: pose.yaw, pitch: pose.pitch, sc: pose.sc, st, health: brawl ? clamp(hp / (S.extra.hp?.[i] || 100), 0, 1) : 1,
+            wind: arena || tug ? 0 : poses.filter((q, j) => j !== i && q.pose.x > pose.x + 0.3 && q.pose.x < pose.x + SAIL.reach && q.st !== ST.out && q.st !== ST.sunk).length / SAIL.most,
+            shot: ago(toys?.shots, i), zap: ago(S.extra.zaps, i), strain: tug && el > COUNTDOWN && !ended ? 1 : kind === 'hill' ? 0.6 : 0,
+            wrecked: st === ST.out && (!!hot || (brawl && hp <= 0)), wet: arena ? st === ST.stuck && pose.z < -0.1 : wet(pose.x) && st !== ST.air,
+          })),
+          watch: poses.flatMap((p, i) => (p.st === ST.sunk || ((hot || shared) && p.st === ST.out) ? [] : [i])),
+          decoys: poses.flatMap((p, i) => {
+            const at = shared ? 6 : 5, f = fr[i];
+            if (!(arena || shared) || f.length < at + 3 || f[3] === ST.out || Math.round(S.frames[fi][i][at + 2]) <= 0) return [];
+            const x = f[at], y = shared ? TW / 2 + f[at + 1] * LANE : f[at + 1];
+            return [{ key: i, color: col(i), base: R[i].base, x, y, z: 0, yaw: shared ? 0 : Math.atan2(y - p.pose.y, x - p.pose.x) }];
+          }),
+          ring: arena ? ringAt(kind, S.extra.radius, simT) : 0, closing: arena && ringAt(kind, S.extra.radius, simT + 0.1) < ringAt(kind, S.extra.radius, simT),
+          legs, spans, ground, groundKey: hot ? JSON.stringify(legs) + (age < POTATO.gate && ['ramp', 'kicker'].includes(hot.surfaces.filter((g) => g.at <= simT).at(-2)?.kind ?? '') ? Math.floor(age * 6) : '') : 'still',
+          surface: (x) => { const q = surface(kind, x, legs); return q === 'belt' && legs && (legAt(legs, Math.max(0, x)).p ?? 0) < 0 ? 'beltback' : q; },
+          slicks: (toys?.slicks ?? []).filter((q) => q.t <= simT && !(q.on && simT > q.on[1] + 0.3)).map((q) => { const g = clamp((simT - q.t) / 0.4, 0, 1); return arena ? { x: q.x, y: q.y, size: 1.15 * g, long: 1.15 * g } : { x: q.x, y: TW / 2, size: 0.8 * g, long: (TW / 2 - 0.15) * g }; }),
+          motes: parts, moods: fans.map(moodOf),
+          gate: gateUp ? { x: gateUp.x, angle: (1 - clamp((simT - gateUp.t) / 0.2, 0, 1) + clamp((simT - gateUp.t - POTATO.gate) / 0.5, 0, 1)) * 1.35 } : null,
+          cords: tug && round ? round.pairs.map(([a, b]: [number, number]) => (poses[a].pose.x < poses[b].pose.x ? { a, b } : { a: b, b: a })) : [],
+          joy: clamp(0.1 + buzz * 0.55 + (ended ? 0.45 : 0) + (el < COUNTDOWN ? 0.25 : 0), 0, 1),
+        };
+        world.draw(frame);
+        const here = world;
+        cam.view = (x, y, z) => here.project(x, y, z);
+        cam.s = world.scale;
+        ctx.clearRect(0, 0, VW, VH);
+      } else {
+        drawBackdrop(ctx, cam, kind);
+        if (tug) drawTugField(ctx, cam, S.extra.rounds, rd, el, fr);
+        else if (arena) drawArena(ctx, cam, S, el, simT, fans.length);
+        else drawTrack(ctx, cam, kind, len, ground, TW, el, n, laneY, legs, spans);
+      }
+      // Oil slicks lie across the whole track, so whoever comes next drives into them.
+      if (!world) for (const q of toys?.slicks ?? []) {
+        if (q.t > simT || (q.on && simT > q.on[1] + 0.3)) continue;
+        const grow = clamp((simT - q.t) / 0.4, 0, 1);
+        ctx.beginPath();
+        for (let j = 0; j < 24; j++) {
+          const a = (j / 24) * Math.PI * 2, w = 1 + 0.16 * Math.sin(j * 2.3 + q.x);
+          const x = q.x + Math.cos(a) * (arena ? 1.1 : 0.75) * w * grow, y = arena ? q.y + Math.sin(a) * 1.1 * w * grow : TW / 2 + Math.sin(a) * (TW / 2 - 0.2) * (0.94 + 0.06 * w) * grow;
+          const [px, py] = P(cam, x, y, arena ? 0.02 : ground(x) + 0.02);
+          j ? ctx.lineTo(px, py) : ctx.moveTo(px, py);
+        }
+        ctx.closePath();
+        ctx.fillStyle = '#120e1aee';
+        ctx.fill();
+        ctx.strokeStyle = '#8f7ac0';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+      }
+      if (!world) drawFans(ctx, cam, fans, moodOf, el, tug ? 'tug' : arena ? 'arena' : 'track', arena ? S.extra.radius : TW, ground, tug ? Math.max(1, ...S.extra.rounds.map((q: any) => q.pairs.length)) : 0, spans);
 
       // shadows, then robots far to near
       const order = poses.map((p, i) => i).sort((a, b) => poses[b].pose.y - poses[a].pose.y || poses[a].pose.x - poses[b].pose.x);
-      for (const i of order) {
+      if (!world) for (const i of order) {
         const { pose, st } = poses[i];
         if (st === ST.sunk) continue;
         const gz = arena ? (pose.z < 0 ? -99 : 0) : wet(pose.x) ? ground(pose.x) - 0.15 : kind === 'jump' ? (pose.x > JUMP.runway - JUMP.rampLen && pose.x < JUMP.runway ? (pose.x - (JUMP.runway - JUMP.rampLen)) * Math.tan(JUMP.angle) : 0) : ground(pose.x);
         if (gz > -50) shadow(ctx, cam, pose.x, pose.y, gz, pose.sc, clamp(0.35 - (pose.z - gz) * 0.03, 0.08, 0.35));
       }
-      if (tug && round) round.pairs.forEach(([a, b]: [number, number]) => drawRope(ctx, cam, poses[a].pose, poses[b].pose, el));
+      if (tug && round && !world) round.pairs.forEach(([a, b]: [number, number]) => drawRope(ctx, cam, poses[a].pose, poses[b].pose, el));
       const tags: { i: number; x: number; y: number }[] = [];
+      // Decoys: little look-alikes of their robot. In frames as [x, y (sideways in the lane), health] after the usual numbers.
+      const decoyBars: [number, number, number][] = [];
+      const little = (i: number) => {
+        const at = shared ? 6 : 5, f = fr[i];
+        if (!(arena || shared) || f.length < at + 3 || f[3] === ST.out) return;
+        const left = Math.round(S.frames[fi][i][at + 2]);
+        const x = f[at], y = shared ? TW / 2 + f[at + 1] * LANE : f[at + 1], z = shared ? ground(x) : 0;
+        if (left < (decoyLeft[i] ?? left)) {
+          emit(parts, left ? 12 : 34, [x, y, z + 0.5], { colors: ['#ffafcc', '#fff', col(i)], spread: 3, up: 4, life: 0.7, size: 0.16 });
+          if (!left) say(`${name(i)}’s decoy is scrap!`, el, col(i));
+          else if (!flags.has(`d${i}`)) { flags.add(`d${i}`); say(`${name(i)}’s decoy takes the hit!`, el, col(i)); }
+        }
+        decoyLeft[i] = left;
+        if (!left) return;
+        const me = poses[i].pose, yaw = shared ? 0 : Math.atan2(y - me.y, x - me.x);
+        const pose: Pose = { x, y, z: z + Math.abs(Math.sin(el * 9 + i)) * 0.08, yaw, pitch: 0, flip: false, sc: 0.75 };
+        if (!world) {
+          shadow(ctx, cam, x, y, z, 0.75, 0.3);
+          drawRobot(ctx, cam, { base: R[i].base, topRear: 'decoy' }, col(i), pose, 1, false, el);
+        }
+        const [hx, hy] = P(cam, x, y, z + 1.5);
+        decoyBars.push([hx, hy, left / DECOY.hp]);
+      };
       for (const i of order) {
+        little(i);
         const { pose, st, alpha, hp } = poses[i];
         const inPond = wet(pose.x) && st !== ST.air;
         const deployed = st === ST.air ? 1 : .25;
         wingOpen[i] = (wingOpen[i] ?? .25) + (deployed - (wingOpen[i] ?? .25)) * Math.min(1, dtR * 14);
-        if (inPond) {
+        if (world) { /* already there */ }
+        else if (inPond) {
           if (el >= COUNTDOWN && st !== ST.stuck && st !== ST.sunk && st !== ST.done) drawJetWake(ctx, cam, R[i], col(i), pose, el);
           // draw faintly under the surface, then clip to above the waterline
           drawRobot(ctx, cam, R[i], col(i), pose, 0.3, false, el, wingOpen[i]);
@@ -648,8 +943,69 @@ export function Stadium({ sim, robots, players }: { sim: any; robots: Robot[]; p
         const [tx, ty] = P(cam, pose.x, pose.y, pose.z + (pose.flip ? 1.4 : 2.1) * pose.sc);
         tags.push({ i, x: tx, y: ty });
       }
+      if (toys && el > COUNTDOWN) {
+        // The wind a sail is catching: streaks from each robot just ahead.
+        R.forEach((r, i) => {
+          if (arena || !SLOTS.some((s) => r[s] === 'sail') || [ST.done, ST.out, ST.sunk, ST.stuck, ST.flipped, ST.spin].includes(fr[i][3] as 6)) return;
+          const me = poses[i].pose;
+          poses.map((q, j) => ({ q: q.pose, j })).filter(({ q, j }) => j !== i && ![ST.out, ST.sunk, ST.done].includes(fr[j][3] as 6) && (!relay || (teamOf(j) !== teamOf(i) && !S.extra.waiting?.[j])) && q.x > me.x + 0.3 && q.x < me.x + SAIL.reach)
+            .sort((a, b) => a.q.x - b.q.x).slice(0, SAIL.most).forEach(({ q, j }) => {
+              for (let k = 0; k < 3; k++) {
+                const u = (el * 1.3 + k / 3 + j * 0.17) % 1, u2 = Math.min(1, u + 0.16), at = (f: number) => P(cam, q.x - 1 + (me.x + 0.6 - q.x + 1) * f, q.y + (me.y - q.y) * f + Math.sin(f * 7 + k * 2) * 0.25, q.z + 1 + (me.z + 0.6 - q.z) * f + k * 0.15);
+                ctx.strokeStyle = `rgba(230,250,255,${0.75 * Math.sin(Math.PI * u)})`;
+                ctx.lineWidth = 2;
+                ctx.beginPath(); ctx.moveTo(...at(u)); ctx.lineTo(...at(u2)); ctx.stroke();
+              }
+            });
+        });
+        // Spikes in the air.
+        for (const [st, a, b] of toys.shots) {
+          const u = (simT - st) / (0.22 * Math.max(1, S.speed));
+          if (u < 0 || u > 1) continue;
+          const pa = poses[a].pose, pb = poses[b].pose, at = (f: number) => P(cam, pa.x + 1.2 * Math.cos(pa.yaw) + (pb.x - pa.x - 1.2 * Math.cos(pa.yaw)) * f, pa.y + (pb.y - pa.y) * f, pa.z + 0.5 + (pb.z - pa.z) * f + Math.sin(Math.PI * f) * 0.6);
+          ctx.strokeStyle = '#f1f5f7';
+          ctx.lineWidth = 3;
+          ctx.beginPath(); ctx.moveTo(...at(Math.max(0, u - 0.15))); ctx.lineTo(...at(u)); ctx.stroke();
+        }
+        for (; toys.slicks[told.slicks] && toys.slicks[told.slicks].t <= simT; told.slicks++) { const q = toys.slicks[told.slicks]; if (!flags.has(`o${q.by}`)) { flags.add(`o${q.by}`); say(`${name(q.by)} spills some oil!`, el, col(q.by)); } }
+        for (; toys.shots[told.shots] && toys.shots[told.shots][0] <= simT; told.shots++) { const [, a, b] = toys.shots[told.shots]; if (!flags.has(`g${a}`)) { flags.add(`g${a}`); say(`${name(a)} fires spikes at ${name(b)}!`, el, col(a)); } }
+        for (; toys.pops[told.pops] && toys.pops[told.pops][0] <= simT; told.pops++) {
+          const k2 = toys.pops[told.pops][1], q = poses[k2].pose;
+          say(`POP! ${name(k2)} loses the balloon!`, el, col(k2));
+          playSfx('pop');
+          emit(parts, 26, [q.x, q.y, q.z + 2], { colors: ['#ff5d73', '#ffd0d8', '#fff'], spread: 4, up: 3, life: 0.7, size: 0.16 });
+        }
+      }
+      // mini-bot zaps
+      for (const [zt, a, b] of (S.extra.zaps ?? []) as [number, number, number][]) {
+        const age = simT - zt;
+        if (age < 0 || age > 0.35 * Math.max(1, S.speed)) continue;
+        const pa = poses[a].pose, pb = poses[b].pose;
+        const [ax, ay] = P(cam, pa.x, pa.y, pa.z + 1.1), [bx, by] = P(cam, pb.x, pb.y, pb.z + 0.8);
+        ctx.strokeStyle = '#ffe066';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(ax, ay);
+        for (let s = 1; s < 5; s++) ctx.lineTo(ax + ((bx - ax) * s) / 5 + (Math.random() - 0.5) * 10, ay + ((by - ay) * s) / 5 + (Math.random() - 0.5) * 10);
+        ctx.lineTo(bx, by);
+        ctx.stroke();
+        if (age < 0.05 * S.speed) {
+          emit(parts, 8, [pb.x, pb.y, pb.z + 0.8], { colors: ['#ffe066', '#fff'], spread: 2, up: 2, life: 0.3, size: 0.1 });
+          if (!flags.has(`z${a}`)) { flags.add(`z${a}`); say(`${name(a)}’s mini-bot zaps ${name(b)}!`, el, col(a)); }
+        }
+      }
+      if (hot) {
+        const h = S.frames[fi].findIndex((f: number[]) => f[4] === 1);
+        if (h !== holderWas) {
+          if (holderWas >= 0 && h >= 0 && S.frames[fi][holderWas][3] !== ST.out) { say(`${name(holderWas)} passes the potato to ${name(h)}!`, el, col(h)); playSfx('pop'); }
+          holderWas = h;
+          passedAt = el;
+        }
+        if (h >= 0) drawPotato(ctx, cam, poses[h].pose, el, clamp((el - passedAt) / 0.35, 0, 1), fuseLeft(hot, simT, n) / hot.fuse);
+      }
+      if (hot && !world) drawGate(ctx, cam, hot, simT, TW);
       // particles
-      for (const p of parts) {
+      if (!world) for (const p of parts) {
         const [x, y] = P(cam, p.x, p.y, p.z);
         const a = 1 - p.life / p.max;
         ctx.globalAlpha = clamp(a, 0, 1);
@@ -659,7 +1015,11 @@ export function Stadium({ sim, robots, players }: { sim: any; robots: Robot[]; p
         ctx.fill();
       }
       ctx.globalAlpha = 1;
-      if (!arena && !tug) drawNearProps(ctx, cam, kind, len, TW, ground, wet);
+      if (!arena && !tug && !world) drawNearProps(ctx, cam, kind, len, TW, ground, wet);
+      if (brawl) for (const [hx, hy, part] of decoyBars) {
+        ctx.fillStyle = 'rgba(0,0,0,.5)'; ctx.fillRect(hx - 14, hy, 28, 4);
+        ctx.fillStyle = part > 0.4 ? '#ffafcc' : '#ef476f'; ctx.fillRect(hx - 14, hy, 28 * clamp(part, 0, 1), 4);
+      }
       drawTags(ctx, tags, poses, name, col, brawl ? (i) => [poses[i].hp, S.extra.hp?.[i] ?? 100] : null, arena, cam);
 
       // HUD: order board
@@ -672,10 +1032,19 @@ export function Stadium({ sim, robots, players }: { sim: any; robots: Robot[]; p
       const rank = R.map((_, i) => i).sort((a, b) => {
         if (tug) return tugWins[b] / Math.max(1, tugPlayed[b]) - tugWins[a] / Math.max(1, tugPlayed[a]) || tugWins[b] - tugWins[a];
         if (arena) return (fr[b][3] === ST.out ? 0 : 1) - (fr[a][3] === ST.out ? 0 : 1) || fr[b][4] - fr[a][4];
-        const va = fr[a][3] === ST.sunk ? -1e3 + fr[a][0] : fr[a][0], vb = fr[b][3] === ST.sunk ? -1e3 + fr[b][0] : fr[b][0];
+        if (relay) return fr[b][4] - fr[a][4] || a - b;
+        // Hot Potato: robots already blown up sit at the bottom, latest blast first.
+        if (hot && (fr[a][3] === ST.out || fr[b][3] === ST.out)) return blownAt(hot, b) - blownAt(hot, a);
+        const va = fr[a][3] === ST.sunk || fr[a][3] === ST.out ? -1e3 + fr[a][0] : fr[a][0], vb = fr[b][3] === ST.sunk || fr[b][3] === ST.out ? -1e3 + fr[b][0] : fr[b][0];
         return vb - va;
       });
+      /** Metres a second over the last half second. */
+      const speedAt = (i: number) => {
+        const back = Math.max(0, k - 0.5 / S.dt), span = (k - back) * S.dt;
+        return span > 0.05 ? Math.max(0, (fr[i][0] - lerpFrame(S.frames, back, i)[0]) / span) : 0;
+      };
       const rowH = n > 10 ? 17 : n > 8 ? 19 : 23;
+      ctx.globalAlpha = replay ? 0 : 1;
       const bw = 196, bx = VW - bw - 10, by = 10;
       ctx.fillStyle = 'rgba(10,10,25,.72)';
       roundRect(ctx, bx, by, bw, 12 + rowH * n, 10);
@@ -696,15 +1065,22 @@ export function Stadium({ sim, robots, players }: { sim: any; robots: Robot[]; p
         ctx.font = `${rowH - 9}px system-ui, sans-serif`;
         ctx.fillText(name(i).slice(0, 14), bx + 46, y, bw - 100);
         const marker = tug ? (tugWins[i] ? `${tugWins[i]} WIN${tugWins[i] > 1 ? 'S' : ''}` : '') :
-          st === ST.done ? 'FINISH' : st === ST.sunk ? 'SUNK' : st === ST.out ? 'OUT' : st === ST.flipped ? 'FLIPPED' :
-          st === ST.boost ? 'BOOST' : st === ST.stuck ? 'STUCK' : st === ST.air ? 'AIR' : '';
+          st === ST.done ? (hot ? 'SURVIVED' : 'FINISH') : hot && holderWas === i ? 'POTATO' : st === ST.sunk ? 'SUNK' : st === ST.out ? (hot ? 'BOOM' : 'OUT') : st === ST.flipped ? 'FLIPPED' :
+          st === ST.boost ? 'BOOST' : st === ST.spin ? 'SPIN' : st === ST.stuck ? 'STUCK' : st === ST.air ? 'AIR' : '';
         ctx.textAlign = 'right';
         ctx.fillStyle = '#f9c884';
         ctx.font = '700 9px system-ui, sans-serif';
-        ctx.fillText(marker, bx + bw - 8, y);
+        // The camera rides along with the pack, which hides how much each ground slows a robot down, so Hot Potato shows speeds.
+        const v = hot && (st === ST.ok || st === ST.boost) && el >= COUNTDOWN ? speedAt(i) : null;
+        if (v !== null) {
+          ctx.fillStyle = `hsl(${clamp(v / 14, 0, 1) * 130} 85% 62%)`;
+          ctx.font = `800 ${rowH - 10}px system-ui, sans-serif`;
+          ctx.fillText(`${marker === 'POTATO' ? '🥔 ' : ''}${Math.round(v * 3.6)} km/h`, bx + bw - 8, y);
+        } else ctx.fillText(marker, bx + bw - 8, y);
       });
       // progress strip
-      if (!arena && !tug && kind !== 'jump') {
+      if (hot) drawPotatoHud(ctx, hot, simT, n, holderWas >= 0 ? name(holderWas) : '', holderWas >= 0 ? col(holderWas) : '#fff');
+      else if (!arena && !tug && kind !== 'jump') {
         const px0 = 30, px1 = VW - 250, py = VH - 22;
         const L = kind === 'hill' ? Math.max(len, ...fr.map((f) => f[0])) : len;
         ctx.fillStyle = 'rgba(10,10,25,.6)';
@@ -722,13 +1098,14 @@ export function Stadium({ sim, robots, players }: { sim: any; robots: Robot[]; p
         fr.forEach((f, i) => {
           ctx.fillStyle = col(i);
           ctx.beginPath();
-          ctx.arc(px0 + clamp(f[0] / L, 0, 1) * (px1 - px0), py + ((i % 3) - 1) * 3, 6, 0, Math.PI * 2);
+          ctx.arc(px0 + clamp((relay ? f[4] : f[0]) / L, 0, 1) * (px1 - px0), py + ((i % 3) - 1) * 3, 6, 0, Math.PI * 2);
           ctx.fill();
           ctx.strokeStyle = '#111'; ctx.lineWidth = 1.5; ctx.stroke();
         });
       }
+      ctx.globalAlpha = 1;
       // commentary
-      const shown = msgs.filter((m) => el - m.at < 4.5).slice(-3);
+      const shown = replay ? [] : msgs.filter((m) => el - m.at < 4.5).slice(-3);
       shown.forEach((m, j) => {
         const y = VH - (arena || tug || kind === 'jump' ? 24 : 56) - (shown.length - 1 - j) * 32;
         const a = clamp(Math.min((el - m.at) * 5, (4.5 - (el - m.at)) * 2), 0, 1);
@@ -747,7 +1124,7 @@ export function Stadium({ sim, robots, players }: { sim: any; robots: Robot[]; p
         ctx.globalAlpha = 1;
       });
       if (tug && round) {
-        const txt = `Round ${rd + 1} of ${S.extra.rounds.length}`;
+        const txt = `Round ${rd + 1} of 3`;
         ctx.font = '900 26px system-ui, sans-serif';
         const w = ctx.measureText(txt).width + 36;
         ctx.fillStyle = 'rgba(10,10,25,.75)';
@@ -780,12 +1157,28 @@ export function Stadium({ sim, robots, players }: { sim: any; robots: Robot[]; p
         ctx.fillText(txt, VW / 2 - 100, VH / 2 - 20);
         ctx.globalAlpha = 1;
       }
-      if (ended && el > COUNTDOWN + 1) {
+      if (replay) {
+        // Black bars and a blinking light, like the telly.
+        const u = clamp((el - replay.at) * 4, 0, 1) * 34;
+        ctx.fillStyle = '#05060c';
+        ctx.fillRect(0, 0, VW, u);
+        ctx.fillRect(0, VH - u, VW, u);
+        ctx.font = '900 22px system-ui, sans-serif';
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+        if (Math.floor(el * 2) % 2) { ctx.fillStyle = '#ef476f'; ctx.beginPath(); ctx.arc(34, u / 2, 8, 0, Math.PI * 2); ctx.fill(); }
+        ctx.fillStyle = '#fff';
+        ctx.fillText('REPLAY', 52, u / 2 + 1);
+        ctx.fillStyle = col(replay.who);
+        ctx.textAlign = 'right';
+        ctx.fillText(name(replay.who), VW - 26, VH - u / 2 + 1);
+      }
+      if (ended && !replay && el > COUNTDOWN + 1) {
         ctx.font = '900 44px system-ui, sans-serif';
         ctx.textAlign = 'center';
         ctx.lineWidth = 8;
         ctx.strokeStyle = '#1b1b2f';
-        const t = tug ? 'Final pull!' : arena ? 'Final whistle!' : kind === 'jump' ? 'All landed!' : 'Finished!';
+        const t = hot ? 'Last one rolling!' : tug ? 'Final pull!' : arena ? 'Final whistle!' : kind === 'jump' ? 'All landed!' : 'Finished!';
         ctx.strokeText(t, VW / 2 - 100, 60);
         ctx.fillStyle = '#ffd166';
         ctx.fillText(t, VW / 2 - 100, 60);
@@ -793,9 +1186,13 @@ export function Stadium({ sim, robots, players }: { sim: any; robots: Robot[]; p
       raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);
-    return () => { cancelAnimationFrame(raf); ro.disconnect(); };
+    return () => { cancelAnimationFrame(raf); ro.disconnect(); world?.dispose(); };
   }, []);
-  return <canvas ref={ref} className="bt-canvas" role="img" aria-label="Event playback" />;
+  return (
+    <div ref={hostRef} className="bt-canvas">
+      <canvas ref={ref} role="img" aria-label="Event playback" />
+    </div>
+  );
 }
 
 /** Name tags: nearest robots claim their spot first; later tags step upward until they overlap nothing. */
@@ -922,6 +1319,8 @@ function drawTrack(ctx: CanvasRenderingContext2D, cam: Cam, kind: Kind, len: num
   const wet = (x: number) => spans.some(([a, b]) => x >= a && x < b);
   const [x0, x1] = viewRange(cam, TW);
   const step = kind === 'hill' ? 1 : 2;
+  // Rumble Run: the wide start line squeezes into one lane.
+  const inset = (x: number) => (kind === 'rumble' ? (rumbleLine(n) - rumbleWidth(Math.max(0, x), n)) * RUMBLE_LANE : 0);
   const FAR = TW + 16;
   const startX = Math.floor(x0 / step) * step;
   // terrain behind and in front of the track
@@ -938,16 +1337,12 @@ function drawTrack(ctx: CanvasRenderingContext2D, cam: Cam, kind: Kind, len: num
       const y = TW + 4 + row * 1.6, z = row * 1.1;
       quad(ctx, cam, [[x0, y, z + 1.1], [x1, y, z + 1.1], [x1, y - 1.6, z + 1.1], [x0, y - 1.6, z + 1.1]], row % 2 ? '#b3c1b8' : '#a1b2ab');
       quad(ctx, cam, [[x0, y - 1.6, z], [x1, y - 1.6, z], [x1, y - 1.6, z + 1.1], [x0, y - 1.6, z + 1.1]], '#607477');
-      for (let x = Math.floor(x0 / 0.9) * 0.9; x < x1; x += 0.9) {
-        const h = hash(Math.round(x / 0.9) * 13 + row * 7);
+      for (let k = Math.floor(x0 / 1.15); k * 1.15 < x1; k++) {
+        const h = hash(k * 13 + row * 7);
         if (h < 0.18) continue;
-        const bob = Math.abs(Math.sin(el * (5 + h * 4) + h * 30)) * 0.35 * (0.4 + h);
-        const [px, py] = P(cam, x + h * 0.4, y - 0.8, z + 1.1 + 0.55 + bob);
-        const r = Math.max(1.5, 0.32 * cam.s);
-        ctx.fillStyle = CROWD[Math.floor(h * 97) % CROWD.length];
-        ctx.fillRect(px - r * 0.8, py, r * 1.6, r * 1.6);
-        ctx.fillStyle = '#f1c27d';
-        ctx.beginPath(); ctx.arc(px, py - r * 0.3, r * 0.65, 0, Math.PI * 2); ctx.fill();
+        const bob = Math.abs(Math.sin(el * (5 + h * 4) + h * 30)) * 0.22 * (0.4 + h);
+        const [px, py] = P(cam, (k + (row % 2) * 0.5) * 1.15 + (h - 0.5) * 0.3, y - 0.8, z + 1.1 + bob);
+        drawSpectator(ctx, px, py, SEATED * ROW_SHRINK ** row * cam.s, (h - 0.18) / 0.82, el);
       }
     }
     // Aim the stands toward the course with painted fascia and lit posts above the crowd.
@@ -1001,13 +1396,36 @@ function drawTrack(ctx: CanvasRenderingContext2D, cam: Cam, kind: Kind, len: num
     const za = ground(xa), zb = ground(xb);
     const [c1, c2] = SURF[kindHere] ?? SURF.flat;
     const c = Math.floor(x / step) % 2 ? c1 : c2;
-    quad(ctx, cam, [[xa, 0, za], [xb, 0, zb], [xb, TW, zb], [xa, TW, za]], c);
+    const ia = inset(xa), ib = inset(xb);
+    quad(ctx, cam, [[xa, ia, za], [xb, ib, zb], [xb, TW - ib, zb], [xa, TW - ia, za]], c);
     // near face: shows height (ramps, plateau, hill)
-    quad(ctx, cam, [[xa, 0, za], [xb, 0, zb], [xb, 0, Math.min(zb, 0) - 0.8], [xa, 0, Math.min(za, 0) - 0.8]], kind === 'water' && kindHere === 'dock' ? '#6f4518' : '#5c4033');
+    quad(ctx, cam, [[xa, ia, za], [xb, ib, zb], [xb, ib, Math.min(zb, 0) - 0.8], [xa, ia, Math.min(za, 0) - 0.8]], kind === 'water' && kindHere === 'dock' ? '#6f4518' : '#5c4033');
     if (kindHere === 'rough') for (let j = 0; j < 6; j++) {
-      const rx = xa + hash(x * 7 + j) * step, ry = hash(x * 11 + j) * TW, rs = 0.15 + hash(x + j * 3) * 0.3;
+      const rx = xa + hash(x * 7 + j) * step, ry = ia + hash(x * 11 + j) * (TW - 2 * ia - 0.4), rs = 0.15 + hash(x + j * 3) * 0.3;
       quad(ctx, cam, [[rx, ry, za + 0.01], [rx + rs, ry, za + 0.01], [rx + rs, ry, za + rs], [rx, ry, za + rs]], '#6b5a4a');
       quad(ctx, cam, [[rx, ry, za + rs], [rx + rs, ry, za + rs], [rx + rs, ry + rs, za + rs], [rx, ry + rs, za + rs]], '#9c8672');
+    }
+    if (kindHere === 'belt' || kindHere === 'sidebelt') {
+      // conveyor slats, moving with the belt
+      const g = legs && legAt(legs, Math.max(0, (xa + xb) / 2));
+      const dir = kindHere === 'sidebelt' ? 0 : Math.sign(g?.p ?? 1);
+      ctx.strokeStyle = 'rgba(255,255,255,.18)';
+      ctx.lineWidth = 1.5;
+      for (let s = 0; s < 2; s++) {
+        const sx = xa + ((s * step) / 2 + ((dir * el * 1.5) % (step / 2)) + step) % step;
+        if (kindHere === 'sidebelt') {
+          const [a, b] = P(cam, xa, ((el * 1.5 + s * TW / 2) % TW), za), [c, d] = P(cam, xb, ((el * 1.5 + s * TW / 2) % TW), zb);
+          ctx.beginPath(); ctx.moveTo(a, b); ctx.lineTo(c, d); ctx.stroke();
+        } else {
+          const [a, b] = P(cam, sx, 0, za), [c, d] = P(cam, sx, TW, za);
+          ctx.beginPath(); ctx.moveTo(a, b); ctx.lineTo(c, d); ctx.stroke();
+        }
+      }
+    }
+    if (kindHere === 'lava' && Math.random() < 0.02) {
+      const [lx, ly] = P(cam, xa + Math.random() * step, Math.random() * TW, za);
+      ctx.fillStyle = '#ffd166';
+      ctx.beginPath(); ctx.arc(lx, ly, 2, 0, Math.PI * 2); ctx.fill();
     }
     if (kindHere === 'gravel') for (let j = 0; j < 14; j++) {
       const [gx, gy] = P(cam, xa + hash(x * 5 + j) * step, hash(x * 9 + j) * TW, za);
@@ -1031,7 +1449,7 @@ function drawTrack(ctx: CanvasRenderingContext2D, cam: Cam, kind: Kind, len: num
     }
   }
   // lane lines
-  {
+  if (kind !== 'rumble') {
     ctx.strokeStyle = 'rgba(255,255,255,.55)';
     ctx.lineWidth = 1.5;
     ctx.setLineDash([10, 10]);
@@ -1049,9 +1467,9 @@ function drawTrack(ctx: CanvasRenderingContext2D, cam: Cam, kind: Kind, len: num
   }
   // start line and finish line
   const checker = (x: number) => {
-    const z = ground(x) + 0.02;
-    for (let j = 0; j < Math.ceil(TW / 0.7); j++) for (let r = 0; r < 2; r++)
-      quad(ctx, cam, [[x + r * 0.7, j * 0.7, z], [x + (r + 1) * 0.7, j * 0.7, z], [x + (r + 1) * 0.7, Math.min(TW, (j + 1) * 0.7), z], [x + r * 0.7, Math.min(TW, (j + 1) * 0.7), z]], (j + r) % 2 ? '#111' : '#fff');
+    const z = ground(x) + 0.02, y0 = inset(x), y1 = TW - y0;
+    for (let y = y0, j = 0; y < y1 - 0.01; y += 0.7, j++) for (let r = 0; r < 2; r++)
+      quad(ctx, cam, [[x + r * 0.7, y, z], [x + (r + 1) * 0.7, y, z], [x + (r + 1) * 0.7, Math.min(y1, y + 0.7), z], [x + r * 0.7, Math.min(y1, y + 0.7), z]], (j + r) % 2 ? '#111' : '#fff');
   };
   if (x0 < 2 && x1 > -2) checker(-1.4);
   if (kind !== 'hill' && kind !== 'jump') {
@@ -1070,8 +1488,8 @@ function drawTrack(ctx: CanvasRenderingContext2D, cam: Cam, kind: Kind, len: num
     ctx.fillStyle = '#1b1b2f';
     ctx.fillText(`${m} m`, px, py + 0.1 * cam.s);
   }
-  // obstacle props
-  if (kind === 'obstacle') for (const s of COURSE) if (s.kind === 'log' && s.from > x0 && s.from < x1) {
+  // logs
+  for (const s of legs ?? (kind === 'obstacle' ? COURSE : [])) if (s.kind === 'log' && s.from > x0 && s.from < x1) {
     const r = (s.p ?? 0.7) / 2, z = ground(s.from);
     const v: V3[] = [], m = 10;
     for (const y of [0.2, TW - 0.2]) for (let i = 0; i < m; i++) v.push([s.from + 0.5 + Math.cos((i / m) * Math.PI * 2) * r, y, z + r + Math.sin((i / m) * Math.PI * 2) * r]);
@@ -1126,44 +1544,46 @@ function drawNearProps(ctx: CanvasRenderingContext2D, cam: Cam, kind: Kind, len:
   }
 }
 
-function drawArena(ctx: CanvasRenderingContext2D, cam: Cam, S: any, el: number) {
-  const R = S.extra.radius;
+function drawArena(ctx: CanvasRenderingContext2D, cam: Cam, S: any, el: number, t: number, fans: number) {
+  const R0 = S.extra.radius, R = ringAt(S.event, R0, t);
+  const closing = R < R0 && ringAt(S.event, R0, t + 0.1) < R;
   const m = 48;
   const ring = (r: number, z: number): V3[] => [...Array(m).keys()].map((i) => [Math.cos((i / m) * Math.PI * 2) * r, Math.sin((i / m) * Math.PI * 2) * r, z]);
   // The audience sits in stepped stands behind the arena.
   for (let row = 3; row >= 0; row--) {
-    const r = R + 4 + row * 1.6, z = row * 1.2 + .15;
+    const r = R0 + 4 + row * 1.6, z = row * 1.2 + .15;
     const front = ring(r - .85, z), back = ring(r + .93, z), riser = ring(r - .85, z - 1.2);
     for (let i = 0; i < m / 2; i++) {
       quad(ctx, cam, [back[i], back[i + 1], front[i + 1], front[i]], row % 2 ? '#5a7279' : '#688187');
       quad(ctx, cam, [front[i], front[i + 1], riser[i + 1], riser[i]], '#354f58');
     }
-    for (let i = 0; i < 90; i++) {
-      const a = (i / 90) * Math.PI * 2;
-      if (Math.sin(a) < 0) continue;
+    const seats = Math.floor((Math.PI * r) / 1.15);
+    for (let i = 0; i <= seats; i++) {
       const h = hash(i * 7 + row);
       if (h < 0.15) continue;
+      const a = Math.PI * ((i + (row % 2) * 0.5) / seats);
+      if (a > Math.PI) continue;
+      // The two rows behind a player stay clear, so the players stand out.
+      if (row < 2 && Array.from({ length: fans }, (_, k) => arenaSpot(k, fans)).some((b) => Math.abs(a - b) * r < 0.95)) continue;
       const bob = Math.abs(Math.sin(el * (5 + h * 4) + h * 30)) * .13;
-      const [px, py] = P(cam, Math.cos(a) * r, Math.sin(a) * r, z + 0.6 + bob);
-      const s = Math.max(1.5, 0.3 * cam.s);
-      ctx.fillStyle = CROWD[Math.floor(h * 97) % CROWD.length];
-      ctx.fillRect(px - s * 0.8, py, s * 1.6, s * 1.8);
-      ctx.fillStyle = '#f1c27d';
-      ctx.beginPath(); ctx.arc(px, py - s * 0.3, s * 0.65, 0, Math.PI * 2); ctx.fill();
+      const [px, py] = P(cam, Math.cos(a) * r, Math.sin(a) * r, z + bob);
+      drawSpectator(ctx, px, py, SEATED * ROW_SHRINK ** row * cam.s, (h - 0.15) / 0.85, el);
     }
   }
   const ev: Kind = S.event;
   // moat: water all around the platform
   if (ev === 'moat') {
-    const outer = ring(R + 3.6, -0.5), edge = ring(R, -0.5);
+    const outer = ring(R0 + 3.6, -0.5), edge = ring(R, -0.5);
     for (let i = 0; i < m; i++) { const j = (i + 1) % m; quad(ctx, cam, [outer[i], outer[j], edge[j], edge[i]], i % 2 ? '#2a9df4' : '#2f95e6'); }
     ctx.strokeStyle = 'rgba(255,255,255,.4)'; ctx.lineWidth = 2;
     for (let j = 0; j < 24; j++) {
-      const a = hash(j) * Math.PI * 2 + el * 0.15, r = R + 0.6 + hash(j + 9) * 2.6;
+      const a = hash(j) * Math.PI * 2 + el * 0.15, r = R + 0.6 + hash(j + 9) * (R0 - R + 2.6);
       const [px, py] = P(cam, Math.cos(a) * r, Math.sin(a) * r, -0.5);
       ctx.beginPath(); ctx.arc(px, py, Math.max(2, cam.s * 0.25), Math.PI * 1.1, Math.PI * 1.9); ctx.stroke();
     }
   }
+  // Where the ring used to be: the pit floor it has pulled back from.
+  else if (R < R0) quad(ctx, cam, ring(R0, -1.4), '#1f2233');
   // platform side
   const top = ring(R, 0), bottom = ring(R, -1.4);
   for (let i = 0; i < m; i++) {
@@ -1184,7 +1604,7 @@ function drawArena(ctx: CanvasRenderingContext2D, cam: Cam, S: any, el: number) 
   const inner = ring(R - 0.6, 0.01);
   for (let i = 0; i < m; i++) {
     const j = (i + 1) % m;
-    quad(ctx, cam, [top[i], top[j], inner[j], inner[i]], i % 2 ? '#ffd166' : '#1b1b2f');
+    quad(ctx, cam, [top[i], top[j], inner[j], inner[i]], i % 2 ? (closing && Math.sin(el * 8) > 0 ? '#ff6b6b' : '#ffd166') : '#1b1b2f');
   }
   ctx.strokeStyle = BRAWL_EVENTS.includes(ev) ? 'rgba(255,255,255,.25)' : 'rgba(155,34,38,.6)';
   ctx.lineWidth = 3;
@@ -1204,12 +1624,26 @@ export function Robot3D({ robot, color, size = 160 }: { robot: Robot; color: str
     const ctx = cv.getContext('2d')!;
     const dpr = Math.min(2, window.devicePixelRatio || 1);
     const w = size, h = Math.round(size * 0.72);
-    cv.width = w * dpr;
-    cv.height = h * dpr;
-    const t0 = performance.now() + Math.random() * 4000;
-    let raf = 0;
+    cv.width = Math.round(w * dpr);
+    cv.height = Math.round(h * dpr);
+    const t0 = performance.now() - Math.random() * 4000;
+    let raf = 0, last = 0, model: { key: string; at: InstanceType<World3D['Turntable']> } | null = null, flat = false;
+    loadStadium3D();
     const tick = (now: number) => {
       const t = (now - t0) / 1000;
+      if (world3D?.healthy() && !flat && !graphics.classic) {
+        raf = requestAnimationFrame(tick);
+        // 30 a second is plenty for a dozen little turntables.
+        if (now - last < 30) return;
+        const dt = Math.min(0.1, (now - last) / 1000), { robot: r, color: c } = live.current, key = JSON.stringify(r) + c;
+        last = now;
+        try {
+          if (model?.key !== key) { model?.at.dispose(); model = { key, at: new world3D.Turntable(r, c) }; }
+          ctx.setTransform(1, 0, 0, 1, 0, 0);
+          model.at.draw(ctx, cv.width, cv.height, t, dt);
+        } catch (e) { console.warn('Drawing robots flat.', e); flat = true; }
+        return;
+      }
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.clearRect(0, 0, w, h);
       const cam: Cam = { x: 0, y: 0, z: 0.69, s: w / 4.45, cx: w / 2, cy: h * 0.62 };
@@ -1218,7 +1652,107 @@ export function Robot3D({ robot, color, size = 160 }: { robot: Robot; color: str
       raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
+    return () => { cancelAnimationFrame(raf); model?.at.dispose(); };
   }, [size]);
   return <canvas ref={ref} style={{ width: size, height: Math.round(size * 0.72) }} className="bt-pic3d" />;
+}
+
+// ---------- Hot Potato ----------
+/** When this robot went up, or never. */
+const blownAt = (hot: HotRun, i: number) => hot.blasts.find((b) => b.i === i)?.t ?? 1e4;
+/** Seconds until the next blast (0 once only the winner is left). */
+const fuseLeft = (hot: HotRun, t: number, robots: number) => {
+  const next = Math.floor(t / hot.fuse) + 1;
+  return next < robots ? next * hot.fuse - t : 0;
+};
+/** What gets a robot across each ground fastest, shown while it is up. */
+const SUITS: Partial<Record<Leg['kind'], string>> = {
+  flat: 'Top speed and boosters', mud: 'Big wheels, suspension, treads, plow', ice: 'Grip and balance. Boosting spins you out', belt: 'Grip: speed just spins the wheels',
+  sidebelt: 'Heavy, steady robots stay upright', magnet: 'Grip, and as little steel as you can', lava: 'Fan, force field, treads. No rubber',
+  water: 'Floats, pontoons, water jet, boosters', ramp: 'Motors and light robots', log: 'High robots: big wheels, riser blocks, spring legs', kicker: 'Power up, then a soft landing',
+};
+const GROUND: Record<string, string> = { flat: 'TARMAC', mud: 'MUD', ice: 'ICE', belt: 'CONVEYOR', sidebelt: 'SIDE BELTS', magnet: 'MAGNETS', lava: 'LAVA', water: 'WATER', ramp: 'HILL', log: 'LOGS', kicker: 'JUMPS' };
+/** The striped gate the pack queues behind while the ground changes. It drops, waits, then swings up out of the way. */
+function drawGate(ctx: CanvasRenderingContext2D, cam: Cam, hot: HotRun, t: number, TW: number) {
+  const g = hot.gates.find((q) => t >= q.t && t < q.t + POTATO.gate + 0.7);
+  if (!g) return;
+  const age = t - g.t, up = clamp((age - POTATO.gate) / 0.5, 0, 1), down = clamp(age / 0.2, 0, 1);
+  const angle = (1 - down + up) * 1.35;
+  drawPost(ctx, cam, g.x, TW + 0.5, 0);
+  const L = TW + 1, n = 8;
+  for (let i = 0; i < n; i++) {
+    const at = (d: number, z: number): V3 => [g.x, TW + 0.5 - d * Math.cos(angle), 1.3 + d * Math.sin(angle) + z];
+    const a = (i / n) * L, b = ((i + 1) / n) * L;
+    quad(ctx, cam, [at(a, -0.28), at(b, -0.28), at(b, 0.28), at(a, 0.28)], i % 2 ? '#fff' : '#e63946', '#1b1b2f');
+  }
+}
+/** The potato bobbing over its holder, redder and shakier as the fuse burns down. `land`: 0 just thrown, 1 arrived. */
+function drawPotato(ctx: CanvasRenderingContext2D, cam: Cam, at: Pose, el: number, land: number, fuse: number) {
+  const hotness = 1 - fuse;
+  const [x, y0] = P(cam, at.x, at.y, at.z + 4.3 + Math.sin(el * 5) * 0.12 + (1 - land) * 3);
+  const r = Math.max(13, 0.62 * cam.s) * (1 + hotness * 0.25 + Math.sin(el * (6 + hotness * 26)) * 0.07 * hotness);
+  const shake = hotness > 0.6 ? Math.sin(el * 60) * 3 * hotness : 0;
+  ctx.save();
+  ctx.translate(x + shake, y0);
+  ctx.rotate(Math.sin(el * 4) * 0.15 - 0.35);
+  const glow = ctx.createRadialGradient(0, 0, r * 0.4, 0, 0, r * 2.4);
+  glow.addColorStop(0, `rgba(255,110,40,${0.2 + hotness * 0.65})`);
+  glow.addColorStop(1, 'rgba(255,110,40,0)');
+  ctx.fillStyle = glow;
+  ctx.beginPath(); ctx.arc(0, 0, r * 2.4, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = `rgb(${Math.round(185 + hotness * 55)},${Math.round(129 - hotness * 50)},${Math.round(70 - hotness * 25)})`;
+  ctx.strokeStyle = '#3b2412'; ctx.lineWidth = 2.5;
+  ctx.beginPath(); ctx.ellipse(0, 0, r * 1.25, r * 0.9, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#6b4322';
+  for (const [a, b] of [[-0.55, -0.2], [0.15, 0.4], [0.6, -0.25], [-0.2, 0.15]]) { ctx.beginPath(); ctx.ellipse(a * r, b * r, r * 0.12, r * 0.08, 0.4, 0, Math.PI * 2); ctx.fill(); }
+  // fuse: shorter as time runs out, with a spark at the tip
+  const f = 0.35 + fuse * 0.9;
+  ctx.strokeStyle = '#f0e8d6'; ctx.lineWidth = 3; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(r * 0.7, -r * 0.7); ctx.quadraticCurveTo(r, -r * (0.8 + f * 0.6), r * (0.8 + f * 0.5), -r * (0.7 + f)); ctx.stroke();
+  for (let j = 0; j < 5; j++) {
+    ctx.fillStyle = j % 2 ? '#fff3c4' : '#ff9f1c';
+    ctx.beginPath(); ctx.arc(r * (0.8 + f * 0.5) + (Math.random() - 0.5) * r * 0.6, -r * (0.7 + f) + (Math.random() - 0.5) * r * 0.6, r * 0.13, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.restore();
+}
+/** Fuse clock with the holder's name, and the current ground with a bar that drains until it changes. */
+function drawPotatoHud(ctx: CanvasRenderingContext2D, hot: HotRun, t: number, robots: number, holder: string, color: string) {
+  ctx.textBaseline = 'middle';
+  ctx.textAlign = 'left';
+  if (holder) {
+    const left = fuseLeft(hot, t, robots), close = left < 3;
+    ctx.fillStyle = close && Math.floor(t * 6) % 2 ? 'rgba(190,30,30,.92)' : 'rgba(10,10,25,.82)';
+    roundRect(ctx, 20, 14, 330, 58, 14); ctx.fill();
+    ctx.fillStyle = '#ffd166'; ctx.font = '900 40px system-ui, sans-serif';
+    ctx.fillText(left.toFixed(1), 34, 44);
+    ctx.fillStyle = color;
+    ctx.beginPath(); ctx.arc(134, 33, 7, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#fff'; ctx.font = 'bold 19px system-ui, sans-serif';
+    ctx.fillText(holder.slice(0, 16), 148, 33, 190);
+    ctx.fillStyle = 'rgba(255,255,255,.75)'; ctx.font = '14px system-ui, sans-serif';
+    ctx.fillText('has the potato', 126, 55);
+  }
+  const k = hot.surfaces.filter((g) => g.at <= t).length - 1;
+  const g = hot.surfaces[k], end = hot.surfaces[k + 1]?.at ?? hot.fuse * (robots - 1);
+  const word = (GROUND[g.kind] ?? g.kind);
+  ctx.fillStyle = 'rgba(10,10,25,.82)';
+  roundRect(ctx, 20, 80, 290, 54, 10); ctx.fill();
+  ctx.fillStyle = SURF[g.kind]?.[1] ?? '#fff';
+  ctx.fillRect(30, 124, 270 * clamp((end - t) / Math.max(0.1, end - g.at), 0, 1), 4);
+  ctx.fillStyle = '#fff'; ctx.font = 'bold 15px system-ui, sans-serif';
+  ctx.fillText(word, 30, 94);
+  ctx.fillStyle = 'rgba(255,255,255,.8)'; ctx.font = '13px system-ui, sans-serif';
+  ctx.fillText(SUITS[g.kind] ?? '', 30, 113, 270);
+  // big announcement as the ground changes
+  const age = t - g.at;
+  if (k > 0 && age < 1.2) {
+    ctx.globalAlpha = clamp((1.2 - age) * 2, 0, 1);
+    ctx.textAlign = 'center';
+    ctx.font = `900 ${64 + (1 - clamp(age * 5, 0, 1)) * 40}px system-ui, sans-serif`;
+    ctx.lineWidth = 10; ctx.strokeStyle = '#1b1b2f'; ctx.lineJoin = 'round';
+    ctx.strokeText(word + '!', VW / 2 - 60, VH * 0.3);
+    ctx.fillStyle = '#ffd166';
+    ctx.fillText(word + '!', VW / 2 - 60, VH * 0.3);
+    ctx.globalAlpha = 1;
+  }
 }

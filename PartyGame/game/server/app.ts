@@ -1,14 +1,16 @@
 // Express + Socket.IO server. Exported as a factory so tests can start isolated servers.
 import express from 'express';
 import { createServer } from 'node:http';
+import { createServer as createTlsServer, type ServerOptions as TlsOptions } from 'node:https';
 import { existsSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { dirname, isAbsolute, join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { randomInt } from 'node:crypto';
 import { Server, type Socket } from 'socket.io';
 import { GameError } from './framework/game';
 import { MAX_PLAYERS, Room, type PlayerRec } from './framework/room';
 import { playtestFactory } from './framework/playtest';
+import { AccountStore } from './accounts';
 import { lanAddresses } from './lan';
 import { GAME_BY_ID } from '../shared/games';
 import { packSeektopiaSnapshot } from '../shared/seektopia-wire';
@@ -25,6 +27,9 @@ export interface ServerOptions {
   roomIdleMinutes: number;
   /** Where to save rooms across a restart. Unset = never written to disk. */
   saveFile?: string;
+  /** Where to save group profiles (host passwords and everyone's stats). Unset = profiles are off and phones save locally. */
+  accountsFile?: string;
+  tls?: TlsOptions;
   /** Local directory for anonymous playtest journals. */
   playtestDir?: string;
   devTools: boolean;
@@ -50,8 +55,19 @@ interface SocketState {
 export function createPartyServer(opts: ServerOptions) {
   const app = express();
   app.disable('x-powered-by');
-  const http = createServer(app);
+  const http = opts.tls ? createTlsServer(opts.tls, app) : createServer(app);
   const rooms = new Map<string, Room>();
+  let accounts: AccountStore | undefined;
+  if (opts.accountsFile) {
+    try {
+      if (opts.staticDir) {
+        const location = relative(opts.staticDir, opts.accountsFile);
+        if (!isAbsolute(location) && location !== '..' && !location.startsWith('..' + sep)) throw new Error('Keep the accounts file outside the web directory.');
+      }
+      accounts = new AccountStore(opts.accountsFile);
+    }
+    catch (error) { console.warn('Player accounts could not be loaded. Guest play is available.', error); }
+  }
   const log = (...a: unknown[]) => !opts.quiet && console.log(...a);
   let playtest: ReturnType<typeof playtestFactory> | undefined;
   if (opts.playtestDir) {
@@ -74,7 +90,7 @@ export function createPartyServer(opts: ServerOptions) {
   });
 
   app.get('/health', (_req, res) => {
-    res.json({ ok: true, rooms: rooms.size });
+    res.json({ ok: true, rooms: rooms.size, accounts: !!accounts });
   });
 
   if (opts.localAtlas) app.get('/api/lan', (_req, res) => {
@@ -86,11 +102,15 @@ export function createPartyServer(opts: ServerOptions) {
   app.get('/api/places', (req, res) => {
     const ip = req.ip ?? 'x';
     const now = Date.now();
+    if (placeHits.size > 500) {
+      for (const [k, v] of placeHits) if (now - v.t > 10_000) placeHits.delete(k);
+    }
     const h = placeHits.get(ip) ?? { n: 0, t: now };
     if (now - h.t > 10_000) Object.assign(h, { n: 0, t: now });
     h.n++;
     placeHits.set(ip, h);
-    if (h.n > 60) return void res.status(429).json([]);
+    // Allow up to 16 players on one shared Wi-Fi / reverse-proxy IP to search cities concurrently.
+    if (h.n > 300) return void res.status(429).json([]);
     res.json(searchPlaces(req.query.q));
   });
 
@@ -173,7 +193,7 @@ export function createPartyServer(opts: ServerOptions) {
       if (rooms.size >= opts.maxRooms) throw new GameError('The server is full right now. Try again in a few minutes.');
       leaveCurrent();
       const code = newCode();
-      const room = new Room(code, { emitTo, playtest }, opts.devTools, opts.seed);
+      const room = new Room(code, { emitTo, playtest, accounts }, opts.devTools, opts.seed);
       if (opts.initialGame) {
         room.gameId = opts.initialGame;
         room.maxPlayers = GAME_BY_ID[room.gameId].players[1];
@@ -226,7 +246,7 @@ export function createPartyServer(opts: ServerOptions) {
     handle('room:join', (d) => {
       const room = findRoom(d.code);
       leaveCurrent();
-      const p = room.addPlayer(d.name, socket.id);
+      const p = room.addPlayer(d.name, socket.id, false, d.password);
       st.room = room;
       st.player = p;
       return { code: room.code, id: p.id, token: p.token };
@@ -235,17 +255,15 @@ export function createPartyServer(opts: ServerOptions) {
     handle('room:resume', (d) => {
       const room = findRoom(d.code);
       const p = room.resume(d.id, d.token, socket.id);
-      if (st.room !== room || st.player !== p) {
-        if (st.room) st.room.disconnect(socket.id);
-      }
-      // A newer tab takes over the seat; the old socket gets told.
+      if (st.room && (st.room !== room || st.screen || st.player !== p)) st.room.disconnect(socket.id, p.id);
       st.room = room;
       st.player = p;
+      st.screen = false;
       return { code: room.code, id: p.id };
     });
 
     handle('room:leave', () => {
-      if (st.room && st.player) st.room.removePlayer(st.player.id);
+      if (st.room && st.player?.socketId === socket.id) st.room.removePlayer(st.player.id);
       st.room = undefined;
       st.player = undefined;
     });
@@ -258,7 +276,7 @@ export function createPartyServer(opts: ServerOptions) {
     }, 1);
 
     handle('profile:get', () => {
-      if (!st.room || !st.player) throw new GameError('Join a room first.');
+      if (!st.room || st.player?.socketId !== socket.id) throw new GameError('Join a room first.');
       return { profile: profileForEditing(st.room.profiles.get(st.player.id)) };
     });
 
@@ -267,13 +285,14 @@ export function createPartyServer(opts: ServerOptions) {
       if (!room) throw new GameError('Join a room first.');
       const cmd = d.cmd as HostCommand;
       if (st.screen) return room.host(cmd, d.data);
-      if (st.player?.vip && Room.VIP_COMMANDS.has(cmd)) return room.host(cmd, d.data);
+      if (st.player?.socketId === socket.id && st.player.vip && Room.VIP_COMMANDS.has(cmd)) return room.host(cmd, d.data);
       throw new GameError('Only the host can do that.');
     });
 
     handle('drawing:get', (d) => {
       const room = st.room;
       if (!room) throw new GameError('Join a room first.');
+      if (!st.screen && st.player?.socketId !== socket.id) throw new GameError('This seat is open on another device.');
       const ids: string[] = Array.isArray(d.ids) ? d.ids.slice(0, 40).filter((x: unknown) => typeof x === 'string') : [];
       const key = st.screen ? 'screen' : st.player!.id;
       const out: Record<string, unknown> = {};
@@ -288,7 +307,7 @@ export function createPartyServer(opts: ServerOptions) {
       switch (d.cmd) {
         case 'bots': {
           const n = Math.max(1, Math.min(15, Number(d.n) || 1));
-          const names = ['Robo Rita', 'Byte Bob', 'Circuit Cy', 'Data Dee', 'Gizmo Gus', 'Pixel Pat', 'Sprocket Sam', 'Widget Wen', 'Ratchet Ray', 'Bolt Bea', 'Servo Sue', 'Diode Di', 'Gearbox Gil', 'Rivet Rae', 'Volt Vic'];
+          const names = ['Chrome Chloe', 'Turbo Tim', 'Circuit Cy', 'Data Dee', 'Gizmo Gus', 'Pixel Pat', 'Sprocket Sam', 'Widget Wen', 'Ratchet Ray', 'Bolt Bea', 'Servo Sue', 'Diode Di', 'Gearbox Gil', 'Rivet Rae', 'Volt Vic'];
           let added = 0;
           for (const name of names) {
             if (added >= n || room.players.size >= room.maxPlayers) break;
@@ -352,7 +371,7 @@ export function createPartyServer(opts: ServerOptions) {
       const list = JSON.parse(readFileSync(saveFile, 'utf8')) as ReturnType<Room['save']>[];
       for (const d of list) {
         if (d.v !== 1 || Date.now() - d.lastActivity > opts.roomIdleMinutes * 60_000 || rooms.has(d.code)) continue;
-        const restored = Room.restore(d, { emitTo, playtest }, opts.devTools, opts.seed);
+        const restored = Room.restore(d, { emitTo, playtest, accounts }, opts.devTools, opts.seed);
         restored.allowBots = !!opts.allowBots;
         rooms.set(d.code, restored);
       }

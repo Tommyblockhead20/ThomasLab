@@ -203,10 +203,11 @@
 }
 .tw-needs {
   display: flex;
-  gap: 0.36em;
+  gap: 0.28em;
+  flex-wrap: wrap;
   margin-top: 0.16em;
 }
-.tw-needs span {
+.tw-needs > span {
   background: #e1c99e;
   border-radius: 0.4em;
   color: #063c39;
@@ -265,11 +266,6 @@
     transform: translate(-50%, -200%);
   }
 }
-@media (prefers-reduced-motion: reduce) {
-  .tw-gain {
-    animation: none;
-  }
-}
 
 .tw-orders {
   gap: 0.32em;
@@ -289,21 +285,6 @@
 }
 .tw-bay.tw-first small {
   color: #ffce55;
-}
-.tw-pad .tw-bay {
-  padding: 6px 9px;
-  gap: 1px;
-  border-top: 0;
-}
-.tw-pad .tw-bay .tw-toy {
-  width: 1.8em;
-  height: 1.6em;
-}
-.tw-pad .tw-bay span.fitted {
-  opacity: 0.65;
-}
-.tw-pad .tw-bays {
-  gap: 6px;
 }
 .tw-jobs button small {
   color: inherit;
@@ -338,19 +319,58 @@
   color: #172839;
   background: #75ddca;
 }
-.tw-contents {
-  display: grid;
-  gap: 3px;
-  font-size: 14px;
+.tw-queue {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  color: #ffdc89;
 }
-.tw-contents span {
-  padding: 3px 7px;
-  background: #173044;
-  border-radius: 5px;
-}
-.tw-pad .tw-status {
-  font-size: 14px;
-}
-.tw-pad [aria-live]:empty {
+.tw-queue:empty {
   display: none;
+}
+.tw-stock {
+  display: block;
+  white-space: normal !important;
+}
+
+.tw-color-4 {
+  --worker: #8ce368;
+  color: #8ce368;
+}
+.tw-color-5 {
+  --worker: #ff9164;
+  color: #ff9164;
+}
+
+.tw-sign-location {
+  background: #26394d;
+}
+.tw-needs > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.15em;
+  white-space: nowrap;
+}
+.tw-needs > span > span {
+  font-size: 0.72em;
+  font-weight: 750;
+}
+/* Which machine makes this part: a small dark badge on the recipe chip. */
+.tw-machine-icon {
+  width: 1.15em;
+  height: 1.15em;
+  flex-shrink: 0;
+  padding: 0.1em;
+  border-radius: 50%;
+  background: #26394d;
+  vertical-align: middle;
+}
+.tw-bay .tw-machine-icon {
+  margin-left: -0.35em;
+}
+.tw-belt-end {
+  font-size: 0.62em;
+  padding: 0.05em 0.35em;
+  opacity: 0.9;
 }

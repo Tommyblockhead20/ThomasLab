@@ -1,9 +1,10 @@
 // King of the Skill phone controller. Times every answer locally (ms since the question appeared).
 import { useEffect, useRef, useState } from 'react';
 import { CATEGORY_ICONS, CATEGORY_NAMES } from '../../../shared/kingskill-rules';
-import { ErrorText, LookAtTV, NumberEntry, TextEntry, Waiting, usePlayers, useSend } from '../../ui/common';
+import { ErrorText, LookAtTV, NumberEntry, TextEntry, Waiting, useAtDeadline, usePlayers, useSend } from '../../ui/common';
 import type { GameViewProps } from '../index';
 import { WorldMap } from './WorldMap';
+import { AnswerStyle } from './Screen';
 
 export function KingPhone({ snap, view }: GameViewProps) {
   const v = view ?? {};
@@ -70,10 +71,11 @@ function Question({ v, send, busy, error }: { v: any; send: ReturnType<typeof us
   // The server allows 100 ms of slack, so the buttons open a touch early rather than eating a click right at zero.
   const blocked = busy || lockLeft > 100;
   // The status line always takes up its space (blank when there's nothing to say), so the buttons never jump.
-  const status = lockLeft > 0 ? `Wait… ${(lockLeft / 1000).toFixed(1)}` : frozen ? 'Frozen: an answer now can’t knock them off, but a right one still scores.' : '';
+  const status = lockLeft > 0 ? `Wait… ${(lockLeft / 1000).toFixed(1)}` : frozen ? 'Frozen: an answer now can’t knock them off, but a right one still scores.' : q.graceMs ? `Your time gets +${q.graceMs / 1000} s against the king.` : '';
   const head = (
     <>
       <p className="ks-role">{v.isSolo ? 'You’re on the hill' : 'Knock them off'}{q.don ? ' · Double or nothing' : ''}</p>
+      <AnswerStyle q={q} />
       <p className="phone-label">{q.q}</p>
       {q.type !== 'closest' && !v.isSolo && <p className="ks-lock">{status || ' '}</p>}
     </>
@@ -104,10 +106,18 @@ function Question({ v, send, busy, error }: { v: any; send: ReturnType<typeof us
 
 function PinInput({ onSubmit, busy }: { onSubmit: (p: { lat: number; lng: number }) => void; busy: boolean }) {
   const [pin, setPin] = useState<{ lat: number; lng: number } | null>(null);
+  const sent = useRef(false);
+  const lock = () => {
+    if (pin && !sent.current) {
+      sent.current = true;
+      onSubmit(pin);
+    }
+  };
+  useAtDeadline(lock); // a dropped pin counts even if time runs out before "Lock in"
   return (
     <>
       <WorldMap onPin={setPin} pin={pin} />
-      <button className="btn big" disabled={!pin || busy} onClick={() => pin && onSubmit(pin)}>
+      <button className="btn big" disabled={!pin || busy} onClick={() => ((sent.current = false), lock())}>
         Lock in pin
       </button>
     </>
@@ -116,6 +126,14 @@ function PinInput({ onSubmit, busy }: { onSubmit: (p: { lat: number; lng: number
 
 function OrderInput({ items, onSubmit, busy }: { items: { i: number; label: string }[]; onSubmit: (order: number[]) => void; busy: boolean }) {
   const [order, setOrder] = useState<number[]>([]);
+  const sent = useRef(false);
+  const lock = () => {
+    if (order.length === items.length && !sent.current) {
+      sent.current = true;
+      onSubmit(order);
+    }
+  };
+  useAtDeadline(lock);
   return (
     <>
       <p className="hint">Tap them in order, first to last.</p>
@@ -130,7 +148,7 @@ function OrderInput({ items, onSubmit, busy }: { items: { i: number; label: stri
           );
         })}
       </div>
-      <button className="btn big" disabled={order.length !== items.length || busy} onClick={() => onSubmit(order)}>
+      <button className="btn big" disabled={order.length !== items.length || busy} onClick={() => ((sent.current = false), lock())}>
         Lock in order
       </button>
     </>

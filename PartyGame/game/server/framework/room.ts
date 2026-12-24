@@ -2,11 +2,14 @@ import { randomBytes, timingSafeEqual } from 'node:crypto';
 import { applyPace, AVATARS, COLORS, defaultSettings, estMinutes, GAME_BY_ID, GAMES, sanitizeSettings } from '../../shared/games';
 import { Rng } from '../../shared/rng';
 import { cleanName } from '../../shared/text';
-import type { GameId, GlobalSettings, HostCommand, PlayerInfo, Results, SfxName, Snapshot } from '../../shared/types';
+import type { GameId, GlobalSettings, HostCommand, PlayerInfo, Results, SfxName, Snapshot, UnlockedAchievement } from '../../shared/types';
 import { GameError, type Game, type GameContext, type FinishInfo } from './game';
 import { Pads } from './pads';
 import { Scheduler } from './scheduler';
 import type { PlaytestLog } from './playtest';
+import type { AccountStore } from '../accounts';
+import { ACHIEVEMENT_BY_ID, ACHIEVEMENT_TARGETS, singleGameAchievements, WIN_ACHIEVEMENT, type EarnedAchievement } from '../../shared/achievements';
+import { cleanLook, COSMETICS } from '../../shared/cosmetics';
 import { MODULES } from '../games';
 import { botProfile, cleanProfile, type Profile } from '../games/whoknew-profile';
 
@@ -25,11 +28,15 @@ export interface PlayerRec {
   inGame: boolean;
   vip: boolean;
   bot: boolean;
+  accountKey?: string | null;
+  /** Cosmetics being worn. */
+  look?: string[];
 }
 
 export interface RoomIO {
   emitTo(socketId: string, event: string, data: unknown): void;
   playtest?(game: GameId, startedAt: number): PlaytestLog;
+  accounts?: AccountStore;
 }
 
 const token = () => randomBytes(18).toString('base64url');
@@ -65,7 +72,7 @@ export class Room {
   /** "Play every game once": games still to come, front = next. */
   playlist: GameId[] = [];
   settings = new Map<GameId, Record<string, unknown>>(GAMES.map((g) => [g.id, defaultSettings(g.id)]));
-  global: GlobalSettings = { rating: 'family', timerScale: 1, botSpeed: 'normal', botSkill: 'smart' };
+  global: GlobalSettings = { rating: 'mature', timerScale: 1, botSpeed: 'normal', botSkill: 'smart', rules: 'first' };
   /** Bots without the other developer tools (ALLOW_BOTS=1). */
   allowBots = false;
   get botsAllowed() {
@@ -75,11 +82,18 @@ export class Room {
   locked = false;
   /** Host-set cap, 2..MAX_PLAYERS. */
   maxPlayers = MAX_PLAYERS;
-  /** Optional running tally of game wins across the night. */
-  trackWins = false;
+  /** Running tally of game wins across the night. The host can turn it off. */
+  trackWins = true;
   wins = new Map<string, number>();
   game: Game | null = null;
   gameSeq = 0;
+  /** The game whose opening rules have had their full reading time (later intros, like Chain's next case, stay short). */
+  private introSeq = -1;
+  /** Games whose rules were already shown this session: playing one again skips straight in. */
+  private introsSeen = new Set<GameId>();
+  /** Phones that tapped "Got it" on the current intro, and which intro that was. */
+  private introReady = new Set<string>();
+  private introPhase = '';
   scores = new Map<string, number>();
   results: Results | null = null;
   /** Personal trivia answers. Lives only in memory and dies with the room. */
@@ -95,11 +109,15 @@ export class Room {
   private publishQueued = false;
   private grants = new Map<string, Set<string>>();
   private narrationSeq = 0;
+  /** The next line is the first of a new game. */
+  private helloNext = false;
   /** Forced roles for developer testing, keyed by player id. */
   forcedRoles: Record<string, string> = {};
   forcedTeams: Record<string, number> = {};
   /** Bots in one room share an age bracket, like a real friend group. */
   private botBaseYear?: number;
+  /** Bots' outfits have their own dice, so dressing them never changes how a seeded game plays out. */
+  private dressRng = new Rng();
   private botTimers = new Map<string, NodeJS.Timeout>();
 
   constructor(
@@ -127,20 +145,48 @@ export class Room {
     return a.length === b.length && timingSafeEqual(a, b);
   }
 
-  addPlayer(rawName: unknown, socketId: string | null, bot = false): PlayerRec {
+  /** Group profile the host signed in to: every human here is saved by name under it. Null = nothing is saved on the server. */
+  groupId: string | null = null;
+  private groupFails: number[] = [];
+
+  private setGroup(id: string | null) {
+    this.saveUsed();
+    // Moving between groups: the other group's history is not this one's. (Guests who then open a group bring tonight's along.)
+    // The sets are changed in place, because a running game holds on to them.
+    if (this.groupId && id !== this.groupId) for (const set of this.used.values()) set.clear();
+    this.groupId = id;
+    if (id) for (const [key, list] of Object.entries(this.io.accounts?.groupUsed(id) ?? {})) {
+      const tonight = [...this.used_(key)];
+      const set = this.used_(key);
+      set.clear();
+      for (const x of [...list, ...tonight]) set.delete(x), set.add(x);
+    }
+    for (const p of this.players.values()) {
+      if (p.bot) continue;
+      const saved = id ? (this.io.accounts?.member(id, p.name) ?? null) : null;
+      p.accountKey = saved?.key ?? null;
+      // Their saved outfit; or, the first time, whatever they have on that this profile has unlocked.
+      if (saved) p.look = saved.look?.length ? saved.look : this.io.accounts!.setLook(saved.key, p.look);
+    }
+  }
+
+  addPlayer(rawName: unknown, socketId: string | null, bot = false, rawPassword?: unknown): PlayerRec {
     const name = cleanName(rawName);
     if (!name) throw new GameError('Enter a name.');
     if (this.locked) throw new GameError('This room is locked.');
     if (this.players.size >= this.maxPlayers) throw new GameError(`This room is full (${this.maxPlayers} players).`);
     if ([...this.players.values()].some((p) => p.name.toLowerCase() === name.toLowerCase()))
       throw new GameError('Someone already has that name.');
+    void rawPassword; // Players no longer have passwords: the host's group profile saves everyone by name.
+    const auth = !bot && this.groupId ? (this.io.accounts?.member(this.groupId, name) ?? null) : null;
     const usedAvatars = new Set([...this.players.values()].map((p) => p.avatar));
     const usedColors = new Set([...this.players.values()].map((p) => p.color));
+    const avatar = this.rng.pick(AVATARS.filter((a) => !usedAvatars.has(a)));
     const p: PlayerRec = {
       id: 'p' + randomBytes(5).toString('hex'),
       token: token(),
       name,
-      avatar: this.rng.pick(AVATARS.filter((a) => !usedAvatars.has(a))),
+      avatar: auth?.avatar && AVATARS.includes(auth.avatar) && !usedAvatars.has(auth.avatar) ? auth.avatar : avatar,
       color: COLORS.find((c) => !usedColors.has(c)) ?? COLORS[0],
       socketId,
       connected: !!socketId || bot,
@@ -148,6 +194,9 @@ export class Room {
       inGame: this.stage === 'lobby',
       vip: !bot && ![...this.players.values()].some((x) => x.vip && !x.bot),
       bot,
+      accountKey: auth?.key ?? null,
+      // Bots dress up at random, which also shows off what there is to unlock.
+      look: bot ? cleanLook(this.dressRng.sample(COSMETICS, 2).map((c) => c.id)) : (auth?.look ?? []),
     };
     this.players.set(p.id, p);
     this.order.push(p.id);
@@ -166,6 +215,7 @@ export class Room {
     if (!p || a.length !== p.token.length || !timingSafeEqual(a, Buffer.from(p.token))) throw new GameError('That session has ended.');
     const log = this.playtest;
     if (!p.connected) log?.record('player-presence', { seat: log.seat(p.id), bot: p.bot, status: 'reconnected', participant: p.inGame });
+    if (p.socketId && p.socketId !== socketId) this.io.emitTo(p.socketId, 'kicked', { reason: 'replaced' });
     p.socketId = socketId;
     p.connected = true;
     p.lastSeen = Date.now();
@@ -178,13 +228,20 @@ export class Room {
     if (typeof avatar !== 'string' || !AVATARS.includes(avatar)) throw new GameError('Pick one of the avatars.');
     if ([...this.players.values()].some((x) => x !== p && x.avatar === avatar)) throw new GameError('Someone already picked that one.');
     p.avatar = avatar;
+    if (p.accountKey) this.io.accounts?.setAvatar(p.accountKey, avatar);
     this.publish();
   }
 
-  disconnect(socketId: string) {
+  setLook(p: PlayerRec, raw: unknown) {
+    // Guests' achievements live on their own phone, so theirs can't be checked here; saved players' can.
+    p.look = p.accountKey && this.io.accounts ? this.io.accounts.setLook(p.accountKey, raw) : cleanLook(raw);
+    this.publish();
+  }
+
+  disconnect(socketId: string, keepPlayer?: string) {
     this.screens.delete(socketId);
     for (const p of this.players.values())
-      if (p.socketId === socketId) {
+      if (p.socketId === socketId && p.id !== keepPlayer) {
         p.connected = false;
         p.socketId = null;
         p.lastSeen = Date.now();
@@ -230,7 +287,7 @@ export class Room {
   }
 
   info(p: PlayerRec): PlayerInfo {
-    return { id: p.id, name: p.name, avatar: p.avatar, color: p.color, connected: p.connected, score: Math.round(this.scores.get(p.id) ?? 0), inGame: p.inGame, vip: p.vip, bot: p.bot || undefined, wins: this.trackWins ? (this.wins.get(p.id) ?? 0) : undefined };
+    return { id: p.id, name: p.name, avatar: p.avatar, color: p.color, connected: p.connected, score: Math.round(this.scores.get(p.id) ?? 0), inGame: p.inGame, vip: p.vip, bot: p.bot || undefined, wins: this.trackWins ? (this.wins.get(p.id) ?? 0) : undefined, account: p.accountKey ? true : undefined, look: p.look?.length ? p.look : undefined };
   }
 
   // ---------- game lifecycle ----------
@@ -261,6 +318,18 @@ export class Room {
       timer: (s, fn, label) => room.scheduler.setPhase(s * 1000 * room.global.timerScale, fn, label),
       fixedTimer: (s, fn, label) => room.scheduler.setPhase(s * 1000, fn, label, true),
       clearTimer: () => room.scheduler.clearPhase(),
+      introSeconds: (s) => {
+        if (room.introSeq === room.gameSeq) return s;
+        room.introSeq = room.gameSeq;
+        const show = room.global.rules ?? 'first';
+        if (show === 'never' || (show === 'first' && room.introsSeen.has(room.gameId))) return 0;
+        room.introsSeen.add(room.gameId);
+        return Math.round(Math.max(s, readSeconds(GAME_BY_ID[room.gameId].rules)) * room.global.timerScale);
+      },
+      retime: (s) => {
+        room.scheduler.retimePhase(s * 1000);
+        room.publish();
+      },
       after: (ms, fn) => room.scheduler.after(ms, fn),
       now: () => (room.pauseAt || Date.now()) - room.pausedMs,
       update: (id) => id === undefined ? room.publish() : room.publishPlayer(id),
@@ -276,6 +345,14 @@ export class Room {
       forcedTeams: room.dev ? { ...room.forcedTeams } : {},
       teamHistory: room.teamHistory,
     };
+  }
+
+  /** Remember what this group has been asked, so it doesn't come up again on another night. */
+  private saveUsed() {
+    if (!this.groupId || !this.io.accounts) return;
+    // Who Knew's finished questions are keyed by tonight's player ids, so they mean nothing later.
+    const kept = [...this.used].filter(([key, set]) => key !== 'whoknew-q' && set.size);
+    this.io.accounts.setGroupUsed(this.groupId, Object.fromEntries(kept.map(([key, set]) => [key, [...set]])));
   }
 
   used_(key: string) {
@@ -308,6 +385,7 @@ export class Room {
     this.votes.clear();
     this.vetoes.clear();
     if (this.playlist[0] === this.gameId) this.playlist.shift();
+    this.helloNext = true;
     const ctx = this.makeContext();
     this.game = MODULES[this.gameId].create(ctx);
     this.sfx('start');
@@ -315,6 +393,7 @@ export class Room {
   }
 
   stopGame(reason = 'stopped') {
+    this.saveUsed();
     if (this.playtest) {
       this.checkpointPlaytest('interrupted', { reason });
       this.playtest = undefined;
@@ -334,10 +413,42 @@ export class Room {
     const standings = sorted.map((s, i) => {
       if (s.score !== prev) rank = i + 1;
       prev = s.score;
-      return { ...s, rank };
+      return { ...s, rank: info.unranked ? 0 : rank };
     });
     if (this.trackWins) for (const s of standings) if (s.rank === 1 && sorted.length > 1) this.wins.set(s.id, (this.wins.get(s.id) ?? 0) + 1);
-    this.results = { gameId: this.gameId, standings, awards: info.awards, headline: info.headline, verdict: info.verdict, stats: info.stats, recap: info.recap };
+    // Every human who earned an achievement this game gets a popup: new unlocks for accounts, "earned again" for
+    // ones they already have, and "sign in to save" for guests (who used to see nothing at all).
+    const unlocked: UnlockedAchievement[] = [];
+    for (const s of standings) {
+      const p = this.players.get(s.id);
+      if (!p || p.bot) continue;
+      const earned: EarnedAchievement[] = [...(info.achievements?.[s.id] ?? [])];
+      const winId = WIN_ACHIEVEMENT[this.gameId];
+      if (winId && s.rank === 1 && standings.length >= ACHIEVEMENT_TARGETS.win_min_players && standings.some((o) => o.rank > 1)) earned.push(winId);
+      const ids = [...new Set(earned.map((e) => (typeof e === 'string' ? e : e.id)))].filter((id) => {
+        const def = ACHIEVEMENT_BY_ID[id];
+        return def && (def.game === this.gameId || def.game === 'pack');
+      });
+      const last = s.rank > 1 && s.rank === Math.max(...standings.map((o) => o.rank));
+      if (!p.accountKey || !this.io.accounts) {
+        for (const achievementId of [...ids, ...singleGameAchievements(s.rank, standings.length, last)]) unlocked.push({ playerId: s.id, achievementId, note: 'guest' });
+        continue;
+      }
+      {
+        const res = this.io.accounts.recordGame(p.accountKey, {
+          gameId: this.gameId,
+          rank: s.rank,
+          of: standings.length,
+          score: s.score,
+          rows: info.stats?.[s.id] ?? [],
+          earnedAchievements: earned,
+          last,
+        });
+        for (const achievementId of res.unlocked) unlocked.push({ playerId: s.id, achievementId });
+        for (const achievementId of ids) if (!res.unlocked.includes(achievementId)) unlocked.push({ playerId: s.id, achievementId, note: 'again' });
+      }
+    }
+    this.results = { gameId: this.gameId, standings, awards: info.awards, headline: info.headline, verdict: info.verdict, stats: info.stats, recap: info.recap, ...(unlocked.length ? { unlocked } : {}) };
     if (this.playtest) {
       this.checkpointPlaytest('finish', {
         standings: standings.map(({ id, score, rank }) => ({ seat: this.playtest!.seat(id), rank, score,
@@ -345,6 +456,7 @@ export class Room {
       });
       this.playtest = undefined;
     }
+    this.saveUsed();
     this.stage = 'results';
     this.scheduler.clearAll();
     if (this.startedAt && Room.onGameEnd) {
@@ -396,12 +508,32 @@ export class Room {
       case 'resetSettings':
         this.settings.set(this.gameId, defaultSettings(this.gameId));
         // Sound belongs to the TV, not the game settings: a reset keeps the host's volume and mute.
-        this.global = { rating: 'family', timerScale: 1, botSpeed: 'normal', botSkill: 'smart', volume: this.global.volume, muted: this.global.muted };
+        this.global = { rating: 'mature', timerScale: 1, botSpeed: 'normal', botSkill: 'smart', rules: 'first', volume: this.global.volume, muted: this.global.muted };
+        break;
+      case 'groupSignIn': {
+        const acc = this.io.accounts;
+        if (!acc) throw new GameError('Saving profiles is turned off on this server.');
+        if ((this.groupFails = this.groupFails.filter((t) => Date.now() - t < 10 * 60_000)).length >= 8) throw new GameError('Too many wrong passwords. Try again in a few minutes.');
+        const g = data?.create ? acc.groupCreate(data?.name, data?.password) : acc.groupSignIn(data?.password);
+        if (!g) {
+          this.groupFails.push(Date.now());
+          throw new GameError('No group has that password. Check it, or make a new group.');
+        }
+        this.setGroup(g.id);
+        break;
+      }
+      case 'groupPassword':
+        if (!this.io.accounts || !this.groupId) throw new GameError('Open a group first.');
+        this.io.accounts.groupSetPassword(this.groupId, data?.password);
+        break;
+      case 'groupSignOut':
+        this.setGroup(null);
         break;
       case 'setGlobal':
-        if (data?.rating === 'family' || data?.rating === 'mature') this.global.rating = data.rating;
+        if (data?.rating === 'family' || data?.rating === 'mature' || data?.rating === 'adult') this.global.rating = data.rating;
         if ([1, 1.5, 2].includes(Number(data?.timerScale))) this.global.timerScale = Number(data.timerScale);
         if (data?.botSpeed === 'slow' || data?.botSpeed === 'normal' || data?.botSpeed === 'fast') this.global.botSpeed = data.botSpeed;
+        if (data?.rules === 'always' || data?.rules === 'first' || data?.rules === 'never') this.global.rules = data.rules;
         if (data?.botSkill === 'dumb' || data?.botSkill === 'smart') this.global.botSkill = data.botSkill;
         if (typeof data?.volume === 'number' && Number.isFinite(data.volume)) this.global.volume = Math.max(0, Math.min(1, data.volume));
         if (typeof data?.muted === 'boolean') this.global.muted = data.muted;
@@ -457,7 +589,7 @@ export class Room {
           break;
         }
         const n = this.participants().length;
-        const ids = GAMES.map((g) => g.id).filter((id) => this.fits(id, n));
+        const ids = GAMES.filter((g) => !g.hidden).map((g) => g.id).filter((id) => this.fits(id, n));
         if (!ids.length) throw new GameError('No game fits this many players.');
         for (let i = ids.length - 1; i > 0; i--) {
           const j = Math.floor(Math.random() * (i + 1));
@@ -531,6 +663,8 @@ export class Room {
       return;
     }
     if (type === 'avatar') return this.setAvatar(p, data?.avatar);
+    if (type === 'look') return this.setLook(p, data?.look);
+    if (type === 'intro:ready') return this.readyIntro(p);
     if (type === 'profile') {
       this.profiles.set(p.id, cleanProfile(data, this.profiles.get(p.id)));
       this.publish();
@@ -558,7 +692,8 @@ export class Room {
 
   // ---------- output ----------
   narrate(text: string, interrupt = false) {
-    const ev = { id: ++this.narrationSeq, text, interrupt };
+    const ev = { id: ++this.narrationSeq, text, interrupt, hello: this.helloNext || undefined };
+    this.helloNext = false;
     for (const s of this.screens) this.io.emitTo(s, 'narrate', ev);
   }
 
@@ -618,7 +753,7 @@ export class Room {
   pickNext(how: 'top' | 'weighted' | 'random'): GameId | null {
     const n = this.participants().length;
     const { votes, vetoes } = this.tally();
-    const ok = GAMES.map((g) => g.id).filter((id) => this.fits(id, n) && !vetoes[id]);
+    const ok = GAMES.filter((g) => !g.hidden || votes[g.id]).map((g) => g.id).filter((id) => this.fits(id, n) && !vetoes[id]);
     const rnd = <T,>(a: T[]) => (a.length ? a[Math.floor(Math.random() * a.length)] : null);
     if (how === 'random') return rnd(ok.filter((id) => id !== this.gameId)) ?? rnd(ok);
     const voted = ok.filter((id) => (votes[id] ?? 0) > 0);
@@ -666,6 +801,7 @@ export class Room {
       interrupted: this.interrupted,
       dev: this.dev,
       botsAllowed: this.botsAllowed,
+      introReady: this.introView(forPlayer),
       gameSeq: this.gameSeq,
       pick: {
         ...this.tally(),
@@ -673,7 +809,43 @@ export class Room {
         myVeto: forPlayer ? (this.vetoes.get(forPlayer.id) ?? null) : null,
         playlist: this.playlist,
       },
+      account: forPlayer?.accountKey ? (this.io.accounts?.view(forPlayer.accountKey) ?? null) : null,
+      // The TV sees which group is saving; phones just see their own profile above.
+      group: forPlayer ? undefined : { available: !!this.io.accounts, name: this.io.accounts?.groupName(this.groupId) ?? null },
     };
+  }
+
+  /** The intro phase the room is on, or null. Keyed by game and phase count, so a restart or Chain's next case starts fresh. */
+  private introNow(): string | null {
+    const g = this.game as (Game & { phase?: string; phaseSeq?: number }) | null;
+    if (this.stage !== 'playing' || !g || g.phase !== 'intro') return null;
+    return `${this.gameSeq}:${g.phaseSeq ?? 0}`;
+  }
+
+  /** Humans who need to tap "Got it" before the rules screen moves on early. */
+  private introNeed() {
+    return this.participants().filter((id) => {
+      const q = this.players.get(id)!;
+      return !q.bot && q.inGame && q.connected;
+    });
+  }
+
+  private readyIntro(p: PlayerRec) {
+    const seq = this.introNow();
+    if (seq === null || !p.inGame || this.scheduler.paused) return;
+    if (seq !== this.introPhase) (this.introPhase = seq), this.introReady.clear();
+    this.introReady.add(p.id);
+    const need = this.introNeed();
+    if (need.length && need.every((id) => this.introReady.has(id))) this.scheduler.firePhase();
+    this.publish();
+  }
+
+  private introView(forPlayer: PlayerRec | null) {
+    const seq = this.introNow();
+    if (seq === null) return undefined;
+    const ready = seq === this.introPhase ? this.introReady : new Set<string>();
+    const need = this.introNeed();
+    return { count: need.filter((id) => ready.has(id)).length, need: need.length, mine: !!forPlayer && ready.has(forPlayer.id) };
   }
 
   private flush() {
@@ -769,6 +941,7 @@ export class Room {
       lastActivity: this.lastActivity,
       botBaseYear: this.botBaseYear,
       interrupted: this.stage === 'playing' ? GAME_BY_ID[this.gameId].title : null,
+      groupId: this.groupId,
     };
   }
 
@@ -783,7 +956,7 @@ export class Room {
     r.stage = d.stage as Room['stage'];
     r.locked = d.locked;
     r.maxPlayers = d.maxPlayers ?? MAX_PLAYERS;
-    r.trackWins = !!d.trackWins;
+    r.trackWins = d.trackWins !== false;
     r.wins = new Map(d.wins ?? []);
     r.gameSeq = d.gameSeq;
     r.scores = new Map(d.scores);
@@ -791,6 +964,7 @@ export class Room {
     r.profiles = new Map(d.profiles);
     r.teamHistory = new Map(d.teamHistory);
     r.used = new Map(d.used.map(([k, v]) => [k, new Set(v)]));
+    r.groupId = d.groupId && io.accounts?.groupName(d.groupId) ? d.groupId : null;
     r.lastActivity = d.lastActivity;
     r.botBaseYear = d.botBaseYear;
     r.interrupted = d.interrupted;
@@ -805,4 +979,10 @@ export class Room {
     for (const t of this.botTimers.values()) clearTimeout(t);
     this.profiles.clear();
   }
+}
+
+/** Reading time for a rules list: about 2.5 words a second plus a few seconds to look up, capped so nobody waits forever. */
+export function readSeconds(rules: readonly string[] | undefined) {
+  const words = (rules ?? []).join(' ').split(/\s+/).filter(Boolean).length;
+  return Math.min(45, Math.round(words / 2.5 + 6));
 }

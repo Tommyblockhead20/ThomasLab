@@ -4,9 +4,9 @@ import { test } from 'node:test';
 import { GAMES } from '../../game/shared/games';
 import { runGame } from './harness';
 
-// Seektopia uses a continuously running clock. Its live phone reconnect and round flow are
-// covered by extras/tools/seektopia-browser.ts and its clock-driven rules tests.
-for (const g of GAMES.filter(g => g.id !== 'seektopia'))
+// These games run continuously. Their phone reconnect and round flow use
+// the game-specific browser smoke tests and fake-clock rules tests.
+for (const g of GAMES.filter(g => g.id !== 'seektopia' && g.id !== 'factory'))
   for (const n of [Math.max(g.players[0], 4), 8])
     test(`${g.id}: ${n} players with dropouts and a late joiner`, () => {
       for (const seed of [1, 2]) {

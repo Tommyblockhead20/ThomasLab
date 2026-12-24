@@ -4,6 +4,7 @@ import { GAME_BY_ID } from '../../../shared/games';
 import { Avatar, PlayerRow, Scoreboard, usePlayers, useScoresTitle } from '../../ui/common';
 import { callout } from '../../ui/fx';
 import type { GameViewProps } from '../index';
+import { GameShowStage, useStudio } from './GameShow';
 import { MapView } from './MapView';
 
 const CATEGORY: Record<string, string> = {
@@ -28,14 +29,14 @@ const CATEGORY: Record<string, string> = {
 export function WhoKnewScreen({ snap, view }: GameViewProps) {
   const get = usePlayers(snap);
   const inGame = snap.players.filter((p) => p.inGame);
-  const v = view ?? {};
+  const v = view ?? {}, studio = useStudio();
 
   let body;
   switch (v.phase) {
     case 'intro':
       body = (
         <div className="screen-center">
-          <h1 className="screen-title wk-logo">Who Knew?</h1>
+          {!studio && <h1 className="screen-title wk-logo">Who Knew?</h1>}
           <ul className="wk-rules">
             {GAME_BY_ID.whoknew.rules.map((r) => (
               <li key={r}>{r}</li>
@@ -49,15 +50,15 @@ export function WhoKnewScreen({ snap, view }: GameViewProps) {
         <div className="screen-center">
           <h1 className="screen-title">{v.opening ? 'First: all about you' : `Before round ${v.round + 1}: a few more`}</h1>
           <p className="screen-sub">Answer on your phone.</p>
-          <PlayerRow players={inGame} done={v.done} />
+          {!studio && <PlayerRow players={inGame} done={v.done} />}
         </div>
       );
       break;
     case 'question':
-      body = <Question v={v} get={get} footer={<PlayerRow players={inGame} done={v.done} />} />;
+      body = <Question v={v} get={get} footer={!studio && <PlayerRow players={inGame} done={v.done} />} />;
       break;
     case 'reveal':
-      body = <Reveal v={v} get={get} />;
+      body = <Reveal v={v} get={get} studio={studio} />;
       break;
     case 'scores':
       body = (
@@ -77,7 +78,10 @@ export function WhoKnewScreen({ snap, view }: GameViewProps) {
       body = <div className="screen-center" />;
   }
   return (
-    <div className="game wk">{body}</div>
+    <div className={`game wk ${studio ? 'studio' : ''}`}>
+      {studio && v.phase && <GameShowStage snap={snap} v={v} category={CATEGORY} />}
+      {body}
+    </div>
   );
 }
 
@@ -180,7 +184,7 @@ function BrakeResult({ b, get }: { b: any; get: Get }) {
   );
 }
 
-function Reveal({ v, get }: { v: any; get: Get }) {
+function Reveal({ v, get, studio }: { v: any; get: Get; /** The points are on the desks above. */ studio: boolean }) {
   const q = v.q;
   if (!q) return null;
   const answers: Record<string, any> = v.answers ?? {};
@@ -303,7 +307,7 @@ function Reveal({ v, get }: { v: any; get: Get }) {
       </div>
       {v.team && <TeamMeter total={v.team.total} max={v.team.max} gain={v.team.gain} both={v.team.both} />}
       <div className="wk-points">
-        {!v.team && Object.keys(answers).map((id) => (
+        {!v.team && !studio && Object.keys(answers).map((id) => (
           <Avatar key={id} p={get(id)} size="sm" badge={points[id] ? `+${points[id]}` : '0'} />
         ))}
       </div>

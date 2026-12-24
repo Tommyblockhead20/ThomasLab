@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { defaultSettings } from '../../game/shared/games';
+import { applyPace, defaultSettings } from '../../game/shared/games';
 import { blockDistance, footOnlyPasses, hexDistance, isLand, makeAtlas, makeTown, MAX_TRANSIT_APPROACHES, MODES, routeTable, serviceLegs, servicePhase,
   settlementRhyme, townRoute, transitInfrastructure, type Mode, type Town } from '../../game/shared/seektopia-atlas';
-import { answer, answerOptions, LOCAL_QUESTIONS, makePool, makeSketch, makePhoto, photoCrops, photoMatches, PHOTO_KINDS, quietCrop, validCrop, questionReference, QUESTION_CATEGORIES, REGIONAL_QUESTIONS, REWARDS } from '../../game/shared/seektopia-clues';
+import { answer, answerOptions, LOCAL_QUESTIONS, makePool, makeSketch, makePhoto, photoCrops, photoMatches, PHOTO_KINDS, quietCrop, validCrop, questionDraw, questionReference, QUESTION_CATEGORIES, REGIONAL_QUESTIONS } from '../../game/shared/seektopia-clues';
 import { createSeektopiaDecoder, packSeektopiaSnapshot } from '../../game/shared/seektopia-wire';
 import { curvePosition, makeCartography } from '../../game/src/games/seektopia/atlas-geometry';
 import type { Snapshot } from '../../game/shared/types';
@@ -14,14 +14,14 @@ import type { FinishInfo } from '../../game/server/framework/game';
 import { Pads } from '../../game/server/framework/pads';
 import { Seektopia } from '../../game/server/games/seektopia';
 
-function fixture(players = 3, overrides: Record<string, unknown> = {}) {
+function fixture(players = 3, overrides: Record<string, unknown> = {}, withPlanning = false) {
   let clock = 0;
   let step: () => void = () => {};
   let finish: FinishInfo | undefined;
   const ids = ['A', 'B', 'C', 'D', 'E', 'F'].slice(0, players);
   const scores = new Map<string, number>();
   const game = new Seektopia({
-    settings: { ...defaultSettings('seektopia'), atlasSeed: 27, travel: 1, ...overrides },
+    settings: { ...defaultSettings('seektopia'), atlasSeed: 27, travel: 1, hidingTime: 120, ...overrides },
     global: { timerScale: 1, rating: 'family', botSpeed: 'normal' },
     rng: new Rng(69), ids: () => ids, activeIds: () => ids, name: (id: string) => id, forcedRoles: { A: 'hider' },
     now: () => clock * 1000, after: (_ms: number, fn: () => void) => { step = fn; return () => {}; },
@@ -29,10 +29,12 @@ function fixture(players = 3, overrides: Record<string, unknown> = {}) {
     isBot: () => false, timer: () => {}, fixedTimer: () => {}, clearTimer: () => {}, narrate: () => {}, sfx: () => {},
     pads: new Pads(() => {}), profiles: new Map(), forcedTeams: {}, teamHistory: new Map(), used: () => new Set(),
   });
+  if (!withPlanning) game.devAction('hiding', null);
   return {
     game, get finish() { return finish; },
     at: (absolute: number) => { clock = Math.max(clock, absolute + .001); step(); },
     advance: (delta: number) => { clock += delta; step(); },
+    leave: (id: string) => { ids.splice(ids.indexOf(id), 1); game.onLeave(id); },
     hider: () => game.playerView(game.screenView().hider).private!,
     vote: (decision: Decision) => { for (const id of game.screenView().seekers.slice(0, game.screenView().needed)) game.action(id, 'vote', decision); },
   };
@@ -85,10 +87,10 @@ test('seeded atlases connect land, hiding towns, and all seven transport modes',
       'The canal uses established river landings');
     const valley = atlas.corridors.find(c => c.id === 'valley-rail')!;
     const upland = atlas.corridors.find(c => c.id === 'upland-rail')!;
-    const intoCity = upland.nodes.at(-2)!;
-    const cityIndex = valley.nodes.indexOf(atlas.start);
-    assert.ok([valley.nodes[cityIndex - 1], valley.nodes[cityIndex + 1]].includes(intoCity),
-      'Upland shares a physical approach into the city');
+    const junction = upland.nodes.at(-1)!;
+    assert.notEqual(junction, atlas.start, 'Upland meets the valley away from the start city');
+    assert.ok(valley.stops.includes(junction) && atlas.cells[junction].tags.includes('rail-interchange'), 'Upland changes onto the valley line');
+    assert.ok(atlas.corridors.filter(c => c.mode === 'coach' && c.stops.includes(atlas.start)).length <= 1, 'At most one coach (small maps) leaves from the start city');
     assert.ok(mirror.nodes.filter(id => cross.nodes.includes(id)).length >= 3, 'Canals share a reach through the hub');
     for (const [line, other] of [[mirror, cross], [cross, mirror], [mirror, river], [cross, river]]) {
       let streak = 0;
@@ -112,10 +114,9 @@ test('seeded atlases connect land, hiding towns, and all seven transport modes',
     assert.ok(atlas.corridors.find(c => c.mode === 'ferry')!.nodes.some(id => atlas.cells[id].biome === 'sea'));
     const pool = makePool(REGIONAL_QUESTIONS, atlas.cells, hiding, atlas.cells[atlas.start], hexDistance, 18, new Rng(seed));
     assert.ok(pool.length >= 16 && pool.length <= 18);
-    assert.ok(['Terrain', 'Transport', 'Town life'].every(category => pool.some(q => q.category === category)));
+    assert.ok(['Terrain', 'Routes', 'Places'].every(category => pool.some(q => q.category === category)));
     assert.ok(pool.filter(q => q.rule === 'within').length <= 1, 'A round never has overlapping radius questions');
-    const families = pool.flatMap(q => q.family ? [q.family] : []);
-    assert.equal(families.length, new Set(families).size);
+    assert.ok(QUESTION_CATEGORIES.every(category => pool.filter(q => q.category === category).length <= 4));
     for (const mode of Object.keys(MODES) as Mode[]) {
       const eligible = atlas.links.filter(l => l.modes.includes(mode));
       assert.ok(eligible.length, mode);
@@ -140,9 +141,73 @@ test('seeded atlases connect land, hiding towns, and all seven transport modes',
     }
   }
   assert.ok(REGIONAL_QUESTIONS.length >= 45 && LOCAL_QUESTIONS.length >= 25 && CURSES.length >= 25);
-  assert.equal(QUESTION_CATEGORIES.length, 7);
+  const categoryCurses = CURSES.flatMap(curse => curse.effect.type === 'block-category' ? [curse.effect.category] : []);
+  assert.equal(categoryCurses.length, new Set(categoryCurses).size);
+  assert.equal(QUESTION_CATEGORIES.length, 5);
+  for (const category of QUESTION_CATEGORIES) {
+    const bank = new Map([...REGIONAL_QUESTIONS, ...LOCAL_QUESTIONS].filter(q => q.category === category).map(q => [q.id, q]));
+    assert.ok(bank.size >= 10, category);
+    assert.ok([...bank.values()].filter(q => q.shared).length >= 3, category);
+    assert.equal(new Set([...bank.values()].map(questionDraw)).size, 1, category);
+  }
   assert.ok([...REGIONAL_QUESTIONS, ...LOCAL_QUESTIONS].every(q => q.text.endsWith('?') &&
+    q.text.trim().split(/\s+/).length <= 10 &&
     (q.rule === 'tentacle' ? /^Which\b/.test(q.text) : !/^(what|which|how|sketch)\b/i.test(q.text))));
+});
+
+test('when a hider leaves before reveal, the next seated hider can start', () => {
+  const f = fixture(3);
+  const opening = f.game.screenView();
+  assert.equal(opening.hider, 'A');
+  f.leave('A');
+  const next = f.game.screenView();
+  assert.equal(next.phase, 'planning');
+  assert.equal(next.round, opening.round + 1);
+  assert.notEqual(next.hider, 'A');
+  assert.equal(f.game.playerView(next.hider).private?.hiddenAt, opening.position);
+});
+
+test('the expanded regional menu reaches 28 eligible questions on preset atlases', () => {
+  for (const seed of [27, 91, 185]) {
+    const atlas = makeAtlas(seed, 3);
+    const pool = makePool(REGIONAL_QUESTIONS, atlas.cells, atlas.cells.filter(c => c.eligible && c.id !== atlas.start), atlas.cells[atlas.start], hexDistance, 28, new Rng(seed));
+    assert.equal(pool.length, 28);
+  }
+});
+
+test('district and ward share a single answer across maps while unused shared clues carry over', () => {
+  const f = fixture(2);
+  f.at(120);
+  const district = REGIONAL_QUESTIONS.find(q => q.rule === 'same-region')!;
+  const east = REGIONAL_QUESTIONS.find(q => q.rule === 'east')!;
+  const g = f.game as any;
+  g.pool = g.regionalPool = [district, east];
+  f.vote({ kind: 'ask', id: district.id });
+  f.game.action('A', 'sendAnswer', { choice: f.hider().answers![0] });
+  f.game.devAction('local', null);
+  const local = f.game.screenView();
+  assert.equal(local.pool.find(q => q.id === district.id)?.text, 'Same ward as us?');
+  assert.ok(local.askedHere.includes(district.id));
+  assert.ok(local.pool.some(q => q.id === east.id));
+  assert.ok(!local.askedHere.includes(east.id));
+});
+
+test('river matching checks river frontage and tentacles use the seekers’ radius', () => {
+  const atlas = makeAtlas(27, 3);
+  const [river, downriver] = atlas.cells.filter(cell => cell.tags.includes('river'));
+  const inland = atlas.cells.find(cell => cell.eligible && !cell.tags.includes('river'))!;
+  const match = REGIONAL_QUESTIONS.find(q => q.id === 'S-same-river')!;
+  assert.equal(answer(match, atlas.cells, river, downriver, hexDistance).text, 'Yes.');
+  assert.equal(answer(match, atlas.cells, river, inland, hexDistance).text, 'No.');
+
+  const mine = LOCAL_QUESTIONS.find(q => q.id === 'S-mine-range')!;
+  const site = (id: number, x: number, name: string, tags: string[] = []) => ({ id, x, y: 0, name, tags, elevation: 0, region: '' });
+  const seeker = site(0, 0, 'Gate');
+  const near = site(1, 2, 'East Mine', ['mine']);
+  const edge = site(2, 4, 'Hill Mine', ['mine']);
+  const outside = site(3, 5, 'Deep Mine', ['mine']);
+  assert.deepEqual(answerOptions(mine, [seeker, near, edge, outside], seeker, outside, blockDistance), ['Hill Mine']);
+  assert.equal(answer(mine, [seeker, near, outside], seeker, outside, blockDistance).text, 'No comparable feature.');
 });
 
 test('a signed valley road is faster on horseback than the shorter foot-only ridge trail', () => {
@@ -240,7 +305,8 @@ test('railways and canals share bookable interchanges while keeping their own st
       visited.add(next.id);
     }
   }
-  const hub = atlas.cells[atlas.start];
+  const hub = atlas.cells.find(c => c.tags.includes('rail-interchange') && c.tags.includes('canal-intersection')) ??
+    atlas.cells[atlas.corridors.find(c => c.id === 'upland-rail')!.nodes.at(-1)!];
   const get = (id: string) => REGIONAL_QUESTIONS.find(q => q.id === 'R-' + id)!;
   assert.equal(answer(get('same-interchange'), atlas.cells, hub, hub, hexDistance).text, 'Yes.');
   assert.equal(answer(get('same-canal-intersection'), atlas.cells, hub, hub, hexDistance).text, 'Yes.');
@@ -329,24 +395,24 @@ test('clues use distance, tie and absence rules and sketch geometry has no ident
   const town = makeTown(atlas, atlas.cells[atlas.start]);
   const west = town.blocks[0], east = town.blocks[2], middle = town.blocks[1];
   const question = { id: 'x', text: 'Survey' };
-  assert.equal(answer({ ...question, category: 'Distance', rule: 'within', range: 2 }, town.blocks, west, east, blockDistance).text, 'Yes.');
-  assert.equal(answer({ ...question, category: 'Distance', rule: 'warmer', range: 2 }, town.blocks, west, middle, blockDistance, east).text, 'No.');
-  assert.equal(answer({ ...question, category: 'Distance', rule: 'closer', feature: 'imaginary' }, town.blocks, west, east, blockDistance).text, 'No comparable feature.');
+  assert.equal(answer({ ...question, category: 'Position', rule: 'within', range: 2 }, town.blocks, west, east, blockDistance).text, 'Yes.');
+  assert.equal(answer({ ...question, category: 'Position', rule: 'warmer', range: 2 }, town.blocks, west, middle, blockDistance, east).text, 'No.');
+  assert.equal(answer({ ...question, category: 'Position', rule: 'closer', feature: 'imaginary' }, town.blocks, west, east, blockDistance).text, 'No comparable feature.');
   const tied = [{ ...west, tags: ['church'] }, { ...east, tags: ['church'] }, { ...middle, tags: ['house'] }];
-  assert.equal(answer({ ...question, category: 'Landmarks', rule: 'same-nearest', feature: 'church' }, tied, west, middle, blockDistance).text, 'Yes.');
-  const q = { id: 'junction-fixture', text: 'Do three streets meet here?', category: 'Transport', rule: 'junction', sketch: 'junction' } as const;
+  assert.equal(answer({ ...question, category: 'Places', rule: 'same-nearest', feature: 'church' }, tied, west, middle, blockDistance).text, 'Yes.');
+  const q = { id: 'junction-fixture', text: 'Do three streets meet here?', category: 'Routes', rule: 'junction', sketch: 'junction' } as const;
   const sketch = makeSketch(q, town, middle, 1);
   assert.ok(sketch.streets.length && sketch.marks.every(c => Math.abs(c.x) <= 1 && Math.abs(c.y) <= 1));
   assert.ok(!JSON.stringify(sketch).includes(town.name));
   assert.ok(sketch.marks.every(m => Object.keys(m).sort().join('/') === 'height/kind/x/y'));
 });
 
-test('head start, competing proposals, repeated rewards, cards and curse objective', () => {
+test('head start, competing proposals, shared clues, cards and curse objective', () => {
   const f = fixture();
   const screen = () => f.game.screenView();
   const start = screen().position;
   const to = f.hider().reachable[1];
-  assert.throws(() => f.game.action('B', 'hideTravel', { to, mode: 'walk' }), /starting settlement/);
+  assert.throws(() => f.game.action('B', 'hideTravel', { to, mode: 'walk' }), /belongs to the hider/);
   const route = routeTable(screen().atlas, start, 'walk', 1)(to, 0)!;
   assert.equal(f.game.action('A', 'hideTravel', { to, mode: 'walk' }), 'private');
   f.at(route.arrive + .1);
@@ -358,34 +424,33 @@ test('head start, competing proposals, repeated rewards, cards and curse objecti
   f.at(120);
   assert.equal(screen().phase, 'regional');
   const q = screen().pool.find(q => q.rule === 'within')!;
-  const other = screen().pool.find(q => q.category === 'Landmarks')!;
+  const other = screen().pool.find(q => q.category === 'Places')!;
   f.game.action('B', 'vote', { kind: 'ask', id: q.id });
   f.game.action('C', 'vote', { kind: 'ask', id: other.id });
   assert.equal(screen().proposals.question.length, 2);
   assert.equal(screen().pending, null);
   f.game.action('B', 'withdraw', { channel: 'question' });
-  assert.deepEqual(screen().proposals.question[0].voters, []);
+  assert.equal(screen().proposals.question.length, 1);
   f.game.action('B', 'vote', { kind: 'ask', id: q.id });
   f.game.action('C', 'vote', { kind: 'ask', id: q.id });
   assert.equal(screen().uses[q.id], 1);
-  // The card draw waits until the answer window closes, then gives 30 seconds.
+  // The card draw waits for the answer and is timed by the number of cards.
   assert.equal(f.hider().draw, null);
-  f.advance(9);
-  assert.equal(f.hider().draw!.cards.length, REWARDS.Distance[0]);
-  assert.ok(f.hider().draw!.until - screen().now > 25);
+  f.at(screen().pending!.until!);
+  assert.equal(f.hider().draw!.cards.length, questionDraw(q));
+  assert.ok(Math.abs(f.hider().draw!.until - screen().now - (10 + 15 * (questionDraw(q) - 1))) < .0001);
   f.game.action('A', 'keep', { keep: [f.hider().draw!.cards[0].uid], discard: [] });
   const { atlas } = screen();
   assert.equal(screen().clues[0].text, answer(q, atlas.cells, atlas.cells[start], atlas.cells[to], hexDistance).text);
   // A short gap after each answer before the next question.
   assert.equal(screen().lockReason, 'Next question');
-  assert.throws(() => f.vote({ kind: 'ask', id: q.id }), /already been asked here/);
-  f.advance(30);
-  (f.game as any).asked.clear(); // as if asked again from somewhere else: rewards grow with each use
-  f.vote({ kind: 'ask', id: q.id });
-  assert.equal(screen().uses[q.id], 2);
+  assert.throws(() => f.vote({ kind: 'ask', id: q.id }), /Already answered this round/);
+  f.advance(36);
+  f.vote({ kind: 'ask', id: other.id });
+  assert.equal(screen().uses[other.id], 1);
   f.game.devAction('card', 'veto');
   f.game.action('A', 'play', { uid: f.hider().hand.find(c => c.key === 'veto')!.uid });
-  assert.match(screen().clues[0].text, /sealed/);
+  assert.match(screen().clues[0].text, /Vetoed/);
   assert.equal(f.hider().batches, 0);
   assert.equal(f.hider().draw, null);
   f.game.devAction('card', 'limit');
@@ -410,17 +475,17 @@ test('head start, competing proposals, repeated rewards, cards and curse objecti
   // Reroll: swaps the incoming question for another of its category and answers that instead.
   f.game.devAction('card', 'reroll');
   f.advance(31);
-  const swap = screen().pool.find(q => q.category === 'Landmarks' && !screen().questionsBlocked.includes(q.id) && (screen().uses[q.id] ?? 0) === 0)!;
+  const swap = screen().pool.find(q => q.category === 'Places' && !screen().questionsBlocked.includes(q.id) && (screen().uses[q.id] ?? 0) === 0)!;
   f.vote({ kind: 'ask', id: swap.id });
   if (f.hider().draw) f.game.action('A', 'keep', { keep: [f.hider().draw!.cards[0].uid], discard: [f.hider().hand.find(c => c.key !== '45' && c.key !== 'reroll')!.uid] });
   f.game.action('A', 'play', { uid: f.hider().hand.find(c => c.key === 'reroll')!.uid });
-  // The swapped question waits in the 8 s answer window; the hider may only send a true answer.
+  // The hider may only send a true answer to the replacement.
   assert.ok(screen().pending && screen().pending!.question.id !== swap.id);
   const answers = (f.hider() as any).answers as string[];
   assert.ok(answers?.length);
   assert.throws(() => f.game.action('A', 'sendAnswer', { choice: 'not a real answer' }));
   f.game.action('A', 'sendAnswer', { choice: answers[0] });
-  assert.ok(screen().clues.some(c => /shuffled/.test(c.text)));
+  assert.ok(screen().clues.some(c => /Randomized/.test(c.text)));
   assert.equal(screen().pending, null);
   f.game.devAction('local', null);
   f.advance(13);
@@ -433,24 +498,126 @@ test('head start, competing proposals, repeated rewards, cards and curse objecti
   assert.equal(screen().curses.length, 0);
 });
 
-test('question curses only block their specified clues and normal cooldowns publish their expiry', () => {
+test('"fit the map" head start reaches some hiding towns but not most', () => {
+  const f = fixture(3, { hidingTime: 0 });
+  const g = f.game as any;
+  const seconds = g.hidingSeconds;
+  assert.ok(seconds >= 45 && seconds <= 300, String(seconds));
+  const total = g.atlas.cells.filter((c: any) => g.canHide(c.id)).length;
+  const reach = g.reachFrom(g.start, 0, seconds).length;
+  assert.ok(reach > 0 && reach < total * .6, reach + ' of ' + total);
+});
+
+test('planning previews the full head start and queues seeker votes without moving anyone', () => {
+  const f = fixture(2, {}, true);
+  const opening = f.game.screenView();
+  assert.equal(opening.phase, 'planning');
+  assert.equal(opening.deadline, 30);
+  assert.equal(opening.hidingDeadline, 150);
+  const firstTown = f.hider().reachable[0];
+  const walk = routeTable(opening.atlas, opening.position, 'walk', 1);
+  const destination = opening.atlas.cells.find(cell => walk(cell.id, 150) && cell.id !== opening.position)!.id;
+  assert.throws(() => f.game.action('A', 'hideTravel', { to: firstTown, mode: 'walk' }), /head start begins/);
+  f.vote({ kind: 'travel', to: destination, mode: 'walk' });
+  const question = opening.pool.find(q => q.rule === 'east')!;
+  f.vote({ kind: 'ask', id: question.id });
+  assert.equal(f.game.screenView().proposals.move[0].waiting, true);
+  assert.equal(f.game.screenView().proposals.question[0].waiting, true);
+  assert.equal(f.game.screenView().travel, null);
+  f.at(30);
+  assert.equal(f.game.screenView().phase, 'hiding');
+  assert.equal(f.game.screenView().deadline, 150);
+  f.game.action('A', 'hideTravel', { to: firstTown, mode: 'walk' });
+  f.at(150);
+  assert.equal(f.game.screenView().phase, 'regional');
+  assert.equal(f.game.screenView().travel?.to, destination);
+  assert.equal(f.game.screenView().pending?.question.id, question.id);
+});
+
+test('each draw tier has its own pick time and queued questions respect cooldowns', () => {
+  for (const fast of [false, true]) {
+    const f = fixture(2, fast ? applyPace('seektopia', 'fast') : {}, true);
+    const opening = f.game.screenView();
+    assert.equal(opening.deadline, fast ? 15 : 30);
+    f.at(opening.hidingDeadline!);
+    const q1 = REGIONAL_QUESTIONS.find(q => q.id === 'S-photo-strip')!;
+    const q2 = REGIONAL_QUESTIONS.find(q => q.id === 'R-name-longer')!;
+    const q3 = REGIONAL_QUESTIONS.find(q => q.rule === 'east')!;
+    assert.deepEqual([q1, q2, q3].map(questionDraw), [1, 2, 3]);
+    assert.ok(REGIONAL_QUESTIONS.concat(LOCAL_QUESTIONS).filter(q => q.category === 'Photos').every(q => questionDraw(q) === 1));
+    (f.game as any).pool = [q1, q2, q3];
+    f.vote({ kind: 'ask', id: q2.id });
+    const asking = f.game.screenView();
+    assert.equal(Math.round(asking.pending!.until! - asking.now), fast ? 7 : 10);
+    f.vote({ kind: 'ask', id: q3.id });
+    assert.equal(f.game.screenView().proposals.question[0].waiting, true);
+    f.at(asking.pending!.until!);
+    const answered = f.game.screenView();
+    assert.equal(Math.round(answered.questionLock - answered.now), 20);
+    assert.equal(f.hider().draw!.cards.length, 2);
+    assert.equal(Math.round(f.hider().draw!.until - answered.now), fast ? 17 : 25);
+    const baseUntil = f.hider().draw!.until;
+    f.at(answered.questionLock);
+    const second = f.game.screenView();
+    assert.equal(second.pending?.question.id, q3.id);
+    f.vote({ kind: 'ask', id: q1.id });
+    f.at(second.pending!.until!);
+    assert.equal(Math.round(f.game.screenView().questionLock - f.game.screenView().now), 35);
+    if (!fast) {
+      assert.equal(f.hider().draw!.cards.length, 2);
+      assert.equal(Math.round(f.hider().draw!.until - baseUntil), 10);
+      f.at(f.hider().draw!.until);
+    }
+    assert.equal(f.hider().draw!.cards.length, 3);
+    assert.equal(Math.round(f.hider().draw!.until - f.game.screenView().now), fast ? 27 : 40);
+    f.game.action('A', 'keep', { keep: [f.hider().draw!.cards[0].uid], discard: [] });
+    f.at(f.game.screenView().questionLock);
+    assert.equal(f.game.screenView().pending?.question.id, q1.id);
+    f.at(f.game.screenView().pending!.until!);
+    assert.equal(f.hider().draw!.cards.length, 1);
+    assert.equal(Math.round(f.hider().draw!.until - f.game.screenView().now), fast ? 7 : 10);
+  }
+});
+
+test('a follow-up trip can pass while the party is on a train and leaves from its arrival stop', () => {
+  const f = fixture(2);
+  f.game.devAction('regional', null);
+  const { atlas, now } = f.game.screenView();
+  const [at, stop] = atlas.corridors.find(line => line.mode === 'train')!.stops;
+  (f.game as any).position = at;
+  const walk = routeTable(atlas, stop, 'walk', 1);
+  const next = atlas.cells.find(cell => cell.id !== at && cell.id !== stop && walk(cell.id, now)?.legs.length === 1)!.id;
+  f.vote({ kind: 'travel', mode: 'train', to: stop });
+  const train = f.game.screenView().travel!;
+  f.vote({ kind: 'travel', mode: 'walk', to: next });
+  assert.equal(f.game.screenView().travel, train);
+  assert.equal(f.game.screenView().proposals.move[0].waiting, true);
+  f.at(train.arrive);
+  assert.equal(f.game.screenView().travel?.mode, 'walk');
+  assert.equal(f.game.screenView().travel?.legs[0].from, stop);
+  assert.equal(f.game.screenView().travel?.to, next);
+});
+
+test('a category curse blocks that entire category and leaves other categories open', () => {
   const f = fixture(3);
   f.game.devAction('regional', null);
   const start = f.game.screenView();
   const orientation = REGIONAL_QUESTIONS.find(q => q.rule === 'east')!;
   const distance = start.pool.find(q => q.rule === 'within')!;
   const game = f.game as any;
-  game.pool = [orientation, distance];
+  const terrain = REGIONAL_QUESTIONS.find(q => q.rule === 'higher')!;
+  game.pool = [orientation, distance, terrain];
   f.game.devAction('card', 'radar');
   f.game.action(start.hider, 'play', { uid: f.hider().hand.find(c => c.key === 'radar')!.uid });
   const cursed = f.game.screenView();
   assert.equal(cursed.questionLock, 0);
   assert.match(cursed.blockReasons[orientation.id], /Compass on the Fritz/);
-  assert.ok(!cursed.questionsBlocked.includes(distance.id));
-  f.vote({ kind: 'ask', id: distance.id });
-  f.advance(9);
+  assert.match(cursed.blockReasons[distance.id], /Compass on the Fritz/);
+  assert.ok(!cursed.questionsBlocked.includes(terrain.id));
+  f.vote({ kind: 'ask', id: terrain.id });
+  f.at(f.game.screenView().pending!.until!);
   assert.ok(f.game.screenView().questionLock > 0);
-  f.advance(21);
+  f.advance(36);
   assert.equal(f.game.screenView().questionLock, 0);
   assert.match(f.game.screenView().blockReasons[orientation.id], /Compass on the Fritz/);
 });
@@ -477,7 +644,7 @@ test('the hider can reopen regional travel before time runs out, without exposin
   assert.throws(() => f.game.action(opening.hider, 'hideLeave', {}), /head start is over/);
 });
 
-test('Easy marks incompatible photo towns and preserves local deductions and checked blocks on re-entry', () => {
+test('Easy leaves photo towns to the players and preserves local deductions and checked blocks on re-entry', () => {
   const f = fixture(3, { easy: 1 });
   const g = f.game as any;
   f.game.devAction('regional', null);
@@ -486,11 +653,10 @@ test('Easy marks incompatible photo towns and preserves local deductions and che
   const regionalQuestion = REGIONAL_QUESTIONS.find(q => q.feature === 'rectangle' && q.rule === 'photo')!;
   g.regionalPool = [regionalQuestion];
   const photo = makePhoto(hiddenTown, 'rectangle', photoCrops(hiddenTown, 'rectangle')[0]);
+  const before = f.game.screenView().ruledOut;
   g.addClue(regionalQuestion, atlas.start, { text: 'Photo sent.', photo });
-  const regional = new Set(f.game.screenView().ruledOut);
-  for (const cell of atlas.cells.filter(c => c.eligible && c.id !== atlas.start)) {
-    assert.equal(regional.has(cell.id), !photoMatches(makeTown(atlas, cell), photo));
-  }
+  // Photos are for the players to judge, so easy mode crosses out nothing more from one.
+  assert.deepEqual(f.game.screenView().ruledOut, before);
   f.game.devAction('local', null);
   const local = f.game.screenView(), town = local.town!;
   const hiding = town.blocks[f.hider().chosen!];
@@ -502,7 +668,9 @@ test('Easy marks incompatible photo towns and preserves local deductions and che
   const walked = next.a === local.position ? next.b : next.a;
   g.inspected.add(walked); // the destination was checked before the party left
   const ruled = f.game.screenView().ruledOut!;
-  assert.ok(town.blocks.filter(b => b.kind === 'field' || b.kind !== hiding.kind).every(b => ruled.includes(b.id)));
+  // Only hiding blocks are ever crossed out; non-hiding blocks (fields, the entrance) are never spots to rule out.
+  assert.ok(town.blocks.filter(b => b.hiding && b.kind !== hiding.kind).every(b => ruled.includes(b.id)));
+  assert.ok(town.blocks.filter(b => !b.hiding).every(b => !ruled.includes(b.id)));
   f.vote({ kind: 'leave' });
   f.vote({ kind: 'enter' });
   assert.deepEqual(f.game.screenView().ruledOut, ruled);
@@ -557,7 +725,12 @@ test('an entire game rotates hiders, reveals exact spots, and scores retained bo
     assert.equal(end.result!.spotId, spot.id);
     assert.equal(end.result!.score, end.result!.hiding + end.result!.total + 60); // head start counts
     f.game.advance();
-    if (!turn) assert.equal(f.game.screenView().position, target);
+    if (!turn) {
+      const planning = f.game.screenView();
+      assert.equal(planning.phase, 'planning');
+      assert.equal(planning.position, target);
+      f.at(planning.deadline!);
+    }
   }
   assert.ok(f.finish?.headline.includes('wins') || f.finish?.headline.includes('share the win'));
 });
@@ -585,7 +758,7 @@ test('a thermometer needs displacement and a regional time cap reveals a valid t
   f.vote({ kind: 'travel', to: far.id, mode: 'walk' });
   f.at(f.game.screenView().travel!.arrive);
   assert.equal(f.game.screenView().pending?.walking, false);
-  f.advance(9);
+  f.at(f.game.screenView().pending!.until!);
   assert.match(f.game.screenView().clues[0].text, /^(Yes|No)\.$/);
   f.game.action('B', 'annotate', { kind: 'pin', at });
   f.at(initial.cap!);
@@ -623,8 +796,8 @@ test('passing through the hidden hex without a stop leaves the game regional', (
   assert.equal(f.game.screenView().town!.hexId, hidden);
   const q = f.game.screenView().pool.find(q => q.rule !== 'warmer' && !f.game.screenView().questionsBlocked.includes(q.id))!;
   f.vote({ kind: 'ask', id: q.id });
-  f.advance(9);
-  assert.doesNotMatch(f.game.screenView().clues[0].text, /Rejected/); // the right town answers normally
+  f.at(f.game.screenView().pending!.until!);
+  assert.doesNotMatch(f.game.screenView().clues[0].text, /isn’t in/); // the right town answers normally
 });
 
 test('entering the wrong town is silent; a local question there is rejected and pauses questions, but the hider still draws', () => {
@@ -649,8 +822,13 @@ test('entering the wrong town is silent; a local question there is rejected and 
   f.vote({ kind: 'ask', id: q.id });
   const after = f.game.screenView();
   assert.equal(after.phase, 'local');
-  assert.match(after.clues[0].text, /^Rejected\./);
-  assert.ok(after.questionLock > after.now);
+  assert.match(after.clues[0].text, /isn’t in/);
+  assert.equal(after.clues[0].rejected, true);
+  const deduction = (f.game as any).seekerBrain;
+  deduction.sync();
+  assert.ok(deduction.towns.includes(hidden));
+  assert.ok(!deduction.towns.includes(wrong.id));
+  assert.equal(Math.round(after.questionLock - after.now), questionDraw(q) === 3 ? 35 : 20);
   assert.equal(after.uses[q.id], 1); // a rejected question still earns the hider a draw
   assert.ok(f.hider().draw);
   assert.throws(() => f.vote({ kind: 'ask', id: q.id }));
@@ -731,12 +909,21 @@ test('photo crops include the building and match only towns with the same scene'
   assert.ok(checked > 10);
 });
 
-test('the 8 wards and four new photo formats use public town geometry', () => {
+test('the 8 wards and photo formats use public town geometry', () => {
   const atlas = makeAtlas(27, 4);
   const town = makeTown(atlas, atlas.cells[atlas.start]);
   assert.equal(new Set(town.blocks.map(block => block.region)).size, 8);
-  assert.deepEqual(REGIONAL_QUESTIONS.filter(q => q.rule === 'within').map(q => q.range), [4, 8, 12, 16]);
-  assert.deepEqual(LOCAL_QUESTIONS.filter(q => q.category === 'Town life').map(q => q.id), ['L-home', 'L-same-block-type']);
+  const tallest = photoCrops(town, 'tallest')[0];
+  assert.ok(tallest && photoMatches(town, makePhoto(town, 'tallest', tallest)));
+  assert.ok(town.blocks.some(b => b.height === Math.max(...town.blocks.map(block => block.height)) &&
+    b.x >= tallest.x && b.x < tallest.x + tallest.width && b.y >= tallest.y && b.y < tallest.y + tallest.height));
+  const trace = makePhoto(town, 'trace', photoCrops(town, 'trace')[0]);
+  assert.equal(trace.streets.length, 3);
+  assert.ok(trace.cells.every(cell => cell.kind === 'field' && !cell.water));
+  assert.ok(photoMatches(town, trace));
+  assert.deepEqual(REGIONAL_QUESTIONS.filter(q => q.rule === 'within').map(q => q.range), [3, 6, 9, 12]);
+  assert.deepEqual(LOCAL_QUESTIONS.filter(q => q.rule === 'within').map(q => q.range), [2, 3, 4, 5]);
+  assert.ok(['L-home', 'L-same-block-type'].every(id => LOCAL_QUESTIONS.some(q => q.category === 'Places' && q.id === id)));
   for (const [kind, area] of [['strip', 5], ['rectangle', 6], ['neighbor', 1], ['street', 2]] as const) {
     const local = kind === 'neighbor' || kind === 'street';
     const anchor = local ? town.blocks.find(block => block.hiding && photoCrops(town, kind, block.id).length)!.id : undefined;
@@ -793,7 +980,7 @@ test('name clues compare letters and give seekers one true rhyme in five shuffle
   assert.ok(g.seekerBrain.towns.every((id: number) => words.includes(settlementRhyme(atlas.cells[id].name)!)));
   f.advance(21);
   g.position = atlas.cells.find(cell => cell.eligible && cell.id !== position)!.id;
-  assert.throws(() => f.vote({ kind: 'ask', id: rhyme.id }), /already been asked this round/);
+  assert.throws(() => f.vote({ kind: 'ask', id: rhyme.id }), /Already asked this round/);
 });
 
 test('rhyme timeout keeps selected decoys and fills the unselected slots', () => {

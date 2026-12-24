@@ -307,14 +307,43 @@ wearing your heart on your sleeve|heart on your sleeve
 `;
 
 const MATURE = `
-hangover|hungover|150
-walk of shame|200
-speed dating|150
+boobs|breasts|tits|100
+penis|dick|cock|100
+butt crack|plumber's crack|100
+thong|g-string|100
+condom|100
+vibrator|100
+dildo|100
+lingerie|100
+hickey|love bite|100
+whip|riding crop|100
+eggplant emoji|eggplant|100
+peach emoji|100
+morning wood|150
+strip club|150
+stripper pole|pole dancing|150
+lap dance|150
+handcuffs on a bed|fuzzy handcuffs|150
 skinny dipping|150
-bachelor party|stag party|stag do|150
-awkward first date|bad first date|150
-ghosting|ghosted|200
-beer belly|beer gut|100
+nude beach|nudist beach|150
+sex swing|150
+dominatrix|150
+spanking|150
+nipple tassels|pasties|150
+sexting|150
+strip poker|150
+body shots|150
+blow-up doll|sex doll|150
+walk of shame|200
+sixty-nine|69|200
+doggy style|200
+missionary position|200
+one-night stand|200
+booty call|200
+threesome|200
+mile high club|200
+getting walked in on|caught in the act|200
+happy ending massage|happy ending|200
 `;
 
 function parse(block: string, value: Prompt['value'], mature = false): Prompt[] {

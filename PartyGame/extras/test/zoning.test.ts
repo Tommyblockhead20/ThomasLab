@@ -239,3 +239,14 @@ test('community center: +$2 per different rival next door; goals', () => {
   assert.equal(GOAL_BY_ID.social.check(b, 'c', ['a', 'b', 'c']), true, 'next to 2 rivals with 3 players');
   assert.equal(GOAL_BY_ID.road.check(b, 'c', ['a', 'b', 'c']), false);
 });
+test('final standings preserve the ordering of negative cash balances', () => {
+  const run = runGame({ game: 'zoning', players: 2, seed: 14, inspect: ({ room, phase }) => {
+    if (phase !== 'reveal') return;
+    const game = room.game as import('../../game/server/games/zoning').Zoning;
+    const [first, second] = room.snapshot(null).players;
+    game.cash.set(first.id, -2);
+    game.cash.set(second.id, -7);
+  } });
+  assert.deepEqual(run.errors, []);
+  assert.deepEqual(run.results.standings.map(entry => ({ score: entry.score, rank: entry.rank })), [{ score: -200, rank: 1 }, { score: -700, rank: 2 }]);
+});

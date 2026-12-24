@@ -30,7 +30,7 @@ Open `http://localhost:5175`, choose **Host on this screen**, and join from phon
 | `npm test` | Rules and full play-throughs for every game (3, 7 and 12 players), dropouts/rejoins and a late joiner in every game, and a restart that restores rooms. |
 | `npm run check` | TypeScript check. |
 | `npm run build` | Client to `../party/`, server to `build/server/`. |
-| `npm run balance:zoning` | Plays many bot games of Zoning Out and prints win rates per strategy. |
+| `npm run balance:zoning` | Runs Zoning Out bot games and reports bids, secret goals and final cash. |
 
 Layout:
 
@@ -53,6 +53,9 @@ Logs contain settings, human and bot seat counts, player presence, timings, scor
 Run `npm run playtest:report` from this folder for a summary. Set `PARTY_PLAYTEST_DIR` before starting the server to save to a different folder or enable logging from `npm run dev`. Set it to `off` to disable logging. To summarize another folder, run `npm run playtest:report -- "C:\path with spaces\playtests"`.
 
 ## Privacy and security
+
+- Every player has a 3D character (their animal emoji, wearing their colour). Achievements unlock things to wear: the list and what unlocks what are in `game/shared/cosmetics.ts`, the shapes in `game/src/ui/character-wear.ts`. A group profile also remembers which questions and prompts that group has had, and only starts a pool over once it runs out.
+- Guests still have phone-local history. Optional player accounts add server-local match history and achievements. To offer password sign-in, run the server directly with `PARTY_TLS_KEY` and `PARTY_TLS_CERT` pointing to a certificate trusted by the phones, and set `ACCOUNTS_FILE` to a private local path such as `.accounts.json`. HTTP games continue to use guest play. Keep the account file outside the served web directory.
 
 - The server sends each phone only that player's view; hidden roles, other players' answers and unrevealed drawings never leave the server early.
 - Rooms, answers, drawings and names live in memory and are deleted when the room has been idle for `ROOM_IDLE_MINUTES` (default 30). So a restart doesn't end a party, open rooms (players, Who Knew? answers, room history; not drawings or a game in progress) are also saved to `SAVE_ROOMS` every 20 s and on shutdown. The file only holds rooms that haven't expired, is owner-readable only, and is deleted once read back. `SAVE_ROOMS=off` turns this off.
@@ -88,6 +91,19 @@ Choices made without asking, so they are easy to find and change. Most numbers l
 - Every event is a deterministic physics-lite simulation seeded per round, so a replay is identical. A **chaos** setting (0/1/2) adds wobble.
 - Hill Climb is a slow crawl (power, grip and balance against a slope that keeps steepening) rather than full momentum physics, which made everyone backflip.
 - Tug of War is 3 Swiss rounds; a bye counts as half a win.
+- Part stats are whole blocks (`BLOCKS`, `PART_FX`); `stats()` turns them into simulation units. After changing any, run `extras/tools/botched-stats.ts`, then `botched-page.mjs`, to refresh `BOTCHED_STATS`.
+- Batteries drain the same way in every event: `slopeLoad` makes climbing cost more the steeper it is, and a solar panel always charges `SOLAR`. The Endurance Run's triple drain is the only exception.
+- Upgrades add effect but no weight. A decoy (`DECOY`) is a robot of its own in fights and Rumble Run and only stops hits it is really in the way of; its position rides along at the end of each frame row.
+- Oil, spikes and the slipstream sail act on other robots in races through `gadgets()`; what happened is logged in `extra.gadgets` for the TV to draw. A mystery box is a real part for one event: `openBox` before the vote, `closeBox` at the next round (`robot.box` marks the spot).
+- The TV draws events in 3D (`game/src/games/botched/three/`): `Stadium.tsx` still works out what is happening and draws names, scores and commentary on a flat canvas on top. Without WebGL, or with Settings > Screen > Graphics on Classic 2D, it draws the old flat stadium. Slow machines lose resolution first, then shadows.
+- After an event the TV replays the best moment in slow motion (`highlight()` in `Stadium.tsx`); the server leaves `REPLAY` seconds for it.
+- Players' characters across the pack: `ui/PartyStage.tsx` (lobby, podium, and the cast at the foot of the TV via `ui/Cast.tsx`), `Star` and `Avatar` in `ui/common.tsx`. `ui/moods.ts` works out who cheers or sulks from score changes, so games need no code of their own.
+- The mystery games share a 3D police lineup (`ui/LineupStage.tsx`, `ui/three/lineup.ts`). Every suspect detail is modelled in `ui/three/suspects.ts`: **a new Chain of Custody option or Silent Witness trait needs a model there**, or the suspect simply goes without it.
+- King of the Skill's throne room is `games/kingskill/ThroneRoom.tsx` (who sits where, how they feel) and `three/throne.ts` (the scene). All of these fall back to the flat screens on Classic 2D.
+- New 3D sets build on `ui/three/stageset.ts` (camera, lights, players walking to marks, signs) and `ui/StageSet.tsx` (puts one on the page). Plotpourri's are in `games/plothand/three/book.ts`, Who Knew's in `games/whoknew/three/show.ts`.
+- Plotpourri's pop-up book shows a picture for every word listed in `games/plothand/pictures.ts`: add a word there and it pops up. Use emoji from 2019 or earlier, since Windows 10 can't draw newer ones.
+- Water is gradual: just under float = weight sinks slowly, just over it rides low and up to 15% slower.
+- The Sumo rings shrink by 60% and the moat platform by 40% (`ringAt`). Rumble Run starts side by side on a line that narrows into one lane.
 - A crashed Long Jump landing scores 60% of the distance.
 - Voting ties go to the pick of the lowest-scoring voter who chose a tied event, otherwise random.
 - After round 1, each player may add one part, remove one, or pass before seeing the next three events. The robot can hold up to 5 parts in total (3 at the first build).
@@ -96,5 +112,5 @@ Choices made without asking, so they are easy to find and change. Most numbers l
 
 - **Botched balance:** a hammer-and-wedge brawler can dominate both Sumo and Battle Royale. The visuals are simple SVG side and top views. On a busy 8+ player drag race the lanes are cramped.
 - **Hosting:** one server process, no horizontal scaling. A restart keeps rooms and players but ends any game in progress (back to the lobby).
-- **Voice and devices:** narration uses the browser's built-in speech voices, so quality varies by device. Drawing games are best on touch screens.
+- **Voice and devices:** narration uses the browser's built-in speech voices, so quality varies by device. Settings picks the narrator (Robo Rita or Byte Bob); Microsoft Edge has noticeably more natural voices than Chrome, which helps most over a call. Drawing games are best on touch screens.
 - **Accessibility:** colour is backed by names and icons almost everywhere, but no game has had a full screen-reader pass.

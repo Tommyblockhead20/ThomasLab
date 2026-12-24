@@ -2,7 +2,12 @@
 import { GAME_BY_ID } from '../../../shared/games';
 import { Avatar, PlayerRow, Scoreboard, StandingsLine, usePlayers } from '../../ui/common';
 import { DrawingView } from '../../ui/drawing';
+import { LineupStage, Mugshot, PlayerLineup, useFound, useLineup3D } from '../../ui/LineupStage';
 import type { GameViewProps } from '../index';
+
+const LOOK = { wall: '#43536b', stripe: '#e8d9a0', floor: '#262f3e' };
+/** A suspect's details as the 3D models want them. */
+const suspectOf = (s: any) => ({ name: s.name, wear: Object.fromEntries(s.attrs.map((a: any) => [a.kind, a.key])) });
 
 const KIND: Record<string, string> = { draw: 'Draw', write: 'Describe' };
 
@@ -22,11 +27,9 @@ export function ChainScreen({ snap, view }: GameViewProps) {
             {GAME_BY_ID.chain.rules.map((r) => (
               <li key={r}>{r.replace(/murderer/g, v.villain)}</li>
             ))}
+            <li>{v.players} players tonight, {v.evilCount} of them on the evil team.</li>
           </ul>
           <ChainStrip kinds={v.kinds} />
-          <p className="screen-sub">
-            {v.players} players · {v.evilCount} of them are on the evil team
-          </p>
         </div>
       );
       break;
@@ -166,15 +169,17 @@ export function ChainScreen({ snap, view }: GameViewProps) {
           <h1 className={`screen-title cc-verdict ${v.winner}`}>{v.winner === 'good' ? 'Case closed!' : 'The evil team escapes!'}</h1>
           <p className="screen-sub">{v.how}</p>
           {v.cases > 1 && <p className="cc-case">{v.caseNo < v.cases ? `Case ${v.caseNo} of ${v.cases} done. New roles next!` : `Final case (${v.caseNo} of ${v.cases})`}</p>}
-          <div className="cc-teams">
+          <PlayerLineup look={{ ...LOOK, cage: true }} height="30vh" players={inGame} guilty={v.winner === 'good' ? v.evil : []} moodOf={(p) => (v.evil.includes(p.id) ? 'dance' : 'sad')}
+            label={(p) => <><small className={v.evil.includes(p.id) ? 'evil' : ''}>{p.id === v.murderer ? `🔪 The ${v.villain}` : v.evil.includes(p.id) ? '🦹 Accomplice' : 'Good'}</small>{v.deltas?.[p.id] ? <b>{v.deltas[p.id] > 0 ? '+' : ''}{v.deltas[p.id]}</b> : null}</>}
+            flat={<div className="cc-teams">
             {inGame.map((p) => (
               <div key={p.id} className={`cc-team-member ${v.evil.includes(p.id) ? 'evil' : 'good'}`}>
                 <Avatar p={p} badge={p.id === v.murderer ? '🔪' : v.evil.includes(p.id) ? '🦹' : '🕵️'} />
                 <small>{p.id === v.murderer ? `The ${v.villain}` : v.evil.includes(p.id) ? 'Accomplice' : 'Good'}</small>
-                {v.deltas?.[p.id] ? <b>+{v.deltas[p.id]}</b> : null}
+                {v.deltas?.[p.id] ? <b>{v.deltas[p.id] > 0 ? "+" : ""}{v.deltas[p.id]}</b> : null}
               </div>
             ))}
-          </div>
+          </div>} />
           {v.cases > 1 && <StandingsLine snap={snap} round={v.caseNo} rounds={v.cases} deltas={v.deltas} unit="case" />}
           <Scoreboard snap={snap} deltas={v.deltas} limit={6} />
         </div>
@@ -206,6 +211,7 @@ function Final({ link }: { link: any }) {
 export function SuspectCard({ s, big = false, mark }: { s: any; big?: boolean; mark?: string }) {
   return (
     <div className={`cc-suspect ${big ? 'big' : ''} ${mark ?? ''}`}>
+      {big && <Mugshot suspect={suspectOf(s)} size={130} flat={null} />}
       <b>{s.name}</b>
       <ul>
         {s.attrs.map((a: any) => (
@@ -219,14 +225,16 @@ export function SuspectCard({ s, big = false, mark }: { s: any; big?: boolean; m
 }
 
 function Lineup({ suspects, culprit, counts }: { suspects: any[]; culprit: number | null; counts?: number[] }) {
-  return (
-    <div className="cc-lineup">
+  const solid = useLineup3D(), found = useFound(culprit !== null), known = solid ? found : culprit !== null;
+  return (<>
+    <LineupStage look={LOOK} height="33vh" row={suspects.map((s) => ({ id: String(s.i), suspect: suspectOf(s), state: culprit === s.i ? 'guilty' : 'in' }))} />
+    <div className={`cc-lineup ${solid ? 'solid' : ''}`} style={solid ? { gridTemplateColumns: `repeat(${suspects.length}, minmax(0, 1fr))` } : undefined}>
       {suspects.map((s) => (
         <div key={s.i} className="cc-lineup-item">
-          <SuspectCard s={s} mark={culprit === null ? '' : culprit === s.i ? 'guilty' : 'cleared'} />
+          <SuspectCard s={s} mark={!known ? '' : culprit === s.i ? 'guilty' : 'cleared'} />
           {counts && <span className="cc-votes">{counts[s.i]} {counts[s.i] === 1 ? 'vote' : 'votes'}</span>}
         </div>
       ))}
     </div>
-  );
+  </>);
 }

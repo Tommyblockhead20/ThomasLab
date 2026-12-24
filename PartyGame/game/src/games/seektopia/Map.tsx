@@ -398,7 +398,7 @@ export function PhotoImage({ photo }: { photo: Photo }) {
     {photo.cells.filter(c => c.water).map((c, i) => <rect key={'w' + i} x={c.x * cw} y={(c.y + .62) * ch} width={cw} height={ch * .38} fill="#5b9299" />)}
     {photo.streets.map(([ax, ay, bx, by], i) => { const a = at(ax, ay), b = at(bx, by); return <g key={'s' + i}>
       <line x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke="#927956" strokeWidth="17" /><line x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke="#f5e6bf" strokeWidth="13" /></g>; })}
-    {photo.cells.map((c, i) => { const p = at(c.x, c.y); return <g key={i} transform={'translate(' + p.x + ' ' + p.y + ')'}>
+    {photo.kind !== 'trace' && photo.cells.map((c, i) => { const p = at(c.x, c.y); return <g key={i} transform={'translate(' + p.x + ' ' + p.y + ')'}>
       <TownBuildings block={{ kind: c.kind }} />
       {c.kind !== 'house' && c.kind !== 'field' && <text className="sk-map-glyph" y="-13">{landmarkSymbols[c.kind] ?? ''}</text>}
     </g>; })}
@@ -421,17 +421,19 @@ export function PhotoPicker({ atlas, town, kind, anchor, onSend, onChange }: { a
   // The frame on screen counts as the choice if time runs out, even before it is moved.
   useEffect(() => { if (ok) onChange?.(crop); }, []);
   const name = PHOTO_NAMES[kind];
+  const instruction = kind === 'tallest' ? 'Frame a tallest structure.' : kind === 'trace' ? 'Frame two connected street turns.' :
+    name ? 'Include the ' + name + '.' : 'Choose a frame inside the town.';
   const local = isLocalPhoto(kind);
   return <div className="sk-photo-picker">
-    <small>{local ? 'Choose one of the eligible views.' : name ? 'Tap a block to move the frame. Include the ' + name + '.' : 'Tap a block to frame any part of town.'}</small>
+    <small>{local ? 'Choose one of the eligible views.' : instruction}</small>
     <div className="sk-tool-buttons">{local ? legal.map((frame, i) => <button key={i} aria-pressed={frame === crop} onClick={() => choose(frame)}>View {i + 1}</button>) :
       photoShapes(kind).map(([w, h]) => <button key={w + '/' + h} aria-pressed={crop.width === w && crop.height === h}
         onClick={() => place(crop.x, crop.y, w, h)}>{w} × {h}</button>)}</div>
     <SeekMap atlas={atlas} town={town} position={local && anchor !== null ? anchor : town.entrance} chosen={local ? anchor : null} now={0} layer="landmarks" landmark={name ? kind : undefined} people={[]}
       onSelect={local ? undefined : id => { const b = town.blocks[id]; place(b.x - Math.floor(crop.width / 2), b.y - Math.floor(crop.height / 2)); }}>
-      <rect x={13 + crop.x * 96} y={17 + crop.y * 87} width={crop.width * 96} height={crop.height * 87} rx="6" pointerEvents="none"
+      <rect x={townGrid.left + crop.x * townGrid.column} y={townGrid.top + crop.y * townGrid.row} width={crop.width * townGrid.column} height={crop.height * townGrid.row} rx="6" pointerEvents="none"
         fill={ok ? 'rgba(255,245,215,.18)' : 'rgba(177,74,57,.12)'} stroke={ok ? '#1f4f5c' : '#b14a39'} strokeWidth="5" strokeDasharray={ok ? undefined : '12 8'} />
     </SeekMap>
-    <button className="sk-primary" disabled={!ok} onClick={() => onSend(crop)}>{ok ? 'Send photo' : 'Move the frame onto the ' + name}</button>
+    <button className="sk-primary" disabled={!ok} onClick={() => onSend(crop)}>{ok ? 'Send photo' : 'Choose a valid frame'}</button>
   </div>;
 }

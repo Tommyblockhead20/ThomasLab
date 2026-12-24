@@ -1,7 +1,8 @@
 import { GameError, type Game, type GameContext, type GameModule } from '../framework/game';
+import { ACHIEVEMENT_TARGETS, type EarnedAchievement } from '../../shared/achievements';
 import { blockDistance, boardingTag, canDisembark, hexDistance, isLand, makeAtlas, makeTown, MODES, routeTable, targetTimes, townRoute,
   laterStops, walkingLeg, continueWalk, regionalModeSpeed, type Atlas, type Link, type Mode, type Route, type Site, type Town } from '../../shared/seektopia-atlas';
-import { answer, answerOptions, LOCAL_QUESTIONS, makePhoto, makePool, makeRhymeOffer, makeRhymeWords, makeSketch, quietCrop, validCrop, type Crop, questionAvailable, questionReference, REGIONAL_QUESTIONS, REWARDS, RHYME_WORD_COUNT,
+import { answer, answerOptions, LOCAL_QUESTIONS, makePhoto, makePool, makeRhymeOffer, makeRhymeWords, makeSketch, quietCrop, validCrop, type Crop, questionAvailable, questionDraw, questionReference, REGIONAL_QUESTIONS, RHYME_WORD_COUNT,
   type Distance, type Question, type RhymeOffer } from '../../shared/seektopia-clues';
 import { CARD_SPECS, cardFloor, cardValue, CHECK_IN, CLIMB, CURSES, DICE_STEP, WALK_ROLL_SPEEDS, type Card, type CardSpec, type CurseDef, type CurseEffect } from '../../shared/seektopia-cards';
 import { botDumb } from '../framework/bots';
@@ -12,25 +13,16 @@ const channels: Channel[] = ['move', 'question', 'investigate'];
 const modes = Object.keys(MODES) as Mode[];
 /** Most card ids one selection may carry (hand size has no hard cap; Double-Lined Coat is rare instead). */
 const maxHand = 12;
-/** Asking a local question in the wrong town is rejected; questions then pause this many game seconds. */
-const TOWN_PENALTY = 30;
-/** Seconds the seekers must wait after each answer before asking the next question. */
-const QUESTION_GAP = 20;
-/** Selecting a photo or four decoys takes longer than answering a comparison. */
-const CHOICE_SECONDS = 20;
-const DRAW_SECONDS = 30;
-const windowFor = (q: Question) => q.rule === 'photo' || q.rule === 'name-rhyme' ? CHOICE_SECONDS : 8;
 /** Seconds of travel an errand curse aims for at least, so it is not finished in a couple of steps. */
 const ERRAND_MIN = 15;
 /** Question rules that compare the hider's spot with the seekers' own (blocked by Quicksilver Shortage). */
-const COMPARE = new Set(['warmer', 'closer', 'higher', 'closer-than-gate']);
+const COMPARE = new Set(['warmer', 'closer', 'higher', 'closer-than-gate', 'farther-from-start']);
 function check(condition: unknown, message: string): asserts condition { if (!condition) throw new GameError(message); }
 /** Carbon Copy may duplicate any card but itself or an extra hand slot. */
 const copyable = (c: Card) => c.key !== 'copy' && c.key !== 'limit';
 function count(source: Record<string, number>, key: string) { source[key] = (source[key] ?? 0) + 1; }
 
-interface CardBatch { draw: number; keep: number; remaining: number }
-interface Pending { question: Question; origin: number; later?: number; expires: number; walking: boolean; reward: CardBatch; rerolled?: boolean; rhyme?: RhymeOffer & { picked: string[] } }
+interface Pending { question: Question; origin: number; later?: number; expires: number; walking: boolean; reward: number; rerolled?: boolean; rhyme?: RhymeOffer & { picked: string[] } }
 interface Journey { route: Route; next: number; stopping: boolean; settlementWalk?: boolean }
 interface ActiveCurse { def: CurseDef; expires: number; targets: number[]; completed: Set<number>; bridge: Link | null }
 interface CurseWalk { def: CurseDef; journey: Journey; steps: number }
@@ -38,14 +30,14 @@ interface CurseWalk { def: CurseDef; journey: Journey; steps: number }
 const OBJECTIVES = ['visit', 'climb', 'water', 'return'];
 const HOLD_CONFLICTS = [...OBJECTIVES, 'block-category', 'block-clue', 'jammed', 'dice-turn'];
 type Effect<T extends CurseEffect['type']> = Extract<CurseEffect, { type: T }>;
-interface Draw { cards: Card[]; keep: number; until: number }
+interface Draw { cards: Card[]; keep: number; until: number; pausedAt?: number }
 interface Metrics {
   questions: Record<string, number>; transport: Record<string, number>; cards: Record<string, number>;
   curses: Record<string, number>; votingDelays: number[]; settlements: number;
 }
 
 export class Seektopia implements Game {
-  phase: Phase = 'hiding';
+  phase: Phase = 'planning';
   phaseSeq = 0;
   private order: string[];
   private atlas: Atlas;
@@ -95,7 +87,7 @@ export class Seektopia implements Game {
   /** Blocks the seekers have walked through during this town visit. */
   private inspected = new Set<number>();
   private inspectedTowns = new Map<number, Set<number>>();
-  /** Towns the seekers wrongly asked a local question in, and when questions unlock after that penalty. */
+  /** Towns where the seekers asked a local question and learned the hider wasn't there. */
   private rejectedTowns = new Set<number>();
   private questionLock = 0;
   private lockReason = '';
@@ -104,6 +96,7 @@ export class Seektopia implements Game {
   private curses: ActiveCurse[] = [];
   /** Questions already asked this round, keyed by question and town (or 'map'); each may be asked once per place. */
   private asked = new Set<string>();
+  private answeredShared = new Set<string>();
   /** What the hider last tapped, used when a timer runs out instead of a default. */
   private tentative: { answer?: string; crop?: Crop; keep?: number[]; discard?: number[] } = {};
   /** A regional errand: the seekers walk from the town gate to the building and back. The objective counts on arrival (done); they can travel again once back. */
@@ -123,13 +116,15 @@ export class Seektopia implements Game {
   private discard: CardSpec[] = [];
   private hand: Card[] = [];
   private handLimit = 6;
-  private draws: CardBatch[] = [];
+  private draws: number[] = [];
   private draw: Draw | null = null;
   private metrics!: Metrics;
   private readonly roundsLog: { result: RoundResult; metrics: Metrics; duration: number }[] = [];
   private botVisited = new Set<number>();
   /** Smart bot reasoning for this round (public clues only for the seekers). */
   private seekerBrain!: SeekerBrain;
+  /** Tracks what easy mode crosses out: like the bot brain, but photos never rule anything out. */
+  private easyBrain!: SeekerBrain;
   private hiderBrain!: HiderBrain;
   private botTowns = new Set<number>();
   private botAsked = false;
@@ -167,19 +162,41 @@ export class Seektopia implements Game {
   private get easy() { return Number(this.ctx.settings.easy ?? 0) === 1; }
   private ruledOut(): number[] {
     if (this.phase !== 'regional' && this.phase !== 'local') return [];
-    this.seekerBrain.sync();
-    const left = new Set(this.seekerBrain.cands());
-    return this.local ? this.visit!.blocks.filter(b => !left.has(b.id)).map(b => b.id) :
+    this.easyBrain.sync();
+    const left = new Set(this.easyBrain.cands());
+    // Only hiding spots get crossed out: fields and the entrance were never candidates and already lack the spot dot.
+    return this.local ? this.visit!.blocks.filter(b => b.hiding && !left.has(b.id)).map(b => b.id) :
       this.atlas.cells.filter(c => c.settlement && !left.has(c.id)).map(c => c.id);
   }
   private get roundLimit() { return Number(this.ctx.settings.searchCap ?? 0) * 60; }
+  private get fast() { return this.ctx.settings.pace === 'fast'; }
+  private hideFits = new Map<number, number>();
+  /** The head start. "Fit the map" (0) gives just long enough to reach about 40% of hiding towns from where the round starts. */
+  private get hidingSeconds() {
+    const set = Number(this.ctx.settings.hidingTime ?? 0);
+    if (set > 0) return set;
+    let fit = this.hideFits.get(this.start);
+    if (fit === undefined) {
+      const tables = modes.map(mode => this.routes(this.start, mode));
+      const times = this.atlas.cells.filter(c => this.canHide(c.id))
+        .map(c => Math.min(...tables.map(table => table(c.id, 0, this.schedule)?.arrive ?? Infinity))).filter(Number.isFinite).sort((a, b) => a - b);
+      fit = Math.max(45, Math.min(300, Math.round((times[Math.floor(times.length * .4)] ?? 120) / 15) * 15));
+      this.hideFits.set(this.start, fit);
+    }
+    return fit;
+  }
+  private get searching() { return this.phase === 'regional' || this.phase === 'local'; }
+  private answerSeconds(q: Question) {
+    if (q.rule === 'photo' || q.rule === 'name-rhyme') return this.fast ? 14 : 20;
+    return this.fast ? 7 : 10;
+  }
 
   private begin() {
     const now = this.time();
-    this.phase = 'hiding';
+    this.phase = 'planning';
     this.phaseSeq++;
     this.stageStart = this.roundStart = now;
-    this.timerEnd = now + Number(this.ctx.settings.hidingTime ?? 120);
+    this.timerEnd = now + (this.fast ? 15 : 30);
     this.cap = null;
     this.position = this.hiddenAt = this.start;
     this.seekArrival = this.hideArrival = 'walk';
@@ -190,11 +207,13 @@ export class Seektopia implements Game {
     this.visitCell = this.entered = null;
     this.visited.clear();
     this.rotation = 0;
-    this.pool = this.regionalPool = makePool(REGIONAL_QUESTIONS, this.atlas.cells, this.atlas.cells.filter(c => c.eligible && c.id !== this.start), this.atlas.cells[this.start], hexDistance, Number(this.ctx.settings.pool ?? 18), this.ctx.rng);
+    this.pool = this.regionalPool = makePool(REGIONAL_QUESTIONS, this.atlas.cells, this.atlas.cells.filter(c => c.eligible && c.id !== this.start), this.atlas.cells[this.start], hexDistance, Number(this.ctx.settings.pool ?? 28), this.ctx.rng);
+    this.ctx.playtest?.record('question-pool', { round: this.round + 1, scope: 'regional', pool: this.pool.map(q => q.id) });
     this.pending = this.errand = null;
     this.curseWalk = null;
     this.curses = [];
     this.asked.clear();
+    this.answeredShared.clear();
     this.tentative = {};
     this.errandWalks.clear();
     this.questionLock = this.gateLock = 0;
@@ -218,15 +237,27 @@ export class Seektopia implements Game {
     this.discard = [];
     this.deck = this.makeDeck();
     this.regionalTables.clear();
-    this.reachable = this.reachFrom(this.start, now);
+    this.reachable = this.reachFrom(this.start, this.timerEnd, this.timerEnd + this.hidingSeconds);
     this.reachChecked = now;
     this.botVisited.clear();
     this.botTowns.clear();
     this.metrics = { questions: {}, transport: {}, cards: {}, curses: {}, votingDelays: [], settlements: this.atlas.cells.filter(c => c.eligible).length };
     const host = this as unknown as BotHost;
     this.seekerBrain = new SeekerBrain(host);
+    this.easyBrain = new SeekerBrain(host);
+    this.easyBrain.options.ignorePhotos = true;
     this.hiderBrain = new HiderBrain(host, this.seekerBrain);
-    this.note(this.ctx.name(this.hider) + ' has slipped out of ' + this.atlas.cells[this.start].name + '.');
+    this.note(this.ctx.name(this.hider) + ' is planning a route from ' + this.atlas.cells[this.start].name + '.');
+  }
+
+  private startHiding(now: number) {
+    this.phase = 'hiding';
+    this.phaseSeq++;
+    this.stageStart = this.roundStart = now;
+    this.timerEnd = now + this.hidingSeconds;
+    this.reachable = this.reachFrom(this.start, now);
+    this.reachChecked = now;
+    this.note('The head start has begun.');
   }
 
   private canHide(id: number) { return id !== this.start && !!this.atlas.cells[id]?.eligible; }
@@ -251,6 +282,7 @@ export class Seektopia implements Game {
     this.timerEnd = null;
     this.cap = this.roundLimit ? now + this.roundLimit : null;
     this.note('The search is on. The dispatch desk is open.');
+    this.checkVotes(now);
   }
   private freezeHider() {
     if (this.chosen !== null && this.town!.blocks[this.chosen]?.hiding) return;
@@ -271,7 +303,7 @@ export class Seektopia implements Game {
   /** The errand curse in force, if any (the bots read this too). */
   get activeCurse(): ActiveCurse | null { return this.curses.find(c => OBJECTIVES.includes(c.def.effect.type)) ?? null; }
   /** A new location can change a comparison. The rhyme list is a single clue for the whole round. */
-  private askKey(q: Question) { return q.rule === 'name-rhyme' ? q.id : q.id + '@' + (this.local ? this.visitCell + '/' : '') + this.position; }
+  private askKey(q: Question, origin = this.position) { return q.rule === 'name-rhyme' ? q.id : q.id + '@' + (this.local ? this.visitCell + '/' : '') + origin; }
   private swapNotes(key: string) {
     this.notesBy.set(this.notesAt, this.annotations);
     this.notesAt = key;
@@ -295,7 +327,9 @@ export class Seektopia implements Game {
     this.swapNotes('town' + cell);
     this.botVisited.clear();
     this.botAsked = false;
-    this.pool = makePool(LOCAL_QUESTIONS, this.visit.blocks, this.visit.blocks.filter(b => b.hiding), this.visit.blocks[this.position], blockDistance, Number(this.ctx.settings.pool ?? 18), this.ctx.rng, this.atlas.cells);
+    const carried = new Set(this.regionalPool.filter(q => q.shared).map(q => q.id));
+    this.pool = makePool(LOCAL_QUESTIONS, this.visit.blocks, this.visit.blocks.filter(b => b.hiding), this.visit.blocks[this.position], blockDistance, Number(this.ctx.settings.pool ?? 28), this.ctx.rng, this.atlas.cells, carried);
+    this.ctx.playtest?.record('question-pool', { round: this.round + 1, scope: 'local', town: cell, pool: this.pool.map(q => q.id) });
     if (cell === this.settlement && this.entered === null) {
       // As in the show, the hider must stay put once the seekers are inside the hiding zone.
       this.freezeHider();
@@ -362,19 +396,36 @@ export class Seektopia implements Game {
     this.note(found ? 'Found at ' + this.result.spot + '!' : 'Time ran out. The hider slipped the net.');
   }
   private nextRound() {
-    this.start = this.settlement!;
-    if (this.round + 1 < this.order.length) {
-      this.round++;
+    if (this.settlement !== null) this.start = this.settlement;
+    const present = new Set(this.ctx.ids());
+    const next = this.order.findIndex((id, index) => index > this.round && present.has(id));
+    if (next >= 0) {
+      this.round = next;
       this.begin();
       return;
     }
-    this.dead = true;
-    const best = Math.max(...this.roundsLog.map(({ result }) => result.score));
-    const winners = this.roundsLog.filter(({ result }) => result.score === best).map(({ result }) => result.hider);
+    this.finishMatch();
+  }
+  private finishMatch() {
+    this.dispose();
+    const completed = this.roundsLog.filter(({ result }) => this.ctx.ids().includes(result.hider));
+    if (!completed.length) return void this.ctx.cancelGame?.();
+    const best = Math.max(...completed.map(({ result }) => result.score));
+    const winners = completed.filter(({ result }) => result.score === best).map(({ result }) => result.hider);
+    const achievements = Object.fromEntries(this.ctx.ids().map(id => {
+      const earned: EarnedAchievement[] = [];
+      if (this.roundsLog.length > 1 && winners.includes(id)) earned.push('sk_win');
+      for (const { result } of this.roundsLog) {
+        if (result.hider === id && result.score >= ACHIEVEMENT_TARGETS.sk_long_hide_score) earned.push({ id: 'sk_long_hide', value: result.score });
+        if (result.hider !== id && result.found && result.total <= ACHIEVEMENT_TARGETS.sk_fast_find_mins * 60) earned.push({ id: 'sk_fast_find', value: result.total });
+      }
+      return [id, earned];
+    }));
     this.ctx.finish({
       headline: winners.map(id => this.ctx.name(id)).join(' & ') + (winners.length === 1 ? ' wins Seektopia!' : ' share the win!'),
       verdict: 'Scores count one point per second from the head start to the find, plus retained time bonuses.',
       awards: [],
+      achievements,
       stats: Object.fromEntries(this.roundsLog.map(({ result }) => [result.hider, [
         { label: 'Hiding score', value: result.score }, { label: 'Head start seconds', value: result.hiding }, { label: 'Regional seconds', value: result.regional },
         { label: 'Local seconds', value: result.local }, { label: 'Hiding place', value: result.spot + ', ' + result.settlement },
@@ -414,10 +465,9 @@ export class Seektopia implements Game {
   private nextDraw(now: number) {
     // Draws wait until the question window is over, so the hider is never answering and choosing cards at once.
     if (this.draw || this.pending || !this.draws.length) return;
-    const batch = this.draws[0];
-    if (--batch.remaining <= 0) this.draws.shift();
-    const cards = this.take(batch.draw);
-    this.draw = cards.length ? { cards, keep: Math.min(batch.keep, cards.length), until: now + DRAW_SECONDS } : null;
+    const cards = this.take(this.draws.shift()!);
+    const seconds = this.fast ? 7 + 10 * (cards.length - 1) : 10 + 15 * (cards.length - 1);
+    this.draw = cards.length ? { cards, keep: 1, until: now + seconds } : null;
     this.tentative.keep = this.tentative.discard = undefined;
   }
   /** Keeping fewer than offered (even none) is allowed only when the hand has no room for them all. */
@@ -456,10 +506,29 @@ export class Seektopia implements Game {
   private finalizeReward(now: number) {
     while (this.draw || this.draws.length) this.autoKeep(now);
   }
-  private questionReward(q: Question): CardBatch {
-    this.uses[q.id] = (this.uses[q.id] ?? 0) + 1;
-    const [draw, keep] = q.reward ?? REWARDS[q.category];
-    return { draw, keep, remaining: this.uses[q.id] };
+  private startAnswer(now: number) {
+    if (this.draw && this.draw.pausedAt === undefined) this.draw.pausedAt = now;
+  }
+  private resumeDraw(now: number) {
+    if (this.draw?.pausedAt !== undefined) {
+      this.draw.until += now - this.draw.pausedAt;
+      delete this.draw.pausedAt;
+    }
+  }
+  private startQuestion(question: Question, origin: number, now: number, reward: number, rerolled = false) {
+    const walking = question.rule === 'warmer';
+    this.pending = { question, origin, expires: walking ? Infinity : now + this.answerSeconds(question), walking, reward, rerolled };
+    if (!walking) this.startAnswer(now);
+    else this.resumeDraw(now);
+    if (question.rule === 'name-rhyme') {
+      const candidates = this.atlas.cells.filter(cell => cell.eligible && cell.id !== this.start);
+      const offer = makeRhymeOffer(this.hiddenSite(), candidates, this.ctx.rng);
+      if (offer) this.pending.rhyme = { ...offer, picked: [] };
+    }
+  }
+  private coolDown(now: number, reward: number, rejected = false) {
+    this.questionLock = now + (reward === 3 ? 35 : 20);
+    this.lockReason = rejected ? 'Rejected' : 'Next question';
   }
   private askedLocation(origin: number) {
     const name = this.sites[origin].name;
@@ -474,7 +543,7 @@ export class Seektopia implements Game {
   private answerChoices() {
     const p = this.pending;
     if (!p || p.walking) return [];
-    return answerOptions(p.question, this.sites, this.sites[p.origin], this.hiddenSite(), this.distance, p.later === undefined ? undefined : this.sites[p.later], this.visit ?? undefined);
+    return answerOptions(p.question, this.sites, this.sites[p.origin], this.hiddenSite(), this.distance, p.later === undefined ? undefined : this.sites[p.later], this.town ?? undefined);
   }
   private finishPending(message: string | null, now: number, choice?: string, crop?: Crop, vetoed = false) {
     const pending = this.pending;
@@ -487,8 +556,9 @@ export class Seektopia implements Game {
     const hidden = this.hiddenSite();
     if (message) this.addClue(q, pending.origin, { text: message });
     else {
+      if (q.shared) this.answeredShared.add(q.id);
       const later = pending.later === undefined ? undefined : this.sites[pending.later];
-      const clue = answer(q, this.sites, from, hidden, this.distance, later, this.visit ?? undefined);
+      const clue = answer(q, this.sites, from, hidden, this.distance, later, this.town ?? undefined);
       if (choice) clue.text = choice;
       if (q.rule === 'name-rhyme') {
         const rhyme = pending.rhyme;
@@ -512,9 +582,9 @@ export class Seektopia implements Game {
     if (!vetoed) this.draws.push(pending.reward);
     this.pending = null;
     this.tentative.answer = this.tentative.crop = undefined;
+    this.resumeDraw(now);
     this.nextDraw(now);
-    this.clearVotes('question');
-    if (this.questionLock < now + QUESTION_GAP) { this.questionLock = now + QUESTION_GAP; this.lockReason = 'Next question'; }
+    this.coolDown(now, pending.reward);
   }
 
   private routes(origin: number, mode: Mode, bridge: Link | null = null) {
@@ -528,10 +598,10 @@ export class Seektopia implements Game {
     }
     return route;
   }
-  private reachFrom(origin: number, now: number) {
+  private reachFrom(origin: number, now: number, deadline = this.timerEnd!) {
     const tables = modes.map(mode => this.routes(origin, mode));
     return this.atlas.cells.filter(c => this.canHide(c.id)).map(c => ({ id: c.id, arrival: Math.min(...tables.map(table => table(c.id, now, this.schedule)?.arrive ?? Infinity)) }))
-      .filter(c => c.arrival <= this.timerEnd!).sort((a, b) => a.arrival - b.arrival || a.id - b.id).map(c => c.id);
+      .filter(c => c.arrival <= deadline).sort((a, b) => a.arrival - b.arrival || a.id - b.id).map(c => c.id);
   }
   /** A walk underway can be redirected: the new route starts where the current step ends. */
   private redirect() {
@@ -549,8 +619,11 @@ export class Seektopia implements Game {
     }
     const effects = this.curses.map(c => c.def.effect);
     if (effects.some(e => e.type === 'block-mode' && e.mode === mode)) return null;
-    if (this.local) return mode === 'walk' ? townRoute(this.visit!, this.position, to, now, this.townSpeed) : null;
-    return this.routes(this.position, mode, this.curses.find(c => c.bridge)?.bridge ?? null)(to, now, this.schedule);
+    return this.routeFrom(this.position, to, mode, now, this.curses.find(c => c.bridge)?.bridge ?? null);
+  }
+  private routeFrom(from: number, to: number, mode: Mode, now: number, bridge: Link | null = null) {
+    if (this.local) return mode === 'walk' ? townRoute(this.visit!, from, to, now, this.townSpeed) : null;
+    return this.routes(from, mode, bridge)(to, now, this.schedule);
   }
   private rollWalkSpeed(journey: Journey) {
     if (journey.route.mode !== 'walk' || !this.curses.some(c => c.def.effect.type === 'dice-speed' && (!c.def.effect.settlements || journey.settlementWalk))) return;
@@ -590,15 +663,21 @@ export class Seektopia implements Game {
     return this.activeCurse ? 'question' : null;
   }
   private questionAllowed(q: Question, ignoreLock = false) { return !this.questionBlock(q, ignoreLock); }
+  private questionUnavailable(q: Question, origin = this.position): string | null {
+    if (this.local && this.rejectedTowns.has(this.visitCell!)) return 'Hider isn’t in this town';
+    if (this.answeredShared.has(q.id)) return 'Already answered this round';
+    if (this.asked.has(this.askKey(q, origin))) return q.rule === 'name-rhyme' ? 'Already asked this round' : 'Asked here already: move first';
+    if (!questionAvailable(q, this.sites, this.sites[origin], this.distance)) return 'Can’t be answered from here';
+    return null;
+  }
   /** Why this question can't be asked right now (shown on the tile), or null. */
   private questionBlock(q: Question, ignoreLock = false): string | null {
+    const unavailable = this.questionUnavailable(q);
+    if (unavailable) return unavailable;
     if (this.objectiveGate === 'question') return 'Finish the curse errand first';
-    if (this.local && this.rejectedTowns.has(this.visitCell!)) return 'Hider isn’t in this town';
-    if (this.asked.has(this.askKey(q))) return q.rule === 'name-rhyme' ? 'Already asked this round' : 'Asked here already: move first';
     if (this.fx('hold')) return 'Questions on hold (curse)';
     const restriction = this.curses.find(c => this.blocksQuestion(c.def.effect, q));
     if (restriction) return 'Blocked by ' + restriction.def.name;
-    if (!questionAvailable(q, this.sites, this.sites[this.position], this.distance)) return 'Can’t be answered from here';
     if (!ignoreLock && this.time() < this.questionLock) return this.lockReason === 'Rejected' ? 'Paused after a rejection' : 'Waiting after the last question';
     return null;
   }
@@ -637,13 +716,16 @@ export class Seektopia implements Game {
     if (this.phase !== 'regional' || this.journey || this.errand) return;
     return this.curses.find(c => c.def.effect.type === 'block-mode' && c.def.effect.mode === mode && c.targets.includes(this.position));
   }
-  private validate(decision: Decision, now: number): string {
+  private validate(decision: Decision, now: number, early = false): string {
     switch (decision.kind) {
-      case 'travel':
-        check((!this.journey || this.redirect()) && this.validSite(decision.to) && modes.includes(decision.mode), 'Choose a reachable destination while stopped or walking.');
-        check(!this.errand, 'Finish the errand walk first.');
-        check(this.seekRoute(decision.to, decision.mode, now), 'This transport cannot reach that stop right now.');
+      case 'travel': {
+        check(this.validSite(decision.to) && modes.includes(decision.mode), 'Choose a reachable destination.');
+        const ready = this.searching && (!this.journey || this.redirect()) && !this.errand && this.seekRoute(decision.to, decision.mode, now);
+        const end = this.journey?.route.to ?? this.position;
+        const future = Math.max(now, this.journey?.route.arrive ?? 0, this.errand?.back ?? 0);
+        check(ready || early && this.routeFrom(end, decision.to, decision.mode, future), 'This transport cannot reach that stop right now.');
         return MODES[decision.mode].name + ' to ' + this.sites[decision.to].name;
+      }
       case 'stop':
         check(this.journey && !this.journey.stopping, 'No journey to stop.');
         if (decision.at === undefined) return 'Stop at the next permitted stop';
@@ -652,9 +734,9 @@ export class Seektopia implements Game {
         return 'Get off at ' + this.sites[decision.at].name;
       case 'ask': {
         const q = this.pool.find(q => q.id === decision.id);
-        check(q && !this.pending, 'Finish the current question first.');
-        check(!this.asked.has(this.askKey(q)), q.rule === 'name-rhyme' ? 'The rhyme clue has already been asked this round.' : 'That question has already been asked here.');
-        const reason = this.questionBlock(q);
+        check(q, 'Choose a question from this map.');
+        check(early || this.searching && !this.pending, 'Wait until the search starts and the current question ends.');
+        const reason = early ? this.questionUnavailable(q) : this.questionBlock(q);
         check(!reason, reason ?? 'That question is unavailable from here.');
         return q.text;
       }
@@ -662,15 +744,17 @@ export class Seektopia implements Game {
         check(this.pending?.walking, 'There is no distance survey to abandon.');
         return 'Abandon the distance survey';
       case 'enter': {
-        const here = this.atlas.cells[this.position];
-        check(this.phase === 'regional' && !this.journey && here?.eligible, 'Stop in a settlement that could hide someone first.');
+        const here = this.atlas.cells[early ? this.journey?.route.to ?? this.position : this.position];
+        check(!this.local && here?.eligible && (early || this.phase === 'regional' && !this.journey), 'Stop in a settlement that could hide someone first.');
+        if (early) return 'Enter ' + here.name;
         check(!this.pending, 'Finish the current question first.');
         check(!this.errand, 'Finish the errand walk first.');
         check(now >= this.gateLock, 'The gate is stuck. Try again shortly.');
         return 'Enter ' + here.name;
       }
       case 'leave':
-        check(this.phase === 'local' && !this.journey, 'Stop walking first.');
+        check(this.phase === 'local' && (early || !this.journey), 'Stop walking first.');
+        if (early) return 'Leave ' + this.visit!.name;
         check(!this.pending, 'Finish the current question first.');
         check(now >= this.gateLock, 'The gate is stuck. Try again shortly.');
         return 'Leave ' + this.visit!.name;
@@ -718,31 +802,24 @@ export class Seektopia implements Game {
     } else if (d.kind === 'ask') {
       const q = this.pool.find(q => q.id === d.id)!;
       this.asked.add(this.askKey(q));
-      const reward = this.questionReward(q);
+      this.uses[q.id] = (this.uses[q.id] ?? 0) + 1;
+      const reward = questionDraw(q);
       this.ctx.playtest?.record('question', {
         round: this.round + 1, question: q.id, category: q.category, origin: this.position,
-        town: this.local ? this.visitCell : undefined, rejected: this.local && !this.inHidingTown,
+        town: this.local ? this.visitCell : undefined, draw: reward, rejected: this.local && !this.inHidingTown,
       });
       if (this.local && !this.inHidingTown) {
         // As in the show, a local question asked outside the hiding zone is rejected unanswered and the time is lost.
         // The hider still draws, so asking in every town on spec is costly.
         this.rejectedTowns.add(this.visitCell!);
-        this.questionLock = now + TOWN_PENALTY;
-        this.lockReason = 'Rejected';
+        this.coolDown(now, reward, true);
         count(this.metrics.questions, 'rejected');
         this.draws.push(reward);
         this.nextDraw(now);
-        this.addClue(q, this.position, { text: 'Rejected. The hider is not in ' + this.visit!.name + '. Questions paused ' + TOWN_PENALTY + 's.' });
+        this.addClue(q, this.position, { rejected: true, text: 'The hider isn’t in ' + this.visit!.name + '.' });
         return;
       }
-      const walking = q.rule === 'warmer';
-      // A distance survey has no time limit: it is answered the moment the seekers have covered the distance.
-      this.pending = { question: q, origin: this.position, expires: walking ? Infinity : now + windowFor(q), walking, reward };
-      if (q.rule === 'name-rhyme') {
-        const candidates = this.atlas.cells.filter(cell => cell.eligible && cell.id !== this.start);
-        const offer = makeRhymeOffer(this.hiddenSite(), candidates, this.ctx.rng);
-        if (offer) this.pending.rhyme = { ...offer, picked: [] };
-      }
+      this.startQuestion(q, this.position, now, reward);
       count(this.metrics.questions, q.category);
     } else if (d.kind === 'repair') {
       this.endCurse(this.transportRepair(d.mode)!, now, 'service reopened');
@@ -769,17 +846,31 @@ export class Seektopia implements Game {
     }
   }
   private checkVotes(now: number) {
-    if (this.phase !== 'regional' && this.phase !== 'local') return;
     const seekers = this.seekers;
     for (const channel of channels) for (const [key, p] of this.votes[channel]) {
       p.voters = p.voters.filter(id => seekers.includes(id));
-      try { this.validate(p.decision, now); }
+      if (!p.voters.length) { this.votes[channel].delete(key); continue; }
+      try { p.label = this.validate(p.decision, now, true); }
       catch (e) {
         if (!(e instanceof GameError)) throw e;
         this.votes[channel].delete(key);
         continue;
       }
+      p.waiting = !this.searching;
+      if (p.waiting) continue;
+      try { this.validate(p.decision, now); }
+      catch (e) {
+        if (!(e instanceof GameError)) throw e;
+        p.waiting = true;
+        continue;
+      }
       if (p.voters.length < this.needed) continue;
+      if (p.decision.kind === 'ask') this.ctx.playtest?.record('question-choice', {
+        round: this.round + 1, town: this.visitCell, origin: this.position, selected: p.decision.id,
+        available: this.pool.filter(q => this.questionAllowed(q)).map(q => q.id),
+        proposals: [...this.votes.question.values()].flatMap(v => v.decision.kind === 'ask' && v.voters.length
+          ? [{ question: v.decision.id, votes: v.voters.filter(id => seekers.includes(id)).length }] : []),
+      });
       this.clearVotes(channel);
       this.lastDecision = p.label;
       this.metrics.votingDelays.push(now - p.started);
@@ -799,7 +890,7 @@ export class Seektopia implements Game {
       case 'objective': case 'cancel': case 'enter': case 'leave': decision = { kind: input.kind }; break;
       default: throw new GameError('Choose a team action.');
     }
-    const label = this.validate(decision, now);
+    const label = this.validate(decision, now, true);
     const channel = this.channel(decision);
     const key = JSON.stringify(decision);
     for (const p of this.votes[channel].values()) p.voters = p.voters.filter(voter => voter !== id);
@@ -902,10 +993,9 @@ export class Seektopia implements Game {
   }
 
   private alternative(q: Question) {
-    // A reroll stays within the same category and response format.
-    const kind = (question: Question) => ['warmer', 'name-rhyme', 'tentacle'].includes(question.rule) ? question.rule : 'standard';
-    return this.pool.filter(other => other.id !== q.id && other.category === q.category && kind(other) === kind(q) && this.questionAllowed(other) &&
-      questionAvailable(other, this.sites, this.sites[this.pending!.origin], this.distance));
+    const origin = this.pending!.origin;
+    return this.pool.filter(other => other.id !== q.id && other.category === q.category && !this.questionUnavailable(other, origin) &&
+      !this.curses.some(c => this.blocksQuestion(c.def.effect, other)));
   }
   private playable(card: Card, now: number): string | null {
     if (card.kind === 'time') return 'Retain for bonus time.';
@@ -950,15 +1040,17 @@ export class Seektopia implements Game {
       check(costs.length === needed, 'Select ' + needed + ' cards to discard.');
       pay = [...pay, ...costs];
       add = this.take(needed + 1);
-    } else if (card.key === 'veto') this.finishPending('The hider sealed this question without an answer. No cards earned.', now, undefined, undefined, true);
+    } else if (card.key === 'veto') this.finishPending('Vetoed. No cards drawn.', now, undefined, undefined, true);
     else if (card.key === 'reroll') {
       const previous = this.pending!;
-      const selected = this.ctx.rng.pick(this.alternative(previous.question));
-      this.addClue(previous.question, previous.origin, { text: 'The hider shuffled this question into ' + selected.text });
-      if (selected.rule === 'warmer' && (previous.later === undefined || this.distance(this.sites[previous.origin], this.sites[previous.later]) < selected.range!)) {
-        // Keep the original starting point and wait for enough displacement for the replacement.
-        this.pending = { ...previous, question: selected, later: undefined, expires: Infinity, walking: true, rerolled: true };
-      } else this.pending = { ...previous, question: selected, rerolled: true, walking: false, expires: now + windowFor(selected) };
+      const alternatives = this.alternative(previous.question);
+      const selected = this.ctx.rng.pick(alternatives);
+      this.ctx.playtest?.record('question-randomized', { round: this.round + 1, from: previous.question.id, to: selected.id, draw: previous.reward, available: alternatives.map(q => q.id) });
+      this.addClue(previous.question, previous.origin, { text: 'Randomized to: ' + selected.text });
+      this.asked.add(this.askKey(selected, previous.origin));
+      this.tentative.answer = this.tentative.crop = undefined;
+      this.startQuestion(selected, previous.origin, now, previous.reward, true);
+      this.completeSurvey(now);
     } else if (card.key === 'limit') { this.handLimit++; add = this.take(1); }
     this.hand = [...this.hand.filter(c => !pay.some(p => p.uid === c.uid)), ...add];
     this.bin(pay);
@@ -1000,9 +1092,24 @@ export class Seektopia implements Game {
       } finally { if (!this.dead) this.arm(); }
     });
   }
+  private completeSurvey(now: number) {
+    const p = this.pending;
+    if (!p?.walking || this.distance(this.sites[this.position], this.sites[p.origin]) < p.question.range!) return;
+    p.walking = false;
+    p.later = this.position;
+    p.expires = now + this.answerSeconds(p.question);
+    this.startAnswer(now);
+  }
   private tick(now: number) {
+    if (this.phase === 'planning') {
+      if (now < this.timerEnd!) return false;
+      this.startHiding(this.timerEnd!);
+      if (now >= this.timerEnd!) this.startRegional(now);
+      return true;
+    }
     let changed = this.questionLock > 0 && now >= this.questionLock;
     if (changed) { this.questionLock = 0; this.lockReason = ''; }
+    if (this.gateLock > 0 && now >= this.gateLock) { this.gateLock = 0; changed = true; }
     let privateChanged = false;
     const key = this.seekers.join('/');
     if (this.lastNeeded !== this.needed || this.lastSeekerKey !== key) {
@@ -1076,7 +1183,7 @@ export class Seektopia implements Game {
       changed = true;
     }
     for (const c of this.curses.filter(c => now >= c.expires)) { this.endCurse(c, now, 'expired'); changed = true; }
-    if (this.draw && now >= this.draw.until) { this.autoKeep(now); privateChanged = true; }
+    if (this.draw && this.draw.pausedAt === undefined && now >= this.draw.until) { this.autoKeep(now); privateChanged = true; }
     else if (!this.draw && !this.pending && this.draws.length) { this.nextDraw(now); privateChanged = true; }
     if (this.phase === 'hiding' && now >= this.timerEnd!) { this.startRegional(now); return true; }
     if (this.phase === 'reveal' && now >= this.timerEnd!) { this.nextRound(); return true; }
@@ -1101,11 +1208,7 @@ export class Seektopia implements Game {
           j.route.arrive += stall;
           this.endCurse(broken, now, 'broke down');
         }
-        if (this.pending?.walking && this.distance(this.sites[this.position], this.sites[this.pending.origin]) >= this.pending.question.range!) {
-          this.pending.walking = false;
-          this.pending.later = this.position;
-          this.pending.expires = now + 8;
-        }
+        this.completeSurvey(now);
         if ((j.stopping && stop) || j.next === j.route.legs.length) {
           if (!this.local) this.seekArrival = j.route.mode;
           this.ctx.playtest?.record('arrival', {
@@ -1113,7 +1216,6 @@ export class Seektopia implements Game {
             at: this.position, town: this.local ? this.visitCell : undefined, legs: j.next,
           });
           this.journey = null;
-          this.clearVotes('move');
           this.note('Arrived at ' + this.sites[this.position].name + '.');
           break;
         }
@@ -1124,7 +1226,6 @@ export class Seektopia implements Game {
     if (this.cap !== null && now >= this.cap) { this.reveal(this.cap, false); return true; }
     // Arriving at an outstanding objective checks in automatically: no vote needed.
     if ((this.phase === 'regional' || this.phase === 'local') && this.objectiveHere()) {
-      this.clearVotes(this.channel({ kind: 'objective' }));
       this.execute({ kind: 'objective' }, now);
       changed = true;
     }
@@ -1183,15 +1284,16 @@ export class Seektopia implements Game {
       return ['play', 'sendSketch', 'sendAnswer', 'sendPhoto'].includes(type) ? undefined : 'private';
     }
     if (type === 'annotate') { this.annotate(id, data); return; }
-    check(this.phase !== 'hiding', 'The seekers must stay at the starting settlement.');
     if (type === 'vote') this.vote(id, data, now);
     else if (type === 'withdraw') {
       const channel = channels.find(c => c === data?.channel);
       check(channel, 'Unknown decision channel.');
       for (const p of this.votes[channel].values()) p.voters = p.voters.filter(v => v !== id);
+      this.checkVotes(now);
     } else throw new GameError('That action belongs to the hider.');
   }
   private hiderAction(type: string, data: any, now: number) {
+    check(this.phase !== 'planning', 'Travel opens when the head start begins.');
     if (type === 'hideLeave') {
       check(this.phase === 'hiding' && this.town && this.timerEnd !== null && now < this.timerEnd, 'The head start is over.');
       this.settlement = this.town = this.localJourney = this.chosen = null;
@@ -1283,11 +1385,13 @@ export class Seektopia implements Game {
       phase: this.phase, phaseSeq: this.phaseSeq, round: this.round + 1, rounds: this.order.length, hider: this.hider, seekers: this.seekers, needed: this.needed,
       atlas: this.atlas, ...(this.local && this.visit ? { town: this.visit } : {}), position: this.position, travel: this.journey?.route ?? null,
       stopping: !!this.journey?.stopping, now, rate: this.rate, phaseStarted: this.stageStart, deadline: this.timerEnd, cap: this.cap,
+      ...(this.phase === 'planning' ? { hidingDeadline: this.timerEnd! + this.hidingSeconds } : {}),
       target: times[this.local ? 1 : 0] * 60, speed: this.speed, townSpeed: this.townSpeed, schedule: this.schedule, inspected: [...this.inspected],
       started: this.roundStart, pool: this.pool, townCheck: this.townCheck(now), rejectedTowns: [...this.rejectedTowns], questionLock: this.questionLock, lockReason: this.lockReason, questionsBlocked: this.pool.filter(q => !this.questionAllowed(q)).map(q => q.id), uses: this.uses,
       blockReasons: Object.fromEntries(this.pool.map(q => [q.id, this.questionBlock(q)]).filter(([, r]) => r)),
+      queuedQuestions: this.pool.filter(q => !this.questionUnavailable(q) && (!this.searching || !!this.pending || !this.questionAllowed(q))).map(q => q.id),
       ...(this.easy ? { ruledOut: this.ruledOut() } : {}),
-      askedHere: this.pool.filter(q => this.asked.has(this.askKey(q))).map(q => q.id),
+      askedHere: this.pool.filter(q => this.answeredShared.has(q.id) || this.asked.has(this.askKey(q))).map(q => q.id),
       pending: this.pending ? {
         question: this.pending.question, until: Number.isFinite(this.pending.expires) ? this.pending.expires : null,
         walking: this.pending.walking, at: this.askedLocation(this.pending.origin),
@@ -1312,7 +1416,7 @@ export class Seektopia implements Game {
       reachable: this.reachable, town: this.town, exploring: this.exploring, visited: [...this.visited], localTravel: this.curseWalk?.journey.route ?? this.localJourney?.route ?? null,
       ...(this.curseWalk ? { curseWalk: { name: this.curseWalk.def.name, steps: this.curseWalk.steps, done: this.curseWalk.journey.route.arrive } } : {}),
       chosen: this.chosen, spotFixed: this.entered !== null,
-      hand: this.hand, handLimit: this.handLimit, draw: this.draw, batches: this.draws.reduce((sum, batch) => sum + batch.remaining, 0),
+      hand: this.hand, handLimit: this.handLimit, draw: this.draw, batches: this.draws.length,
       playable: Object.fromEntries(this.hand.map(card => [card.uid, this.playable(card, now)])), rotation: this.rotation,
       ...(this.pending?.rhyme ? { rhyme: this.pending.rhyme } : {}),
       ...(this.pending && !this.pending.walking ? { answers: this.answerChoices() } : {}),
@@ -1334,10 +1438,18 @@ export class Seektopia implements Game {
     } else if (this.cap !== null && now < this.cap) this.cap += seconds;
   }
   dispose() { this.dead = true; this.tickCancel?.(); }
+  onLeave(id: string) {
+    if (this.dead) return;
+    if (this.ctx.ids().length < 2) this.finishMatch();
+    else if (id === this.hider && this.phase !== 'reveal') {
+      this.nextRound();
+      if (!this.dead) this.note('The hider left. The next round has started.');
+    } else this.checkVotes(this.time());
+  }
   botAct(id: string) {
     if (botDumb(this.ctx.global)) { this.dumbBotAct(id); return; }
     const now = this.time();
-    if (this.phase === 'reveal') return;
+    if (this.phase === 'reveal' || this.phase === 'planning') return;
     if (id === this.hider) {
       try { this.hiderBrain.act(now); } catch (e) { if (!(e instanceof GameError)) throw e; }
       return;
@@ -1354,6 +1466,7 @@ export class Seektopia implements Game {
   /** The original seat-filler bots, kept for the "dumb" bot setting. */
   private dumbBotAct(id: string) {
     const now = this.time();
+    if (this.phase === 'planning') return;
     if (this.phase === 'hiding') {
       if (id === this.hider && this.settlement === null && !this.hidingJourney) {
         if (this.canHide(this.hiddenAt)) this.hiderAction('hideLock', null, now);
@@ -1400,8 +1513,12 @@ export class Seektopia implements Game {
     if (command === 'rate') {
       check([1, 2, 5, 10, 30, 60].includes(data), 'Choose a supported clock speed.');
       this.clockOffset = now; this.clockStart = this.clock(); this.rate = data;
-    } else if (command === 'regional' && this.phase === 'hiding') this.startRegional(now);
-    else if (command === 'local' && (this.phase === 'hiding' || this.phase === 'regional')) {
+    } else if (command === 'hiding' && this.phase === 'planning') this.startHiding(now);
+    else if (command === 'regional' && (this.phase === 'planning' || this.phase === 'hiding')) {
+      if (this.phase === 'planning') this.startHiding(now);
+      this.startRegional(now);
+    } else if (command === 'local' && (this.phase === 'planning' || this.phase === 'hiding' || this.phase === 'regional')) {
+      if (this.phase === 'planning') this.startHiding(now);
       if (this.phase === 'hiding') this.startRegional(now);
       this.finishPending('The survey was closed by the playtest jump.', now);
       this.position = this.settlement!;

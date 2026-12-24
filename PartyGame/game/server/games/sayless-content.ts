@@ -1,0 +1,427 @@
+// Say Less content: secrets, sentence templates and word banks.
+//
+// A secret is written as "Name/alias/alias | a:word,word | n:word | ...". Each slot letter is one kind of blank:
+//   a describing word · n related thing · p where · v doing what · f feeling · w who (plural) · t when · r what kind of person
+// Templates can also use {g}: the talker fills it with one of the guesses on the board ("It's the opposite of {g}"),
+// {s}: another secret that shares a lot with this one, and the finishers {k} (word count) and {l} (first letter).
+// The listed words are the helpful ones for that secret. The talker's options mix them with decoys from the banks.
+
+export type Cat = 'thing' | 'place' | 'person' | 'story' | 'afterdark';
+export type Slot = 'a' | 'n' | 'p' | 'v' | 'f' | 'w' | 't' | 'r';
+/** Template blanks: a word slot, or g = a guess on the board, s = another secret to compare with,
+ *  k = how many words the answer is, l = its first letter. */
+export type TplSlot = Slot | 'g' | 's' | 'k' | 'l' | 'c';
+export type TplKind = 'say' | 'compare' | 'guess' | 'finish';
+export interface Secret {
+  key: string;
+  cat: Cat;
+  name: string;
+  answers: string[];
+  hints: Partial<Record<Slot, string[]>>;
+}
+export interface Template {
+  id: string;
+  text: string;
+  cats: Cat[];
+}
+
+export const CAT_NAMES: Record<Cat, string> = { thing: 'Thing', place: 'Place', person: 'Person or character', story: 'Movie or story', afterdark: 'After Dark (18+)' };
+export const CAT_ICONS: Record<Cat, string> = { thing: '📦', place: '📍', person: '🧑', story: '🎬', afterdark: '🌶️' };
+
+const IT: Cat[] = ['thing', 'place', 'story', 'afterdark'];
+export const TEMPLATES: Template[] = [
+  { id: 'it-aa', text: "It's {a} and {a}.", cats: IT },
+  { id: 'it-n', text: "It's a kind of {n}.", cats: ['thing', 'afterdark'] },
+  { id: 'it-p', text: "You'd find it {p}.", cats: ['thing', 'afterdark'] },
+  { id: 'it-v', text: "It's all about {v}.", cats: IT },
+  { id: 'it-f', text: 'It makes you feel {f}.', cats: IT },
+  { id: 'it-w', text: '{w} love it.', cats: IT },
+  { id: 'it-not', text: 'Not {n}. More like {n}.', cats: IT },
+  { id: 'it-but', text: 'Think {n}, but {a}.', cats: IT },
+  { id: 'it-with', text: 'It goes with {n}.', cats: IT },
+  { id: 'it-t', text: "It's big {t}.", cats: IT },
+  { id: 'it-opp', text: "It's the opposite of {a}.", cats: IT },
+  { id: 'place-v', text: 'You go there for {v}.', cats: ['place'] },
+  { id: 'place-n', text: "It's full of {n}.", cats: ['place'] },
+  { id: 'place-p', text: "It's {p}.", cats: ['place'] },
+  { id: 'story-v', text: "It's a story about {v}.", cats: ['story'] },
+  { id: 'story-an', text: "There's a {a} {n} in it.", cats: ['story'] },
+  { id: 'story-p', text: 'It happens {p}.', cats: ['story'] },
+  { id: 'ad-v', text: 'Things get {a} when {v}.', cats: ['afterdark'] },
+  { id: 'ad-t', text: "You'd do it {t}.", cats: ['afterdark'] },
+  { id: 'ad-w', text: "Don't tell {w}.", cats: ['afterdark'] },
+  { id: 'ad-f', text: 'Afterwards you feel {f}.', cats: ['afterdark'] },
+  { id: 'pe-aa', text: "They're {a} and {a}.", cats: ['person'] },
+  { id: 'pe-r', text: "They're {r}.", cats: ['person'] },
+  { id: 'pe-p', text: "You'd find them {p}.", cats: ['person'] },
+  { id: 'pe-v', text: "They're famous for {v}.", cats: ['person'] },
+  { id: 'pe-n', text: "They're linked to {n}.", cats: ['person'] },
+  { id: 'pe-not', text: 'Not {r}. More like {r}.', cats: ['person'] },
+  { id: 'pe-w', text: '{w} love them.', cats: ['person'] },
+  { id: 'pe-t', text: 'They were big {t}.', cats: ['person'] },
+  { id: 'pe-f', text: 'They make you feel {f}.', cats: ['person'] },
+  { id: 'warm', text: "You're warm! Think more {a}.", cats: [...IT, 'person'] },
+  { id: 'cold', text: "Way off. It's not {n}.", cats: [...IT, 'person'] },
+  // About a guess on the board.
+  { id: 'g-like', text: "It's like {g}.", cats: IT },
+  { id: 'g-opp', text: "It's the opposite of {g}.", cats: IT },
+  { id: 'g-close', text: '{g} is close, but more {a}.', cats: [...IT, 'person'] },
+  { id: 'g-part', text: "It's part of {g}.", cats: IT },
+  { id: 'g-has', text: '{g} is part of it.', cats: IT },
+  { id: 'g-big', text: "It's bigger than {g}.", cats: IT },
+  { id: 'g-small', text: "It's smaller than {g}.", cats: IT },
+  { id: 'g-with', text: 'It goes with {g}.', cats: IT },
+  { id: 'g-not', text: 'Not {g}. Think {n}.', cats: [...IT, 'person'] },
+  { id: 'g-same', text: 'Same kind of thing as {g}.', cats: IT },
+  { id: 'pg-like', text: "They're like {g}.", cats: ['person'] },
+  { id: 'pg-opp', text: "They're the opposite of {g}.", cats: ['person'] },
+  { id: 'pg-know', text: 'They would know {g}.', cats: ['person'] },
+  { id: 'g-half', text: '{g} is half right.', cats: [...IT, 'person'] },
+  { id: 'g-word', text: 'One word in {g} is right.', cats: [...IT, 'person'] },
+  { id: 'g-add', text: 'Add {n} to {g}.', cats: [...IT, 'person'] },
+  { id: 'g-swap', text: 'Right idea as {g}, wrong word.', cats: [...IT, 'person'] },
+  { id: 'g-more', text: 'Like {g}, but more {a}.', cats: [...IT, 'person'] },
+  // Compare with another secret.
+  { id: 's-like', text: "It's like {s}, but {a}.", cats: IT },
+  { id: 's-ver', text: "It's the {a} version of {s}.", cats: IT },
+  { id: 's-not', text: 'Not {s}. Closer to {s}.', cats: [...IT, 'person'] },
+  { id: 's-mix', text: '{s} meets {s}.', cats: [...IT, 'person'] },
+  { id: 's-for', text: '{s}, but for {w}.', cats: IT },
+  { id: 's-with', text: 'You might see it near {s}.', cats: IT },
+  { id: 'ps-like', text: "They're like {s}, but {a}.", cats: ['person'] },
+  { id: 'ps-hang', text: "They'd hang out with {s}.", cats: ['person'] },
+  // Last resort.
+  { id: 'f-count', text: 'The answer is {k} long.', cats: [...IT, 'person'] },
+  { id: 'f-letter', text: 'It starts with {l}.', cats: [...IT, 'person'] },
+  { id: 'f-len', text: 'It has {c} letters.', cats: [...IT, 'person'] },
+];
+/** Templates that need a guess on the board first. */
+export const usesGuess = (t: Template) => t.text.includes('{g}');
+export function tplKind(t: Template): TplKind {
+  if (usesGuess(t)) return 'guess';
+  if (t.text.includes('{s}')) return 'compare';
+  if (/\{[klc]\}/.test(t.text)) return 'finish';
+  return 'say';
+}
+/** Clues on the board before "It starts with…" unlocks. */
+export const LETTER_AFTER = 6;
+export const LENGTH_AFTER = 4;
+/** Letters and digits in the answer, spaces and punctuation not counted. */
+export const letterCount = (s: Secret) => s.name.replace(/[^A-Za-z0-9]/g, '').length;
+export const COUNT_WORDS = ['one word', 'two words', 'three words', 'four words', 'five words'];
+/** How many words a secret's name is (hyphenated words count once). */
+export const wordCount = (s: Secret) => s.name.trim().split(/\s+/).length;
+/** First letter as offered for {l}. */
+export const firstLetter = (s: Secret) => `“${s.name.replace(/^[^A-Za-z0-9]+/, '')[0].toUpperCase()}”`;
+
+const list = (s: string) => s.split(',').map((x) => x.trim()).filter(Boolean);
+export const BANK: Record<Slot, string[]> = {
+  a: list('big,small,old,new,fast,slow,loud,quiet,hot,cold,wet,dry,soft,hard,sweet,scary,funny,fancy,cheap,famous,round,tall,dark,bright,sticky,fluffy,shiny,ancient,magical,dangerous,healthy,greasy,tiny,wild,royal,spooky,silly,messy,smelly,green,red,white,golden,romantic,sad,boring,expensive,cute,heavy,empty'),
+  n: list('animal,food,drink,machine,toy,game,sport,building,vehicle,tool,song,movie,party,holiday,money,music,water,fire,paper,clothes,furniture,plant,weapon,book,phone,hair,love,school,job,sky,ball,light,ice,gold,tree,fish,bed,war,magic,family,computer,car,boat,space'),
+  p: list('at home,outside,in a kitchen,at school,at work,in space,underwater,in a city,on a farm,at the beach,in the woods,at a party,on TV,in a store,in a bathroom,in Europe,in the desert,in a castle,at the movies,at a stadium,in the mountains,in the jungle,in the sky,in Africa'),
+  v: list('eating,drinking,running,sleeping,singing,dancing,fighting,building,cooking,driving,flying,swimming,shopping,playing,reading,laughing,crying,cleaning,hiding,winning,falling,digging,climbing,searching,lying,catching,training,waiting,watching,escaping,riding,screaming'),
+  f: list('happy,sad,scared,excited,sleepy,hungry,nervous,angry,proud,bored,confused,relaxed,cozy,gross,nostalgic,embarrassed,awake,thirsty,trapped,stressed,sick,lucky,safe'),
+  w: list('kids,grandparents,teenagers,athletes,nerds,rich people,tourists,parents,students,pets,cowboys,pirates,scientists,chefs,firefighters,kings and queens,doctors,teachers,criminals,families,rock stars,your coworkers'),
+  t: list('in summer,in winter,at night,in the morning,on weekends,on holidays,long ago,these days,at Christmas,on birthdays,on Halloween,at Easter,when it rains,at weddings,on Valentine’s Day,at midnight'),
+  r: list('a hero,a villain,a singer,a king,a queen,a princess,a scientist,an athlete,a monster,a kid,an animal,a robot,an actor,a wizard,a writer,a criminal,a leader,a detective,a soldier,a pirate,a magical being,an old man,a president,a painter'),
+};
+/** Extra decoys for 18+ games. */
+export const SPICY_BANK: Partial<Record<Slot, string[]>> = {
+  a: list('sexy,naughty,sweaty,kinky,drunk,steamy,thirsty,shameless,filthy,naked,awkward,frisky,slippery,leather,lacy,tight,hairy,wobbly,juicy,sneaky,cheesy,desperate,lonely,risky,trashy,oiled,sloppy,bendy'),
+  n: list('booze,regret,hangover,lingerie,hookup,tequila,underwear,butt,bed,stranger,toy,whip,feather,pole,mattress,massage,photo,tattoo,banana,eggplant,peach,rubber,motel,muscles,chains'),
+  p: list('in bed,at a bar,in Vegas,in the back seat,at a club,in a hot tub,in a motel,in the shower,in a dungeon,in the basement,at the office party,in a dark alley'),
+  v: list('hooking up,flirting,stripping,sexting,kissing,cuddling,licking,moaning,grinding,spanking,swiping,twerking,teasing,undressing,whispering,sweating,spooning,staring,cheating,posing'),
+  f: list('frisky,tipsy,ashamed,flustered,turned on,guilty,horny,sweaty,satisfied,sore,itchy'),
+  w: list('your ex,bachelorettes,frat boys,single people,newlyweds,swingers,college students,cougars,old men,dads,celebrities,your neighbors,your parents,married couples,your roommate'),
+  t: list('after midnight,at last call,the morning after,on a first date,on spring break,on a lunch break,on the honeymoon,on a work trip'),
+};
+
+const RAW: Record<Cat, string[]> = {
+  thing: [
+    'Pizza | a:cheesy,round,greasy | n:food,party | p:in a kitchen | v:eating,sharing | t:on weekends',
+    'Umbrella | a:wet,folding | n:tool,sky | p:outside | v:hiding | t:when it rains',
+    'Toothbrush | a:small,clean | n:tool | p:in a bathroom | v:cleaning | t:in the morning',
+    'Smartphone/phone/cell phone/mobile phone | a:shiny,expensive | n:machine,computer,music | v:watching,playing | w:teenagers',
+    'Bicycle/bike | a:fast | n:vehicle,sport | v:riding,racing | p:outside | w:kids',
+    'Snowman | a:cold,round,white | n:water,toy | t:in winter | v:building | w:kids',
+    'Coffee | a:hot,dark | n:drink | t:in the morning | f:awake | w:your coworkers',
+    'Candle | a:hot,bright | n:fire,light | p:at home | f:cozy | t:on birthdays',
+    'Guitar | a:loud | n:music,song | v:playing,singing | w:rock stars',
+    'Balloon | a:round,fluffy | n:party,toy,sky | t:on birthdays | w:kids | v:flying',
+    'Sunglasses | a:dark | n:clothes | p:at the beach | t:in summer',
+    'Pillow | a:soft,fluffy | n:bed,furniture | v:sleeping | f:sleepy,cozy | p:at home',
+    'Fire truck/firetruck/fire engine | a:red,loud,big | n:vehicle,fire,water | v:driving | w:firefighters',
+    'Ice cream/icecream | a:cold,sweet,sticky | n:food | t:in summer | w:kids | f:happy',
+    'Robot | a:shiny,heavy | n:machine,computer | v:building | w:scientists,nerds',
+    'Popcorn | a:greasy,fluffy | n:food | p:at the movies | v:eating,watching',
+    'Toilet | a:white,smelly | n:water,furniture | p:in a bathroom | f:gross',
+    'Crown | a:shiny,royal,golden | n:gold,clothes | w:kings and queens | p:in a castle',
+    'Diamond | a:shiny,expensive,hard | n:money | w:rich people | t:at weddings',
+    'Roller coaster/rollercoaster | a:fast,scary,tall | n:vehicle | f:excited,scared | v:screaming,riding',
+    'Lego/legos/lego bricks | a:small,hard | n:toy,building | v:building,playing | w:kids',
+    'Christmas tree | a:green,bright,tall | n:plant,tree,light | t:at Christmas | p:at home',
+    'Fireworks/firework | a:loud,bright | n:fire,party,sky | t:at night,on holidays',
+    'Hot dog/hotdog | a:greasy | n:food | p:at a stadium | v:eating | t:in summer',
+    'Toaster | a:hot | n:machine | p:in a kitchen | t:in the morning | v:cooking',
+    'Backpack | a:heavy | n:book,school | p:at school | w:students',
+    'Skateboard | a:fast | n:sport,toy | v:riding,falling | w:teenagers',
+    'Mirror | a:shiny | n:hair | p:in a bathroom | v:watching',
+    'Treasure chest/treasure | a:golden,ancient | n:gold,money | w:pirates | v:hiding,digging',
+    'Alarm clock/alarm | a:loud | n:machine,bed | t:in the morning | f:angry,awake | v:sleeping',
+  ],
+  place: [
+    'Beach | a:hot,wet | n:water,sky | t:in summer | v:swimming | w:tourists | p:outside',
+    'Hospital | a:clean,white | n:bed,job | f:nervous,sick | w:doctors | v:waiting',
+    'Library | a:quiet,old | n:book,paper | v:reading | w:students,nerds',
+    'Airport | a:big,busy | n:vehicle,sky | v:flying,waiting | f:stressed | w:tourists',
+    'Zoo | a:wild,smelly | n:animal | w:kids,families | v:watching',
+    'Moon | a:dusty,bright,white | n:space,sky | p:in space | t:at night',
+    'Las Vegas/vegas | a:bright,fancy | n:money,light,game | v:playing,winning | p:in the desert | t:at night',
+    'Paris | a:romantic,fancy,old | n:love,food | p:in Europe,in a city | w:tourists',
+    'Gym | a:loud,heavy | n:sport,machine | v:running,training | w:athletes',
+    'School | a:boring,big | n:book,paper | w:kids,students,teachers | t:in the morning',
+    'Haunted house | a:scary,old,dark,spooky | n:building | t:on Halloween | f:scared | v:hiding,screaming',
+    'Movie theater/cinema/movie theatre | a:dark,loud | n:movie | v:watching,eating | t:on weekends',
+    'Castle | a:old,royal,big | n:building,war | p:in Europe | w:kings and queens',
+    'Desert | a:hot,dry,empty | n:sky | f:thirsty | p:in Africa',
+    'North Pole/arctic | a:cold,white | n:ice | t:at Christmas,in winter | f:cozy',
+    'Farm | a:smelly | n:animal,food,plant | v:eating,growing | t:in the morning',
+    'Jungle/rainforest | a:wild,wet,green | n:animal,tree,plant | v:hiding,climbing | p:in Africa',
+    'Prison/jail | a:dark,scary | n:building | w:criminals | v:escaping | f:trapped',
+    'Kitchen | a:hot,messy | n:food,fire | p:at home | v:cooking,eating | w:chefs',
+    'Shopping mall/mall | a:big,bright | n:money,clothes | v:shopping | w:teenagers',
+    'Swimming pool/pool | a:wet,cold | n:water | v:swimming | t:in summer | w:kids',
+    'Ocean/sea | a:big,wet | n:water,fish,boat | v:swimming',
+    'Disneyland/disney world/disney | a:magical,expensive | n:castle,toy,movie | w:kids,families | f:excited',
+    'Graveyard/cemetery | a:quiet,spooky,old | n:family | t:at night,on Halloween | f:sad,scared',
+    'Bakery | a:sweet,hot | n:food | t:in the morning | v:cooking',
+    'Igloo | a:cold,round,white | n:ice,building | t:in winter',
+  ],
+  person: [
+    'Santa Claus/santa/father christmas/saint nick | a:old,magical | r:an old man,a magical being | n:toy,holiday | t:at Christmas | w:kids',
+    'Tooth Fairy | a:tiny,magical | r:a magical being | n:money,bed | t:at night | w:kids',
+    'Superman | a:fast,famous | r:a hero | n:clothes | v:flying',
+    'Batman | a:dark,rich | r:a hero | n:car,animal | t:at night | v:fighting',
+    'Cinderella | a:royal | r:a princess | n:clothes,party | t:at midnight | v:dancing,cleaning',
+    'Dracula/count dracula | a:spooky,old | r:a monster,a villain | n:castle,animal | t:at night | p:in a castle',
+    'Sherlock Holmes/sherlock | a:smart,old | r:a detective | n:book | v:searching',
+    'Shakespeare/william shakespeare | a:old,famous | r:a writer | n:book,love | t:long ago | p:in Europe',
+    'Cleopatra | a:royal,ancient | r:a queen,a leader | p:in Africa | n:animal,gold',
+    'Albert Einstein/einstein | a:messy,famous | r:a scientist | n:hair,school | t:long ago | w:nerds',
+    'Abraham Lincoln/lincoln/abe lincoln | a:tall,old | r:a president,a leader | n:money,war | t:long ago',
+    'Napoleon/napoleon bonaparte | a:small,royal | r:a soldier,a leader | n:war | p:in Europe | t:long ago',
+    'Mermaid | a:wet,magical | r:a magical being | n:fish,water | p:underwater | v:swimming,singing',
+    'Captain Hook/hook | a:scary | r:a villain,a pirate | n:boat,animal | w:pirates',
+    'Zombie | a:slow,hungry | r:a monster | n:food | v:eating,running | f:scared | t:on Halloween',
+    'Robin Hood | a:green | r:a criminal,a hero | n:money,weapon | v:hiding | p:in the woods',
+    'Elvis/elvis presley | a:famous,cool | r:a singer,a king | n:music,hair | v:dancing,singing | t:long ago',
+    'Spider-Man/spiderman/spider man | a:young | r:a hero | n:animal | v:climbing | p:in a city',
+    "Frankenstein/frankenstein's monster/frankensteins monster | a:green,big,scary | r:a monster | n:science | f:scared",
+    'Tarzan | a:wild | r:a hero | p:in the jungle | n:animal,tree | v:climbing,screaming',
+    'Easter Bunny | a:fluffy,magical | r:an animal | n:food | t:at Easter | w:kids | v:hiding',
+    'Leprechaun | a:tiny,green | r:a magical being | n:gold,money | p:in Europe | f:lucky',
+    'King Arthur | a:royal,ancient | r:a king,a leader | n:weapon,castle | t:long ago | p:in Europe',
+    'Grim Reaper/death | a:dark,scary | r:a monster | n:clothes,tool | f:scared',
+    'Genie | a:magical,blue | r:a magical being | n:magic,gold | v:hiding',
+    'Cupid | a:tiny,romantic | r:a magical being | n:love,weapon | t:on Valentine’s Day',
+  ],
+  story: [
+    'Titanic | a:sad,romantic,cold | n:boat,ice,love | v:swimming | p:underwater',
+    'Jurassic Park | a:dangerous,wild | n:animal | v:running,escaping | f:scared',
+    'Finding Nemo/nemo | a:funny,cute | n:fish,water,family | v:swimming,searching | w:kids',
+    'The Lion King/lion king | a:royal,sad | n:animal,family | p:in Africa | v:singing',
+    'Star Wars | a:dark | n:space,weapon,robot,war | p:in space | v:fighting',
+    'Harry Potter | a:magical | n:school,magic | v:flying | w:kids,teenagers | p:in a castle',
+    'Frozen | a:cold,magical,royal | n:ice,family | v:singing | t:in winter',
+    'Shrek | a:green,funny,smelly | n:animal,love | r:a monster',
+    'Jaws | a:scary,wet | n:fish,water,boat | p:at the beach | t:in summer | v:swimming',
+    'Toy Story | a:funny,cute | n:toy,space | w:kids,cowboys',
+    'Little Red Riding Hood/red riding hood | a:red,scary | n:animal,family | p:in the woods',
+    'Snow White | a:white,royal | n:food,magic | v:sleeping',
+    'Romeo and Juliet/romeo & juliet | a:romantic,sad,old | n:love,family | t:long ago',
+    'Ghostbusters | a:spooky,funny | n:job,machine | v:catching',
+    'The Wizard of Oz/wizard of oz | a:magical,green | n:animal,clothes | v:searching',
+    'Home Alone | a:funny | n:family,building | t:at Christmas | v:hiding',
+    'Rocky | a:tough | n:sport | v:fighting,training,running',
+    'Jack and the Beanstalk | a:tall,magical | n:plant,gold | v:climbing',
+    'The Three Little Pigs/three little pigs | a:silly | n:animal,building | v:building',
+    'Goldilocks/goldilocks and the three bears | a:hungry | n:animal,food,bed | v:eating,sleeping | p:in the woods',
+    'Beauty and the Beast | a:romantic,royal | n:love,castle,book | r:a monster',
+    'Pinocchio | a:magical | n:toy,family | v:lying',
+    'Peter Pan | a:young,magical | n:pirate | v:flying | w:kids',
+    'The Matrix/matrix | a:dark | n:computer,phone,war | v:fighting',
+    'E.T./et/e t/e.t. the extra terrestrial | a:cute,tiny | n:space,phone | w:kids | v:flying',
+  ],
+  afterdark: [
+    'Walk of shame | a:messy,awkward | n:regret,hangover | t:the morning after | f:embarrassed,ashamed | v:walking',
+    'Skinny dipping | a:naked,wet,cold | n:water,clothes | t:at night | v:swimming,stripping',
+    'Strip club | a:dark,loud,sexy | n:money,music | v:stripping,dancing | w:bachelorettes,frat boys',
+    'Lap dance | a:sexy,awkward | n:furniture,money,music | v:dancing,grinding | p:at a club',
+    'Handcuffs/fuzzy handcuffs | a:kinky,fuzzy | n:bed,tool | p:in bed | v:escaping',
+    'Booty call | a:lonely | n:phone,bed,hookup | t:after midnight | v:hooking up',
+    'One-night stand/one night stand | a:quick,awkward | n:hookup,stranger,regret | t:the morning after | v:hooking up',
+    'Hickey | a:red,embarrassing | n:clothes | v:kissing,hiding | w:college students',
+    'Body shots | a:wet,sexy | n:tequila,booze | p:at a club | v:drinking,licking',
+    'Sexting | a:naughty | n:phone | v:flirting,typing | f:frisky',
+    'Friends with benefits | a:secret | n:hookup,bed | v:hooking up | f:confused',
+    'Pole dancing | a:sexy,sweaty | n:sport,music | v:dancing,stripping',
+    'Lingerie | a:sexy,tiny | n:clothes,underwear | p:in bed | t:on Valentine’s Day',
+    'Edible underwear/edible panties | a:sweet,sticky,silly | n:food,underwear | v:eating,licking',
+    'Whipped cream | a:sweet,sticky | n:food | p:in bed | v:licking',
+    'Spanking | a:naughty,kinky | n:butt,bed | f:frisky',
+    'Thong | a:tiny,naughty | n:underwear,butt,clothes | p:at the beach',
+    'Nude beach/nudist beach | a:naked,hot | n:water | v:swimming | t:in summer | p:at the beach',
+    'Mile high club | a:secret,naughty | n:vehicle,hookup | v:flying,hooking up | p:in a bathroom,in the sky',
+    'Drunk texting/drunk text/drunk texts | a:drunk,embarrassing | n:phone,regret | t:after midnight | w:your ex',
+    'Strip poker | a:naughty,naked | n:game,clothes,money | v:stripping,playing',
+    'Netflix and chill/netflix & chill | a:sneaky | n:movie,hookup | v:watching,cuddling | t:at night',
+    'Dirty talk | a:naughty,filthy | n:bed | v:moaning,flirting | p:in bed',
+    'Makeup sex/make up sex | a:steamy | n:war,bed,love | v:fighting,hooking up',
+    'Vibrator | a:secret,naughty | n:toy,machine | p:in bed | f:relaxed,turned on',
+    'Condom | a:safe | n:hookup | p:in bed | v:hooking up',
+    'Blindfold | a:dark,kinky | n:clothes,game | p:in bed | v:hiding,teasing',
+    'Whip/riding crop | a:kinky,leather | n:tool,weapon,horse | v:spanking | p:in a dungeon',
+    'Fifty Shades of Grey/fifty shades/50 shades of grey/50 shades | a:kinky,steamy,rich | n:book,movie,rope | v:spanking | w:bachelorettes',
+    'Dominatrix | a:bossy,leather,kinky | n:whip,boots | v:spanking | p:in a dungeon',
+    'Safe word/safeword | a:secret,important | n:game,whip | v:stopping | f:safe',
+    'Sex dungeon/dungeon | a:dark,kinky | n:chains,building | p:in the basement | v:hiding',
+    'Key party/swingers party/swinger party | a:wild,risky | n:party,keys,car | w:swingers,married couples | v:swapping',
+    'Threesome | a:crowded,kinky | n:bed,number | v:hooking up | f:excited',
+    'Orgy | a:crowded,sweaty,wild | n:party,bed | v:hooking up | w:swingers',
+    'Doggy style | a:kinky | n:animal,bed | v:hooking up | p:in bed',
+    'Missionary position/missionary | a:boring,classic | n:bed | p:in bed | f:bored | w:married couples',
+    'Sixty-nine/69/sixty nine | a:naughty,upside down | n:number | v:licking',
+    'Kama Sutra/kamasutra | a:ancient,kinky,bendy | n:book | v:stretching | p:in India',
+    'Quickie | a:quick,sneaky | n:hookup | t:on a lunch break | v:hurrying',
+    'Morning wood | a:hard,awkward | n:tree,tent | t:in the morning | f:awkward',
+    'Blue balls | a:blue,painful | n:ball | f:frustrated | w:frat boys',
+    'Boob job/breast implants/boob implants | a:fake,big,expensive | n:surgery,doctor | w:rich people',
+    'Push-up bra/push up bra/pushup bra | a:padded,sexy,fake | n:underwear,clothes | v:lifting',
+    'Booty shorts | a:tiny,tight | n:clothes,butt | t:in summer | v:twerking',
+    'Sugar daddy | a:rich,old | n:money,gift,car | w:rich people,old men',
+    'Cougar | a:older,hungry | n:animal,cat | p:at a bar | v:flirting,hunting',
+    'Dating app/tinder/hinge/bumble | a:lonely,fast | n:phone,hookup | v:swiping,flirting | w:single people',
+    'Swipe right/swiping right | a:hopeful,fast | n:phone,hookup | v:swiping,flirting | w:single people',
+    'Dick pic/d pic | a:unwanted,gross | n:phone,photo,eggplant | v:sexting | f:gross',
+    'Nudes/nude pics/nude selfie | a:naked,risky | n:phone,photo | v:sexting | f:nervous',
+    'OnlyFans/only fans | a:naughty,expensive | n:money,phone,photo | v:stripping,posing | w:single people',
+    'Porn/porno/pornography | a:filthy,secret | n:movie,computer | v:watching | f:ashamed',
+    'Incognito mode/incognito/private browsing | a:secret,sneaky | n:computer,phone | v:hiding,watching',
+    'Browser history/clearing your history/deleting your history | a:secret,embarrassing | n:computer,phone | v:hiding,deleting | f:ashamed',
+    'Sex shop/adult store/sex store/sex toy store | a:naughty | n:toy,store | v:shopping | f:embarrassed',
+    'Furries/furry/furry convention | a:fluffy,weird | n:animal,clothes | w:nerds | v:pretending',
+    'Foot fetish | a:smelly,kinky | n:shoes,socks | v:licking,rubbing',
+    'Roleplay/role play/role-play | a:kinky,silly | n:clothes,game | v:pretending | p:in bed',
+    'Sexy nurse costume/sexy nurse/nurse costume | a:sexy,tiny | n:clothes,hospital | t:on Halloween | w:doctors',
+    'Slutty Halloween costume/sexy halloween costume/sexy costume | a:sexy,tiny,cold | n:clothes | t:on Halloween',
+    'Morning-after pill/morning after pill/plan b | a:urgent | n:medicine,regret,condom | t:after midnight | f:nervous',
+    'Honeymoon | a:romantic,steamy | n:bed,vacation,love | w:newlyweds | p:at the beach',
+    'Male stripper/chippendales | a:oiled,sexy | n:money,muscles | w:bachelorettes | v:stripping',
+    'Happy ending | a:sneaky,naughty | n:massage,money | v:rubbing | f:relaxed',
+    'Manscaping | a:hairy,smooth | n:hair,tool | p:in a bathroom | v:shaving',
+    'Twerking/twerk | a:sweaty,shameless | n:butt,music | v:dancing,shaking | p:at a club',
+    'Sex tape/sextape | a:leaked,famous | n:movie,phone,camera | w:celebrities',
+    'Hall pass/celebrity hall pass/free pass | a:secret,lucky | n:list | w:married couples,celebrities',
+    'Open relationship/open marriage | a:modern,complicated | n:love,bed | w:swingers',
+    'Affair/cheating/having an affair | a:secret,sneaky | n:motel,regret | v:lying,hiding,cheating',
+    'Side piece/side chick/side piece | a:secret | n:hookup | v:hiding,lying,cheating',
+    'Sleazy motel/cheap motel/motel/no-tell motel | a:cheap,sketchy | n:bed | v:hooking up,hiding',
+    'Steamy car windows/fogged up windows/foggy windows/steamy windows | a:steamy,wet | n:car | p:in the back seat | v:kissing',
+    "Lovers' lane/lovers lane/make-out point/makeout point | a:dark,romantic | n:car | t:at night | v:kissing",
+    'U up/you up/u up? | a:lonely,late | n:phone,hookup | t:after midnight | v:sexting',
+    'Thirst trap | a:sexy,shameless | n:photo,phone | v:posing,flirting',
+    'Wet T-shirt contest/wet tshirt contest/wet t shirt contest | a:wet,see-through | n:clothes,water | w:frat boys | t:on spring break',
+    'Dildo | a:rubber,naughty | n:toy | p:in bed | v:hiding',
+    'Butt plug | a:kinky,small | n:toy,butt | p:in bed | f:flustered',
+    'Lube/lubricant | a:slippery,wet | n:bottle | p:in bed',
+    'Nipple tassels/pasties | a:shiny,tiny,spinning | n:clothes | v:stripping,dancing',
+    'Burlesque | a:sexy,old-school | n:feather,show,music | v:dancing,stripping',
+    'Peep show | a:sleazy | n:window,money | v:watching',
+    'Phone sex | a:steamy | n:phone | v:moaning | t:after midnight',
+    'Wet spot/the wet spot | a:wet,gross | n:bed | t:the morning after | f:gross',
+    'Rug burn/carpet burn | a:red,painful | n:floor | v:hooking up | f:sore',
+    'Shower sex | a:wet,steamy,slippery | n:water | p:in a bathroom',
+    'Walked in on/getting walked in on/getting caught | a:awkward | n:door | f:embarrassed | w:your parents,your roommate',
+    'Thin walls | a:thin,loud | n:building,neighbor | v:moaning,listening | f:awkward',
+    'Squeaky bed/squeaky mattress | a:loud,squeaky | n:bed,furniture | v:bouncing | w:your neighbors',
+    'Viagra/little blue pill/the blue pill | a:blue,hard | n:pill,medicine | w:old men | f:proud',
+    'Going commando/commando | a:naked,breezy | n:underwear,clothes | f:free',
+    'Tramp stamp/lower back tattoo | a:trashy,naughty | n:tattoo,butt | t:long ago',
+    'Office romance/office affair | a:secret,awkward | n:job,desk | p:at work | w:your coworkers',
+    'Eggplant emoji/eggplant | a:purple,naughty | n:phone,food | v:sexting',
+    'Peach emoji/peach | a:round,juicy | n:butt,fruit,phone | v:sexting',
+    'Blow-up doll/blow up doll/inflatable doll/sex doll | a:plastic,lonely | n:toy,balloon | v:cuddling',
+    'Sex hair/bed head/bedhead | a:messy,wild | n:hair,bed | t:the morning after',
+    'Sex on the Beach/sex on the beach cocktail | a:sweet,fruity | n:drink,booze | p:at a bar',
+    'Porn stache/pornstache/porn mustache/pornstar mustache | a:hairy,cheesy | n:hair,face | t:long ago',
+    'Never Have I Ever | a:naughty,revealing | n:game,booze | p:at a party | v:drinking,confessing',
+    'Hot wax/candle wax | a:hot,kinky | n:fire,light | p:in bed | v:dripping',
+    'Latex suit/gimp suit/latex | a:shiny,tight,kinky | n:clothes,rubber | p:in a dungeon | v:sweating',
+    'Body count | a:high,embarrassing | n:number,list,regret | v:counting',
+    'STD test/std testing/sti test/getting tested | a:nervous,awkward | n:doctor,hospital,regret | f:nervous',
+    'Crabs/pubic lice | a:itchy,tiny | n:animal,regret | f:itchy',
+    'Blowjob/blow job/bj/oral | a:sloppy,wet | n:mouth,knees | v:licking,sucking | p:in the back seat',
+    'Hand job/handjob | a:quick,sticky | n:hand,lotion | v:rubbing | p:in the back seat',
+    'Orgasm/climax/coming | a:loud,sweaty | n:finish line | v:moaning | f:satisfied',
+    'Faking it/faking an orgasm/fake orgasm | a:loud,fake | n:acting | v:moaning,lying | f:bored',
+    'Finishing early/premature ejaculation | a:quick,embarrassing | n:stopwatch,regret | f:ashamed',
+    'Anal/anal sex/butt stuff | a:tight,kinky | n:butt,lube | v:hooking up | f:sore',
+    'Pegging | a:kinky,strapped | n:toy,butt | v:hooking up | w:married couples',
+    'Strap-on/strap on/strapon | a:rubber,kinky | n:toy,belt | p:in bed',
+    'Reverse cowgirl/cowgirl | a:bouncy,kinky | n:horse,bed | v:riding | p:in bed',
+    'Masturbating/masturbation/jerking off | a:lonely,secret | n:hand,tissue | v:rubbing | f:guilty',
+    'Wet dream | a:wet,sticky | n:dream,bed | t:at night | f:embarrassed',
+    'Boner/erection/hard-on/hard on | a:hard,awkward | n:tent,pants | f:flustered',
+    'Nipple clamps | a:painful,kinky | n:chains,metal | p:in a dungeon',
+    'Ball gag | a:kinky,drooling | n:ball,leather | p:in a dungeon | v:moaning',
+    'Bondage/bdsm/being tied up | a:kinky,tied | n:rope,chains | v:spanking | p:in a dungeon',
+    'Sex swing | a:bouncy,kinky | n:swing,chains | p:in the basement',
+    'Cock ring | a:tight,rubber | n:toy,ring | p:in bed',
+    'Fleshlight | a:rubber,lonely | n:toy,flashlight | v:hiding',
+    'Glory hole | a:anonymous,sleazy | n:wall,hole | p:in a bathroom',
+    'Gangbang/gang bang | a:crowded,wild | n:party,number | v:hooking up',
+    'Cuckold/cuck | a:jealous,kinky | n:chair,husband | v:watching | w:married couples',
+    'Morning sex | a:sleepy,lazy | n:bed,alarm | t:in the morning',
+    'Period sex | a:messy,red | n:towel,bed | f:brave',
+    'Edging | a:slow,frustrating | n:toy,timer | v:teasing | f:frustrated',
+    'Cam girl/camgirl/webcam model/camming | a:naughty,online | n:camera,money | v:posing,stripping',
+    'Escort/call girl/hooker | a:expensive,discreet | n:money,hotel | v:hooking up',
+    'Brothel/whorehouse/cathouse | a:sleazy,busy | n:building,money,bed | p:in Nevada',
+    'Red light district | a:red,sleazy | n:window,light | p:in Amsterdam | v:shopping',
+    'Dry humping/dry hump | a:clothed,sweaty | n:pants,couch | v:grinding',
+    'Hentai | a:animated,kinky | n:cartoon,tentacle | w:nerds | v:watching',
+    'Pornhub | a:free,filthy | n:website,computer | v:watching | f:guilty',
+    'Queef | a:loud,embarrassing | n:wind | p:in bed | f:embarrassed',
+    'Boobs/tits/breasts | a:bouncy,big | n:pillow,chest | v:staring',
+    'Penis/dick/cock | a:long,floppy | n:eggplant,hose | v:measuring',
+    'Vagina/pussy | a:wet,warm | n:peach,flower,cat | v:licking',
+    'Balls/testicles/nuts | a:hairy,saggy | n:ball,nuts | v:scratching | w:old men',
+    'Clitoris/clit | a:tiny,hidden | n:button,treasure | v:searching | w:men',
+    'G-spot/g spot | a:hidden,mythical | n:treasure,map | v:searching',
+    'Sugar baby | a:young,spoiled | n:allowance,gift | w:rich people',
+    'Nipple slip | a:accidental,quick | n:clothes,camera | p:on TV',
+    'Sex addict/nymphomaniac/nympho | a:horny,obsessed | n:therapy,bed | f:horny',
+    'Swallowing/spit or swallow | a:salty,polite | n:mouth,drink | v:gulping',
+    'Deep throat/deepthroat | a:deep,gagging | n:throat,banana | v:sucking',
+    'Facial | a:sticky,surprising | n:face,spa | v:aiming',
+    'Golden shower | a:wet,yellow,kinky | n:shower,pee | p:in a bathroom',
+    'Sexting your boss by accident/sexting the wrong person | a:mortifying | n:phone,regret | f:ashamed',
+  ],
+};
+
+function parse(cat: Cat, line: string, i: number): Secret {
+  const [head, ...parts] = line.split('|').map((s) => s.trim());
+  const answers = head.split('/').map((s) => s.trim());
+  const hints: Partial<Record<Slot, string[]>> = {};
+  for (const p of parts) {
+    const slot = p[0] as Slot;
+    hints[slot] = list(p.slice(2));
+  }
+  return { key: `${cat}-${i}`, cat, name: answers[0], answers, hints };
+}
+export const SECRETS: Secret[] = (Object.keys(RAW) as Cat[]).flatMap((c) => RAW[c].map((l, i) => parse(c, l, i)));
+
+/** Blanks a template uses, in order. */
+export function slotsOf(text: string): TplSlot[] {
+  return [...text.matchAll(/\{(\w)\}/g)].map((m) => m[1] as TplSlot);
+}

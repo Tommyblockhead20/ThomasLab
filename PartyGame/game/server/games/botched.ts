@@ -3,20 +3,26 @@
 // Flow: intro → build → [each competition: three candidate events → modify (rounds 2+:
 // remove any number of parts plus add or upgrade one, or pass) → reveal → lobby (talk) → vote → run (server-simulated, frames sent
 // to the TV) → results]. Robots are fully repaired between events because every simulation starts fresh.
-// The event is a weighted roll: each candidate's chance is its share of the votes (even chances if nobody voted).
+// Event votes are weighted by the standings. The TV shows the raw headcount.
 import { botDumb, botGood, botWeighted } from '../framework/bots';
-import { BASE_IDS, EVENTS, dealHand, HAND, TINKER_HANDS, applyTinker, type Tinker, EVENT_BY_ID, MAX_EXTRAS, PARTS, PART_BY_ID, SLOTS, SLOT_NAME, cannotAdd, cannotUpgrade, extras, partsOf, simulate, validRobot, type EventDef, type EventId, type PartId, type Robot, type SimResult, type Slot } from '../../shared/botched-rules';
+import { BASE_IDS, PLAYED, dealStartingHand, dealTinkerHand, TINKER_HANDS, applyTinker, type Tinker, EVENT_BY_ID, MAX_EXTRAS, START_PART_LIMIT, PART_BY_ID, SLOTS, SLOT_NAME, cannotAdd, cannotBuildAdd, cannotUpgrade, closeBox, extras, openBox, partsOf, pickEventCandidates, simulate, stats, upgradableOn, manualStart, manualStep, manualAutoMove, manualResult, MANUAL, ARENA_EVENTS, liveRun, liveTime, stickToArena, type LiveRun, type ManualMove, type ManualState, validStartingRobot, type EventDef, type EventId, type PartId, type Robot, type SimOpts, type SimResult, type Slot } from '../../shared/botched-rules';
+import { Rng } from '../../shared/rng';
+import { ACHIEVEMENT_TARGETS, type EarnedAchievement } from '../../shared/achievements';
 import { BaseGame, GameError, clampInt, placementPoints, type GameContext, type GameModule } from '../framework/game';
 
 const MODIFY_TIME = 30;
 const VOTE_TIME = 20;
-const REVEAL_TIME = 7;
+/** Seconds to look the robots over, on top of the host's negotiation time: both happen on one screen. */
+const LOOK_TIME = 5;
 const RESULTS_TIME = 12;
 /** Playback is sped up so no event takes longer than this on the TV. */
 const MAX_PLAYBACK = 30;
 /** The TV counts down this long before the event starts, and lingers on the finish this long. Matches COUNTDOWN in the TV's Stadium. */
 const COUNTDOWN = 3;
 const LINGER = 3;
+/** Then a slow-motion replay of the best moment for this long (not after a heat, and not where nothing sudden happens). Matches REPLAY in the TV's Stadium. */
+const REPLAY = 6;
+const replayFor = (event: EventId, stage?: Stage) => (stage === 'heat1' || stage === 'heat2' || event === 'tug' || event === 'hill' || event === 'manual' ? 0 : REPLAY);
 /** Big fields (9+ robots) race in two heats, then the top QUALIFY from each meet in a final. Each run is shorter so an event still fits. */
 const HEATS_FROM = 9;
 const QUALIFY = 3;
@@ -25,7 +31,17 @@ const HEAT_PLAYBACK = 18;
 const HEAT_TIME = 7;
 type Stage = 'heat1' | 'heat2' | 'final';
 const STAGE_NAME: Record<Stage, string> = { heat1: 'Heat 1', heat2: 'Heat 2', final: 'Final' };
-type Run = SimResult & { ids: string[]; playback: number; speed: number; stage?: Stage };
+type Run = SimResult & { ids: string[]; playback: number; speed: number; stage?: Stage; /** Seconds left at the end for a replay. */ replay?: number };
+/** Manual Mode, played live: the race state, button presses since the last tick, and recorded frames for the replay. */
+interface Live { S: ManualState; ids: string[]; acts: (ManualMove | null)[]; stage?: Stage; frames: number[][][]; started: boolean; rng: Rng }
+/** An event played live because somebody brought a remote control. */
+interface Fight { A: LiveRun; /** Robot → seconds since anyone last touched its controls. */ idle: number[]; ids: string[]; /** Robot → the players who may steer it (empty: autopilot only). */ drivers: string[][]; /** Drivers who have touched the stick. */ awake: Set<string>; stage?: Stage; frames: number[][][]; started: boolean; event: EventId; /** Session time (ms) the frames so far cover. */ at: number }
+/** The TV gets this many of the latest fight frames each tick, so a missed update leaves no hole. */
+const FIGHT_TAIL = 12;
+/** A remote robot sits still until driven, but after this many seconds untouched the autopilot takes over, so nobody waits on a phone left on the table. */
+const HANDS_OFF = 10;
+/** Milliseconds between live ticks. */
+const LIVE_TICK = 100;
 
 /** A team's tinker this round. `pass` = leave the robot alone. */
 type Change = Tinker & { pass?: boolean };
@@ -42,11 +58,20 @@ export class Botched extends BaseGame {
   changeLabel = new Map<string, string>();
   votes = new Map<string, EventId>();
   done = new Set<EventId>();
+  private eventHistory: EventId[] = [];
+  private rejectedCount = new Map<EventId, number>();
+  private lastRejectedRound = new Map<EventId, number>();
+  private lastPicked = new Map<string, PartId[]>();
   candidates: EventDef[] = [];
   round = 0;
   total: number;
   chaos: number;
   sim: Run | null = null;
+  live: Live | null = null;
+  fight: Fight | null = null;
+  /** Players who won a fight they drove, and who won a Hot Potato. */
+  private droveToWin = new Set<string>();
+  private potatoWins = new Set<string>();
   /** Heats are on for this game (decided at the start from the robot count and the host's setting). */
   heats: boolean;
   /** This event's two heats (lead ids, seat order), the runs so far, and who got through. */
@@ -54,13 +79,14 @@ export class Botched extends BaseGame {
   stageRuns: Run[] = [];
   finalists: string[] = [];
   event: EventDef | null = null;
-  results: { id: string; label: string; points: number; place: number }[] = [];
+  results: { id: string; label: string; points: number; place: number; /** Of those points, what the sponsor paid. */ sponsor?: number }[] = [];
   notes: string[] = [];
   tally: Record<string, number> = {};
   stats = new Map<string, { wins: number; disasters: number }>();
+  stockWins = new Set<string>();
   /** Player id → the id of their team's lead. Robots, readiness and results are keyed by the lead; solo players lead themselves. */
   lead = new Map<string, string>();
-  /** Team lead → the parts that team may pick from this round (6 common, 2 uncommon, sometimes a rare later on). Server-side, per team. */
+  /** The current crate for each team lead. */
   hands = new Map<string, PartId[]>();
 
   constructor(ctx: GameContext) {
@@ -79,8 +105,9 @@ export class Botched extends BaseGame {
     for (const id of ids) {
       this.stats.set(id, { wins: 0, disasters: 0 });
       if (this.leadOf(id) === id) {
-        this.robots.set(id, { base: ctx.rng.pick(BASE_IDS) });
-        this.hands.set(id, dealHand(ctx.rng, HAND, this.robots.get(id)));
+        const robot = { base: ctx.rng.pick(BASE_IDS) };
+        this.robots.set(id, robot);
+        this.hands.set(id, dealStartingHand(ctx.rng, robot));
       }
     }
     this.heats = String(ctx.settings.heats ?? 'auto') !== 'off' && this.leads().length >= HEATS_FROM;
@@ -89,8 +116,8 @@ export class Botched extends BaseGame {
     const pairs = this.leads().filter((l) => this.members(l).length > 1);
     ctx.narrate(
       pairs.length
-        ? `Welcome to Botched. You build in teams this time: ${pairs.map((l) => this.teamName(l)).join('; ')}. Bolt up to three parts onto your shared robot. Then talk everyone into the event your robot might survive.`
-        : 'Welcome to Botched. Bolt up to three parts onto your robot. Where you put them matters. Then talk everyone into the event your robot might survive.',
+        ? `Welcome to Botched. Here are your teams: ${pairs.map((l) => this.teamName(l)).join('; ')}. Build a robot together, then vote for a course.`
+        : 'Welcome to Botched. Build your robot with the parts you’re dealt. Then vote for the course it’s most likely to survive.',
       true,
     );
     if (this.heats) ctx.narrate(`With ${this.leads().length} robots, every event runs in two heats. The top ${QUALIFY} from each heat race again in the final.`);
@@ -126,46 +153,91 @@ export class Botched extends BaseGame {
 
   private startRound() {
     this.round++;
+    for (const [l, r] of this.robots) this.robots.set(l, closeBox(r));
     this.votes.clear();
     this.changes.clear();
     this.drafts.clear();
     this.unlocked.clear();
     this.changeLabel.clear();
     this.ready.clear();
-    const left = EVENTS.filter((e) => !this.done.has(e.id));
-    this.candidates = this.ctx.rng.sample(left, Math.min(3, left.length));
+    this.candidates = pickEventCandidates(this.ctx.rng, {
+      round: this.round,
+      totalRounds: this.total,
+      history: this.eventHistory,
+      rejectedCount: this.rejectedCount,
+      lastRejectedRound: this.lastRejectedRound,
+      players: this.leads().length,
+    });
     this.ctx.sfx('sting');
     if (this.round === 1) {
-      this.ctx.narrate(`The robots are ready. Possible events: ${this.candidates.map((c) => c.name).join(', ')}.`);
-      return this.reveal();
+      for (const l of this.leads()) this.lastPicked.set(l, partsOf(this.robots.get(l) ?? {}));
+      return this.lobby();
     }
-    // Same rarity counts for every team (TINKER_HANDS); parts you own still show up if you could stack or upgrade them.
-    for (const l of this.leads()) this.hands.set(l, dealHand(this.ctx.rng, TINKER_HANDS(this.round), this.robots.get(l)));
+    const leads = this.leads();
+    const counts = TINKER_HANDS(this.round);
+    const deliverable = (l: string) => {
+      const upgs = upgradableOn(this.robots.get(l));
+      const c = upgs.filter((id) => PART_BY_ID[id].rarity === 'common').length;
+      const u = upgs.filter((id) => PART_BY_ID[id].rarity === 'uncommon').length;
+      return Math.min(counts.common, c) + Math.min(counts.uncommon, u);
+    };
+    const targetUpgrades = leads.length > 0 && leads.every((l) => deliverable(l) >= 2) ? 2 : 1;
+    for (const l of leads) {
+      this.hands.set(
+        l,
+        dealTinkerHand(this.ctx.rng, counts, this.robots.get(l)!, this.hands.get(l) ?? [], this.lastPicked.get(l) ?? [], targetUpgrades),
+      );
+    }
+    this.overclock();
     this.ctx.narrate(`Competition ${this.round}. The candidates are ${this.candidates.map((c) => c.name).join(', ')}. Remove as many parts as you like, and add or upgrade one.`);
     this.go('modify', MODIFY_TIME, () => this.applyChanges(), { label: 'Tinker' });
   }
 
+  /** An overclock chip that sat through an event pops off and upgrades a random part. */
+  private overclock() {
+    for (const l of this.leads()) {
+      const r = this.robots.get(l);
+      const at = r && SLOTS.find((s) => r[s] === 'overclock');
+      if (!r || !at) continue;
+      const out: Robot = { ...r, lv: { ...r.lv } };
+      delete out[at];
+      delete out.lv![at];
+      const ups = SLOTS.filter((s) => !cannotUpgrade(out, s));
+      const s = ups.length ? this.ctx.rng.pick(ups) : null;
+      if (s) out.lv![s] = 2;
+      this.robots.set(l, out);
+      this.changeLabel.set(l, s ? `overclock upgraded ${PART_BY_ID[out[s]!].name}` : 'overclock fizzled (nothing to upgrade)');
+    }
+  }
+
   private applyChanges() {
     for (const id of this.leads()) {
+      this.lastPicked.set(id, []);
       const c = this.changes.get(id) ?? this.unlocked.get(id) ?? this.drafts.get(id);
       const r = this.robots.get(id);
       if (!c || !r || c.pass) continue;
-      const res = applyTinker(r, c);
+      const res = applyTinker(r, c, this.hands.get(id));
       if ('error' in res) continue;
       this.robots.set(id, res.robot);
-      if (res.label) this.changeLabel.set(id, res.label);
+      if (c.add?.part) this.lastPicked.set(id, [c.add.part]);
+      if (res.label) this.changeLabel.set(id, [this.changeLabel.get(id), res.label].filter(Boolean).join(', '));
     }
-    this.reveal();
+    this.lobby();
   }
 
-  private reveal() {
-    this.go('reveal', REVEAL_TIME, () => this.lobby(), { fixed: true });
-  }
-
+  /** Robots, the events up for a vote, and the arguing, all at once. */
   private lobby() {
     const secs = clampInt(this.ctx.settings.lobbyTime, 5, 90) ?? 10;
-    this.ctx.narrate('Negotiate! Which event should it be?');
-    this.go('lobby', this.scaled(secs, secs / 10), () => this.startVote(), { label: 'Negotiate' });
+    // Mystery boxes open now, so their owners can argue for an event that suits what they got.
+    for (const l of this.leads()) {
+      const r = this.robots.get(l), open = r && openBox(r, this.ctx.rng);
+      if (!open?.box) continue;
+      this.robots.set(l, open);
+      this.changeLabel.set(l, [this.changeLabel.get(l), `mystery box: ${PART_BY_ID[open[open.box]!].name}`].filter(Boolean).join(', '));
+    }
+    const names = this.candidates.map((c) => c.name);
+    this.ctx.narrate(`${this.round === 1 ? `The robots are ready. It could be ${names.slice(0, -1).join(', ')} or ${names.at(-1)}. ` : ''}Negotiate! Which event suits your robot?`);
+    this.go('lobby', this.scaled(secs + LOOK_TIME, secs / 10), () => this.startVote(), { label: 'Negotiate' });
   }
 
   private startVote() {
@@ -175,34 +247,77 @@ export class Botched extends BaseGame {
 
   /** Points per place this event: 100 in the first, rising evenly to 200 in the last, so the leader can still be caught. */
   private worth() {
-    const last = Math.min(this.total, EVENTS.length);
+    const last = Math.min(this.total, PLAYED.length);
     return last <= 1 ? 200 : Math.round(100 + (100 * (Math.min(this.round, last) - 1)) / (last - 1));
   }
 
-  /** Winning candidate: a roll weighted by votes, so 2 votes to 1 is a 2-in-3 chance, not a sure thing. Even odds if nobody voted. */
-  private winner(): EventDef {
+  /** What a sponsor pays: three quarters of a place for the top half, double for winning a field of four or more. */
+  private sponsorPay(place: number, field: number) {
+    if (place > Math.max(1, Math.floor(field / 2))) return 0;
+    return Math.round((this.worth() * 0.75) / 5) * 5 * (place === 1 && field >= 4 ? 2 : 1);
+  }
+
+  /** Vote weight by current standings: 1.0 for 1st, 2.0 for last, linear by mid-rank in between (1.0 when all tied). */
+  private voteWeights(): Map<string, number> {
+    const ids = this.ctx.ids();
+    const out = new Map<string, number>();
+    if (ids.length <= 1) {
+      for (const id of ids) out.set(id, 1);
+      return out;
+    }
+    const scores = ids.map((id) => this.ctx.scores.get(this.leadOf(id)) ?? 0);
+    const positions = scores.map((sc) => {
+      const higher = scores.filter((o) => o > sc + 1e-9).length;
+      const same = scores.filter((o) => Math.abs(o - sc) <= 1e-9).length;
+      return higher + (same - 1) / 2;
+    });
+    const minPos = Math.min(...positions);
+    const maxPos = Math.max(...positions);
+    ids.forEach((id, i) => {
+      out.set(id, maxPos > minPos + 1e-9 ? 1 + (positions[i] - minPos) / (maxPos - minPos) : 1);
+    });
+    return out;
+  }
+
+  /** Weight 1 for the leader, 2 for last, with tied robots sharing the same mid-rank weight. TV `tally` keeps raw voter counts. */
+  private winner(): { chosen: EventDef; weightedTally: Record<string, number> } {
     const counts = new Map<EventId, number>();
-    for (const v of this.votes.values()) counts.set(v, (counts.get(v) ?? 0) + 1);
+    const weights = new Map<EventId, number>();
+    const playerWeights = this.voteWeights();
+    for (const [id, event] of this.votes) {
+      const weight = playerWeights.get(id) ?? 1;
+      counts.set(event, (counts.get(event) ?? 0) + 1);
+      weights.set(event, (weights.get(event) ?? 0) + weight);
+    }
     this.tally = Object.fromEntries(this.candidates.map((c) => [c.id, counts.get(c.id) ?? 0]));
-    const total = this.candidates.reduce((a, c) => a + (counts.get(c.id) ?? 0), 0);
-    if (!total) return this.ctx.rng.pick(this.candidates);
+    const weightedTally = Object.fromEntries(this.candidates.map((c) => [c.id, Math.round((weights.get(c.id) ?? 0) * 100) / 100]));
+    const total = this.candidates.reduce((a, c) => a + (weights.get(c.id) ?? 0), 0);
+    if (!total) return { chosen: this.ctx.rng.pick(this.candidates), weightedTally };
     let roll = this.ctx.rng.next() * total;
     for (const c of this.candidates) {
-      roll -= counts.get(c.id) ?? 0;
-      if (roll < 0) return c;
+      roll -= weights.get(c.id) ?? 0;
+      if (roll < 0) return { chosen: c, weightedTally };
     }
-    return this.candidates[this.candidates.length - 1];
+    return { chosen: this.candidates[this.candidates.length - 1], weightedTally };
   }
 
   private run() {
-    const ev = this.winner();
+    const { chosen: ev, weightedTally } = this.winner();
     this.done.add(ev.id);
+    this.eventHistory.push(ev.id);
+    for (const c of this.candidates) {
+      if (c.id !== ev.id) {
+        this.rejectedCount.set(c.id, (this.rejectedCount.get(c.id) ?? 0) + 1);
+        this.lastRejectedRound.set(c.id, this.round);
+      }
+    }
     this.event = ev;
-    this.ctx.playtest?.record('event-vote', { round: this.round, event: ev.id, votes: this.tally });
+    this.ctx.playtest?.record('event-vote', { round: this.round, event: ev.id, votes: this.tally, weightedVotes: weightedTally });
     this.stageRuns = [];
     this.finalists = [];
     const ids = this.leads();
-    if (this.heats && ids.length >= HEATS_FROM) {
+    // Hot Potato knocks robots out one by one, so the whole field runs together.
+    if (this.heats && ids.length >= HEATS_FROM && ev.id !== 'potato') {
       // Random, balanced heats (a fresh draw every event), each kept in seat order.
       const sh = this.ctx.rng.shuffle(ids.slice());
       const one = new Set(sh.slice(0, Math.ceil(sh.length / 2)));
@@ -217,11 +332,15 @@ export class Botched extends BaseGame {
     const ev = this.event!;
     const robots = ids.map((id) => this.robots.get(id)!);
     const seed = this.ctx.rng.int(2 ** 31);
-    const res = simulate(ev.id, robots, seed, this.chaos);
+    if (ev.id === 'manual') return this.startLive(stage, ids, robots, seed);
+    const opts = ev.id === 'relay' ? { teams: this.relayTeams(ids) } : {};
+    if (ids.some((id) => this.driversOf(id).length)) return this.startFight(stage, ids, robots, seed, opts);
+    const res = simulate(ev.id, robots, seed, this.chaos, opts);
     const simTime = res.frames.length * res.dt;
-    const speed = Math.max(1, simTime / (stage ? HEAT_PLAYBACK : MAX_PLAYBACK));
+    // Hot Potato plays in real time: its fuse and surface changes are meant to be watched.
+    const speed = ev.id === 'potato' ? 1 : Math.max(1, simTime / (stage ? HEAT_PLAYBACK : MAX_PLAYBACK));
     const playback = simTime / speed;
-    this.sim = { ...res, ids, playback, speed, stage };
+    this.sim = { ...res, ids, playback, speed, stage, replay: replayFor(ev.id, stage) };
     const log = this.ctx.playtest;
     if (log) {
       const places = this.places(this.sim);
@@ -236,7 +355,140 @@ export class Botched extends BaseGame {
     else if (stage === 'heat2') this.ctx.narrate(`Heat two of the ${ev.name}.`, true);
     else if (stage === 'final') this.ctx.narrate(`The ${ev.name} final! ${ids.map((id) => this.teamName(id)).join(', ')}.`, true);
     else this.ctx.narrate(`${ev.name}! ${ev.blurb}`, true);
-    this.go('run', Math.ceil(playback) + COUNTDOWN + LINGER, () => this.afterRun(), { fixed: true, label: stage ? `${ev.name} · ${STAGE_NAME[stage]}` : ev.name });
+    this.go('run', Math.ceil(playback) + COUNTDOWN + LINGER + replayFor(ev.id, stage), () => this.afterRun(), { fixed: true, label: stage ? `${ev.name} · ${STAGE_NAME[stage]}` : ev.name });
+  }
+
+  /** Relay teams by standings: 1st with last, 2nd with second-last… An odd robot out (the middle one) joins the top pair. */
+  private relayTeams(ids: string[]) {
+    const sc = (id: string) => this.ctx.scores.get(id) ?? 0;
+    const order = ids.map((id, i) => i).sort((a, b) => sc(ids[b]) - sc(ids[a]) || a - b);
+    const teams: number[][] = [];
+    for (let a = 0, b = order.length - 1; a < b; a++, b--) teams.push([order[a], order[b]]);
+    if (order.length % 2) {
+      const mid = order[(order.length - 1) / 2];
+      if (teams.length) teams[0].splice(1, 0, mid);
+      else teams.push([mid]);
+    }
+    return teams;
+  }
+
+  /** Manual Mode: a live race steered from the phones. */
+  private startLive(stage: Stage | undefined, ids: string[], robots: Robot[], seed: number) {
+    const ev = this.event!;
+    const S = manualStart(robots, seed);
+    this.live = { S, ids, acts: ids.map(() => null), stage, frames: [], started: false, rng: new Rng(seed + 1) };
+    this.sim = null;
+    this.ctx.sfx('start');
+    this.ctx.narrate(`${ev.name}${stage ? `, ${STAGE_NAME[stage].toLowerCase()}` : ''}! Grab your phones: jump the logs, duck the bars.`, true);
+    this.go('live', COUNTDOWN + MANUAL.time + 2, () => this.endLive(), { fixed: true, label: stage ? `${ev.name} · ${STAGE_NAME[stage]}` : ev.name });
+    const seq = this.phaseSeq;
+    this.ctx.after(COUNTDOWN * 1000, () => {
+      if (this.phaseSeq !== seq || !this.live) return;
+      this.live.started = true;
+      this.tickLive(seq);
+    });
+  }
+
+  private tickLive(seq: number) {
+    const L = this.live;
+    if (this.phaseSeq !== seq || !L) return;
+    // Teams with no human on them drive on autopilot.
+    L.ids.forEach((lead, i) => {
+      if (this.members(lead).every((m) => this.ctx.isBot(m))) L.acts[i] = manualAutoMove(L.S, i, L.rng);
+    });
+    manualStep(L.S, LIVE_TICK / 1000, L.acts);
+    L.acts = L.ids.map(() => null);
+    L.frames.push(this.liveFrame());
+    this.ctx.update();
+    if (L.S.over) {
+      this.ctx.after(1500, () => this.phaseSeq === seq && this.endLive());
+      return;
+    }
+    this.ctx.after(LIVE_TICK, () => this.tickLive(seq));
+  }
+
+  /** The people who can steer this robot: its team's humans, if it carries a remote control. */
+  private driversOf(lead: string) {
+    return partsOf(this.robots.get(lead) ?? {}).includes('remote') ? this.members(lead).filter((m) => !this.ctx.isBot(m)) : [];
+  }
+
+  private startFight(stage: Stage | undefined, ids: string[], robots: Robot[], seed: number, opts: SimOpts) {
+    const ev = this.event!;
+    const A = liveRun(ev.id as Exclude<EventId, 'manual'>, robots, seed, this.chaos, opts);
+    this.fight = { A, ids, drivers: ids.map((id) => this.driversOf(id)), awake: new Set(), stage, frames: [A.frame()], started: false, event: ev.id, at: 0, idle: ids.map(() => 0) };
+    const arena = ARENA_EVENTS.includes(ev.id);
+    this.sim = null;
+    this.ctx.sfx('start');
+    const who = ids.filter((_, i) => this.fight!.drivers[i].length).map((id) => this.teamName(id));
+    this.ctx.narrate(`${ev.name}${stage ? `, ${STAGE_NAME[stage].toLowerCase()}` : ''}! ${who.join(' and ')} ${who.length > 1 ? 'have' : 'has'} a remote control. Grab your phone${arena ? ' and drive' : ' and hold go to drive'}!`, true);
+    this.go('fight', COUNTDOWN + liveTime(ev.id) + LINGER + 2 + replayFor(ev.id, stage), () => this.endFight(), { fixed: true, label: stage ? `${ev.name} · ${STAGE_NAME[stage]}` : ev.name });
+    const seq = this.phaseSeq;
+    this.ctx.after(COUNTDOWN * 1000, () => {
+      if (this.phaseSeq !== seq || !this.fight) return;
+      this.fight.started = true;
+      this.fight.at = this.clock();
+      this.tickFight(seq);
+    });
+  }
+
+  private clock() {
+    return this.ctx.now?.() ?? Date.now();
+  }
+
+  private tickFight(seq: number) {
+    const F = this.fight;
+    if (this.phaseSeq !== seq || !F) return;
+    // Nobody holding the stick (never touched it, or their phone dropped out): the autopilot drives.
+    const here = new Set(this.ctx.activeIds());
+    const fight = ARENA_EVENTS.includes(F.event), waiting: boolean[] = F.A.extra().waiting ?? [];
+    F.drivers.forEach((d, i) => {
+      if (!d.length) return;
+      if (fight) { if (!d.some((id) => here.has(id) && F.awake.has(id))) F.A.steer[i] = null; return; }
+      // Races: let go and it stops. Only a phone that has dropped out, or been left alone for a while, gets the autopilot.
+      const h = F.A.hands[i];
+      F.idle[i] = h?.go || h?.boost || waiting[i] ? 0 : F.idle[i] + LIVE_TICK / 1000;
+      if (!d.some((id) => here.has(id)) || F.idle[i] > HANDS_OFF) F.A.hands[i] = null;
+      else F.A.hands[i] ??= { go: false, boost: false };
+    });
+    // Timers always fire a little late, so play however many ticks have really gone by.
+    for (; F.at + LIVE_TICK <= this.clock() && !F.A.done(); F.at += LIVE_TICK) {
+      F.A.step(LIVE_TICK / 1000);
+      F.frames.push(F.A.frame());
+    }
+    this.ctx.update();
+    if (F.A.done()) {
+      this.ctx.after((LINGER + replayFor(F.event, F.stage)) * 1000, () => this.phaseSeq === seq && this.endFight());
+      return;
+    }
+    this.ctx.after(LIVE_TICK, () => this.tickFight(seq));
+  }
+
+  private endFight() {
+    const F = this.fight;
+    if (!F) return;
+    this.fight = null;
+    // Cut short by the host: play the rest out at once.
+    F.A.step(120);
+    const res = F.A.done()!;
+    this.sim = { ...res, ids: F.ids, playback: 0, speed: 1, stage: F.stage };
+    const best = Math.max(...res.value);
+    if (F.ids.length >= ACHIEVEMENT_TARGETS.bt_min_field && F.stage !== 'heat1' && F.stage !== 'heat2') res.value.forEach((v, i) => { if (v === best) for (const d of F.drivers[i]) if (F.awake.has(d)) this.droveToWin.add(d); });
+    this.ctx.playtest?.record('event-run', { round: this.round, event: F.event, stage: F.stage ?? 'all', live: true, values: res.value });
+    this.afterRun();
+  }
+
+  private liveFrame() {
+    return this.live!.S.bots.map((b) => [Math.round(b.x * 100) / 100, Math.round(b.y * 100) / 100, b.duck > 0 ? 1 : 0, b.doneT != null ? 5 : b.stun > 0 ? 2 : 0, b.hits]);
+  }
+
+  private endLive() {
+    const L = this.live;
+    if (!L) return;
+    this.live = null;
+    const res = manualResult(L.S);
+    this.sim = { ...res, frames: L.frames.length ? L.frames : res.frames, dt: LIVE_TICK / 1000, ids: L.ids, playback: 0, speed: 1, stage: L.stage };
+    this.ctx.playtest?.record('event-run', { round: this.round, event: 'manual', stage: L.stage ?? 'all', live: true, values: res.value });
+    this.afterRun();
   }
 
   /** Place of each robot in a run (1 = best; equal values share a place). */
@@ -296,6 +548,13 @@ export class Botched extends BaseGame {
     for (const [id, p] of pts) for (const m of this.members(id)) this.ctx.addScore(m, p);
     const sorted = s.ids.map((id, i) => ({ id, i })).sort((a, b) => s.value[b.i] - s.value[a.i]);
     this.results = sorted.map(({ id, i }) => ({ id, label: s.label[i], points: pts.get(id) ?? 0, place: 1 + sorted.filter((o) => s.value[o.i] > s.value[i] + 1e-9).length }));
+    for (const res of this.results) {
+      const pay = this.sponsorPay(res.place, s.ids.length);
+      if (!pay || !partsOf(this.robots.get(res.id)!).includes('sponsor')) continue;
+      res.sponsor = pay;
+      res.points += res.sponsor;
+      for (const m of this.members(res.id)) this.ctx.addScore(m, res.sponsor);
+    }
     const log = this.ctx.playtest;
     log?.record('event-score', {
       round: this.round, event: s.event,
@@ -320,13 +579,23 @@ export class Botched extends BaseGame {
     const close: Partial<Record<string, number>> = { drag: 0.15, obstacle: 0.15, water: 0.15, hill: 0.3, jump: 0.3 };
     const tol = close[s.event];
     if (tol != null && v.length > 1 && v[0] > 0 && v[0] - v[1] < tol) this.notes.unshift(`Photo finish between ${this.teamName(fs[0].id)} and ${this.teamName(fs[1].id)}!`);
-    const best = sorted[0];
-    credit(best.id, 'wins');
-    if (extras(this.robots.get(best.id)!) <= 1) this.notes.push(`${nm(best.i)} won with ${extras(this.robots.get(best.id)!) ? 'one part' : 'a stock robot'}. Less is more.`);
+    const winners = this.results.filter(result => result.place === 1);
+    const tiedEveryone = winners.length > 1 && winners.length === s.ids.length;
+    if (s.event === 'potato' && s.ids.length >= ACHIEVEMENT_TARGETS.bt_min_field) for (const { id } of winners) this.members(id).forEach((m) => this.potatoWins.add(m));
+    for (const { id } of tiedEveryone ? [] : winners) {
+      credit(id, 'wins');
+      const parts = extras(this.robots.get(id)!);
+      if (parts <= 1) {
+        if (s.ids.length >= ACHIEVEMENT_TARGETS.bt_min_field) this.members(id).forEach(m => this.stockWins.add(m));
+        this.notes.push(`${this.teamName(id)} took first with ${parts ? 'one part' : 'a stock robot'}.`);
+      }
+    }
     this.notes = this.notes.slice(0, 5);
     this.ctx.sfx('win');
-    this.ctx.narrate(`${nm(best.i)} wins the ${EVENT_BY_ID[s.event].name}. ${this.notes[0] ?? ''}`);
-    this.go('results', RESULTS_TIME, () => (this.round >= this.total || this.done.size >= EVENTS.length ? this.finishGame() : this.startRound()), { fixed: true });
+    const names = winners.map(({ id }) => this.teamName(id)).join(' and ');
+    const eventName = EVENT_BY_ID[s.event].name;
+    this.ctx.narrate(`${tiedEveryone ? `All robots tied in the ${eventName}.` : winners.length > 1 ? `${names} tie for first in the ${eventName}.` : `${names} wins the ${eventName}.`} ${this.notes[0] ?? ''}`);
+    this.go('results', RESULTS_TIME, () => (this.round >= this.total || this.done.size >= PLAYED.length ? this.finishGame() : this.startRound()), { fixed: true });
   }
 
   private finishGame() {
@@ -349,18 +618,38 @@ export class Botched extends BaseGame {
       { label: 'Parts on the final bot', value: extras(this.robotOf(id)) },
       { label: 'Upgraded parts', value: Object.keys(this.robotOf(id).lv ?? {}).length },
     ]]));
-    this.ctx.finish({ headline: `${this.ctx.name(ranked[0])} built the best bot`, awards, stats });
+    const T = ACHIEVEMENT_TARGETS;
+    const topScore = ranked.length ? (this.ctx.scores.get(ranked[0]) ?? 0) : 0;
+    const neededWins = this.heats ? T.bt_heated_wins : T.bt_wins;
+    const bigEnoughField = this.leads().length >= T.bt_min_field;
+    const achievements = Object.fromEntries(
+      ids.map((id) => {
+        const list: EarnedAchievement[] = [];
+        const w = this.stats.get(id)?.wins ?? 0;
+        const d = this.stats.get(id)?.disasters ?? 0;
+        if (w >= neededWins) list.push({ id: 'bt_double', value: w });
+        if (this.stockWins.has(id)) list.push('bt_stock');
+        if (this.droveToWin.has(id)) list.push('bt_driver');
+        if (this.potatoWins.has(id)) list.push('bt_potato');
+        if (bigEnoughField && topScore > 0 && (this.ctx.scores.get(id) ?? 0) === topScore && d === 0) list.push('bt_clean');
+        return [id, list];
+      }),
+    );
+    const winners = ranked.filter(id => (this.ctx.scores.get(id) ?? 0) === topScore);
+    const headline = winners.length === 1 ? `${this.ctx.name(winners[0])} wins Botched` : `${winners.map(id => this.ctx.name(id)).join(' and ')} tie for first`;
+    this.ctx.finish({ headline, awards, stats, achievements });
   }
 
   // ---------- input ----------
-  action(id: string, type: string, data: any) {
+  action(id: string, type: string, data: any): void | 'private' {
     switch (type) {
       case 'build': {
         if (this.phase !== 'build') throw new GameError('Building is over.');
-        const r = validRobot(data?.robot, MAX_EXTRAS, this.hands.get(this.leadOf(id)), this.robots.get(this.leadOf(id)));
-        if (!r) throw new GameError('Pick parts from your rack and place each in a slot that fits.');
-        if (!this.robots.has(this.leadOf(id))) throw new GameError('You joined after the robots were assigned. Cheer for someone!');
-        this.robots.set(this.leadOf(id), r);
+        const lead = this.leadOf(id);
+        if (!this.robots.has(lead)) throw new GameError('You joined after the robots were assigned. Cheer for someone!');
+        const robot = validStartingRobot(data?.robot, this.hands.get(lead) ?? []);
+        if (!robot) throw new GameError('Fit up to three parts from your rack, including at most one uncommon.');
+        this.robots.set(lead, robot);
         this.markTeam(id, !!data?.ready, this.ready);
         break;
       }
@@ -394,11 +683,39 @@ export class Botched extends BaseGame {
         } else throw new GameError('Change, pass or undo.');
         break;
       }
+      case 'manual': {
+        const L = this.live;
+        if (this.phase !== 'live' || !L) throw new GameError('Not racing right now.');
+        const i = L.ids.indexOf(this.leadOf(id));
+        if (i < 0) throw new GameError('Your robot isn’t in this race.');
+        if (data?.move !== 'jump' && data?.move !== 'duck') throw new GameError('Jump or duck.');
+        L.acts[i] = data.move;
+        return;
+      }
+      case 'steer': {
+        const F = this.fight;
+        if (this.phase !== 'fight' || !F) throw new GameError('No fight right now.');
+        const i = F.ids.indexOf(this.leadOf(id));
+        if (i < 0 || !F.drivers[i].includes(id)) throw new GameError('Your robot has no remote control.');
+        const right = Number(data?.x), up = Number(data?.y);
+        if (!Number.isFinite(right) || !Number.isFinite(up)) throw new GameError('Bad stick position.');
+        F.awake.add(id);
+        if (!ARENA_EVENTS.includes(F.event)) { // races only have pedals
+          F.idle[i] = 0;
+          F.A.hands[i] = { go: right > 0.15, boost: !!data?.boost };
+          return 'private';
+        }
+        F.A.steer[i] = { ...stickToArena(Math.max(-1, Math.min(1, right)), Math.max(-1, Math.min(1, up))), boost: !!data?.boost };
+        return 'private';
+      }
       case 'vote': {
         if (this.phase !== 'vote') throw new GameError('No vote right now.');
         const e = data?.event as EventId;
-        if (!this.candidates.some((c) => c.id === e)) throw new GameError('Pick one of the three events.');
+        if (!this.candidates.some((c) => c.id === e)) throw new GameError('Pick an event from the ballot.');
         this.votes.set(id, e);
+        // A person changed their mind: bots that followed the old pick choose again.
+        const backed = this.humanPicks();
+        if (backed) for (const [voter, pick] of this.votes) if (this.ctx.isBot(voter) && !backed.has(pick)) this.votes.delete(voter);
         break;
       }
       default:
@@ -425,18 +742,20 @@ export class Botched extends BaseGame {
         return this.startRound();
       case 'modify':
         return this.applyChanges();
-      case 'reveal':
-        return this.lobby();
       case 'lobby':
         return this.startVote();
       case 'vote':
         return this.run();
       case 'run':
         return this.afterRun();
+      case 'live':
+        return this.endLive();
+      case 'fight':
+        return this.endFight();
       case 'heat':
         return this.nextStage();
       case 'results':
-        return this.round >= this.total || this.done.size >= EVENTS.length ? this.finishGame() : this.startRound();
+        return this.round >= this.total || this.done.size >= PLAYED.length ? this.finishGame() : this.startRound();
     }
   }
 
@@ -455,13 +774,21 @@ export class Botched extends BaseGame {
         return { ...base, ready: [...this.ready] };
       case 'modify':
         return { ...base, ready: [...this.changes.keys()] };
-      case 'reveal':
       case 'lobby':
-        return { ...base, robots: this.allRobots(), changed: this.round > 1 ? Object.fromEntries(this.changeLabel) : {} };
+        return { ...base, robots: this.allRobots(), changed: Object.fromEntries(this.changeLabel) };
       case 'vote':
         return { ...base, robots: this.allRobots(), ready: [...this.votes.keys()] };
       case 'run':
         return { ...base, robots: this.allRobots(), sim: this.sim, tally: this.tally };
+      case 'live': {
+        const L = this.live;
+        return { ...base, robots: this.allRobots(), tally: this.tally, live: L && { ids: L.ids, stage: L.stage, started: L.started, t: Math.round(L.S.t * 10) / 10, time: MANUAL.time, length: MANUAL.length, obs: L.S.obs, frame: this.liveFrame() } };
+      }
+      case 'fight': {
+        const F = this.fight;
+        const from = F ? Math.max(0, F.frames.length - FIGHT_TAIL) : 0;
+        return { ...base, robots: this.allRobots(), tally: this.tally, sim: F && { event: F.event, ids: F.ids, stage: F.stage, dt: LIVE_TICK / 1000, speed: 1, live: true, replay: replayFor(F.event, F.stage), over: !!F.A.done(), from, frames: F.frames.slice(from), extra: F.A.extra(), drivers: F.ids.filter((_, i) => F.drivers[i].length) } };
+      }
       case 'heat': {
         const s = this.sim!;
         const pl = this.places(s);
@@ -479,13 +806,26 @@ export class Botched extends BaseGame {
     const base: any = { phase: this.phase, round: this.round, total: this.total, robot: this.robots.get(lead), candidates: this.candidates, hand: this.hands.get(lead) ?? [], lead, teammates: this.members(lead).filter((m) => m !== id) };
     switch (this.phase) {
       case 'build':
-        return { ...base, ready: this.ready.has(id), limit: MAX_EXTRAS };
+        return { ...base, ready: this.ready.has(id) };
       case 'modify':
         return { ...base, change: this.changes.get(id) ?? null, limit: MAX_EXTRAS };
       case 'vote':
         return { ...base, voted: this.votes.get(id) ?? null };
       case 'run':
         return { ...base, event: this.sim?.event, stage: this.sim?.stage, racing: !!this.sim?.ids.includes(lead) };
+      case 'live': {
+        const L = this.live;
+        const i = L ? L.ids.indexOf(lead) : -1;
+        const b = i >= 0 ? L!.S.bots[i] : null;
+        return { ...base, event: 'manual', stage: L?.stage, racing: i >= 0, started: !!L?.started, done: b?.doneT != null, hits: b?.hits ?? 0 };
+      }
+      case 'fight': {
+        const F = this.fight;
+        const i = F ? F.ids.indexOf(lead) : -1;
+        const now = i >= 0 ? F!.A.frame()[i] : null;
+        const st = this.robots.get(lead) ? stats(this.robots.get(lead)!) : null;
+        return { ...base, event: F?.event, stage: F?.stage, racing: i >= 0, driving: i >= 0 && F!.drivers[i].includes(id), started: !!F?.started, state: now?.[3] ?? 0, canBoost: !!st?.boost, pedals: !!F && !ARENA_EVENTS.includes(F.event), charge: i >= 0 ? Math.round(F!.A.charge(i) * 20) / 20 : 0, waiting: !!(i >= 0 && F!.A.extra().waiting?.[i]) };
+      }
       case 'heat': {
         const s = this.sim!;
         const i = s.ids.indexOf(lead);
@@ -501,6 +841,11 @@ export class Botched extends BaseGame {
   }
 
   // ---------- bots ----------
+  /** Events people have voted for so far, or null when only bots are playing. Bots may only back one of these. */
+  private humanPicks(): Set<EventId> | null {
+    const people = this.ctx.activeIds().filter((id) => !this.ctx.isBot(id));
+    return people.length ? new Set(people.flatMap((id) => this.votes.get(id) ?? [])) : null;
+  }
   botAct(id: string) {
     const rng = this.ctx.rng;
     const g = this.ctx.global;
@@ -508,8 +853,8 @@ export class Botched extends BaseGame {
     const randomRobot = () => {
       const r: Robot = { base: rng.pick(BASE_IDS) };
       for (const p of rng.shuffle(hand.slice())) {
-        if (extras(r) >= MAX_EXTRAS) break;
-        const slot = rng.shuffle(p.slots).find((s) => !cannotAdd(r, p.id, s));
+        if (extras(r) >= START_PART_LIMIT) break;
+        const slot = rng.shuffle(p.slots).find((s) => !cannotBuildAdd(r, p.id, s));
         if (slot) r[slot] = p.id;
       }
       return r;
@@ -518,7 +863,7 @@ export class Botched extends BaseGame {
       if (botDumb(g)) return this.action(id, 'build', { robot: randomRobot(), ready: true });
       // Smart: sketch a few robots and keep the best all-rounder over a handful of events.
       const tries = Array.from({ length: 5 }, randomRobot);
-      const evs = rng.sample(EVENTS, Math.min(4, EVENTS.length));
+      const evs = rng.sample(PLAYED, Math.min(4, PLAYED.length));
       const rank = tries.map(() => 0);
       for (const ev of evs) {
         const res = simulate(ev.id, tries, rng.int(1e9), 0);
@@ -580,16 +925,19 @@ export class Botched extends BaseGame {
     }
     if (this.phase === 'vote' && !this.votes.has(id)) {
       // Vote for the candidate where this robot would place best against the current field (or at random).
+      const backed = this.humanPicks();
+      const open = backed ? this.candidates.filter((c) => backed.has(c.id)) : this.candidates;
+      if (!open.length) return; // nobody has voted yet: wait for them
       const ids = this.leads();
       const me = ids.indexOf(this.leadOf(id));
-      let best = this.candidates[0],
+      let best = open[0],
         bestPlace = Infinity;
-      for (const c of this.candidates) {
+      for (const c of open) {
         const res = simulate(c.id, ids.map((x) => this.robots.get(x)!), 7, 0);
         const place = res.value.filter((v) => v > res.value[me]).length;
         if (place < bestPlace) [best, bestPlace] = [c, place];
       }
-      return this.action(id, 'vote', { event: botGood(g, rng, 1.4) ? best.id : rng.pick(this.candidates).id });
+      return this.action(id, 'vote', { event: botGood(g, rng, 1.4) ? best.id : rng.pick(open).id });
     }
   }
 

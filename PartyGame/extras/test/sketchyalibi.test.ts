@@ -1,32 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { Rng } from '../../game/shared/rng';
-import { planCase, voteResult } from '../../game/server/games/sketchyalibi';
+import { voteResult } from '../../game/server/games/sketchyalibi';
 import { findKey, runGame } from './harness';
-
-test('case plan: evidence always fits the murderer and never singles anyone out', () => {
-  const rng = new Rng(11);
-  for (let n = 4; n <= 12; n++) {
-    for (let t = 0; t < 150; t++) {
-      const ids = Array.from({ length: n }, (_, i) => `p${i}`);
-      const murderer = rng.pick(ids);
-      const { cast, evidence, decoy } = planCase(ids, murderer, rng);
-      assert.equal(new Set([...cast.values()].map((c) => c.key)).size, n, 'unique characters');
-      const m = cast.get(murderer)!;
-      const [a, b] = evidence;
-      assert.notEqual(a, b);
-      assert.ok(m.tags.includes(a) && m.tags.includes(b), 'evidence is true of the murderer');
-      const withA = ids.filter((id) => cast.get(id)!.tags.includes(a));
-      const withBoth = withA.filter((id) => cast.get(id)!.tags.includes(b));
-      assert.ok(withA.length >= 2, `n=${n}: clue 1 names only one player`);
-      assert.ok(withBoth.length >= 2, `n=${n}: both clues together name only one player`);
-      if (decoy) {
-        assert.ok(!m.tags.includes(decoy), 'decoy is false for the murderer');
-        assert.ok(ids.filter((id) => id !== murderer && cast.get(id)!.tags.includes(decoy)).length >= 2);
-      }
-    }
-  }
-});
 
 test('vote result: plurality and ties', () => {
   assert.deepEqual(voteResult(['a', 'b', 'a']), { top: 'a', tied: [] });
@@ -52,11 +27,12 @@ function play(n: number, seed: number, settings: Record<string, unknown> = {}, e
       const c = g.cur;
       if (!c) return;
       if (murderers[murderers.length - 1] !== c.murderer) murderers.push(c.murderer);
+      if (c.order[0] === c.murderer) leaks.push('murderer presents first');
       const early = ['briefing', 'draw1'].includes(phase);
       const sv = screen.view as any;
       // The TV never knows the murderer before the case verdict, nor the event before the reveal.
       if (phase !== 'caseVerdict' && findKey(sv, 'murderer')) leaks.push(`screen knows the murderer in ${phase}`);
-      if (early && (sv.event || sv.crime)) leaks.push(`screen shows the event in ${phase}`);
+      if (phase !== 'caseVerdict' && (sv.event || sv.crime)) leaks.push(`screen shows the event in ${phase}`);
       for (const [pid, s] of players) {
         const v = s.view as any;
         if (!v || v.phase !== phase) continue;
@@ -79,7 +55,7 @@ for (const n of [4, 7, 12]) {
       assert.deepEqual(r.errors, []);
       assert.deepEqual(r.leaks, []);
       assert.equal(r.results.standings.length, n);
-      for (const p of ['briefing', 'draw1', 'reveal', 'defense', 'evidence1', 'draw2', 'gallery', 'evidence2', 'vote', 'voteReveal', 'caseVerdict'])
+      for (const p of ['briefing', 'draw1', 'reveal', 'defense', 'draw2', 'gallery', 'vote', 'voteReveal', 'guess', 'caseVerdict'])
         assert.ok(r.phases.includes(p), `missing ${p}`);
       assert.equal(r.murderers.length, 2, 'two mysteries by default');
       assert.notEqual(r.murderers[0], r.murderers[1], 'a new murderer each case');
@@ -101,16 +77,31 @@ test('Sketchy Alibi reaches a runoff, a catch and an escape across seeds', () =>
   assert.deepEqual([...outcomes].sort(), ['caught', 'escaped']);
 });
 
-test('Sketchy Alibi options: tampering, hint levels, three cases, idle players', () => {
-  const a = play(8, 9, { tamper: true, hint: 'pair', cases: 3 });
+test('Sketchy Alibi options: hint levels, three cases, idle players, no evidence phases', () => {
+  const a = play(8, 9, { hint: 'pair', cases: 3 });
   assert.deepEqual(a.errors, []);
   assert.deepEqual(a.leaks, []);
-  assert.ok(a.phases.includes('lab'), 'tampering adds the lab phase');
   assert.equal(a.murderers.length, 3);
+  for (const p of ['lab', 'evidence1', 'evidence2']) assert.ok(!a.phases.includes(p), `${p} should be gone`);
   const b = play(5, 10, { hint: 'none', cases: 1 });
   assert.deepEqual(b.errors, []);
-  assert.ok(!b.phases.includes('lab'), 'no lab phase when tampering is off');
   const c = play(9, 11, {}, { idle: ['Bot3', 'Bot7'], actRate: 0.6 });
   assert.deepEqual(c.errors, []);
   assert.deepEqual(c.leaks, []);
+});
+
+test('Sketchy Alibi: the murderer picks the place from sixteen options, the real one among them', () => {
+  let checked = 0;
+  runGame({
+    game: 'sketchyalibi', players: 5, seed: 22, settings: { cases: 1 },
+    inspect: ({ room }) => {
+      const c = (room.game as any).cur;
+      if (!c || checked) return;
+      assert.equal(c.guessOptions.length, 16);
+      assert.equal(new Set(c.guessOptions).size, 16);
+      assert.ok(c.guessOptions.includes(c.event.key));
+      checked++;
+    },
+  });
+  assert.equal(checked, 1);
 });

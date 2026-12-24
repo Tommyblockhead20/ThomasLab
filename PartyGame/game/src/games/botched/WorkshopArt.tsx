@@ -10,7 +10,8 @@ const jade = ['#42a99b', '#8de2c3', '#206b70'] as const;
 const coral = ['#db6567', '#ffac94', '#863e51'] as const;
 const blue = ['#497ecc', '#a5d1fa', '#2b487b'] as const;
 const violet = ['#a084ca', '#d7bfff', '#594377'] as const;
-type Metal = typeof steel | typeof amber | typeof jade | typeof coral | typeof blue | typeof violet;
+const iron = ['#495057', '#868e96', '#212529'] as const;
+type Metal = typeof steel | typeof amber | typeof jade | typeof coral | typeof blue | typeof violet | typeof iron;
 
 function shape(ctx: Ink, color: string, points: Point[], outline = '#132431') {
   ctx.beginPath();
@@ -161,12 +162,6 @@ const parts: Record<PartId, Paint> = {
       trace(ctx, '#849aa7', 1.5, [x + 2, 14], [x + 2, 35]);
     }
   },
-  scoop(ctx) {
-    shape(ctx, '#476571', [[13, 40], [25, 37], [56, 36], [72, 25], [69, 37], [55, 45], [24, 46]]);
-    shape(ctx, '#94c7cb', [[13, 40], [26, 38], [48, 28], [60, 12], [72, 25], [55, 39], [26, 44]]);
-    trace(ctx, '#e0f4ed', 2, [15, 41], [25, 44], [55, 39], [71, 26]);
-    trace(ctx, '#54798b', 2, [30, 40], [53, 25], [61, 16]);
-  },
   riserBlocks(ctx) {
     casework(ctx, 37, 21, 22, 20, 8, amber);
     casework(ctx, 15, 26, 21, 21, 7, amber);
@@ -208,7 +203,6 @@ const parts: Record<PartId, Paint> = {
     casework(ctx, 32, 38, 18, 8, 6, steel);
     rotor(ctx, 39, 25, 19, '#a8ddd7', '#397e81');
   },
-  spring(ctx) { shock(ctx, 41, 29, 4, '#b89ffa'); },
   waterJet(ctx) {
     thruster(ctx, jade, true);
     trace(ctx, '#80e6ef', 2, [11, 30], [6, 30], [3, 32]);
@@ -232,6 +226,120 @@ const parts: Record<PartId, Paint> = {
     shape(ctx, '#674d9c', [[41, 6], [61, 18], [55, 37], [41, 44], [24, 32], [21, 18]], '#d5b7fc');
     shape(ctx, '#b392ed', [[41, 12], [54, 21], [48, 33], [41, 38], [31, 29], [28, 21]], '#f0d2fd');
     trace(ctx, '#ebe3ff', 2, [41, 12], [41, 38]);
+  },
+  pontoons: (ctx) => {
+    tire(ctx, 52, 24, 15, '#c98b2b', '#ffe6a3');
+    tire(ctx, 29, 35, 16, '#c98b2b', '#ffe6a3');
+    for (const [x, y] of [[29, 35], [52, 24]]) trace(ctx, '#fff4d1', 2, [x - 9, y], [x + 9, y]);
+  },
+  plow: (ctx) => {
+    shape(ctx, '#925233', [[12, 46], [22, 14], [66, 12], [70, 44]]);
+    shape(ctx, '#ee9a37', [[17, 42], [25, 18], [62, 16], [65, 40]]);
+    for (const x of [30, 41, 52]) trace(ctx, '#ffd084', 1.6, [x, 19], [x - 2, 40]);
+  },
+  springLegs: (ctx) => {
+    casework(ctx, 18, 14, 44, 8, 8, violet);
+    shock(ctx, 28, 30, 5, '#d7bfff');
+    shock(ctx, 54, 30, 5, '#d7bfff');
+    for (const x of [22, 48]) shape(ctx, '#594377', [[x, 42], [x + 12, 42], [x + 14, 47], [x - 2, 47]]);
+  },
+  rotor: (ctx) => {
+    casework(ctx, 34, 30, 12, 14, 6, steel);
+    trace(ctx, '#405967', 3, [40, 30], [40, 22]);
+    disc(ctx, 40, 20, 33, 6, '#e2edf088', '#91b5c4', 1.5);
+    trace(ctx, '#e2edf0', 3.5, [9, 22], [71, 18]);
+    disc(ctx, 40, 20, 4, 3, '#db6567');
+  },
+  bumper: (ctx) => {
+    casework(ctx, 14, 24, 52, 14, 8, coral);
+    for (let x = 20; x < 64; x += 11) trace(ctx, '#ffac94', 3, [x, 26], [x + 5, 36]);
+  },
+  solar: (ctx) => {
+    shape(ctx, '#2b487b', [[10, 34], [32, 14], [72, 14], [56, 34]], '#a5d1fa');
+    for (let i = 1; i < 4; i++) trace(ctx, '#a5d1fa', 1, [10 + i * 11.5, 34], [32 + i * 10, 14]);
+    trace(ctx, '#a5d1fa', 1, [21, 24], [64, 24]);
+    trace(ctx, '#405967', 3, [40, 34], [40, 44]);
+  },
+  grappler: (ctx) => {
+    casework(ctx, 12, 30, 18, 12, 6, steel);
+    trace(ctx, '#7f6a55', 2, [28, 34], [52, 22]);
+    trace(ctx, '#e2edf0', 3.5, [52, 22], [62, 14], [68, 20], [64, 28]);
+    trace(ctx, '#e2edf0', 3.5, [52, 22], [58, 32], [66, 32]);
+  },
+  decoy: (ctx) => {
+    shape(ctx, '#f2b6c8', [[22, 44], [24, 22], [56, 22], [58, 44]]);
+    disc(ctx, 33, 30, 3.5, 3.5, '#132431');
+    disc(ctx, 47, 30, 3.5, 3.5, '#132431');
+    trace(ctx, '#132431', 2, [32, 38], [40, 41], [48, 38]);
+    trace(ctx, '#8d6e63', 2.5, [40, 22], [40, 10]);
+  },
+  ballast: (ctx) => {
+    casework(ctx, 16, 26, 46, 14, 10, iron);
+    trace(ctx, '#ced4da', 2, [32, 21], [40, 14], [48, 21]);
+    trace(ctx, '#ced4da', 2.5, [40, 14], [40, 34]);
+  },
+  overclock: (ctx) => {
+    casework(ctx, 20, 18, 38, 22, 6, jade);
+    for (let x = 24; x < 58; x += 6) { trace(ctx, '#d6c48a', 1.6, [x, 40], [x, 46]); trace(ctx, '#d6c48a', 1.6, [x, 18], [x, 12]); }
+    shape(ctx, '#e0ffdf', [[41, 22], [34, 31], [40, 31], [37, 38], [46, 28], [40, 28], [43, 22]], '');
+  },
+  remote: (ctx) => {
+    trace(ctx, '#405967', 2.4, [27, 25], [22, 8]);
+    disc(ctx, 22, 8, 3, 3, '#ffe066');
+    casework(ctx, 18, 24, 42, 19, 6, violet);
+    disc(ctx, 29, 34, 6, 6, '#263846', '#132431', 1.6);
+    disc(ctx, 30, 32, 3.4, 3.4, '#ffac94');
+    disc(ctx, 47, 30, 2.8, 2.8, '#db6567');
+    disc(ctx, 53, 36, 2.8, 2.8, '#8de2c3');
+  },
+  minibot: (ctx) => {
+    casework(ctx, 26, 24, 28, 14, 8, coral);
+    tire(ctx, 30, 40, 5, '#1d1d1f', '#ffac94');
+    tire(ctx, 50, 40, 5, '#1d1d1f', '#ffac94');
+    trace(ctx, '#405967', 2, [40, 24], [40, 14]);
+    disc(ctx, 40, 12, 3, 3, '#ffe066');
+    disc(ctx, 49, 29, 2.5, 2.5, '#80e4e4', '');
+  },
+  oil(ctx) {
+    casework(ctx, 22, 16, 32, 20, 9, iron);
+    trace(ctx, '#ffd084', 2.4, [25, 26], [51, 26]);
+    shape(ctx, '#868e96', [[24, 34], [34, 34], [32, 41], [26, 41]]);
+    shape(ctx, '#17131f', [[29, 41], [33, 47], [29, 51], [25, 47]], '#6b5b95');
+  },
+  spikeGun(ctx) {
+    casework(ctx, 18, 24, 26, 16, 8, coral);
+    shape(ctx, '#495057', [[46, 25], [62, 25], [62, 34], [46, 34]]);
+    for (const y of [21, 29.5, 38]) shape(ctx, '#e2edf0', [[60, y - 2.5], [74, y], [60, y + 2.5]]);
+    disc(ctx, 28, 32, 4, 4, '#ffe066');
+  },
+  balloon(ctx) {
+    trace(ctx, '#d8e7ec', 1.8, [40, 34], [38, 41], [42, 48]);
+    disc(ctx, 40, 18, 15, 17, '#ff5d73', '#7d2438', 1.8);
+    shape(ctx, '#ff5d73', [[40, 33], [36.5, 38], [43.5, 38]], '#7d2438');
+    disc(ctx, 34.5, 11, 3.4, 5, '#ffd0d8', '');
+  },
+  sail(ctx) {
+    trace(ctx, '#8b5e3c', 3.4, [34, 48], [34, 3]);
+    shape(ctx, '#f4f1de', [[35, 5], [55, 13], [60, 26], [54, 38], [35, 42]]);
+    shape(ctx, '#e07a5f', [[35, 17], [57.5, 19], [60, 26], [58.5, 31], [35, 30]], '');
+    casework(ctx, 24, 43, 22, 6, 6, steel);
+  },
+  repair(ctx) {
+    casework(ctx, 18, 24, 36, 20, 9, jade);
+    shape(ctx, '#f8f9fa', [[33, 27], [39, 27], [39, 31], [43, 31], [43, 37], [39, 37], [39, 41], [33, 41], [33, 37], [29, 37], [29, 31], [33, 31]], '');
+    trace(ctx, '#ced4da', 4, [46, 18], [60, 6]);
+    trace(ctx, '#ced4da', 3, [55, 5], [60, 6], [62, 11]);
+  },
+  sponsor(ctx) {
+    shape(ctx, '#ffd166', [[18, 14], [62, 9], [65, 38], [21, 43]]);
+    shape(ctx, '#fff3c4', [[23, 19], [57, 15], [59.5, 34], [25, 38]], '');
+    disc(ctx, 41, 26.5, 8, 8, '#06d6a0', '#0b6e54');
+    trace(ctx, '#fff', 2.2, [44, 22.5], [39, 23.5], [39, 26.5], [43.5, 27], [43, 30.5], [38, 30.5]);
+  },
+  mystery(ctx) {
+    casework(ctx, 22, 18, 32, 26, 10, violet);
+    trace(ctx, '#ffe066', 3.6, [33, 26], [36, 23], [41, 24], [42, 28], [38, 31], [38, 34]);
+    disc(ctx, 38, 39, 1.8, 1.8, '#ffe066', '');
   },
   flywheel(ctx) {
     casework(ctx, 20, 36, 36, 8, 11, violet);
@@ -281,6 +389,8 @@ const courseColor: Record<EventId, string> = {
   jump: '#cdb4f0', sumo: '#ffb68d', battle: '#fca0aa', tug: '#f5d089',
   ice: '#bfe6f6', mud: '#b08a5e', marathon: '#9fe0a0',
   splash: '#7fd3e8', river: '#8fc7a0', pass: '#d7ecf7', icesumo: '#c8ecfa', moat: '#88c4d8', mudbrawl: '#c79b6e',
+  relay: '#f6e27f', maze: '#b9c6d2', magnet: '#f28b8b', lava: '#ff9a5a', rumble: '#ffc0a0', manual: '#a0e7ff',
+  potato: '#f0b45c',
 };
 
 function rover(ctx: Ink, x: number, y: number, color: string) {
@@ -403,6 +513,57 @@ function paintCourse(ctx: Ink, event: EventId) {
       shape(ctx, '#f4fbff', [[30, 40], [44, 28], [48, 28], [36, 40]]);
       trace(ctx, '#ffffff', 1.3, [60, 38], [80, 37]);
       rover(ctx, 74, 24, '#e1a36c');
+      break;
+    case 'relay':
+      shape(ctx, '#3d5059', [[1, 44], [109, 38], [109, 54], [1, 58]], ink);
+      trace(ctx, '#f6e27f', 2, [55, 52], [55, 38]);
+      rover(ctx, 40, 46, '#e1a36c');
+      rover(ctx, 70, 44, '#93c9c0');
+      trace(ctx, '#ffffff', 1.5, [48, 38], [62, 36]);
+      break;
+    case 'maze':
+      shape(ctx, '#3d5059', [[1, 40], [109, 34], [109, 58], [1, 59]], ink);
+      for (const [x0, y, x1] of [[10, 46, 50], [60, 42, 100], [20, 53, 70]] as const) {
+        trace(ctx, '#1f303b', 4, [x0, y], [x1, y - 1]);
+        for (let x = x0 + 4; x < x1; x += 8) trace(ctx, '#b9c6d2', 1, [x, y - 1], [x + 3, y - 1]);
+      }
+      rover(ctx, 30, 41, '#d5aa71');
+      break;
+    case 'magnet':
+      shape(ctx, '#3d5059', [[1, 44], [109, 38], [109, 58], [1, 58]], ink);
+      trace(ctx, '#192b38', 9, [46, 8], [46, 20], [54, 26], [62, 20], [62, 8]);
+      trace(ctx, '#df6e72', 6, [46, 8], [46, 20], [54, 26], [62, 20], [62, 8]);
+      for (const x of [44, 54, 64]) trace(ctx, '#f9b2a188', 1.2, [x, 30], [x, 38]);
+      rover(ctx, 54, 44, '#93c9c0');
+      break;
+    case 'lava':
+      shape(ctx, '#a9d6ea', [[1, 40], [50, 37], [50, 58], [1, 59]], ink);
+      shape(ctx, '#7a2412', [[50, 37], [109, 33], [109, 58], [50, 58]], '');
+      for (const [x, y] of [[64, 46], [82, 52], [96, 42]]) disc(ctx, x, y, 5, 2, '#ff7b2e', '#ffd166', 1);
+      rover(ctx, 72, 36, '#e1a36c');
+      break;
+    case 'potato':
+      shape(ctx, '#6b4a2b', [[1, 44], [36, 42], [36, 58], [1, 59]], '');
+      shape(ctx, '#a9d6ea', [[36, 42], [73, 39], [73, 58], [36, 58]], '');
+      shape(ctx, '#7a2412', [[73, 39], [109, 37], [109, 58], [73, 58]], '');
+      rover(ctx, 84, 44, '#93c9c0');
+      rover(ctx, 28, 47, '#e1a36c');
+      disc(ctx, 28, 25, 10, 7, '#b98146', '#f3d19b', 1.5);
+      trace(ctx, '#f0e8d6', 1.5, [35, 20], [40, 13]);
+      disc(ctx, 41, 12, 3, 3, '#ffd166', '#ff7b2e', 1.5);
+      break;
+    case 'rumble':
+      shape(ctx, '#3d5059', [[1, 46], [109, 40], [109, 56], [1, 58]], ink);
+      rover(ctx, 36, 47, '#d07868');
+      rover(ctx, 60, 45, '#78c9bd');
+      shape(ctx, '#f9d48a', [[46, 30], [49, 37], [55, 35], [52, 41], [48, 40], [45, 36]], '');
+      break;
+    case 'manual':
+      shape(ctx, '#3d5059', [[1, 48], [109, 48], [109, 58], [1, 58]], ink);
+      shape(ctx, '#8a5a3c', [[64, 48], [64, 42], [72, 42], [72, 48]]);
+      trace(ctx, '#e8b3b3', 3, [88, 36], [104, 36]);
+      trace(ctx, '#ffffff88', 1.2, [26, 40], [36, 30], [46, 40]);
+      rover(ctx, 38, 34, '#d5939d');
       break;
     case 'icesumo':
     case 'moat':

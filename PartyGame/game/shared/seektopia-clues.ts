@@ -2,10 +2,7 @@ import type { Block, Hex, Mode, Site, Town } from './seektopia-atlas';
 import { BIOME_NAMES, COUNTED_KINDS, settlementRhyme, STREET_WIDTH_LABEL } from './seektopia-atlas';
 import type { Rng } from './rng';
 
-export const REWARDS = {
-  Terrain: [3, 1], Transport: [3, 1], 'Town life': [3, 1],
-  Orientation: [3, 1], Distance: [2, 1], Landmarks: [3, 1], Photos: [2, 1],
-} as const;
+export const REWARDS = { Position: 3, Terrain: 2, Routes: 2, Places: 2, Photos: 1 } as const;
 export type Category = keyof typeof REWARDS;
 export const QUESTION_CATEGORIES = Object.keys(REWARDS) as Category[];
 
@@ -13,12 +10,14 @@ type Rule = 'tag' | 'any-tag' | 'above' | 'population' | 'service' | 'same-line'
   'north' | 'east' | 'north-half' | 'east-half' | 'same-region' | 'south-bank' | 'higher' |
   'within' | 'warmer' | 'closer' | 'closer-pair' | 'closer-than-gate' | 'same-nearest' | 'nearest-near-us' | 'roof' | 'junction' |
   'same-bank' | 'same-biome' | 'same-size' | 'more' | 'same-count' | 'name-longer' | 'name-rhyme' | 'tentacle' | 'photo' |
-  'same-street' | 'same-street-width' | 'same-block-type';
+  'same-street' | 'same-street-width' | 'same-block-type' | 'same-name-letter' | 'farther-from-start' | 'same-feature';
 type SketchFrame = 'roofs' | 'junction';
 export interface Question {
   id: string; category: Category; text: string; rule: Rule; feature?: string; second?: string; features?: string[];
-  mode?: Mode; range?: number; family?: string; sketch?: SketchFrame; reward?: [number, number];
+  mode?: Mode; range?: number; family?: string; sketch?: SketchFrame;
+  shared?: boolean; anchor?: number;
 }
+export const questionDraw = (q: Question) => REWARDS[q.category];
 export interface Sketch { marks: { x: number; y: number; kind: string; height: number }[]; streets: number[][]; water: number[][]; caption: string }
 /** A north-up crop of the hider's town. Cells are relative to the crop's top-left corner. */
 export interface Photo { kind: string; width: number; height: number; cells: { x: number; y: number; kind: string; water: boolean }[]; streets: number[][] }
@@ -35,54 +34,71 @@ export interface RhymeOffer { word: string; decoys: string[] }
 
 function bank(local: boolean): Question[] {
   const questions: Question[] = [];
-  const add = (category: Category, id: string, text: string, entry: Entry) => questions.push({ id: (local ? 'L-' : 'R-') + id, category, text, ...entry });
+  const add = (category: Category, id: string, text: string, entry: Entry) => questions.push({ id: (entry.shared ? 'S-' : local ? 'L-' : 'R-') + id, category, text, ...entry });
   const units = (range: number) => local ? (range === 1 ? 'block' : 'blocks') : 'hexes';
   const tag = (feature: string, family?: string): Entry => ({ rule: 'tag', feature, family });
-  const any = (features: string[], family?: string): Entry => ({ rule: 'any-tag', features, family });
-  add('Orientation', 'district', local ? 'Are we in the same ward?' : 'Are we in the same district?', { rule: 'same-region' });
-  add('Orientation', 'north', 'Are you north of us?', { rule: 'north', family: 'north-south' });
-  add('Orientation', 'east', 'Are you east of us?', { rule: 'east', family: 'east-west' });
-  for (const range of local ? [1, 3, 6] : [4, 8, 12, 16]) {
-    add('Distance', 'radius-' + range, 'Are you within ' + range + ' ' + units(range) + ' of us?', { rule: 'within', range, family: 'radius' });
+  add('Position', 'district', local ? 'Same ward as us?' : 'Same district as us?', { rule: 'same-region', shared: true });
+  add('Position', 'north', 'Are you north of us?', { rule: 'north', family: 'north-south', shared: true });
+  add('Position', 'east', 'Are you east of us?', { rule: 'east', family: 'east-west', shared: true });
+  // Four evenly spaced radar rings: 3/6/9/12 hexes, 2/3/4/5 blocks in towns.
+  for (const [i, regionalRange] of [3, 6, 9, 12].entries()) {
+    const range = local ? [2, 3, 4, 5][i] : regionalRange;
+    add('Position', 'radius-' + regionalRange, 'Within ' + range + ' ' + units(range) + ' of us?', { rule: 'within', range, family: 'radius', shared: true });
   }
   const displacement = local ? 2 : 3;
-  const surveyText = (range: number) => 'Once we’re at least ' + range + ' ' + units(range) + ' from here, are we closer to you?';
-  add('Distance', 'survey', surveyText(displacement), { rule: 'warmer', range: displacement });
+  const surveyText = (range: number) => 'Move ' + range + ' ' + units(range) + ' from here. Are we closer to you?';
+  add('Position', 'survey', surveyText(displacement), { rule: 'warmer', range: displacement, shared: true });
   // A longer survey: more walking for a surer reading over bigger distances.
-  add('Distance', 'survey-far', surveyText(displacement * 2), { rule: 'warmer', range: displacement * 2 });
+  add('Position', 'survey-far', surveyText(displacement * 2), { rule: 'warmer', range: displacement * 2, shared: true });
+  add('Position', 'from-start', local ? 'Farther from the gate than we are?' : 'Farther from the start than we are?', { rule: 'farther-from-start', shared: true });
+  add('Position', 'closer-center', local ? 'Closer to the town center than us?' : 'Closer to a city than us?', { rule: 'closer', feature: local ? 'town-center' : 'city', shared: true });
+  add('Routes', 'same-river', 'Are we on the same river?', { rule: 'same-feature', feature: 'river', shared: true });
+  add('Routes', 'bridge', 'Closer to a bridge than us?', { rule: 'closer', feature: 'bridge', shared: true });
+  add('Routes', 'nearest-service', 'Same nearest transport stop as us?', { rule: 'same-nearest', feature: 'transport-stop', shared: true });
+  add('Terrain', 'water', 'Closer to water than us?', { rule: 'closer', feature: 'water', shared: true });
+  add('Terrain', 'open', 'Closer to open ground than us?', { rule: 'closer', feature: 'open-ground', shared: true });
+  add('Terrain', 'trees', 'Closer to trees than us?', { rule: 'closer', feature: 'tree-cover', shared: true });
+  add('Terrain', 'same-bank', 'Same side of the river as us?', { rule: 'same-bank', shared: true });
+  for (const feature of ['mine', 'factory', 'castle']) {
+    const radius = local ? '4-block' : '8-hex';
+    add('Places', feature + '-range', 'Which ' + feature + ' is nearest you inside our ' + radius + ' radius?', { rule: 'tentacle', feature, range: local ? 4 : 8, shared: true });
+  }
+  add('Places', 'same-castle', 'Same nearest castle as us?', { rule: 'same-nearest', feature: 'castle', family: 'landmark-match', shared: true });
+  add('Places', 'same-mine', 'Same nearest mine as us?', { rule: 'same-nearest', feature: 'mine', family: 'landmark-match', shared: true });
+  add('Photos', 'photo-strip', 'Photo of five town blocks in a straight line?', { rule: 'photo', feature: 'strip', shared: true });
+  add('Photos', 'photo-rectangle', 'Photo of a 3×2 rectangle in your town?', { rule: 'photo', feature: 'rectangle', shared: true });
+  add('Photos', 'photo-tallest', 'Photo of one of your town’s tallest structures?', { rule: 'photo', feature: 'tallest', shared: true });
+  add('Photos', 'photo-trace', 'Show a street trace with two turns?', { rule: 'photo', feature: 'trace', shared: true });
 
   if (local) {
-    add('Terrain', 'open-ground', 'Are you on a green or public square?', any(['green', 'square'], 'land-use'));
     add('Terrain', 'outer', 'Is your block at the edge of town?', tag('edge'));
-    add('Orientation', 'gate-road', 'Could we reach your block from the gate without turning a corner?', tag('gate-street'));
-    add('Transport', 'same-street', 'Are we on the same street?', { rule: 'same-street' });
-    add('Transport', 'same-street-width', 'Is the widest street at your block the same width as ours?', { rule: 'same-street-width' });
-    add('Town life', 'home', 'Are you at a house?', tag('house', 'block-type'));
-    add('Town life', 'same-block-type', 'Are we at the same type of block?', { rule: 'same-block-type' });
-    add('Distance', 'square', 'Are you closer to a public square than we are?', { rule: 'closer', feature: 'square', family: 'relative-distance' });
-    add('Distance', 'green', 'Are you closer to a green than we are?', { rule: 'closer', feature: 'green', family: 'relative-distance' });
-    add('Distance', 'edge', 'Are you closer to the edge of town than we are?', { rule: 'closer', feature: 'edge', family: 'relative-distance' });
-    add('Distance', 'gate', 'Are we closer to you now than we were at the town gate?', { rule: 'closer-than-gate', family: 'triangulation' });
-    add('Landmarks', 'same-church', 'Do we share the same nearest church?', { rule: 'same-nearest', feature: 'church', family: 'landmark-match' });
-    add('Landmarks', 'same-inn', 'Do we share the same nearest inn?', { rule: 'same-nearest', feature: 'inn', family: 'landmark-match' });
-    add('Landmarks', 'same-mill', 'Do we share the same nearest mill?', { rule: 'same-nearest', feature: 'mill', family: 'landmark-match' });
-    add('Landmarks', 'same-market', 'Do we share the same nearest market?', { rule: 'same-nearest', feature: 'market', family: 'landmark-match' });
-    add('Landmarks', 'near-market', 'Is the market nearest you within two blocks of us?', { rule: 'nearest-near-us', feature: 'market', range: 2, family: 'landmark-reach' });
-    add('Landmarks', 'near-green', 'Is the green nearest you within two blocks of us?', { rule: 'nearest-near-us', feature: 'green', range: 2, family: 'landmark-reach' });
-    add('Landmarks', 'near-church', 'Is the church nearest you within two blocks of us?', { rule: 'nearest-near-us', feature: 'church', range: 2, family: 'landmark-reach' });
+    add('Position', 'gate-road', 'Is your block on a straight street from the gate?', { ...tag('gate-street') });
+    add('Routes', 'same-street', 'Are we on the same street?', { rule: 'same-street' });
+    add('Routes', 'same-street-width', 'Same width for our widest streets?', { rule: 'same-street-width' });
+    add('Places', 'home', 'Are you at a house?', tag('house', 'block-type'));
+    add('Places', 'same-block-type', 'Are we at the same type of block?', { rule: 'same-block-type' });
+    add('Position', 'square', 'Are you closer to a public square than we are?', { rule: 'closer', feature: 'square', family: 'relative-distance' });
+    add('Position', 'green', 'Are you closer to a green than we are?', { rule: 'closer', feature: 'green', family: 'relative-distance' });
+    add('Position', 'edge', 'Closer to the town edge than us?', { rule: 'closer', feature: 'edge', family: 'relative-distance' });
+    add('Places', 'same-church', 'Do we share the same nearest church?', { rule: 'same-nearest', feature: 'church', family: 'landmark-match' });
+    add('Places', 'same-inn', 'Do we share the same nearest inn?', { rule: 'same-nearest', feature: 'inn', family: 'landmark-match' });
+    add('Places', 'same-mill', 'Do we share the same nearest mill?', { rule: 'same-nearest', feature: 'mill', family: 'landmark-match' });
+    add('Places', 'same-market', 'Do we share the same nearest market?', { rule: 'same-nearest', feature: 'market', family: 'landmark-match' });
+    add('Places', 'near-market', 'Is the market nearest you within two blocks of us?', { rule: 'nearest-near-us', feature: 'market', range: 2, family: 'landmark-reach' });
+    add('Places', 'near-green', 'Is the green nearest you within two blocks of us?', { rule: 'nearest-near-us', feature: 'green', range: 2, family: 'landmark-reach' });
+    add('Places', 'near-church', 'Is the church nearest you within two blocks of us?', { rule: 'nearest-near-us', feature: 'church', range: 2, family: 'landmark-reach' });
     for (const [feature, label] of [['church', 'church'], ['market', 'market'], ['mill', 'mill'], ['mine', 'mine'], ['square', 'public square']]) {
       const family = feature === 'market' || feature === 'square' ? 'tentacle-square' : 'tentacle-building';
-      add('Landmarks', 'tentacle-' + feature, 'Which ' + label + ' in this town is closest to you?', {
+      add('Places', 'tentacle-' + feature, 'Which ' + label + ' in this town is closest to you?', {
         rule: 'tentacle', feature, family,
       });
     }
-    add('Photos', 'photo-neighbor', 'Can we see one building next to yours (one block north, south, east, or west)?', { rule: 'photo', feature: 'neighbor' });
-    add('Photos', 'photo-street', 'Can we see two adjacent buildings along a straight street from your building?', { rule: 'photo', feature: 'street' });
+    add('Photos', 'photo-neighbor', 'One neighboring building, along a cardinal direction?', { rule: 'photo', feature: 'neighbor' });
+    add('Photos', 'photo-street', 'Two adjacent buildings along a straight street from yours?', { rule: 'photo', feature: 'street' });
     return questions;
   }
 
   // Everything regional is measured against the seekers' own spot, as in the original game.
-  add('Orientation', 'same-bank', 'Are we on the same side of the river?', { rule: 'same-bank', family: 'north-south' });
   add('Terrain', 'higher', 'Is your elevation higher than ours?', { rule: 'higher', family: 'elevation' });
   add('Terrain', 'same-country', 'Do we share the same biome?', { rule: 'same-biome', family: 'land-cover' });
   add('Terrain', 'closer-coast', 'Are you closer to the coast than we are?', { rule: 'closer', feature: 'coast', family: 'waterfront' });
@@ -90,46 +106,43 @@ function bank(local: boolean): Question[] {
   add('Terrain', 'closer-river', 'Are you closer to the river than we are?', { rule: 'closer', feature: 'river', family: 'river' });
   add('Terrain', 'closer-wood', 'Are you closer to woodland than we are?', { rule: 'closer', feature: 'wood', family: 'woods' });
   add('Terrain', 'closer-mountain', 'Are you closer to a mountain than we are?', { rule: 'closer', feature: 'mountain', family: 'mountains' });
-  add('Distance', 'closer-rail', 'Are you closer to a railway line than we are?', { rule: 'closer', feature: 'rail', family: 'relative-distance' });
-  add('Distance', 'closer-city', 'Are you closer to a city than we are?', { rule: 'closer', feature: 'city', family: 'relative-distance' });
-  add('Transport', 'direct-train', 'Are you on the same railway line as us?', { rule: 'same-line', mode: 'train', family: 'direct-service' });
-  add('Transport', 'direct-coach', 'Are you on the same coach route as us?', { rule: 'same-line', mode: 'coach', family: 'direct-service' });
-  add('Transport', 'same-canal', 'Are you on the same canal as us?', { rule: 'same-line', mode: 'canal', family: 'direct-service' });
-  add('Transport', 'direct-ferry', 'Are you on the same ferry route as us?', { rule: 'same-line', mode: 'ferry', family: 'direct-service' });
-  add('Transport', 'same-interchange', 'Do we share the same nearest railway interchange (a stop served by two or more railway lines)?', { rule: 'same-nearest', feature: 'rail-interchange', family: 'nearest-stop' });
-  add('Transport', 'same-canal-intersection', 'Do we share the same nearest canal intersection (where a canal meets another canal or navigable river)?', { rule: 'same-nearest', feature: 'canal-intersection', family: 'nearest-stop' });
-  add('Transport', 'closer-dock', 'Are you closer to a boat dock than we are?', { rule: 'closer', feature: 'dock', family: 'water-stop' });
-  add('Transport', 'closer-canal', 'Are you closer to a canal than we are?', { rule: 'closer', feature: 'canal', family: 'water-stop' });
+  add('Position', 'closer-rail', 'Are you closer to a railway line than we are?', { rule: 'closer', feature: 'rail', family: 'relative-distance' });
+  add('Routes', 'direct-train', 'Are you on the same railway line as us?', { rule: 'same-line', mode: 'train', family: 'direct-service' });
+  add('Routes', 'direct-coach', 'Are you on the same coach route as us?', { rule: 'same-line', mode: 'coach', family: 'direct-service' });
+  add('Routes', 'same-canal', 'Are you on the same canal as us?', { rule: 'same-line', mode: 'canal', family: 'direct-service' });
+  add('Routes', 'direct-ferry', 'Are you on the same ferry route as us?', { rule: 'same-line', mode: 'ferry', family: 'direct-service' });
+  add('Routes', 'same-interchange', 'Is the same railway interchange closest to both of us?', { rule: 'same-nearest', feature: 'rail-interchange', family: 'nearest-stop' });
+  add('Routes', 'same-canal-intersection', 'Is the same canal junction closest to both of us?', { rule: 'same-nearest', feature: 'canal-intersection', family: 'nearest-stop' });
+  add('Routes', 'closer-dock', 'Are you closer to a boat dock than we are?', { rule: 'closer', feature: 'dock', family: 'water-stop' });
+  add('Routes', 'closer-canal', 'Are you closer to a canal than we are?', { rule: 'closer', feature: 'canal', family: 'water-stop' });
   // Town comparisons need the seekers to stand in a settlement of their own.
-  add('Town life', 'same-size', 'Are our settlements the same size class (village, small town, large town, or city)?', { rule: 'same-size', family: 'size' });
-  add('Town life', 'name-longer', 'Does your settlement’s name have more letters than ours?', { rule: 'name-longer' });
-  add('Town life', 'name-rhyme', 'Can we get five words, with exactly one that rhymes with your settlement’s name?', { rule: 'name-rhyme' });
+  add('Places', 'same-size', 'Are our settlements in the same size class?', { rule: 'same-size', family: 'size' });
+  add('Places', 'name-longer', 'Does your settlement’s name have more letters than ours?', { rule: 'name-longer' });
+  add('Places', 'name-rhyme', 'Five words, exactly one rhyming with your town name?', { rule: 'name-rhyme' });
+  add('Places', 'name-first', 'Do our settlement names start with the same letter?', { rule: 'same-name-letter', feature: 'first', family: 'name-letter' });
+  add('Places', 'name-last', 'Do our settlement names end with the same letter?', { rule: 'same-name-letter', feature: 'last', family: 'name-letter' });
   const plural: Record<string, string> = { church: 'churches', inn: 'inns', market: 'markets', factory: 'factories', mill: 'mills', blacksmith: 'smithies', green: 'greens', square: 'public squares', mine: 'mines' };
   for (const kind of [...COUNTED_KINDS, 'mine']) {
-    add('Town life', 'count-' + kind, 'Does your settlement have the same number of ' + plural[kind] + ' as ours?', { rule: 'same-count', feature: kind, family: 'count-same' });
+    add('Places', 'count-' + kind, 'Same number of ' + plural[kind] + ' as our town?', { rule: 'same-count', feature: kind, family: 'count-same' });
   }
   // Photos: the hider crops a few blocks around one building of the named kind. They say little on the map,
   // but once the seekers walk into a town they can check at a glance whether the scene is there.
   const article = (kind: string) => (/^[aeiou]/.test(kind) ? 'an ' : 'a ') + PHOTO_NAMES[kind];
   for (const kind of PHOTO_KINDS) {
-    add('Photos', 'photo-' + kind, 'Can we see a photo of ' + article(kind) + ' in your settlement?', { rule: 'photo', feature: kind });
+    add('Photos', 'photo-' + kind, 'Photo of ' + article(kind) + ' in your town?', { rule: 'photo', feature: kind });
   }
-  add('Photos', 'photo-strip', 'Can we see a photo of five blocks in a straight line inside your town?', { rule: 'photo', feature: 'strip' });
-  add('Photos', 'photo-rectangle', 'Can we see a photo of a 3 × 2 rectangle of blocks inside your town?', { rule: 'photo', feature: 'rectangle' });
-  add('Landmarks', 'same-city', 'Do we share the same nearest city?', { rule: 'same-nearest', feature: 'city', family: 'landmark-match' });
-  add('Landmarks', 'same-port', 'Do we share the same nearest coastal ferry port?', { rule: 'same-nearest', feature: 'port', family: 'landmark-match' });
-  add('Landmarks', 'same-castle', 'Do we share the same nearest castle?', { rule: 'same-nearest', feature: 'castle', family: 'landmark-match' });
-  add('Landmarks', 'same-mine', 'Do we share the same nearest mine?', { rule: 'same-nearest', feature: 'mine', family: 'landmark-match' });
-  add('Landmarks', 'same-college', 'Do we share the same nearest university?', { rule: 'same-nearest', feature: 'university', family: 'landmark-match' });
-  add('Landmarks', 'same-abbey', 'Do we share the same nearest monastery?', { rule: 'same-nearest', feature: 'monastery', family: 'landmark-match' });
-  add('Landmarks', 'closer-castle', 'Are you closer to a castle than we are?', { rule: 'closer', feature: 'castle', family: 'landmark-closer' });
-  add('Landmarks', 'closer-mine', 'Are you closer to a mine than we are?', { rule: 'closer', feature: 'mine', family: 'landmark-closer' });
-  add('Landmarks', 'closer-port', 'Are you closer to a coastal ferry port than we are?', { rule: 'closer', feature: 'port', family: 'landmark-closer' });
-  add('Landmarks', 'closer-college', 'Are you closer to a university than we are?', { rule: 'closer', feature: 'university', family: 'landmark-closer' });
-  add('Landmarks', 'closer-abbey', 'Are you closer to a monastery than we are?', { rule: 'closer', feature: 'monastery', family: 'landmark-closer' });
-  add('Landmarks', 'near-castle', 'Is the castle nearest you within six hexes of us?', { rule: 'nearest-near-us', feature: 'castle', range: 6, family: 'landmark-reach' });
-  add('Landmarks', 'near-mine', 'Is the mine nearest you within six hexes of us?', { rule: 'nearest-near-us', feature: 'mine', range: 6, family: 'landmark-reach' });
-  add('Landmarks', 'near-interchange', 'Is the railway interchange nearest you within six hexes of us?', { rule: 'nearest-near-us', feature: 'rail-interchange', range: 6, family: 'landmark-reach' });
+  add('Places', 'same-city', 'Do we share the same nearest city?', { rule: 'same-nearest', feature: 'city', family: 'landmark-match' });
+  add('Places', 'same-port', 'Do we share the same nearest coastal ferry port?', { rule: 'same-nearest', feature: 'port', family: 'landmark-match' });
+  add('Places', 'same-college', 'Do we share the same nearest university?', { rule: 'same-nearest', feature: 'university', family: 'landmark-match' });
+  add('Places', 'same-abbey', 'Do we share the same nearest monastery?', { rule: 'same-nearest', feature: 'monastery', family: 'landmark-match' });
+  add('Places', 'closer-castle', 'Are you closer to a castle than we are?', { rule: 'closer', feature: 'castle', family: 'landmark-closer' });
+  add('Places', 'closer-mine', 'Are you closer to a mine than we are?', { rule: 'closer', feature: 'mine', family: 'landmark-closer' });
+  add('Places', 'closer-port', 'Closer to a coastal ferry port than us?', { rule: 'closer', feature: 'port', family: 'landmark-closer' });
+  add('Places', 'closer-college', 'Are you closer to a university than we are?', { rule: 'closer', feature: 'university', family: 'landmark-closer' });
+  add('Places', 'closer-abbey', 'Are you closer to a monastery than we are?', { rule: 'closer', feature: 'monastery', family: 'landmark-closer' });
+  add('Places', 'near-castle', 'Is the castle nearest you within six hexes of us?', { rule: 'nearest-near-us', feature: 'castle', range: 6, family: 'landmark-reach' });
+  add('Places', 'near-mine', 'Is the mine nearest you within six hexes of us?', { rule: 'nearest-near-us', feature: 'mine', range: 6, family: 'landmark-reach' });
+  add('Places', 'near-interchange', 'Your nearest rail interchange within six hexes of us?', { rule: 'nearest-near-us', feature: 'rail-interchange', range: 6, family: 'landmark-reach' });
   return questions;
 }
 export const REGIONAL_QUESTIONS = bank(false);
@@ -140,7 +153,12 @@ function features(sites: Site[]) {
   const present = indexedSites.get(sites);
   if (present) return present;
   const index = new Map<string, Site[]>();
-  for (const site of sites) for (const tag of site.tags) {
+  for (const site of sites) for (const tag of new Set([...site.tags,
+    ...site.tags.some(t => ['river', 'coast', 'lakefront', 'canal'].includes(t)) ? ['water'] : [],
+    ...(site.services?.length || site.tags.some(t => ['station', 'stable', 'dock', 'port', 'coach-stop'].includes(t))) ? ['transport-stop'] : [],
+    ...site.tags.some(t => ['green', 'heath', 'farmland', 'field'].includes(t)) ? ['open-ground'] : [],
+    ...site.tags.some(t => ['wood', 'green'].includes(t)) ? ['tree-cover'] : [],
+  ])) {
     const group = index.get(tag);
     if (group) group.push(site);
     else index.set(tag, [site]);
@@ -149,10 +167,16 @@ function features(sites: Site[]) {
   return index;
 }
 
-export function questionAvailable(q: Question, sites: Site[], at: Site, _distance: Distance): boolean {
+export function questionAvailable(q: Question, sites: Site[], at: Site, distance: Distance): boolean {
+  if (q.rule === 'tentacle' && q.range !== undefined) return (features(sites).get(q.feature!) ?? []).filter(s => distance(at, s) <= q.range!).length >= 2;
+  if (q.rule === 'same-feature') return at.tags.includes(q.feature!);
+  if (q.rule === 'same-bank') return features(sites).has('south-bank') && features(sites).has('river');
+  if (q.shared && q.rule === 'same-nearest') return (features(sites).get(q.feature!)?.length ?? 0) >= 2;
   if (q.rule === 'same-line') return !!at.services?.some(service => service.mode === q.mode);
+  if (q.rule === 'farther-from-start') return q.anchor !== undefined && q.anchor !== at.id;
+  if (q.shared && q.rule === 'closer' && at.tags.includes(q.feature!)) return false;
   if (q.rule === 'closer-than-gate') return !at.tags.includes('town-gate');
-  if (q.rule === 'same-size' || q.rule === 'more' || q.rule === 'same-count' || q.rule === 'name-longer') return !!(at as Hex).settlement;
+  if (q.rule === 'same-size' || q.rule === 'more' || q.rule === 'same-count' || q.rule === 'name-longer' || q.rule === 'same-name-letter') return !!(at as Hex).settlement;
   if (q.rule === 'closer-pair') return features(sites).has(q.feature!) && features(sites).has(q.second!);
   if (q.rule === 'closer' || q.rule === 'same-nearest' || q.rule === 'nearest-near-us') return features(sites).has(q.feature!);
   return true;
@@ -161,6 +185,7 @@ const easting = (site: Site) => site.x + ('q' in site ? site.y % 2 * .5 : 0);
 const byWater = (mode: Mode) => mode === 'canal' || mode === 'row' || mode === 'ferry';
 const southBank = (site: Site) => site.tags.includes('south-bank');
 const letterCount = (name: string) => name.match(/\p{L}/gu)?.length ?? 0;
+const nameLetter = (name: string, end: string | undefined) => name.match(/\p{L}/gu)?.at(end === 'last' ? -1 : 0)?.toLowerCase();
 
 export function settlementRhymes(sites: Site[]): Set<string> {
   const words = sites.map(site => settlementRhyme(site.name)).filter((word): word is string => word !== undefined);
@@ -180,8 +205,8 @@ export function makeRhymeWords(offer: RhymeOffer, picked: string[], rng: Rng): s
   return rng.shuffle([offer.word, ...picked, ...fill]);
 }
 
-function tentacleAnswers(q: Question, sites: Site[], hidden: Site, d: Distance) {
-  const landmarks = features(sites).get(q.feature!) ?? [];
+function tentacleAnswers(q: Question, sites: Site[], from: Site, hidden: Site, d: Distance) {
+  const landmarks = (features(sites).get(q.feature!) ?? []).filter(site => q.range === undefined || d(from, site) <= q.range);
   if (!landmarks.length) return ['None in this town.'];
   const nearest = Math.min(...landmarks.map(site => d(hidden, site)));
   return landmarks.filter(site => d(hidden, site) === nearest).map(site => site.name);
@@ -258,14 +283,17 @@ function evaluator(sites: Site[], d: Distance) {
       case 'same-block-type': return (hidden as Block).kind === (from as Block).kind;
       case 'south-bank': return tags.includes('south-bank') && !tags.includes('river');
       case 'same-bank': return southBank(hidden) === southBank(from);
+      case 'same-feature': return tags.includes(q.feature!);
       case 'same-biome': return (hidden as Hex).biome === (from as Hex).biome;
       case 'same-size': return (hidden as Hex).settlement === (from as Hex).settlement;
       case 'same-count': return ((hidden as Hex).counts?.[q.feature!] ?? 0) === ((from as Hex).counts?.[q.feature!] ?? 0);
       case 'name-longer': return letterCount(hidden.name) > letterCount(from.name);
+      case 'same-name-letter': return nameLetter(hidden.name, q.feature) === nameLetter(from.name, q.feature);
       case 'photo': return ((hidden as Hex).counts?.[q.feature!] ?? 0) > 0;
       case 'more': return ((hidden as Hex).counts?.[q.feature!] ?? 0) > ((from as Hex).counts?.[q.feature!] ?? 0);
       case 'higher': return hidden.elevation > from.elevation;
       case 'within': return d(from, hidden) <= q.range!;
+      case 'farther-from-start': return q.anchor === undefined ? undefined : d(sites[q.anchor], hidden) > d(sites[q.anchor], from);
       case 'warmer': return later ? d(later, hidden) < d(from, hidden) : undefined;
       case 'roof': return (hidden as Block).height > q.range!;
       case 'junction': return (hidden as Block).streetDegree >= q.range!;
@@ -286,33 +314,38 @@ function evaluator(sites: Site[], d: Distance) {
 export function answer(q: Question, sites: Site[], from: Site, hidden: Site, d: Distance, later?: Site, town?: Town): Clue {
   if (!questionAvailable(q, sites, from, d)) return { text: 'No comparable feature.' };
   if (q.rule === 'name-rhyme') return { text: 'Rhyme clue.' };
-  if (q.rule === 'tentacle') return { text: tentacleAnswers(q, sites, hidden, d)[0] };
+  if (q.rule === 'tentacle') return { text: tentacleAnswers(q, sites, from, hidden, d)[0] };
   const yes = evaluator(sites, d)(q, from, hidden, later);
   if (q.rule === 'photo') {
     const kind = q.feature!;
     if (isLocalPhoto(kind)) return { text: !town || photoCrops(town, kind, hidden.id).length ? 'Photo sent.' : 'There are no buildings that fit this photo.' };
-    return { text: yes || kind === 'strip' || kind === 'rectangle' ? 'Photo sent.' : 'There is no ' + PHOTO_NAMES[kind] + ' in our settlement.' };
+    if (['strip', 'rectangle', 'tallest', 'trace'].includes(kind)) return { text: !town || photoCrops(town, kind, hidden.id).length ? 'Photo sent.' : 'No matching scene in this town.' };
+    return { text: yes ? 'Photo sent.' : 'There is no ' + PHOTO_NAMES[kind] + ' in our settlement.' };
   }
   return { text: yes === undefined ? 'No comparable feature.' : yes ? 'Yes.' : 'No.' };
 }
 
 /** Honest answers the hider may send: the true one first, plus the other on an exact tie. */
 export function answerOptions(q: Question, sites: Site[], from: Site, hidden: Site, d: Distance, later?: Site, town?: Town): string[] {
-  if (q.rule === 'tentacle') return tentacleAnswers(q, sites, hidden, d);
+  if (q.rule === 'tentacle') return tentacleAnswers(q, sites, from, hidden, d);
   const text = answer(q, sites, from, hidden, d, later, town).text;
   if (text === 'No comparable feature.' || q.rule === 'name-rhyme') return [text];
   return evaluator(sites, d).tie(q, from, hidden, later) ? [text, text === 'Yes.' ? 'No.' : 'Yes.'] : [text];
 }
 
-export function makePool(bank: Question[], sites: Site[], hiddenCandidates: Site[], at: Site, d: Distance, count: number, rng: Rng, atlasSites?: Hex[]) {
+export function makePool(bank: Question[], sites: Site[], hiddenCandidates: Site[], at: Site, d: Distance, count: number, rng: Rng, atlasSites?: Hex[], carried?: ReadonlySet<string>) {
   const evaluate = evaluator(sites, d);
+  const sparseLandmark = (q: Question) => q.rule === 'tentacle' && (features(sites).get(q.feature!)?.length ?? 0) < 2;
   const anchors = [at, ...rng.sample(hiddenCandidates.filter(site => site.id !== at.id), 6)];
   const minimum = Math.max(1, Math.ceil(hiddenCandidates.length * .055));
   const fingerprints = new Map<string, string>();
   const settlements = (atlasSites ?? sites as Hex[]).filter(site => site.settlement);
-  const valid = bank.filter(q => {
+  const start = sites.find(site => site.tags.includes('town-gate')) ?? at;
+  const questions = bank.map(q => q.rule === 'farther-from-start' ? { ...q, anchor: start.id } : q);
+  const valid = questions.filter(q => {
+    if (carried && q.shared) return false;
     if (q.rule === 'name-rhyme') return hiddenCandidates.every(site => settlementRhyme(site.name)) && settlementRhymes(hiddenCandidates).size > RHYME_WORD_COUNT;
-    if (q.rule === 'tentacle') return true;
+    if (q.rule === 'tentacle') return q.range === undefined || anchors.some(site => questionAvailable(q, sites, site, d));
     if ((q.rule === 'closer' || q.rule === 'same-nearest' || q.rule === 'nearest-near-us') && q.feature) {
       const feature = q.feature;
       const common = settlements.filter(site => (site.counts?.[feature] ?? 0) > 0 || site.tags.includes(feature)).length;
@@ -336,27 +369,43 @@ export function makePool(bank: Question[], sites: Site[], hiddenCandidates: Site
   const groups = QUESTION_CATEGORIES.map(category => {
     const shuffled = rng.shuffle(valid.filter(q => q.category === category));
     // Preserve the zero- and one-landmark results while offering more informative clues first.
-    if (category === 'Landmarks') {
-      const lowInformation = (q: Question) => q.rule === 'tentacle' && (features(sites).get(q.feature!)?.length ?? 0) < 2;
-      return shuffled.sort((a, b) => Number(lowInformation(b)) - Number(lowInformation(a)));
+    if (category === 'Places') shuffled.sort((a, b) => Number(sparseLandmark(b)) - Number(sparseLandmark(a)));
+    if (category !== 'Position' && carried === undefined) {
+      const shared = shuffled.filter(q => q.shared).slice(-2);
+      return [...shuffled.filter(q => !shared.includes(q)), ...shared];
     }
-    if (category !== 'Distance') return shuffled;
+    if (category !== 'Position') return shuffled;
     const radar = shuffled.find(q => q.rule === 'within');
     const survey = shuffled.find(q => q.rule === 'warmer');
-    return [...shuffled.filter(q => q.rule !== 'within' && q.rule !== 'warmer'), ...(survey ? [survey] : []), ...(radar ? [radar] : [])];
+    const other = shuffled.filter(q => q.rule !== 'within' && q.rule !== 'warmer');
+    return [...other.filter(q => !q.shared), ...other.filter(q => q.shared), ...(survey ? [survey] : []), ...(radar ? [radar] : [])];
   });
-  const pool: Question[] = [];
-  const families = new Set<string>();
+  const pool = questions.filter(q => carried?.has(q.id) && sites.some(site => questionAvailable(q, sites, site, d)));
+  const families = new Set(pool.flatMap(q => q.family ? [q.family] : []));
   const partitions = new Set<string>();
-  while (pool.length < count && groups.some(g => g.length)) for (const group of groups) {
-    while (group.length && pool.length < count) {
-      const q = group.pop()!;
-      const signature = fingerprints.get(q.id);
-      if (q.family && families.has(q.family) || signature && partitions.has(signature)) continue;
-      pool.push(q);
-      if (q.family) families.add(q.family);
-      if (signature) partitions.add(signature);
-      break;
+  const deferred = groups.map((): Question[] => []);
+  const offered = QUESTION_CATEGORIES.map(category => pool.filter(q => q.category === category).length);
+  const categoryLimit = Math.max(4, Math.ceil(count / QUESTION_CATEGORIES.length));
+  // Give each category a mix first. Fill short categories with distinct clues even if their family is already represented.
+  for (const pass of [groups, deferred]) {
+    while (pool.length < count && pass.some((group, i) => group.length && offered[i] < categoryLimit)) {
+      for (const [i, group] of pass.entries()) {
+        if (offered[i] >= categoryLimit) continue;
+        while (group.length && pool.length < count) {
+          const q = group.pop()!;
+          const signature = fingerprints.get(q.id);
+          if (signature && partitions.has(signature)) continue;
+          if (q.family && families.has(q.family)) {
+            if (pass === groups && q.family !== 'radius') deferred[i].unshift(q);
+            if (pass === groups || q.family === 'radius') continue;
+          }
+          pool.push(q);
+          offered[i]++;
+          if (q.family) families.add(q.family);
+          if (signature) partitions.add(signature);
+          break;
+        }
+      }
     }
   }
   return pool;
@@ -371,8 +420,11 @@ export function questionReference(q: Question, sites: Site[], from: Site, d: Dis
   const regional = 'q' in from;
   const measure = (n: number) => n + ' ' + (regional ? (n === 1 ? 'hex' : 'hexes') : (n === 1 ? 'block' : 'blocks'));
   if (q.rule === 'higher') return 'Elevation ' + from.elevation;
+  if (q.rule === 'farther-from-start' && q.anchor !== undefined) return measure(d(sites[q.anchor], from)) + ' from ' + sites[q.anchor].name;
   if (q.rule === 'name-longer') return letterCount(from.name) + ' letters in our settlement’s name';
+  if (q.rule === 'same-name-letter') return (q.feature === 'last' ? 'Last' : 'First') + ' letter here: ' + nameLetter(from.name, q.feature)?.toUpperCase();
   if (q.rule === 'within' || q.rule === 'nearest-near-us') return 'Radius ' + measure(q.range!);
+  if (q.rule === 'tentacle' && q.range !== undefined) return 'Within ' + measure(q.range) + ' of the seekers';
   if (q.rule === 'warmer' && later) return 'Survey ended at ' + later.name + ' (' + measure(d(from, later)) + ' from start)';
   if (q.rule === 'same-count' || q.rule === 'tentacle') {
     const count = q.rule === 'tentacle' ? features(sites).get(q.feature!)?.length ?? 0 : (from as Hex).counts?.[q.feature!] ?? 0;
@@ -418,6 +470,7 @@ export function makeSketch(q: Question, town: Town, hidden: Block, rotation: num
 export const PHOTO_SHAPES: [number, number][] = [[1, 3], [3, 1], [2, 2]];
 export const isLocalPhoto = (kind: string) => kind === 'neighbor' || kind === 'street';
 export function photoShapes(kind: string): [number, number][] {
+  if (kind === 'trace') return [[2, 2]];
   if (kind === 'strip') return [[5, 1], [1, 5]];
   if (kind === 'rectangle') return [[3, 2], [2, 3]];
   if (kind === 'neighbor') return [[1, 1]];
@@ -454,9 +507,15 @@ export function photoCrops(town: Town, kind: string, anchor?: number | null): Cr
     return crops;
   }
   const crops: Crop[] = [];
+  const tallest = kind === 'tallest' ? Math.max(...town.blocks.map(b => b.height)) : 0;
   for (const [width, height] of photoShapes(kind)) for (let y = 0; y + height <= town.height; y++) for (let x = 0; x + width <= town.width; x++) {
     const inside = town.blocks.filter(b => b.x >= x && b.x < x + width && b.y >= y && b.y < y + height);
-    if (inside.length === width * height && (kind === 'strip' || kind === 'rectangle' || inside.some(b => b.kind === kind))) crops.push({ x, y, width, height });
+    if (inside.length !== width * height) continue;
+    const ids = new Set(inside.map(b => b.id));
+    const fits = kind === 'trace' ? town.links.filter(l => ids.has(l.a) && ids.has(l.b)).length === 3 :
+      kind === 'tallest' ? inside.some(b => b.height === tallest) :
+      kind === 'strip' || kind === 'rectangle' || inside.some(b => b.kind === kind);
+    if (fits) crops.push({ x, y, width, height });
   }
   return crops;
 }
@@ -474,7 +533,7 @@ export function makePhoto(town: Town, kind: string, crop: Crop): Photo {
   const ids = new Set(inside.map(b => b.id));
   return {
     kind, width: crop.width, height: crop.height,
-    cells: inside.map(b => ({ x: b.x - crop.x, y: b.y - crop.y, kind: b.kind, water: b.tags.includes('water') })),
+    cells: inside.map(b => ({ x: b.x - crop.x, y: b.y - crop.y, kind: kind === 'trace' ? 'field' : b.kind, water: kind !== 'trace' && b.tags.includes('water') })),
     streets: town.links.filter(l => ids.has(l.a) && ids.has(l.b)).map(l => {
       const a = town.blocks[l.a], b = town.blocks[l.b];
       return [a.x - crop.x, a.y - crop.y, b.x - crop.x, b.y - crop.y];
@@ -488,7 +547,7 @@ export function photoMatches(town: Town, photo: Photo, anchor?: number) {
   const allowed = anchor === undefined ? null : photoCrops(town, photo.kind, anchor);
   for (let y = 0; y + photo.height <= town.height; y++) for (let x = 0; x + photo.width <= town.width; x++) {
     if (allowed && !allowed.some(c => c.x === x && c.y === y && c.width === photo.width && c.height === photo.height)) continue;
-    if (!photo.cells.every(c => {
+    if (photo.kind !== 'trace' && !photo.cells.every(c => {
       const block = blockAt(town, x + c.x, y + c.y);
       return block?.kind === c.kind && block.tags.includes('water') === c.water;
     })) continue;

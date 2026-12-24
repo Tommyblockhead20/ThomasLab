@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Botched part stats</title>
+<meta name="claude:search" content="Balance sheet for Botched, a robot-building party game. Pick an event to rank every part by how often it wins, pick a Hot Potato surface to see what each part does to speed, or pick a part to see all its numbers. Orange workshop look with horizontal bars. Also called a tier list or part stats lookup.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700&family=Barlow:wght@400;600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#132a30);--ink:light-dark(#16211f,#eef3ee);--dim:light-dark(#566360,#a9bab6);--line:light-dark(#d9dfdc,#2c4a51);--head:light-dark(#f47b20,#c65a0c);--hi:light-dark(#d9480f,#ff9447);--mid:light-dark(#2b7a78,#5fb3ae);--lo:light-dark(#a9b8b4,#48656b);--good:light-dark(#1c8a4d,#3ddc84);--soft:light-dark(#f1f5f3,#1b373e)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+header{background:var(--head);color:#16100a;padding:22px max(5vw,16px) 0}
+h1,h2{font-family:"Barlow Condensed",Impact,sans-serif;font-weight:700;line-height:1.05;margin:0}
+h1{font-size:clamp(34px,8vw,52px)}h2{font-size:28px;margin:28px 0 6px}
+header p{margin:6px 0 18px;max-width:60ch;font-weight:600}
+header i{display:block;height:14px;margin:0 calc(-1*max(5vw,16px));background:repeating-linear-gradient(-45deg,#16211f 0 16px,#ffc933 16px 32px)}
+main{max-width:860px;margin:auto;padding:0 max(3vw,16px) 60px}
+nav{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:6px;padding:14px 0}
+button{font:600 16px Barlow,system-ui,sans-serif;min-height:46px;border:2px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);cursor:pointer}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+label{display:block;font-weight:600;margin:4px 0}
+select{width:100%;min-height:50px;font:600 18px Barlow,system-ui,sans-serif;padding:0 12px;border:2px solid var(--ink);border-radius:8px;background:var(--bg);color:var(--ink)}
+:focus-visible{outline:3px solid var(--hi);outline-offset:2px}
+.note{color:var(--dim);margin:10px 0 14px}
+.row{display:grid;grid-template-columns:minmax(0,8.4em) minmax(0,1fr) 3.4em;gap:10px;align-items:center;min-height:34px;width:100%;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:4px 0;background:none;text-align:left;font-weight:400}
+.row b{text-align:right;font-variant-numeric:tabular-nums}
+.bar{position:relative;height:16px;background:var(--soft)}
+.bar i{position:absolute;inset:0 auto 0 0;background:var(--mid)}.hi .bar i{background:var(--hi)}.lo .bar i{background:var(--lo)}
+.bar u{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--ink)}
+table{width:100%;border-collapse:collapse}td,th{padding:9px 0;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+td:last-child{padding-left:14px}.num td:last-child{text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
+.part{border-bottom:2px solid var(--line);padding:14px 0}
+.part button{border:0;padding:0;min-height:44px;font:700 24px "Barlow Condensed",Impact,sans-serif;text-align:left;text-decoration:underline;text-underline-offset:4px;background:none}
+.part small{font-size:15px;color:var(--dim);margin-left:10px}.part p{margin:2px 0}
+.st{display:grid;grid-template-columns:minmax(0,11.5em) minmax(0,1fr) 2.4em;gap:10px;align-items:center;line-height:1.35;padding:2px 0}.st b{text-align:right;font-variant-numeric:tabular-nums}.blk{display:flex;flex-wrap:wrap;gap:2px}.blk i{width:9px;height:12px;border-radius:2px;background:var(--good)}.loss .blk i{background:var(--hi)}.gain b{color:var(--good)}.loss b{color:var(--hi)}
+ul{padding-left:20px}li{margin:6px 0}
+</style></head><body>
+<header><h1>Botched part stats</h1><p>17% is an even share of wins. Tap any part to see all its numbers.</p><i></i></header>
+<main>
+<nav><button id="nav-all">All parts</button><button id="nav-events">Events</button><button id="nav-surfaces">Surfaces</button><button id="nav-parts">One part</button><button id="nav-rules">Rules</button></nav>
+<section id="view"></section>
+</main>
+<script>{
+const D=/*DATA*/null;
+const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const S={view:'all',event:'Average',surface:D.surfaces[0],part:'Nitro'};
+try{const o=JSON.parse(localStorage.getItem('botched-stats')||'{}');
+ if(['Average',...D.events].includes(o.event))S.event=o.event;if(D.surfaces.includes(o.surface))S.surface=o.surface;if(D.wins[o.part])S.part=o.part}catch{}
+const pick=(id,label,list,now)=>`<label for="${id}">${label}</label><select id="${id}">${list.map(x=>`<option${x===now?' selected':''}>${esc(x)}</option>`).join('')}</select>`;
+const win=(name,v,max,part)=>`<${part?`button data-part="${esc(name)}"`:'div'} class="row ${v>=34?'hi':v<17?'lo':''}"><span>${esc(name)}</span><span class="bar"><i style="width:${100*v/max}%"></i><u style="left:${1700/max}%"></u></span><b>${v}%</b></${part?'button':'div'}>`;
+const change=(name,v,max,part)=>{const w=50*Math.min(1,Math.abs(v)/max);return `<${part?`button data-part="${esc(name)}"`:'div'} class="row ${v>=10?'':v<=-10?'hi':'lo'}"><span>${esc(name)}</span><span class="bar"><i style="left:${v<0?50-w:50}%;width:${w}%"></i><u style="left:50%"></u></span><b>${v>0?'+':''}${v}%</b></${part?'button':'div'}>`};
+const parts=Object.keys(D.wins);
+const LOW=['Weight','Rolling drag','Air drag','Battery drain','Lava heat'];
+const wins=p=>D.events.map((x,i)=>[x,1+parts.filter(q=>D.wins[q][i]>D.wins[p][i]).length]).sort((a,b)=>a[1]-b[1]);
+const card=p=>{const raw=D.raw.filter(r=>r[0].startsWith(p+' (')),spots=raw.map(r=>r[0].slice(p.length+2,-1)),up=[],down=[],blk=(c,x)=>`<div class="st"><span>${esc(c)}</span><span class="blk">${'<i></i>'.repeat(Math.abs(+x))}</span><b>${esc(x.replace('-','−'))}</b></div>`;
+ D.cols.forEach((c,i)=>{const v=raw.map(r=>r[i+2]||'0');if(v.every(x=>x==='0')||(c==='Air drag'&&v.every(x=>x==='+1')))return;
+  const put=(x,s)=>((x[0]==='-')===LOW.includes(c)?up:down).push(blk(c+(s?` (${s})`:''),x));
+  if(v.every(x=>x===v[0]))put(v[0]);else v.forEach((x,k)=>x!=='0'&&put(x,spots[k]))});
+ const w=wins(p),say=l=>l.map(([x,n])=>`${x} #${n}`).join(', ');
+ return `<div class="part"><button data-part="${esc(p)}">${esc(p)}</button><small>${esc(raw[0][1])}, ${esc(spots.join(', '))}</small>`
+ +(up.length?`<div class="gain">${up.join('')}</div>`:'')+(down.length?`<div class="loss">${down.join('')}</div>`:'')
+ +(D.extra[p]?`<p>${esc(D.extra[p])}</p>`:'')+`<p class="note">Best: ${esc(say(w.slice(0,3)))}. Worst: ${esc(say(w.slice(-3).reverse()))}.</p></div>`};
+const views={
+all(){return `<p class="note">Every part and what it changes on a plain robot. Green blocks help, orange blocks hurt. Weight counts as a cost, but it does help in shoving events. Every part also adds 1 air drag. A negative stability often comes from where the part sits. The # is its win rank out of ${parts.length}; near-ties share a rank.</p><details><summary>The plain robot's numbers</summary><p>${esc(D.cols.map((c,i)=>c+' '+D.box[i]).join(', '))}</p></details>`+D.raw.map(r=>r[0].slice(0,r[0].lastIndexOf(' ('))).filter((p,i,a)=>a.indexOf(p)===i).map(card).join('')},
+events(){const i=D.events.indexOf(S.event),of=p=>i<0?D.avg[p]:D.wins[p][i],l=parts.map(p=>[p,of(p)]).sort((a,b)=>b[1]-a[1]),m=Math.max(40,l[0][1]);
+ return pick('event','Event',['Average',...D.events],S.event)+`<p class="note">How often a robot carrying each part wins, in simulated fields of six random robots. The line marks an even 17%. Orange is at least double. Within 2 points is noise.</p>`+l.map(([p,v])=>win(p,v,m,1)).join('')},
+surfaces(){const i=D.surfaces.indexOf(S.surface),l=parts.map(p=>[p,D.speed[p][i]]).sort((a,b)=>b[1]-a[1]),m=Math.max(40,...l.map(x=>Math.abs(x[1])));
+ return pick('surface','Hot Potato surface',D.surfaces,S.surface)+`<p class="note">${esc(D.how.find(h=>h[0]===S.surface)[1])}</p><p class="note">Change in speed from adding the part to the same robots, over 9 seconds.</p>`+l.map(([p,v])=>change(p,v,m,1)).join('')},
+parts(){const p=S.part,w=D.wins[p],e=D.events.map((x,i)=>[x,w[i]]).sort((a,b)=>b[1]-a[1]),s=D.surfaces.map((x,i)=>[x,D.speed[p][i]]).sort((a,b)=>b[1]-a[1]),m=Math.max(40,e[0][1]),q=Math.max(40,...s.map(x=>Math.abs(x[1])));
+ const raw=D.raw.filter(r=>r[0].startsWith(p+' ('));
+ return pick('part','Part',parts.slice().sort(),p)+`<p class="note">${esc(raw[0][1][0].toUpperCase()+raw[0][1].slice(1))}. Wins ${D.avg[p]}% on average, ranked ${parts.indexOf(p)+1} of ${parts.length}.</p>`
+ +(D.extra[p]?`<p>${esc(D.extra[p])}</p>`:'')+`<h2>Wins by event</h2>`+e.map(([x,v])=>win(x,v,m)).join('')+`<h2>Hot Potato speed</h2>`+s.map(([x,v])=>change(x,v,q)).join('')
+ +`<h2>Raw stats</h2><p class="note">Change to a plain box robot, with the plain value in brackets.</p>`+raw.map(r=>`<h3>${esc(r[0].slice(p.length+2,-1))}</h3><table class="num">${D.cols.map((c,i)=>r[i+2]?`<tr><td>${esc(c)} (${esc(D.box[i])})</td><td>${esc(r[i+2])}</td></tr>`:'').join('')||'<tr><td>No stat changes</td><td></td></tr>'}</table>`).join('')},
+rules(){const t=l=>`<table>${l.map(r=>`<tr><th scope="row">${esc(r[0])}</th><td>${esc(r[1])}</td></tr>`).join('')}</table>`;
+ return `<h2>What each surface rewards</h2>`+t(D.how)+`<p>${esc(D.potato)}</p><h2>Upgrades and copies</h2><ul>${D.stack.map(x=>`<li>${esc(x)}</li>`).join('')}</ul><h2>Bodies</h2><p class="note">Compared with Boxy.</p>`
+ +t(D.bodies.map(b=>[b[0],D.cols.map((c,i)=>b[i+1]?`${c} ${b[i+1]}`:'').filter(Boolean).join(', ')||'The plain robot']))+`<h2>Dealing parts</h2><ul>${D.deal.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`}};
+const draw=()=>{for(const k in views)$('nav-'+k).setAttribute('aria-pressed',k===S.view);$('view').innerHTML=views[S.view]();try{localStorage.setItem('botched-stats',JSON.stringify(S))}catch{}};
+const show=()=>{S.view=views[location.hash.slice(1)]?location.hash.slice(1):'all';draw()};
+for(const k in views)$('nav-'+k).onclick=()=>location.hash=k;
+addEventListener('hashchange',show);
+$('view').addEventListener('change',e=>{S[e.target.id]=e.target.value;const id=e.target.id;draw();$(id).focus()});
+$('view').addEventListener('click',e=>{const b=e.target.closest('[data-part]');if(b){S.part=b.dataset.part;location.hash='parts';scrollTo(0,0)}});
+show();
+}</script></body></html>

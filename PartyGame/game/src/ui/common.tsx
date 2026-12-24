@@ -1,9 +1,16 @@
 // Reusable UI pieces for the presentation screen and phones.
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { PlayerInfo, Results, ResultsRecap, Snapshot, TimerView } from '../../shared/types';
+import { ACHIEVEMENT_BY_ID } from '../../shared/achievements';
 import { GAME_BY_ID } from '../../shared/games';
-import { getNet, serverNow } from '../net';
+import { getNet, serverNow, useNet } from '../net';
 import { onCaption, playSfx } from '../audio';
+import { REWARD_OF } from '../../shared/cosmetics';
+import { Character, useCharacterPic } from './character';
+import type { Mood } from './character-models';
+import { useClassic } from './graphics';
+import { useMood } from './moods';
+import { PartyStage } from './PartyStage';
 import { burst, CountUp, useFlip } from './fx';
 
 export function useNow(interval = 250) {
@@ -49,15 +56,40 @@ export function Timer({ timer, big = false, tick = false }: { timer: TimerView |
   );
 }
 
+/** The player's own character, from the shoulders up, cheering or sulking along with the scores. An emoji until 3D is ready. */
+function Face({ p }: { p: PlayerInfo }) {
+  const mood = useMood(p.id), classic = useClassic(), [frame, setFrame] = useState(0);
+  useEffect(() => {
+    if (mood !== 'cheer' || document.documentElement.classList.contains('calm')) return setFrame(0);
+    const t = setInterval(() => setFrame((f) => 1 - f), 260);
+    return () => clearInterval(t);
+  }, [mood]);
+  const pic = useCharacterPic(classic ? undefined : p, mood, true, frame);
+  return pic ? <span className="avatar-pic"><img src={pic} alt="" draggable={false} /></span> : <span>{p.avatar}</span>;
+}
+
 export function Avatar({ p, size = 'md', showName = true, dim = false, badge }: { p: PlayerInfo | undefined; size?: 'sm' | 'md' | 'lg'; showName?: boolean; dim?: boolean; badge?: ReactNode }) {
   if (!p) return null;
   return (
     <div className={`avatar ${size} ${dim || !p.connected ? 'dim' : ''}`} title={p.name}>
       <div className="avatar-face" style={{ background: p.color }}>
-        <span>{p.avatar}</span>
+        <Face p={p} />
         {badge != null && <em className="avatar-badge">{badge}</em>}
       </div>
       {showName && <div className="avatar-name">{p.name}</div>}
+    </div>
+  );
+}
+
+/** The person of the moment, full size and moving. Just their picture without 3D. */
+export function Star({ p, size = 220, mood }: { p: PlayerInfo | undefined; size?: number; mood?: Mood }) {
+  const feel = useMood(p?.id), classic = useClassic();
+  if (!p) return null;
+  if (classic) return <Avatar p={p} size="lg" />;
+  return (
+    <div className={`star ${p.connected ? '' : 'dim'}`}>
+      <Character p={p} size={size} mood={mood ?? feel} />
+      <div className="avatar-name" style={{ '--pc': p.color } as React.CSSProperties}>{p.name}</div>
     </div>
   );
 }
@@ -79,11 +111,18 @@ export function PlayerRow({ players, done, highlight }: { players: PlayerInfo[];
   );
 }
 
+/** Phone: your own character, going along with the scores. Shows `children` instead on the TV or without 3D. */
+function Me({ mood, children }: { mood?: Mood; children: ReactNode }) {
+  const you = useNet().snap?.you, feel = useMood(you?.id), classic = useClassic();
+  if (!you || classic) return <>{children}</>;
+  return <Character p={you} size={150} mood={mood && mood !== 'idle' ? mood : feel} />;
+}
+
 /** Phone: nothing to do right now. */
-export function LookAtTV({ text = 'Look at the TV!', sub }: { text?: string; sub?: ReactNode }) {
+export function LookAtTV({ text = 'Look at the TV!', sub, mood: watching }: { text?: string; sub?: ReactNode; /** How your character takes it. Left out: however the scores are going. */ mood?: Mood }) {
   return (
     <div className="look">
-      <div className="look-icon tv" aria-hidden>📺</div>
+      <Me mood={watching ?? 'idle'}><div className="look-icon tv" aria-hidden>📺</div></Me>
       <h2>{text}</h2>
       {sub && <p>{sub}</p>}
     </div>
@@ -96,6 +135,7 @@ export function Waiting({ text = 'Got it! Waiting for everyone else…', sub }: 
       <div className="look-icon sent" aria-hidden>
         <svg viewBox="0 0 52 52"><circle cx="26" cy="26" r="23" /><path d="M14 27 l8 8 l16 -18" /></svg>
       </div>
+      <Me mood="dance">{null}</Me>
       <h2>{text}</h2>
       <div className="dots" aria-hidden><i /><i /><i /></div>
       {sub && <p>{sub}</p>}
@@ -183,12 +223,23 @@ export function NumberEntry({ onSubmit, unit, min, max, step = 1, busy, label = 
   const [v, setV] = useState('');
   const n = Number(v);
   const ok = v.trim() !== '' && Number.isFinite(n) && (min == null || n >= min) && (max == null || n <= max);
+  const sent = useRef(false);
+  // A valid number left in the box is sent when the timer runs out.
+  useAtDeadline(() => {
+    if (ok && !sent.current) {
+      sent.current = true;
+      onSubmit(n);
+    }
+  });
   return (
     <form
       className="number-entry"
       onSubmit={(e) => {
         e.preventDefault();
-        if (ok) onSubmit(n);
+        if (ok) {
+          sent.current = true;
+          onSubmit(n);
+        }
       }}
     >
       <div className="row">
@@ -214,16 +265,50 @@ export function NumberEntry({ onSubmit, unit, min, max, step = 1, busy, label = 
   );
 }
 
-export function TextEntry({ onSubmit, placeholder, max = 60, busy, label = 'Send', clearOnSend = false, autoFocus = true }: { onSubmit: (t: string) => Promise<boolean> | void; placeholder?: string; max?: number; busy?: boolean; label?: string; clearOnSend?: boolean; autoFocus?: boolean }) {
+/** Calls `fn` just before the phase timer runs out (re-arms when the timer changes, e.g. +10s or pause). */
+export function useAtDeadline(fn: () => void, leadMs = 600) {
+  const ref = useRef(fn);
+  ref.current = fn;
+  useEffect(() => {
+    const net = getNet();
+    let deadline: number | undefined;
+    let timeout: ReturnType<typeof setTimeout> | undefined;
+    const arm = () => {
+      const snap = net.state.snap;
+      const endsAt = snap?.paused ? undefined : snap?.timer?.endsAt;
+      if (endsAt === deadline) return;
+      deadline = endsAt;
+      clearTimeout(timeout);
+      if (endsAt != null) timeout = setTimeout(() => ref.current(), Math.max(0, endsAt - serverNow() - leadMs));
+    };
+    arm();
+    const unsubscribe = net.subscribe(arm);
+    return () => {
+      unsubscribe();
+      clearTimeout(timeout);
+    };
+  }, [leadMs]);
+}
+
+/** Text answer box. Whatever is typed is sent when the timer runs out, even without pressing the button. */
+export function TextEntry({ onSubmit, placeholder, max = 60, busy, label = 'Send', clearOnSend = false, autoFocus = true, submitAtDeadline = true }: { onSubmit: (t: string) => Promise<boolean> | void; placeholder?: string; max?: number; busy?: boolean; label?: string; clearOnSend?: boolean; autoFocus?: boolean; submitAtDeadline?: boolean }) {
   const [v, setV] = useState('');
+  const sent = useRef(false);
+  const submit = async (t: string) => {
+    if (!t.trim()) return;
+    const r = await onSubmit(t.trim());
+    if (r !== false && !clearOnSend) sent.current = true;
+    if (clearOnSend && r !== false) setV('');
+  };
+  useAtDeadline(() => {
+    if (submitAtDeadline && !sent.current && v.trim()) void submit(v);
+  });
   return (
     <form
       className="text-entry"
       onSubmit={async (e) => {
         e.preventDefault();
-        if (!v.trim()) return;
-        const r = await onSubmit(v.trim());
-        if (clearOnSend && r !== false) setV('');
+        await submit(v);
       }}
     >
       <input value={v} maxLength={max} placeholder={placeholder} onChange={(e) => setV(e.target.value)} autoFocus={autoFocus} autoComplete="off" autoCapitalize="off" spellCheck={false} aria-label={placeholder ?? 'Your answer'} />
@@ -258,28 +343,38 @@ export function Scoreboard({ snap, deltas, limit }: { snap: Snapshot; deltas?: R
 export function ResultsView({ snap, results }: { snap: Snapshot; results: Results }) {
   const get = usePlayers(snap);
   const meta = GAME_BY_ID[results.gameId];
-  const podium = results.standings.slice(0, 3);
+  const ranked = results.standings.filter((s) => s.rank > 0);
+  const podium = ranked.slice(0, 3);
+  const flatPodium = (
+    <div className="podium">
+    {podium.map((s, i) => (
+      <div key={s.id} className={`podium-step p${s.rank}`} style={{ animationDelay: `${(2 - i) * 300}ms` }}>
+        {s.rank === 1 && <div className="crown" aria-hidden>👑</div>}
+        <Character p={get(s.id)} size={i === 0 ? 190 : 160} mood={s.rank === 1 ? 'cheer' : 'idle'} />
+        <div className="avatar-name">{get(s.id)?.name}</div>
+        <div className="podium-score">
+          <CountUp value={s.score} ms={1800} />
+        </div>
+        <div className="podium-block">{s.rank}</div>
+      </div>
+    ))}
+  </div>
+  );
   return (
     <div className="results">
       <div className="results-rays" aria-hidden />
       <h1 className="results-title">{meta.title}: final results</h1>
       {results.verdict && <div className="verdict">{results.verdict}</div>}
       <p className="results-headline">{results.headline}</p>
-      <div className="podium">
-        {podium.map((s, i) => (
-          <div key={s.id} className={`podium-step p${s.rank}`} style={{ animationDelay: `${(2 - i) * 300}ms` }}>
-            {s.rank === 1 && <div className="crown" aria-hidden>👑</div>}
-            <Avatar p={get(s.id)} size="lg" />
-            <div className="podium-score">
-              <CountUp value={s.score} ms={1800} />
-            </div>
-            <div className="podium-block">{s.rank}</div>
-          </div>
-        ))}
-      </div>
-      {results.standings.length > 3 && (
+      {podium.length > 0 && (
+        <PartyStage mode="podium" accent={meta.palette.accent} flat={flatPodium} guests={ranked.flatMap((s) => { const p = get(s.id); return p ? [{ p, rank: s.rank }] : []; })} label={(p) => {
+          const s = ranked.find((x) => x.id === p.id)!;
+          return <><div className="avatar-name" style={{ '--pc': p.color } as React.CSSProperties}>{p.name}</div>{s.rank <= 3 && <div className="podium-score"><CountUp value={s.score} ms={1800} /></div>}</>;
+        }} />
+      )}
+      {ranked.length > 3 && (
         <ol className="rest" start={4}>
-          {results.standings.slice(3).map((s) => (
+          {ranked.slice(3).map((s) => (
             <li key={s.id}>
               <b>{s.rank}.</b> {get(s.id)?.name}: {s.score.toLocaleString()}
             </li>
@@ -299,6 +394,27 @@ export function ResultsView({ snap, results }: { snap: Snapshot; results: Result
               </div>
             </div>
           ))}
+        </div>
+      )}
+      {results.unlocked && results.unlocked.length > 0 && (
+        <div className="awards ach-tv">
+          {results.unlocked.map((u, i) => {
+            const def = ACHIEVEMENT_BY_ID[u.achievementId];
+            // Everyone gets Warm-Up on their first night, and the server can't tell which pack ones a guest already has: phones only.
+            if (!def || def.id === 'pk_first_game' || (u.note === 'guest' && def.game === 'pack')) return null;
+            return (
+              <div className="award ach-tv-card" key={`${u.playerId}-${u.achievementId}`} style={{ animationDelay: `${1000 + i * 220}ms` }}>
+                <div className="award-icon">{def.icon}</div>
+                <div>
+                  <b>🏆 {def.title}</b>
+                  <div>
+                    <strong>{get(u.playerId)?.name}</strong> · {def.desc}
+                    {u.note === 'again' ? ' (again)' : REWARD_OF[def.id] ? ` · Unlocked: ${REWARD_OF[def.id].name}` : ''}
+                  </div>
+                </div>
+              </div>
+            );
+          })}
         </div>
       )}
       {results.recap && <RecapScroll recap={results.recap} name={(id) => get(id)?.name ?? '?'} />}
@@ -371,10 +487,10 @@ export function Presenter({ compact = false }: { compact?: boolean }) {
   );
 }
 
-export function Modal({ children, onClose }: { children: ReactNode; onClose: () => void }) {
+export function Modal({ children, onClose, wide }: { children: ReactNode; onClose: () => void; wide?: boolean }) {
   return (
     <div className="modal-back" onClick={onClose}>
-      <div className="modal" onClick={(e) => e.stopPropagation()} role="dialog">
+      <div className={`modal${wide ? ' modal-wide' : ''}`} onClick={(e) => e.stopPropagation()} role="dialog">
         {children}
         <button className="btn ghost" onClick={onClose}>
           Close

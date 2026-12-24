@@ -17,6 +17,12 @@ let narrator: NarratorMode = (NARRATOR_MODES as string[]).includes(localStorageG
     : 'both';
 const voiceOn = () => narrator === 'both' || narrator === 'voice';
 const captionsOn = () => narrator === 'both' || narrator === 'captions';
+/** The two narrators. Whichever voice actually speaks says its own name. */
+export type NarratorWho = 'rita' | 'bob';
+export const NARRATOR_NAME: Record<NarratorWho, string> = { rita: 'Robo Rita', bob: 'Byte Bob' };
+let who: NarratorWho = localStorageGet('rumpus:who') === 'bob' ? 'bob' : 'rita';
+/** Who has said hello since this page opened. */
+const greeted = new Set<NarratorWho>();
 let musicOn = localStorageGet('rumpus:music') === '1';
 let calm = localStorageGet('rumpus:calm') === '1';
 /** Master volume 0..1 for effects, music and the narrator voice. */
@@ -48,6 +54,16 @@ export const audioPrefs = {
   },
   get narrator() {
     return narrator;
+  },
+  get who() {
+    return who;
+  },
+  setWho(w: NarratorWho) {
+    who = w;
+    localStorageSet('rumpus:who', w);
+    stopSpeech();
+    narrate(helloLine(), true);
+    listeners.forEach((l) => l());
   },
   get music() {
     return musicOn;
@@ -219,10 +235,26 @@ function showCaption(t: string | null) {
   captionListeners.forEach((l) => l(t));
 }
 
+/** First names of the male voices that Windows, Edge, macOS and Chrome ship. Anything else counts as a woman's voice. */
+const MALE = /\b(male|david|mark|james|george|richard|ravi|sean|guy|andrew|brian|christopher|eric|roger|steffan|ryan|thomas|william|liam|connor|mitchell|prabhat|luke|wayne|sam|abeo|chilemba|elimu|daniel|alex|fred|aaron|arthur|gordon|rishi|oliver|tom|albert|ralph|junior|reed|rocko|eddy|grandpa)\b/i;
+const whoOf = (v: SpeechSynthesisVoice): NarratorWho => (MALE.test(v.name) ? 'bob' : 'rita');
+/** The best English voice for the chosen narrator; the other narrator steps in if this device has only one. */
 function pickVoice(): SpeechSynthesisVoice | null {
   const voices = typeof speechSynthesis !== 'undefined' ? speechSynthesis.getVoices() : [];
-  const en = voices.filter((v) => v.lang.startsWith('en'));
-  return en.find((v) => /natural|neural|online/i.test(v.name)) ?? en.find((v) => /en-US/i.test(v.lang)) ?? en[0] ?? null;
+  // Natural voices (Edge has them) sound far better than the old desktop ones, which matters most over a call.
+  const rank = (v: SpeechSynthesisVoice) =>
+    (whoOf(v) === who ? 100 : 0) + (/natural|neural|online|premium|enhanced/i.test(v.name) ? 10 : 0) + (/en[-_]US/i.test(v.lang) ? 2 : 0) + (v.localService ? 1 : 0);
+  return voices.filter((v) => v.lang.startsWith('en')).sort((a, b) => rank(b) - rank(a))[0] ?? null;
+}
+function helloLine() {
+  const v = pickVoice();
+  const me = v ? whoOf(v) : who;
+  greeted.add(me);
+  return `Hi, I'm ${NARRATOR_NAME[me]}.`;
+}
+function needsHello() {
+  const v = pickVoice();
+  return !greeted.has(v ? whoOf(v) : who);
 }
 
 function next() {
@@ -243,8 +275,9 @@ function next() {
     const v = pickVoice();
     if (v) u.voice = v;
     u.volume = level();
-    u.rate = 1.05;
-    u.pitch = 1.05;
+    // Left alone: the older Windows voices get buzzy when their pitch is shifted, and call software makes that worse.
+    u.rate = 1;
+    u.pitch = 1;
     let done = false;
     const finish = () => {
       if (done) return;
@@ -261,8 +294,9 @@ function next() {
   }
 }
 
-export function narrate(text: string, interrupt = false) {
+export function narrate(text: string, interrupt = false, hello = false) {
   if (narrator === 'skip') return;
+  if (hello && needsHello()) text = `${helloLine()} ${text}`;
   if (interrupt) {
     queue = [];
     stopSpeech();

@@ -1,10 +1,12 @@
 import { useState } from 'react';
 import { blueprint } from '../../../shared/factory/work';
+import { Lever } from './Lever';
 
 export function Tool({
   job,
   round,
   onCommit,
+  starter,
   onClose,
   open,
 }: {
@@ -13,15 +15,16 @@ export function Tool({
   onCommit: (s: string) => void;
   onClose: () => void;
   open: boolean;
+  starter: boolean;
 }) {
-  const pattern = blueprint(job.key, round)!;
+  const pattern = blueprint(job.key, round, starter)!;
   const [picked, set] = useState<number[]>([]);
   const [stroke, slide] = useState(0);
   const [back, reverse] = useState(false);
   const [angle, turn] = useState(1);
   const saw = pattern.size === 5,
-    press = pattern.size === 6 && !pattern.ordered;
-  if (pattern.size === 6 && pattern.ordered) {
+    press = 'lever' in pattern && pattern.lever;
+  if ('bender' in pattern && pattern.bender) {
     const degrees = (n: number) => (n - 1) * 30;
     return (
       <section className="tw-tool">
@@ -33,6 +36,7 @@ export function Tool({
             </span>
           ))}
         </div>
+        <div className="tw-with-lever">
         <svg viewBox="0 0 260 112" className="tw-former">
           <path d="M10 92H126" stroke="#a7bdce" strokeWidth="12" />
           <g transform={`rotate(${-degrees(angle)} 126 92)`}>
@@ -41,14 +45,8 @@ export function Tool({
           </g>
           <circle cx="126" cy="92" r="13" fill="#d9f3ff" />
         </svg>
-        <input
-          aria-label="Bend angle"
-          type="range"
-          min="1"
-          max="6"
-          value={angle}
-          onChange={(e) => turn(+e.target.value)}
-        />
+          <Lever label="Bend angle" dir="up" min={1} max={6} value={angle} onChange={turn} grip={degrees(angle) + '°'} />
+        </div>
         <button onClick={() => set([...picked, angle])} disabled={picked.length === 3}>
           Bend {degrees(angle)}°
         </button>
@@ -102,6 +100,8 @@ export function Tool({
       <strong>
         {job.label} · {pattern.title}
       </strong>
+      <div className={press ? 'tw-with-lever' : undefined}>
+      <div className="tw-jigs">
       <div className={'tw-jig jig-' + pattern.size}>
         {cells.map((n) => (
           <span key={n} className={pattern.marks.includes(n) ? 'mark' : ''}>
@@ -131,22 +131,32 @@ export function Tool({
           </button>
         ))}
       </div>
-      {(saw || press) && (
-        <label>
-          {saw ? (back ? 'Pull the saw back' : 'Push the saw forward') : 'Pull the press lever'}
-          <input
-            type="range"
-            min="0"
-            max="100"
+      </div>
+      {press && (
+        <Lever
+          label={job.key.includes('Molder') ? 'Pull the mold lever down' : 'Pull the press lever down'}
+          dir="down"
+          value={stroke}
+          disabled={picked.length !== pattern.marks.length}
+          onChange={slide}
+          grip="PULL"
+        />
+      )}
+      </div>
+      {saw && (
+        <div>
+          <small>{picked.length !== pattern.marks.length ? 'Mark the cuts, then saw.' : back ? '← Pull the saw back' : 'Push the saw forward →'}</small>
+          <Lever
+            label={back ? 'Pull the saw back' : 'Push the saw forward'}
             value={stroke}
             disabled={picked.length !== pattern.marks.length}
-            onChange={(e) => {
-              const n = +e.target.value;
+            onChange={(n) => {
               slide(n);
               if (n >= 94) reverse(true);
             }}
+            grip="SAW"
           />
-        </label>
+        </div>
       )}
       <div className="tw-control">
         <button onClick={onClose}>Back</button>

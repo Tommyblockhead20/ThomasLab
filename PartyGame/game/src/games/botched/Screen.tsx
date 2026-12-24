@@ -1,11 +1,13 @@
 // Botched presentation screen: build status, robot gallery, event playback and results.
+import { useEffect, useRef } from 'react';
 import { GAME_BY_ID } from '../../../shared/games';
 import { COURSE, EVENT_BY_ID, JUMP, PARTS, PART_BY_ID, POND, ST, hillAngle, partsOf, type EventDef, type Robot } from '../../../shared/botched-rules';
 import type { PlayerInfo } from '../../../shared/types';
 import { Avatar, Scoreboard, StandingsLine, usePlayers } from '../../ui/common';
+import { PartyStage } from '../../ui/PartyStage';
 import type { GameViewProps } from '../index';
 import { RobotPic, RobotSide, lerpFrame, usePlayback } from './Robot';
-import { Robot3D, Stadium } from './Stadium';
+import { Robot3D, Stadium, loadStadium3D, type Fan } from './Stadium';
 import { CourseArt, PartArt } from './WorkshopArt';
 import './botched.css';
 
@@ -14,6 +16,7 @@ const STAGE_NAME = { heat1: 'Heat 1', heat2: 'Heat 2', final: 'Final' } as const
 
 export function BotchedScreen({ snap, view }: GameViewProps) {
   const v = view ?? {};
+  useEffect(loadStadium3D, []);
   const getOne = usePlayers(snap);
   // Shared robots are keyed by the team lead; show them as "A & B" everywhere (gallery, stadium, results).
   const teams: Record<string, string[]> = v.teams ?? {};
@@ -23,7 +26,10 @@ export function BotchedScreen({ snap, view }: GameViewProps) {
     return p && m ? { ...p, name: m.map((x) => getOne(x)?.name ?? '?').join(' & ') } : p;
   };
   const ids: string[] = snap.players.filter((p) => p.inGame).map((p) => p.id);
-  const live = v.phase === 'run' ? EVENT_BY_ID[v.sim.event as 'drag'] : undefined;
+  /** Everyone playing, for the stands; each cheers for their own robot when it is in this run. */
+  const crowdFor = (runIds: string[]): Fan[] =>
+    snap.players.filter((p) => p.inGame).map((p) => ({ p, at: runIds.findIndex((id) => id === p.id || teams[id]?.includes(p.id)) }));
+  const live = v.phase === 'run' || (v.phase === 'fight' && v.sim) ? EVENT_BY_ID[v.sim.event as 'drag'] : v.phase === 'live' ? EVENT_BY_ID.manual : undefined;
   const completed: string[] = (v.done ?? []).filter((event: string) => event !== live?.id);
   const top = (
     <header className="bt-top">
@@ -33,7 +39,7 @@ export function BotchedScreen({ snap, view }: GameViewProps) {
       </div>
       {live && <h2 className="bt-sub bt-event-title">
         <CourseArt event={live.id} size={69} /> {live.name}
-        {v.sim.stage && <span className={`bt-stage-tag ${v.sim.stage}`}>{STAGE_NAME[v.sim.stage as 'final']}</span>}
+        {(v.sim ?? v.live)?.stage && <span className={`bt-stage-tag ${(v.sim ?? v.live).stage}`}>{STAGE_NAME[(v.sim ?? v.live).stage as 'final']}</span>}
       </h2>}
       {!!completed.length && <div className="bt-event-history">{completed.map(e => (
         <span key={e} className="bt-chip dim">
@@ -62,7 +68,7 @@ export function BotchedScreen({ snap, view }: GameViewProps) {
           {top}
           <h2 className="bt-sub">{v.phase === 'build' ? 'Robots under construction' : 'Last-minute tinkering'}</h2>
           {v.phase === 'modify' && <Candidates list={v.candidates} />}
-          <p className="hint">{v.phase === 'build' ? 'Fit parts from your rack into any open slots they fit.' : 'Add or upgrade one part, and remove any parts you like.'}</p>
+          <p className="hint">{v.phase === 'build' ? 'Fit up to three parts, including at most one uncommon.' : 'One new part or upgrade each. Remove as many as you like.'}</p>
           <div className="bt-ready" aria-label="Builder status">
             {ids.map((id) => (
               <div className="bt-pit-player" data-ready={v.ready?.includes(id) ?? false} key={id}>
@@ -74,14 +80,13 @@ export function BotchedScreen({ snap, view }: GameViewProps) {
           </div>
         </div>
       );
-    case 'reveal':
     case 'lobby':
     case 'vote':
       return (
         <div className="bt-stage">
           {top}
           <Candidates list={v.candidates} />
-          <h2 className="bt-sub">{v.phase === 'reveal' ? 'Meet the robots' : v.phase === 'lobby' ? 'Negotiate! Which event should it be?' : 'Vote on your phone'}</h2>
+          <h2 className="bt-sub">{v.phase === 'lobby' ? 'Negotiate! Which event should it be?' : 'Vote on your phone'}</h2>
           <Gallery robots={v.robots} get={get} ready={v.phase === 'vote' ? v.ready : undefined} changed={v.changed} />
         </div>
       );
@@ -89,8 +94,23 @@ export function BotchedScreen({ snap, view }: GameViewProps) {
       return (
         <div className="bt-stage bt-run" data-event={v.sim.event}>
           {top}
-          <Playback sim={v.sim} robots={v.robots} get={get} />
-          {!!Object.keys(v.tally ?? {}).length && <small className="bt-tally">Votes, rolled by share · {Object.entries(v.tally as Record<string, number>).map(([e, n]) => `${EVENT_BY_ID[e as 'drag'].name} ${n} (${Math.round((100 * n) / (Object.values(v.tally as Record<string, number>).reduce((a, b) => a + b, 0) || 1))}%)`).join(' · ')}</small>}
+          <Playback sim={v.sim} robots={v.robots} get={get} crowd={crowdFor(v.sim.ids)} />
+          {!!Object.keys(v.tally ?? {}).length && <small className="bt-tally">Votes · {Object.entries(v.tally as Record<string, number>).map(([e, n]) => `${EVENT_BY_ID[e as 'drag'].name} ${n}`).join(' · ')}</small>}
+        </div>
+      );
+    case 'fight':
+      return (
+        <div className="bt-stage bt-run" data-event={v.sim?.event}>
+          {top}
+          {v.sim && <FightLive key={`${v.round}-${v.sim.event}-${v.sim.stage ?? ''}`} sim={v.sim} robots={v.robots} get={get} crowd={crowdFor(v.sim.ids)} />}
+          {v.sim && <small className="bt-tally">Driving by phone · {v.sim.drivers.map((id: string) => get(id)?.name).join(' · ')}</small>}
+        </div>
+      );
+    case 'live':
+      return (
+        <div className="bt-stage bt-run" data-event="manual">
+          {top}
+          {v.live && <ManualLive live={v.live} get={get} />}
         </div>
       );
     case 'heat':
@@ -125,11 +145,13 @@ export function BotchedScreen({ snap, view }: GameViewProps) {
                   <b>{r.place}.</b> <Avatar p={get(r.id)} size="sm" showName={false} /> <span>{get(r.id)?.name}</span>
                   <Robot3D robot={v.robots[r.id]} color={get(r.id)?.color ?? '#888'} size={90} />
                   <small>{r.label}</small>
-                  <span className="bt-pts">+{Math.round(r.points)}</span>
+                  <span className="bt-pts">+{Math.round(r.points)}{!!r.sponsor && <small>sponsor +{r.sponsor}</small>}</span>
                 </li>
               ))}
             </ol>
             <div>
+              <PartyStage mode="podium" className="bt-podium" flat={null} guests={v.results.flatMap((r: any) => { const p = get(r.id); return p ? [{ p, rank: r.place }] : []; })}
+                label={(p) => <div className="avatar-name" style={{ ['--pc' as any]: p.color }}>{p.name}</div>} />
               {v.notes.map((n: string) => (
                 <p key={n} className="bt-note">
                   {n}
@@ -153,7 +175,7 @@ function PartsLegend() {
         <div key={r} className={`bt-legend-row ${r}`}>
           <small>{r}</small>
           {PARTS.filter((p) => p.rarity === r).map((p) => (
-            <span key={p.id} title={`${p.good} / ${p.bad}`}>
+            <span key={p.id} title={p.note}>
               <PartArt part={p.id} size={32} /> {p.name}
             </span>
           ))}
@@ -197,12 +219,20 @@ function Gallery({ robots, get, ready, changed = {} }: { robots: Record<string, 
 }
 
 // ---------- playback ----------
-function Playback({ sim, robots, get }: { sim: any; robots: Record<string, Robot>; get: Get }) {
+function Playback({ sim, robots, get, crowd }: { sim: any; robots: Record<string, Robot>; get: Get; crowd: Fan[] }) {
   const k = usePlayback(sim.frames.length, sim.dt, sim.speed);
   const players = sim.ids.map((id: string) => get(id));
   const common = { sim, k, players, robots: sim.ids.map((id: string) => robots[id]) };
   // one shared 3D track, ring or tug field for every event; key on the sim so a new event restarts the countdown
-  return <Stadium key={sim.event + sim.frames.length} sim={sim} robots={common.robots} players={players} />;
+  return <Stadium key={sim.event + sim.frames.length} sim={sim} robots={common.robots} players={players} crowd={crowd} />;
+}
+/** A fight driven from the phones: each update brings only the newest frames, so they are stitched together here. */
+function FightLive({ sim, robots, get, crowd }: { sim: any; robots: Record<string, Robot>; get: Get; crowd: Fan[] }) {
+  const all = useRef<number[][][]>([]);
+  sim.frames.forEach((f: number[][], i: number) => { all.current[sim.from + i] = f; });
+  // Joined late or missed a stretch: fill the hole with the next frame we do have.
+  for (let i = sim.from - 1; i >= 0 && !all.current[i]; i--) all.current[i] = all.current[i + 1];
+  return <Stadium sim={{ ...sim, frames: all.current }} robots={sim.ids.map((id: string) => robots[id])} players={sim.ids.map((id: string) => get(id))} crowd={crowd} />;
 }
 interface SceneProps {
   sim: any;
@@ -368,6 +398,53 @@ function Tug({ sim, k, players, robots }: SceneProps) {
               <text x={W - 60} y={y - rowH / 3} className="bt-lane-name" textAnchor="end" fill={players[b]?.color}>
                 {players[b]?.name}
               </text>
+            </g>
+          );
+        })}
+      </svg>
+    </div>
+  );
+}
+
+/** Manual Mode on the TV: one side-scrolling lane per robot, each following its own robot so its next obstacles are in view. */
+function ManualLive({ live, get }: { live: any; get: Get }) {
+  const ids: string[] = live.ids;
+  const frame: number[][] = live.frame;
+  const W = 1000, laneH = Math.min(90, 520 / Math.max(1, ids.length)), H = laneH * ids.length;
+  const ahead = 26, behind = 6, sx = W / (ahead + behind);
+  const left = Math.max(0, live.time - live.t);
+  return (
+    <div className="bt-manual">
+      <div className="bt-manual-head">
+        {!live.started ? <b>Get ready… jump the logs, duck the bars!</b> : <b>{left.toFixed(0)} s left</b>}
+      </div>
+      <svg viewBox={`0 0 ${W} ${H}`} className="bt-manual-lanes">
+        {ids.map((id, i) => {
+          const [x, y, duck, st, hits] = frame[i] ?? [0, 0, 0, 0, 0];
+          const p = get(id);
+          const top = i * laneH, gy = top + laneH * 0.78, u = laneH / 4.2;
+          const X = (wx: number) => (wx - x + behind) * sx;
+          return (
+            <g key={id}>
+              <rect x={0} y={top} width={W} height={laneH} fill={i % 2 ? '#1d2b3a' : '#223447'} />
+              <line x1={0} x2={W} y1={gy} y2={gy} stroke="#8aa1b4" strokeWidth={2} />
+              {Array.from({ length: 12 }, (_, k) => {
+                const mx = Math.floor(x / 5) * 5 + (k - 2) * 5;
+                return <line key={k} x1={X(mx)} x2={X(mx) + 6} y1={gy + 6} y2={gy + 6} stroke="#40566a" strokeWidth={2} />;
+              })}
+              {X(live.length) < W && <rect x={X(live.length)} y={top + 4} width={8} height={laneH - 8} fill="#f0e8d6" />}
+              {live.obs.filter((o: any) => X(o.x) > -40 && X(o.x) < W + 40).map((o: any, k: number) =>
+                o.kind === 'log'
+                  ? <rect key={k} x={X(o.x) - u * 0.6} y={gy - u * 0.9} width={u * 1.2} height={u * 0.9} rx={u * 0.3} fill="#8a5a3c" stroke="#3b2516" />
+                  : <g key={k}><line x1={X(o.x)} x2={X(o.x)} y1={top + 4} y2={gy - u * 1.15} stroke="#9aa" strokeWidth={2} /><rect x={X(o.x) - u * 0.8} y={gy - u * 1.75} width={u * 1.6} height={u * 0.5} fill="#e76f51" stroke="#5a2014" /></g>)}
+              <g transform={`translate(${X(x)} ${gy - y * u * 1.4})`} opacity={st === 2 ? 0.6 : 1}>
+                <rect x={-u * 0.75} y={duck ? -u * 0.7 : -u * 1.4} width={u * 1.5} height={duck ? u * 0.7 : u * 1.4} rx={u * 0.25} fill={p?.color ?? '#888'} stroke="#111" strokeWidth={2} />
+                <circle cx={-u * 0.45} cy={0} r={u * 0.22} fill="#111" />
+                <circle cx={u * 0.45} cy={0} r={u * 0.22} fill="#111" />
+                {st === 2 && <text x={0} y={-u * 1.7} textAnchor="middle" fontSize={u * 0.8}>💥</text>}
+              </g>
+              <text x={10} y={top + laneH * 0.3} fill="#fff" fontSize={Math.min(20, laneH * 0.28)} fontWeight={700}>{p?.name ?? '?'}{st === 5 ? ' · FINISH' : ''}</text>
+              <text x={W - 10} y={top + laneH * 0.3} fill="#f9c884" fontSize={Math.min(16, laneH * 0.22)} textAnchor="end">{Math.round(x)} / {live.length} m{hits ? ` · ${hits} hit${hits > 1 ? 's' : ''}` : ''}</text>
             </g>
           );
         })}

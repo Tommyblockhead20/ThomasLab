@@ -1,14 +1,16 @@
 // Plotpourri presentation screen (internal id: plothand).
-import { GAME_BY_ID } from '../../../shared/games';
 import { Avatar, Scoreboard, StandingsLine, useNow, usePlayers } from '../../ui/common';
 import { useEffect, useState } from 'react';
 import type { GameViewProps } from '../index';
+import { StoryShelf, StoryTime, useShelf, useStorybook, useWritingRoom, WritingRoom } from './Storybook';
+import { Tour } from './Tour';
 
 const MODE_LABEL: Record<string, string> = { teams: 'Team stories', rotate: 'Pass-along stories', owners: 'Secret owners' };
 
 export function PlotHandScreen({ snap, view }: GameViewProps) {
   const get = usePlayers(snap);
   const v = view ?? {};
+  const book = useStorybook(), desks = useWritingRoom(), shelf = useShelf();
   const inGame = snap.players.filter((p) => p.inGame);
   const roundChip = v.round ? (
     <span className="ph-chip">
@@ -25,17 +27,7 @@ export function PlotHandScreen({ snap, view }: GameViewProps) {
 
   switch (v.phase) {
     case 'intro':
-      return (
-        <div className="screen-center">
-          <h1 className="screen-title ph-logo">Plotpourri</h1>
-          <p className="screen-sub">{MODE_LABEL[v.mode]}</p>
-          <ul className="ph-rules">
-            {GAME_BY_ID.plothand.rules.map((r) => (
-              <li key={r}>{r}</li>
-            ))}
-          </ul>
-        </div>
-      );
+      return <Tour snap={snap} v={v} />;
     case 'custom':
       return (
         <div className="screen-center">
@@ -51,14 +43,15 @@ export function PlotHandScreen({ snap, view }: GameViewProps) {
           <div className="ph-stage">
             {roundChip}
             <h1 className="ph-prompt">{v.prompt}</h1>
-            <div className="ph-columns">
+            {desks && <WritingRoom snap={snap} v={v} />}
+            <div className={`ph-columns ${desks ? 'bays' : ''}`} style={desks ? { gridTemplateColumns: `repeat(${(v.teams ?? []).length}, minmax(0, 1fr))` } : undefined}>
               {(v.teams ?? []).map((t: any) => (
                 <div key={t.id} className="ph-col">
-                  <div className="ph-members">
+                  {!desks && <div className="ph-members">
                     {t.team.map((id: string) => (
                       <Avatar key={id} p={get(id)} size="sm" dim={id !== t.turn} badge={id === t.turn ? '✍️' : undefined} />
                     ))}
-                  </div>
+                  </div>}
                   <div className="ph-count">{t.words} words</div>
                   <p className="ph-last">{t.last ? `…${t.last}` : 'Just getting started'}</p>
                 </div>
@@ -69,6 +62,7 @@ export function PlotHandScreen({ snap, view }: GameViewProps) {
       return (
         <div className="screen-center">
           {roundChip}
+          {desks && <WritingRoom snap={snap} v={v} />}
           <h1 className="screen-title">
             Turn {v.turn} of {v.turns}
           </h1>
@@ -81,10 +75,11 @@ export function PlotHandScreen({ snap, view }: GameViewProps) {
               </div>
             ))}
           </div>
-          {done(v.done, v.writers)}
+          {!desks && done(v.done, v.writers)}
         </div>
       );
     case 'read':
+      if (book) return <StoryTime snap={snap} v={v} />;
       return (
         <div className="ph-stage ph-reading">
           <span className="ph-chip">
@@ -110,14 +105,14 @@ export function PlotHandScreen({ snap, view }: GameViewProps) {
           {roundChip}
           <h1 className="screen-title">{v.kind === 'stars' ? "Rate the other team's story" : 'Vote on your phones'}</h1>
           {v.kind === 'sentences' && <p className="screen-sub">Pick a favorite story and up to two funniest sentences. Not your own.</p>}
-          <div className="ph-mini-stories">
+          {shelf ? <StoryShelf v={v} /> : <div className="ph-mini-stories">
             {(v.stories ?? []).map((s: any) => (
               <div key={s.id} className="ph-mini-story">
                 <b>{s.title}</b>
                 <span>{s.words} words</span>
               </div>
             ))}
-          </div>
+          </div>}
           {done(v.done)}
         </div>
       );

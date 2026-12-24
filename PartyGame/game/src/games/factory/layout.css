@@ -104,3 +104,98 @@
 .tw-design + .tw-lag {
   display: none;
 }
+
+.tw-map-edit {
+  touch-action: none;
+  user-select: none;
+}
+.tw-piece {
+  cursor: grab;
+}
+.tw-piece.selected > rect:first-child {
+  stroke: #fff3bf;
+  stroke-width: 3;
+}
+.tw-anchor {
+  cursor: pointer;
+  fill: #142738;
+  stroke: #fff2ae;
+  stroke-width: 2;
+}
+.tw-map-actions {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  min-height: 46px;
+}
+.tw-map-actions button {
+  color: #172c3e;
+  background: #ffce6a;
+  border: 0;
+  border-radius: 8px;
+  padding: 9px;
+  font-weight: bold;
+}
+
+.tw-anchor.is-target {
+  fill: #57e4c5;
+  stroke: #fff;
+}
+.tw .tw-skip {
+  justify-self: center;
+  align-self: center;
+  margin: 4px auto;
+  padding: 8px 18px;
+  border-radius: 999px;
+  border: 2px solid #74e1bf;
+  background: #17374a;
+  color: #eaf6ff;
+  font: inherit;
+  font-weight: 700;
+}
+.tw .tw-skip[aria-pressed='true'] {
+  background: #74e1bf;
+  color: #132538;
+}
+/* Next day mode: overnight upgrade cards. */
+.tw-perks {
+  display: grid;
+  gap: 4px;
+  margin-bottom: 6px;
+}
+.tw-perk-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 5px;
+}
+.tw .tw-perk-row button {
+  display: grid;
+  align-content: start;
+  gap: 2px;
+  padding: 6px 5px;
+  border: 2px solid #4f6f85;
+  border-radius: 8px;
+  background: #1b3547;
+  color: #eef6ff;
+  font: inherit;
+  text-align: left;
+}
+.tw .tw-perk-row button[aria-pressed='true'] {
+  border-color: #ffd05a;
+  background: #2f4a3a;
+}
+.tw-perk-row b {
+  font-size: 13px;
+}
+.tw-perk-row span {
+  font-size: 11px;
+  color: #c8d9e4;
+}
+.tw-perk-row em {
+  color: #ffd05a;
+  font-style: normal;
+  font-size: 11px;
+}
+.tw-perk-row button:disabled {
+  opacity: 1;
+}

@@ -1,90 +1,53 @@
-# Toy Works · Hands-on production and overnight refits
+# Toy Works
 
-A standalone 2v2 lab for the existing party pack. The regular picker and deployed site do not include the prototype.
+Toy Works is available in the party pack picker for four to six players. Four players play 2v2. Five players play 3v3 with a relief bot in the sixth seat. Six players play 3v3. With rotating teams, the bot changes crews along with the human players. The normal settings support three to five matches at three to five minutes each.
 
-## Play on a local network
+## Manual controls
 
-1. From this directory run `npm run factory` or double-click `Factory.bat` on Windows. Use Node 24 and, on a fresh checkout, run `npm ci` here once.
-2. On the TV computer open the printed LAN link ending in `/party/#host`. Use the Wi-Fi or Ethernet address reachable from your phones. A localhost QR points back at the phone itself. Use only a trusted LAN. The lab listens on port 3198 by default and does not save rooms. Set `FACTORY_PORT` before starting to change it.
-3. Scan the QR with a phone on the same network and enter a name. Fill four seats. For solo practice join one phone first, then open **Settings → +3 bots → Close** on the host. For a same-computer test use a separate browser profile or private window as the phone.
-4. Use **Setup** to pick 3–5 minutes per match, 3–5 matches, and one of three series modes. Pick **Same teams**, **Rotate partners** or **Next day · same teams**. Defaults are three four-minute matches with fixed teams. Press **Start Toy Works**. Stop the lab with Ctrl+C.
-5. To compare delays, change **Test delay each way** on a phone. It delays the Factory view and outgoing job submissions by 0, 500, 1000 or 2000 ms each. It does not throttle unrelated room traffic or simulate packet loss.
+The TV names each station and lists the parts on each order. These names match the destination pad on the phone. The lower third of the phone stays a destination pad. Tap to walk, then use the upper panel to interact with the station after your worker arrives. Each walk starts on server receipt. You can send one command at a time, and walking never picks up, drops, or processes an item. Use the upper panel for those actions and for tool minigames.
 
-## Arrange the workshop
+During setup, every station sits on an 8 × 6 grid (belts take three squares). Tap or drag any piece to a marked square, or select it and use the arrow keys; dropping a single-square piece onto another swaps them. A layout is allowed when every station keeps an open square beside it (each belt end too) and those squares join into one walkway. Select a belt to rotate it or, overnight, move the ⚡ driver to it. If humans on a team submit different layouts, the team votes before starting.
 
-Fresh matches give each player 18 seconds to edit their own map. **Flip both** reverses both belts. Each counter button cycles through three positions on its half of the room to keep the walking aisles open. **Move rack** swaps the storage rack and the dowel bin. Rotate either line 180° to reverse its belt. Arrows point toward the finished toy. Workers load at the tail and collect at the head. The machines and shipping dock stay fixed. Each edit immediately updates the phone and sends a complete proposal. The TV shows the starting layout during editing.
+The pre-controller snapshot is `backups/Toy-Works-Staggered-Orders.zip`.
 
-Identical layouts skip voting. When a crew has different proposals, the TV and phones show the choices for ten seconds. Tap a map to vote or change your vote. The server chooses randomly among tied leaders, including when nobody votes. Bots defer to their human teammate. Both factories start together. The winner appears during the planning countdown.
+## Starting workshop
 
-The default layout points both outputs inward. The route starts at the worker’s previous destination, includes the walk to the pickup and ends at the delivery station. Two center counters leave three crossings between aisles. Moving the rack, shifting counters and rotating a belt all change the route. Compare the times on your phone before choosing who goes where.
-
-## Ticket queue
-
-Four customer orders are independent of the equipment. Ship any finished toy. It fills the oldest matching ticket at the dock. A toy without a customer leaves the workshop for zero revenue. The oldest ticket overall earns one extra point. Each ticket also pays a patience bonus of two points in the first half of its meter, one in the second and zero once empty. The displayed price includes the current bonuses. Two-part orders have 108 seconds and three-part orders have 132 seconds. The meter updates per six-second window. Orders remain available after the meter empties.
-
-Simultaneous shipments settle in ticket order. Tickets drawn during settlement cannot accept another delivery in that same batch. Both teams draw the same sequence.
-
-## Working the floor
-
-- **Make** shows every part the installed machines can produce, subject to capacity. Start with an empty rack. Each job routes a worker to pick up the raw stock and carry it to the tool.
-- **Carry** lets you pick a loose part and destination. Either partner can put parts on either counter, the rack or either belt, or take them off again. The counters, rack and belt inputs each hold three parts, including duplicates. Use Recycle to discard a part.
-- **Belts** lets you run an assembly or ship a finished toy. Fasten the bolts to commit whatever is on the belt. The actual parts determine the output. Chassis and wheels make a cart. Add a boiler before running the belt and they make a locomotive. A mismatched set costs a trip and stays on the belt so you can rework it. A valid toy can be made ahead of demand.
-
-## Round one · Classics
-
-| Toy | Saw · timber | Lathe · wooden dowel | Press · sheet metal | Revenue |
-| --- | --- | --- | --- | --- |
-| Cart | Chassis | — | Wheels | 3 |
-| Tugboat | Hull | Boiler | — | 3 |
-| Rocket | — | Body | Fins | 3 |
-| Locomotive | Chassis | Boiler | Wheels | 5 |
-| Airplane | Wings | Body | Propeller | 5 |
-
-These are miniature toys. The boiler is a turned wooden imitation, the wheels are stamped discs and the enclosure supplies paint, axles and fasteners. Each two-tool pairing occurs once. The two larger kits share no parts with each other. Each tool has four operations per complete set of five orders. Each crew draws all five before reshuffling.
-
-## Later rounds
-
-The bender wraps metal strip around a die. Set the three angles and bend the strip at each setting. Hooks serve the crane (chassis, wheels, hook) and fishing rod (body, hook). Runners act as sled rails (chassis, runners) and helicopter landing skids (body, propeller, runners). Three-part kits pay five, two-part kits pay three.
-
-| Round | Set | Toys |
+| Setting | First shift | What changes |
 | --- | --- | --- |
-| 2 | Rescue | Crane, cart, helicopter, tugboat, fishing rod |
-| 3 | Snow day | Sled, rocket, tugboat, helicopter, crane |
-| 4 | Lakeside | Fishing rod, locomotive, sled, crane, rocket |
-| 5 | Air show | Helicopter, sled, cart, airplane, fishing rod |
+| Starter | 2 tools, 2 raw materials, 2 recipes | The sled uses two saw-cut timber blanks. The cart adds stamped metal wheels. The press and assembly use two positions. |
+| Standard | 4 tools, 3 raw materials, 9 recipes | Start with the lathe and bender, plus two- and three-part orders. |
+| Expert | 6 tools, 5 raw materials, 15 recipes | Start with every tool and the quickest order cadence. |
 
-Both teams get the same set. Each full set from round two uses each machine three times. Actual demand depends on order sequence, starter inventory and player choices. In **Next day**, the overnight refit replaces the fresh setup. Open orders stay in place until shipped, then replacement orders draw from the new set. Parts for unfinished kits remain available.
+The workshop grows by one tool per shift until all six are available. The recipe pools grow with it. The staged unlocks are the lathe, bender, molder and sewing machine.
 
-## Manual work
+Each crew starts with a single order. Both crews receive the same seeded sequence at the same times. A new customer arrives every 72–84 seconds in Starter, 54–66 seconds in the initial Standard shift, or 42–54 seconds in Expert. Shipping never advances the order schedule. Junior workshops give customers more patience. Three-part toys get 24 extra seconds. Orders disappear at their deadline and each costs the crew 2 revenue, even when the score is already zero. New orders stop 78 seconds before closing. After the last arrivals settle, any orders still open cost the same late fee. Between shifts in Next Day mode, open tickets and their remaining time carry over.
 
-Match your number and helmet to your worker. Set two saw cuts and slide the saw out and back. For the lathe, tap each section to cycle the three widths. Set the press pins and pull the lever. The bender uses angles. Each belt run has a bolt sequence. Tool gestures stay local and the submitted pattern is checked by the server. The game reports mistakes when the trip starts. Bots do not solve the controls.
+Ship a toy against the oldest matching order. The oldest order overall pays a one-point priority bonus, and early deliveries earn up to two more. A toy with no matching live order earns zero.
 
-Each six-second window edits a trip that starts twelve seconds after that window opens. Tap another choice to replace it or tap the selected job again to cancel. Look at **Now** and **Next** before choosing the following trip. The available actions include projected machine output. A button’s time is the number of seconds the job reserves, rounded up to whole six-second windows. Walk time is based on route length at 2.65 scene units per second plus one second of handling. Extra time within the final window is spent at the destination. Long trips reserve the worker until arrival. A projected busy window shows a countdown instead of accepting a second job. A conflicting job may be blocked when the crews depart. The server rotates priority on conflicts. Bots take their jobs after the human choices.
+## Recipe audit
 
-Shipping before or exactly at closing earns the toy’s value. In the first two modes, each shift starts fresh. A match win pays two series points per teammate, a draw pays one, and a loss pays zero. A twelve-second break shows the scores and next crews. A network drop retains the seat. Use host pause while reconnecting. Removing a participant cancels the series and returns everyone to the lobby.
+The opening sled uses a saw-cut chassis and a separate pair of saw-cut wooden runners. The cart uses the same chassis with pressed metal wheels. They each use two parts and thirteen action submissions from empty floor to shipment.
 
-## Next day
+The tugboat and locomotive use a lathe-turned smokestack. The fishing rod uses a purpose-made turned blank with a bent metal hook. The helicopter uses a pressed rotor and bent landing skids. The windmill combines a turned tower, pressed sail hub and sewn canvas sail. These are simplified toy-manufacturing chains sized for the tools on the floor.
 
-Keep the same crew, stock, unfinished production, open orders and cumulative revenue over 3–5 days. The higher lifetime revenue wins. Between days the crew gets 24 seconds to refit. Each teammate can also place a power driver that saves one assembly cycle on the selected line. The same proposal and voting rules apply. The driver becomes available after day one. The saw, lathe, press and dock stay put. Routes use the selected layout. A different featured toy pays one extra point each day starting on day two.
+Saw work uses two unordered marks and a push-and-return stroke. The press and molder use unordered pins and a lever. Turning uses three independently adjusted widths, while bending and sewing use ordered settings. Three-part toys require an extra part's production and delivery before the same assembly steps.
 
-## Travel playtest
+## Play the current project on Windows
 
-Check how long a first shipment takes from empty stock, whether the team uses counters for handoffs, and whether players can recover from an invalid combination unaided. Check the meter values with real players before tuning bonuses.
+Use **SuperPack.bat** in this `PartyGame` folder as the permanent launcher for the working copy. It rebuilds the browser files from the current source before serving the full game picker. Close the running window and relaunch it to pick up edits. Run `SuperPack.bat local` for Wi-Fi play without a public tunnel. On first use, the launcher installs missing project dependencies.
 
-## Developer map
+## Standalone backups
 
-- `game/shared/factory/travel.ts` computes pickup and delivery paths, travel time and arrival windows for both server projections and real departures. The TV follows the paths sent by the server.
+Keep dated playable ZIPs in the backup folder. The ZIPs preserve earlier versions and are separate from the working copy. To play one, extract it and run **Play Party Pack.bat**. Use the printed link ending in `/party/#host` on the TV computer and scan its QR code with phones on the same network. Keep the launcher open during play. The package includes the Windows runtime, server, and browser files. It runs locally without Git or an npm installation.
 
-- `game/shared/factory/sim.ts` owns the part catalog, recipes, order sequence, capacity checks, job resolution, teams, standings and bots. Time is measured in integer trips. Add new ingredients with unique IDs. Current recipes take one of each listed part.
-- `game/server/games/factory.ts` adapts the rules to the pack’s Room, including pausable deadlines, projections, scoped revisions, snapshots and one finish per series. Match IDs change on reset. Score comes only from server settlement.
-- `game/src/games/factory/` contains the temporary TV and phone views. The controller offers legal jobs. `shared/factory/work.ts` defines blueprint targets and verification. `Tasks.tsx` keeps unsubmitted taps on the phone. The TV loads Three.js on demand. FloorView supplies score and order cards, scene drives two camera views on one canvas, and models and workshop build the characters, cargo and machines. The numbered worker badge and crew emblem match the phone. Hosts without WebGL 2 fall back to the route strips.
-- `extras/tools/factory-lab.ts`, `game/factory-lab/` and `game/shared/factory/lab.ts` install the lab catalog in isolated processes. Never call the lab registration function in a normal pack process. The launcher builds into `build/factory-lab/` and uses the pack server and UI.
-- Run `node --import tsx --test extras/test/factory.test.ts` for fast rules and fake-clock Room tests. Run `npm run check` and `npm test` for regression checks. With a running lab, `node --import tsx extras/tools/factory-browser.ts` drives Edge using Playwright Core. Set `FACTORY_BROWSER` to another Chromium executable if needed. Set `FACTORY_SHOTS` to an existing directory to capture screen and phone images.
+To package the full lobby and all current games, run `node extras/tools/factory-portable.mjs NAME --pack` from the repository root after installing the development dependencies. ZIP the resulting folder in `backups/`. Pick a fresh name for each snapshot.
 
-## Next playtest
+## Workshop layout and development
 
-The four-seat lab is the only playable lineup. Other counts have grouping tests only. The 3D workshops are a first visual pass. There is no practice tutorial, sound design pass or alternative cadence yet. The lab uses fixed six-second starts regardless of the pack's general pace and accessibility settings. Bots use one simple strategy.
+The default layout points both outputs inward. The route starts at the worker’s previous destination, includes the walk to the pickup and ends at the delivery station. Workers walk the open squares, cutting corners only where both neighbours are free. Any move changes the route. Allow travel time when assigning stations to teammates.
 
-Test three short matches with four people, one delayed phone per crew. Swap delays for the second game. Record the first unaided shipment time, blocked trips, missed choices and whether people follow their worker on the TV. Ask what they would do differently next match. Decide whether to keep the twelve-second lead before investing in art.
+## Development
 
-See [game design](../FACTORY_GAME_DESIGN.md) for the target and [feasibility review](../FACTORY_FEASIBILITY.md) for the original baseline.
+Use `npm run factory` for the standalone development lab. Run `node --import tsx --test extras/test/factory.test.ts` to test the simulated workshop and its Room integration. With the lab running, use `node --import tsx extras/tools/factory-browser.ts` for an Edge smoke test. Set `FACTORY_PORT` for both commands when using a custom port.
+
+The catalog, production rules, order schedule and bot decisions live in `game/shared/factory/sim.ts`. Profiles and work validation live in `game/shared/factory/work.ts`. The server owns the clock and jobs in `game/server/games/factory.ts`. Controller and host displays live in `game/src/games/factory/`.

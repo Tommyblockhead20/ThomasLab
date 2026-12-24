@@ -44,8 +44,6 @@ export function SketchyAlibiPhone({ snap, view }: GameViewProps) {
         );
       if (v.asking) return <LookAtTV text={`Your question for ${get(v.speaker)?.name ?? 'them'}!`} sub={<>Ask one question out loud when they finish.<Secret v={v} /></>} />;
       return <LookAtTV text={`${(v.speakers ?? [v.speaker]).map((s: string) => get(s)?.name ?? 'Someone').join(' & ')} ${(v.speakers?.length ?? 1) > 1 ? 'are' : 'is'} explaining.`} sub={<Secret v={v} />} />;
-    case 'lab':
-      return <Lab v={v} send={send} busy={busy} error={error} />;
     case 'vote':
     case 'runoff': {
       if (v.voted) return <Waiting text={`You voted for ${get(v.voted)?.name ?? '?'}.`} sub="Secret ballot." />;
@@ -59,42 +57,30 @@ export function SketchyAlibiPhone({ snap, view }: GameViewProps) {
         </div>
       );
     }
+    case 'guess':
+      if (!v.options) return <LookAtTV text={`The ${v.villain} is guessing where we were.`} />;
+      if (v.guessed) return <Waiting text="Guess locked in." />;
+      return (
+        <div className="phone-task">
+          <p className="phone-label">Where was everyone? Guess right and you get away.</p>
+          <div className="sa-guess-choices">
+          <ChoiceList options={v.options.map((o: { key: string; name: string }) => ({ value: o.key, label: o.name }))} onPick={(k) => send('guess', { event: k })} disabled={busy} />
+          </div>
+          <ErrorText error={error} />
+          <Secret v={v} />
+        </div>
+      );
     case 'caseVerdict':
       return <LookAtTV text={v.murderer ? (v.caught ? 'You were caught!' : 'You got away with it!') : v.caught ? 'Caught them!' : 'They got away…'} />;
     default:
-      return <LookAtTV sub={v.character ? <Secret v={v} /> : undefined} />;
+      return <LookAtTV sub={v.murderer !== undefined ? <Secret v={v} /> : undefined} />;
   }
-}
-
-/** Everyone sees two buttons during the lab, so the murderer's choice is not a tell. */
-function Lab({ v, send, busy, error }: { v: any; send: (t: string, d?: any) => void; busy: boolean; error: string | null }) {
-  if (v.chosen) return <Waiting text="The lab is working…" />;
-  const m = v.murderer && v.decoy;
-  return (
-    <div className="phone-task">
-      <p className="phone-label">{m ? 'The lab is about to report a clue about you.' : 'The lab is working. Look natural.'}</p>
-      {m && (
-        <p className="hint">
-          The true clue: <b>{v.real}</b>. You can swap it for a false one: <b>{v.decoy}</b>.
-        </p>
-      )}
-      <div className="pf-choices">
-        <button className="choice" disabled={busy} onClick={() => send('lab', { swap: false })}>
-          {m ? `Let it through (${v.real})` : 'Sip your coffee ☕'}
-        </button>
-        <button className="choice" disabled={busy} onClick={() => send('lab', { swap: true })}>
-          {m ? `Tamper: say "${v.decoy}"` : 'Whistle innocently 🎵'}
-        </button>
-      </div>
-      <ErrorText error={error} />
-    </div>
-  );
 }
 
 /** The secret card. Collapsed after the briefing so nobody reads it over a shoulder. */
 function Secret({ v, open = false }: { v: any; open?: boolean }) {
   const [show, setShow] = useState(open);
-  if (!v.character) return null;
+  if (v.murderer === undefined) return null;
   if (!show)
     return (
       <button className="btn ghost small" onClick={() => setShow(true)}>
@@ -103,11 +89,7 @@ function Secret({ v, open = false }: { v: any; open?: boolean }) {
     );
   return (
     <div className={`secret sa-secret ${v.murderer ? 'murderer' : ''}`} onClick={() => !open && setShow(false)}>
-      <h3>
-        {v.character.emoji} You are {v.character.name}
-      </h3>
-      <p className="hint">{v.character.tags.join(' · ')}</p>
-      {v.murderer && <p className="sa-secret-role">…and secretly the {v.villain}.</p>}
+      <h3>{v.murderer ? `🔪 You are the ${v.villain}` : 'You are innocent'}</h3>
       {v.event ? (
         <>
           <p>

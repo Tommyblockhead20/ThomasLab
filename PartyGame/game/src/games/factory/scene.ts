@@ -1,10 +1,18 @@
 import * as T from 'three';
 import type { FactoryView } from '../../../server/games/factory';
-import { direction, parts, type Floor } from '../../../shared/factory/sim';
-import { group, kit, item, person, helmets, pi, ink, steel, type Kit } from './models';
-import { workshop, platforms as pads } from './workshop';
-
-import { counterX, distance, station, type Point, type Trip } from '../../../shared/factory/travel';
+import { direction, parts, machinesFor, layoutKey, name, type Floor } from '../../../shared/factory/sim';
+import { group, kit, item, person, helmets, pi, type Kit } from './models';
+import { shell, stations, local, BELT, DOCK } from './workshop';
+import {
+  activePieces,
+  distance,
+  pieceCenter,
+  station,
+  PIECES,
+  type Piece,
+  type Point,
+  type Trip,
+} from '../../../shared/factory/travel';
 function elapsed(job: Trip, slot: number, progress: number) {
   return (slot - job.start + progress) * 6;
 }
@@ -29,9 +37,6 @@ const ease = (n: number) => {
 };
 function board(k: Kit, index: number, v0: FactoryView) {
   const floor = v0.floors[index];
-  const counters = [counterX(floor, 0), counterX(floor, 1)];
-  const platforms = [...pads];
-  if (floor.swapped) platforms.reverse();
   const scene = new T.Scene(),
     camera = new T.OrthographicCamera(-8, 8, 5, -5, 0.1, 80);
   camera.position.set(0, 16.5, 14);
@@ -46,28 +51,30 @@ function board(k: Kit, index: number, v0: FactoryView) {
   sun.shadow.normalBias = 0.038;
   sun.shadow.intensity = 0.55;
   scene.add(sun, new T.HemisphereLight(0xfffaff, 0xffd4b6, 1.55));
-  const { wheel, ram, spindle, lines, arm, stores } = workshop(k, scene, index, floor.set > 0, counters);
-  if (floor.driver !== null) {
-    const tool = k.make(scene),
-      x = platforms[floor.driver] + 0.62;
-    tool.cyl(ink, x, 2.95, 4.6, 0.12, 0.84);
-    tool.box(0xffbb25, x - 0.22, 3.35, 4.6, 0.74, 0.36, 0.4);
-    tool.cyl(steel, x - 0.5, 3.09, 4.6, 0.07, 0.38);
-    tool.finish();
+  shell(k, scene, index);
+  // Stations are rebuilt whenever the crew moves something (or a new tool arrives).
+  const equipment = group(scene);
+  let built = '';
+  let rig = stations(k, equipment, index, floor, machinesFor(floor.set));
+  function rebuild(f: Floor) {
+    const key = layoutKey(f) + f.set;
+    if (key === built) return;
+    built = key;
+    equipment.clear();
+    rig = stations(k, equipment, index, f, machinesFor(f.set));
   }
   const models = new Map<string, T.Mesh>();
-  function load(parent: T.Object3D, kind: string, x: number, y: number, z: number, scale = 1) {
+  function load(parent: T.Object3D, kind: string, at: T.Vector3, scale = 1) {
     if (!models.has(kind)) models.set(kind, item(k, new T.Group(), kind));
     const mesh = models.get(kind)!.clone();
-    mesh.position.set(x, y, z);
+    mesh.position.copy(at);
     mesh.scale.setScalar(scale);
     parent.add(mesh);
     return mesh;
   }
-  const workers = [0, 1].map((n) => {
+  const workers = floor.ids.map((_, n) => {
     const seat = v0.seats.indexOf(floor.ids[n]);
     const w = person(k, scene, index, seat);
-
     const cargo = group(w.body, 0, 0.83, 0.83);
     const ring = k.make(w.root);
     ring.cyl(helmets[seat], 0, 0.034, 0, 0.72, 0.026);
@@ -93,79 +100,94 @@ function board(k: Kit, index: number, v0: FactoryView) {
   let serial = '',
     lastScore = 0;
   const outgoing: string[] = [];
+  const beltOf = (i: number) => ('belt' + i) as Piece;
+  /** Where a part waits to be collected at a station (the tray at its front, or on top). */
+  function tray(f: Floor, place: string, side = 0): T.Vector3 {
+    const p = (PIECES as readonly string[]).includes(place) ? (place as Piece) : null;
+    if (!p) {
+      const [x, z] = station(f, place);
+      return new T.Vector3(x, 1, z);
+    }
+    if (p === 'Saw' || p === 'Press' || p === 'Lathe') return local(f, p, side * 0.62, 1.3, 0.85);
+    if (p === 'Bender') return local(f, p, side * 0.55, 1.4, 0.8);
+    if (p === 'Rack') return local(f, p, 0, 1.25, 0);
+    return local(f, p, 0, 1.6, 0);
+  }
   function refresh(f: Floor, v: FactoryView) {
-    const key = [v.match, v.slot, f.swapped, f.rackLeft, ...f.reversed].join('/');
-    platforms[0] = pads[Number(f.swapped)];
-    platforms[1] = -platforms[0];
+    const key = [v.match, v.slot, f.version, layoutKey(f)].join('/');
     if (serial === key) return;
-    stores.scale.x = f.rackLeft ? -1 : 1;
-
+    rebuild(f);
     const first = !serial.startsWith(v.match + '/');
     serial = key;
     display.clear();
     toys.length = 0;
     pickups.length = dispatched.length = animations.length = 0;
+    const dock = local(f, 'Dock', 0, 0.9 / DOCK, -1.2);
     if (!first && f.score > lastScore)
       outgoing.forEach((kind, n) => {
-        dispatched.push(load(display, kind, 0, 0.9, 3.9 - n * 1.3, 1.24));
+        dispatched.push(load(display, kind, dock.clone().setZ(dock.z - n * 1.3), 1.1));
       });
     lastScore = f.score;
     outgoing.length = 0;
-    const bins: Record<string, number> = { Saw: 0, Press: 0, Lathe: 0, Bender: 0 };
+    const tools = machinesFor(f.set);
+    const bins: Record<string, number> = Object.fromEntries(tools.map((m) => [m, 0]));
+    for (const machine of tools) {
+      const input = f.inputs[machine];
+      if (input) load(display, input, local(f, machine as Piece, 0, 1.6, 0), 0.75);
+    }
     f.stock.forEach((p) => {
       const m = parts[p].machine;
-      if (m === 'Bender') {
-        load(display, p, -7.35 + (bins[m]++ ? 0.51 : -0.51), 1.22, 1.16, 0.75);
-        return;
-      }
-      load(display, p, station(f, m)[0] + (bins[m]++ ? 0.62 : -0.62), 1.21, -3.84, 0.9);
+      if (m === 'Molder' || m === 'Sewing') load(display, p, local(f, m, 0, 2.5, 0.4), 0.75);
+      else load(display, p, tray(f, m, bins[m]++ ? 1 : -1), 0.8);
     });
-    f.rack.forEach((p, n) => load(display, p, station(f, 'Rack')[0], 1 + n * 0.57, -4.77, 1.1));
+    f.rack.forEach((p, n) => load(display, p, local(f, 'Rack', 0, 1.25 + n * 0.7, 0), 1));
     f.bays.forEach((b, i) => {
       const shipping = Object.values(f.trips).find((j) => j.bay === i && j.to === 'Dock');
       if (i >= 2) {
-        b.loaded.forEach((part, n) =>
-          load(display, part, counters[i - 2] + (n - (b.loaded.length - 1) / 2) * 0.83, 1.07, 0, 0.72),
+        const items = [...b.loaded, ...b.raw];
+        items.forEach((part, n) =>
+          load(display, part, local(f, ('counter' + (i - 2)) as Piece, (n - (items.length - 1) / 2) * 0.83, 1.07, 0), 0.62),
         );
         return;
       }
-      const center = platforms[i],
-        d = -direction(f, i);
-      const line = lines.find((l) => l.d === Math.sign(center))!;
-      line.arrows.rotation.y = d === 1 ? pi : 0;
+      const belt = beltOf(i),
+        d = direction(f, i);
+      const line = rig.lines[i];
+      if (!line) return;
+      const at = (x: number, z = 0) => local(f, belt, x, 0.95, z);
       const fast = f.driver === i && v.slot > 0 && b.ready === v.slot;
       const active = b.ready !== null && (b.ready > v.slot || fast);
-      const toy = b.ready === null ? null : load(display, b.product!, center - d * 2.08, 0.95, 4.59, 1.18);
+      const toy = b.ready === null ? null : load(display, b.product!, at(d * 2.08), 1);
       if (toy) {
         toys.push(toy);
         if (shipping) pickups.push({ mesh: toy, job: shipping });
       }
+      const start = (n: number, count: number) => (count === 1 ? 2.05 : 1.64 + (n % 2) * 0.87);
       const incoming =
         active || !toy
           ? b.loaded.map((p, n) => {
-              const x = center + d * (b.loaded.length === 1 ? 2.05 : 1.64 + (n % 2) * 0.87);
-              const z = 4.59 + (n === 2 ? 0.47 : b.loaded.length === 3 ? -0.41 : 0);
-              return load(display, p, x, 0.95, z, b.loaded.length === 1 ? 1 : 0.67);
+              const z = n === 2 ? 0.47 : b.loaded.length === 3 ? -0.41 : 0;
+              return load(display, p, at(-d * start(n, b.loaded.length), z), b.loaded.length === 1 ? 0.85 : 0.57);
             })
           : [];
+      const [cx] = pieceCenter(f, belt);
       animations.push((progress, reduced) => {
         const t = active ? Math.min(1, progress / (fast ? 0.32 : 1)) : 1;
-        line.belt.position.x = active && !reduced ? -d * ((t * 12) % 1) * 0.4 : 0;
+        line.belt.position.x = active && !reduced ? d * ((t * 12) % 1) * 0.4 : 0;
         line.amber.visible = active && t < 0.94;
         line.green.visible = !!toy && t >= 0.94 && toy.visible;
         if (!active) return;
         incoming.forEach((m, n) => {
           const u = reduced ? 1 : ease((t - 0.08 * n) / 0.33);
-          const start = 1.64 + (n % 2) * 0.87;
-          m.position.x = center + d * start * (1 - u);
+          m.position.x = cx - d * start(n, b.loaded.length) * (1 - u) * BELT;
           m.visible = u < 0.93;
         });
         if (toy) {
           const u = reduced ? Number(t >= 0.94) : ease((t - 0.57) / 0.4);
           toy.visible = toy.visible && u > 0;
-          toy.scale.setScalar(0.78 + 0.4 * u);
-          toy.position.x = center - d * 2.08 * u;
-          toy.position.y = 0.95 + Math.sin(u * pi) * 0.13;
+          toy.scale.setScalar(0.66 + 0.34 * u);
+          toy.position.x = cx + d * 2.08 * u * BELT;
+          toy.position.y = (0.95 + Math.sin(u * pi) * 0.13) * BELT;
         }
       });
     });
@@ -174,37 +196,48 @@ function board(k: Kit, index: number, v0: FactoryView) {
       const job = f.trips[f.ids[n]];
       const pos = f.positions[f.ids[n]];
       w.root.position.set(pos[0], 0, pos[1]);
-      if (!job) return;
+      if (!job || job.op) {
+        const held = f.held[f.ids[n]];
+        const cargo = held ?? (job?.op === 'pick' ? job.cargo : undefined);
+        if (job?.op === 'deliver' && cargo && job.arrival === v.slot + 1) outgoing.push(cargo);
+        if (cargo) load(w.cargo, cargo, new T.Vector3(), 0.9);
+        return;
+      }
       if (job.key.startsWith('build:')) return;
-      const kind = job.to === 'Dock' ? f.bays[job.bay!].product! : job.key.startsWith('make:') ? job.from : job.part!;
+      const kind =
+        job.to === 'Dock'
+          ? f.bays[job.bay!].product!
+          : job.raw
+            ? job.raw
+            : job.key.startsWith('make:')
+              ? job.from
+              : job.part!;
       if (job.to === 'Dock') {
         if (job.arrival === v.slot + 1) outgoing.push(kind);
-      } else if (job.part && !job.key.startsWith('make:')) {
-        if (job.sourceBay !== undefined) {
-          const i = job.sourceBay;
-          const x = i >= 2 ? counters[i - 2] : platforms[i] - direction(f, i) * 2.05;
-          pickups.push({ job, mesh: load(display, kind, x, 1.05, i >= 2 ? 0 : 4.59, 0.8) });
-          return;
-        }
-        const [x] = station(f, job.from);
-        pickups.push({
-          job,
-          mesh: load(
-            display,
-            kind,
-            job.from === 'Bender' ? -7.35 : x,
-            1.26,
-            job.from === 'Bender' ? 1.16 : job.from === 'Rack' ? -4.73 : -3.81,
-            1,
-          ),
-        });
+      } else if (job.sourceBay !== undefined || (job.part && !job.key.startsWith('make:'))) {
+        const i = job.sourceBay;
+        const at =
+          i === undefined
+            ? tray(f, job.from)
+            : i >= 2
+              ? local(f, ('counter' + (i - 2)) as Piece, 0, 1.15, 0)
+              : local(f, beltOf(i), direction(f, i) * 2.05, 1.1, 0);
+        pickups.push({ job, mesh: load(display, kind, at, 0.8) });
       }
-      load(w.cargo, kind, 0, 0, 0, job.to === 'Dock' ? 0.87 : 1.11);
+      load(w.cargo, kind, new T.Vector3(), job.to === 'Dock' ? 0.87 : 1.11);
     });
+  }
+  /** The station a trip is heading for, so the worker turns to face it when they arrive. */
+  function goal(f: Floor, job: Trip) {
+    if (job.op) return job.to;
+    if (job.to === 'Dock') return 'Dock';
+    return job.bay !== undefined ? name(f, job.bay) : job.to;
   }
   function draw(v: FactoryView, progress: number, time: number, reduced: boolean, panel: HTMLElement) {
     const f = v.floors[index];
     refresh(f, v);
+    const tools = machinesFor(f.set);
+    const { wheel, ram, spindle, arm } = rig;
     const cutting = f.running.some((r) => parts[r.part].machine === 'Saw');
     const pressing = f.running.some((r) => parts[r.part].machine === 'Press');
     arm.rotation.y =
@@ -213,19 +246,24 @@ function board(k: Kit, index: number, v0: FactoryView) {
       !reduced && f.running.some((r) => parts[r.part].machine === 'Lathe') ? progress * 24 * pi : 0;
     wheel.rotation.z = reduced ? 0 : cutting ? progress * 32 * pi : 0;
     ram.position.y = 2.04 - (pressing && !reduced ? 0.52 * Math.sin(progress * 4 * pi) ** 2 : 0);
+    const [sawX, sawZ] = pieceCenter(f, 'Saw'),
+      [pressX, pressZ] = pieceCenter(f, 'Press');
     puffs.forEach((mesh, n) => {
       mesh.visible = !reduced && (cutting || pressing);
       const t = (progress * 6 + n * 0.37) % 1;
-      const x = cutting && (!pressing || n % 2) ? -4.9 : 4.9;
-      mesh.position.set(x + Math.sin(n * 23) * t * 1.45, 1.4 + Math.sin(t * pi) * 1.13, -4.09 + t * 0.48);
+      const saw = cutting && (!pressing || n % 2);
+      const x = saw ? sawX : pressX,
+        z = saw ? sawZ : pressZ;
+      mesh.position.set(x + Math.sin(n * 23) * t * 1.2, 1.1 + Math.sin(t * pi) * 0.9, z + 0.4 + t * 0.4);
       mesh.rotation.z = t * 6 + n;
       mesh.scale.setScalar(1 - t);
     });
     toys.forEach((m) => (m.visible = true));
     pickups.forEach(({ mesh, job }) => (mesh.visible = elapsed(job, v.slot, progress) < job.pickup));
+    const [, dockZ] = pieceCenter(f, 'Dock');
     dispatched.forEach((mesh, n) => {
       mesh.visible = progress < 0.46 + n * 0.2;
-      mesh.position.z = 3.9 + progress * 6 - n * 1.27;
+      mesh.position.z = dockZ - 0.7 + progress * 4 - n * 1.27;
       mesh.rotation.y = progress * 0.5;
     });
     animations.forEach((run) => run(progress, reduced));
@@ -250,41 +288,36 @@ function board(k: Kit, index: number, v0: FactoryView) {
           : follow(job.approach, timeInTrip / job.pickup, from, to);
       const moving = !!job && step > 0 && step < 1 && from.distanceTo(to) > 0.1;
       if (job) w.root.position.lerpVectors(from, to, step);
-      else w.root.position.x = f.positions[f.ids[n]][0];
-      w.root.position.x += n ? 0.32 : -0.32;
+      else w.root.position.set(f.positions[f.ids[n]][0], 0, f.positions[f.ids[n]][1]);
+      w.root.position.x += (n - 1) * 0.34;
       const heading = Math.atan2(to.x - from.x, to.z - from.z);
-      let target = moving ? heading : 0;
+      let target = moving ? heading : w.root.rotation.y;
       const stride = moving && !reduced ? Math.sin(time * 16) : 0;
       w.body.position.y = Math.abs(stride) * 0.11;
       w.body.rotation.z = stride * 0.055;
       w.feet.forEach((leg, i) => (leg.rotation.x = (i ? 1 : -1) * stride * 0.62));
       const working = job && timeInTrip >= job.seconds;
       if (working) {
-        target =
-          job.to === 'Dock' || job.to.endsWith('belt')
-            ? 0
-            : job.to === 'Bender'
-              ? -pi / 2
-              : job.to === 'Recycle'
-                ? pi / 2
-                : pi;
+        const [sx, sz] = station(f, goal(f, job));
+        if (Math.hypot(sx - w.root.position.x, sz - w.root.position.z) > 0.3)
+          target = Math.atan2(sx - w.root.position.x, sz - w.root.position.z);
         if (!reduced) w.body.rotation.z = 0.09 * Math.sin(time * 10);
       }
       const delta = target - w.root.rotation.y;
       w.root.rotation.y += reduced ? delta : Math.atan2(Math.sin(delta), Math.cos(delta)) * 0.27;
-      const holding = !!job && !job.key.startsWith('build:');
+      const holding = job?.op ? job.op !== 'run' && job.op !== 'walk' : !!job && !job.key.startsWith('build:');
       const lift = job && holding ? ease((timeInTrip - job.pickup + 0.22) / 0.45) : 0;
       const drop = job ? ease((timeInTrip - (job.arrival - job.start) * 6 + 0.5) / 0.5) : 0;
       const reach = lift * (1 - drop);
       const wrench = working && !holding && !reduced ? Math.sin(time * 12) : 0;
-      w.arms.forEach((arm, i) => {
+      w.arms.forEach((limb, i) => {
         const swing = (i ? 1 : -1) * stride * 0.56;
-        arm.rotation.x =
+        limb.rotation.x =
           working && !holding ? -1.2 + wrench * 0.43 * (i ? 1 : -1) : swing * (1 - reach) - 1.53 * reach;
-        arm.rotation.z = (i ? -1 : 1) * reach * 0.14;
+        limb.rotation.z = (i ? -1 : 1) * reach * 0.14;
       });
       w.head.rotation.x = -0.43 + 0.19 * reach + 0.08 * wrench;
-      w.cargo.visible = carrying && holding;
+      w.cargo.visible = !!f.held[f.ids[n]] || (carrying && holding);
       w.cargo.position.set(0, 0.59 + 0.45 * reach, 0.75 + 0.31 * drop);
       w.cargo.rotation.z = -w.body.rotation.z * 0.85;
       w.dots.forEach((dot, j) => {
@@ -294,15 +327,26 @@ function board(k: Kit, index: number, v0: FactoryView) {
       });
       label('.tw-tag-' + n, w.root.position.clone().add(new T.Vector3(0, 2.4, 0)));
     });
-    for (const name of ['Saw', 'Lathe', 'Rack', 'Press'])
-      label(
-        name === 'Rack' ? '.tw-stock' : '.tw-' + name.toLowerCase(),
-        new T.Vector3(station(f, name)[0], 3.1, -5.66),
-      );
-    if (f.set) label('.tw-bender', new T.Vector3(-7.35, 2.48, -0.16));
-    counters.forEach((x, i) => label('.tw-bench-' + (i + 2), new T.Vector3(x, 1.1, 0.85)));
-    label('.tw-dock', new T.Vector3(0, 1, 5.75));
-    platforms.forEach((x, n) => label('.tw-bench-' + n, new T.Vector3(x, 2.59, 4.74)));
+    // Signs float just behind each station.
+    const sign = (selector: string, p: Piece, height: number) => {
+      const [x, z] = pieceCenter(f, p);
+      label(selector, new T.Vector3(x, height, z - 0.75));
+    };
+    for (const p of activePieces(tools)) {
+      if (p.startsWith('belt') || p.startsWith('counter')) continue;
+      sign('.tw-' + p.toLowerCase(), p, p === 'Recycle' || p === 'Dock' ? 1.4 : 2.3);
+    }
+    [0, 1].forEach((i) => {
+      const [x, z] = pieceCenter(f, ('counter' + i) as Piece);
+      label('.tw-bench-' + (i + 2), new T.Vector3(x, 1.1, z + 0.75));
+      const [bx, bz] = pieceCenter(f, beltOf(i));
+      label('.tw-bench-' + i, new T.Vector3(bx, 2.4, bz + 0.1));
+      // Each belt has its own loading (in) and unloading (out) stop.
+      for (const out of [false, true]) {
+        const [ex, ez] = station(f, name(f, i) + (out ? ' out' : ''));
+        label('.tw-belt-' + (out ? 'out' : 'in') + '-' + i, new T.Vector3(ex, 1.35, ez - 0.75));
+      }
+    });
   }
   return { scene, camera, draw, dispose: () => sun.shadow.dispose() };
 }
@@ -322,7 +366,8 @@ export function startScene(
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = T.PCFShadowMap;
   renderer.setScissorTest(true);
-  const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+  // The in-game Motion setting, not the OS flag (see ui/fx.tsx): Windows with animations off would freeze the whole floor.
+  const calm = () => document.documentElement.classList.contains('calm');
   let raf = 0,
     dirty = true,
     last = -1;
@@ -360,7 +405,7 @@ export function startScene(
       c.bottom = -height / 2;
       c.updateProjectionMatrix();
       c.updateMatrixWorld();
-      b.draw(v, progress, now / 1000, reduce.matches, panels[i]);
+      b.draw(v, progress, now / 1000, calm(), panels[i]);
       renderer.setViewport(x, y, w, h);
       renderer.setScissor(x, y, w, h);
       renderer.render(b.scene, c);

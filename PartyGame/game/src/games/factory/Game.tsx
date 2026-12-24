@@ -1,24 +1,29 @@
 import { useEffect, useRef, useState } from 'react';
 import type { GameViewProps } from '..';
-import type { FactoryView, Plan } from '../../../server/games/factory';
+import type { FactoryView } from '../../../server/games/factory';
 import {
   parts,
+  itemLabel,
+  machinesFor,
   recipes,
   payout,
   patience,
   name,
-  featuredToy,
   type Floor,
   type Part,
 } from '../../../shared/factory/sim';
+import { station, type Point } from '../../../shared/factory/travel';
 import { getNet } from '../../net';
 import './factory.css';
-import { FloorView, Toy, PartIcon } from './FloorView';
+import { FloorView, Toy, PartIcon, MachineIcon } from './FloorView';
 import './theatre.css';
 import './tasks.css';
 import { blueprint } from '../../../shared/factory/work';
 import { Tool } from './Tasks';
-import { WorkshopSetup } from './Layout';
+import { WorkshopSetup, SkipVote } from './Layout';
+import { BreakScreen, DayCard } from './Break';
+import { AtWork, ItemIcon } from './Items';
+import { perkInfo, stationInfo, machines, rawStock, type Item, type Job } from '../../../shared/factory/sim';
 
 type Props = Omit<GameViewProps, 'view'> & { view: FactoryView };
 const glyph = {
@@ -32,8 +37,18 @@ const glyph = {
   wing: '✈',
   prop: '✣',
   fins: '◢',
+  tower: '▮',
+  rotor: '✚',
+  skids: '═',
+  blank: '╱',
+  hub: '✥',
+  canopy: '◒',
+  shell: '◉',
+  sail: '◩',
+  banner: '⚑',
 };
 function worker(p: Props, id: string) {
+  if (id === 'factory-relief') return 'Relief bot';
   return p.snap.players.find((t) => t.id === id)?.name ?? 'Worker';
 }
 function clock(ms: number) {
@@ -63,45 +78,23 @@ function Layout(p: Props & { lag?: number }) {
     />
   );
 }
-function Summary(p: Props & { lag?: number }) {
+/** The phone between shifts, when there is nothing to plan: your own crew's result. */
+function Summary(p: Props & { lag: number }) {
   const v = p.view;
+  const f = v.floors[0];
+  const shift = v.shift[0];
   return (
     <section className="tw tw-summary">
       <small>
         {v.days ? 'Day' : 'Match'} {v.round} / {v.count}
       </small>
-      <h1>Shift complete</h1>
-      {v.floors.map((f) => (
-        <div key={f.ids[0]}>
-          {f.ids.map((id) => worker(p, id)).join(' + ')} · <b>{f.score} revenue</b>
-        </div>
-      ))}
-      {v.days && v.nextTeams.length > 0 && (
-        <>
-          <h3>Overnight refit</h3>
-          <p>Tomorrow · {recipes[featuredToy(v.round)].label} +1</p>
-          <p>Arrange your workshop on your phone.</p>
-          <small>Revenue, parts and open orders carry over.</small>
-        </>
-      )}
-      {!v.days && (
-        <>
-          <h3>Series points</h3>
-          {p.snap.players.map((t) => (
-            <span key={t.id}>
-              {t.name} · {v.points[t.id] ?? 0}　
-            </span>
-          ))}
-        </>
-      )}
-      {!v.days && v.nextTeams.length > 0 && (
-        <>
-          <h3>Next crews</h3>
-          {v.nextTeams.map((ids) => (
-            <div key={ids[0]}>{ids.map((id) => worker(p, id)).join(' + ')}</div>
-          ))}
-        </>
-      )}
+      <h1>{shift?.gained ?? f.score} revenue</h1>
+      <p>
+        {f.shipped.length} shipped · {shift?.missed ? `${shift.missed} late` : 'none late'}
+      </p>
+      <div className="tw-sold">{f.shipped.map((s, i) => <Toy key={i} kind={s.product} />)}</div>
+      {!v.days && <p>Series points: {v.points[p.snap.you!.id] ?? 0}</p>}
+      <SkipVote v={v} lag={p.lag} />
     </section>
   );
 }
@@ -116,8 +109,9 @@ function Bays({ f, slot }: { f: Floor; slot: number }) {
           </strong>
           <div>
             {recipes[t.product].needs.map((k) => (
-              <span key={k} title={parts[k].label}>
+              <span key={k} title={parts[k].label + ' · ' + parts[k].machine}>
                 <PartIcon part={k} />
+                <MachineIcon machine={parts[k].machine} />
               </span>
             ))}
           </div>
@@ -148,10 +142,10 @@ function Workshop({ p, f, i }: { p: Props; f: Floor; i: number }) {
         <b>{f.score}</b>
       </header>
       <div className="tw-stations">
-        {(f.set ? ['Saw', 'Lathe', 'Bender', 'Press'] : ['Saw', 'Lathe', 'Press']).map((m) => (
+        {machinesFor(f.set).map((m) => (
           <div key={m}>
             <small>
-              {m === 'Saw' ? 'Timber' : m === 'Lathe' ? 'Dowel' : 'Metal'} → {m}
+              {Object.values(parts).find((part) => part.machine === m)?.source} → {m}
             </small>
             <strong>{inventory(f.stock.filter((x) => parts[x].machine === m))}</strong>
             {f.running.some((x) => parts[x.part].machine === m) && <em>Working…</em>}
@@ -187,15 +181,12 @@ export function FactoryScreen(props: GameViewProps) {
     v = p.view;
   const elapsed = useElapsed(String(p.snap.serverNow), p.snap.paused);
   if (v.phase === 'vote') return <Layout {...p} />;
-  if (v.phase === 'break') return <Summary {...p} />;
+  if (v.phase === 'break') return <BreakScreen v={v} players={p.snap.players} time={clock(v.layoutMs - elapsed)} />;
   const left = v.remaining - elapsed;
-  const time =
-    v.phase === 'layout'
-      ? 'Arrange · ' + clock(v.layoutMs - elapsed)
-      : left > v.limit * 6000
-        ? 'Plan · ' + clock(left - v.limit * 6000)
-        : clock(left);
+  const time = v.phase === 'layout' ? 'Arrange · ' + clock(v.layoutMs - elapsed) : clock(left);
   return (
+    <>
+    {v.days && v.round > 1 && v.phase === 'shift' && v.slot < 1 && v.perkChosen.some(Boolean) && <DayCard key={v.match} v={v} />}
     <FloorView
       key={v.match}
       view={v}
@@ -217,180 +208,186 @@ export function FactoryScreen(props: GameViewProps) {
         </div>
       }
     />
+    </>
   );
 }
 const wait = (ms: number) => new Promise<void>((done) => setTimeout(done, ms));
+/** Belts have two stops: parts go in at the entry, finished toys come off at the exit. */
+export function placeName(place: string) {
+  return place.endsWith(' belt') ? place + ' in' : place;
+}
+function padLabel(place: string) {
+  if (place.endsWith('belt out')) return 'Belt out';
+  if (place.endsWith(' belt')) return 'Belt in';
+  if (place.endsWith(' counter')) return 'Counter';
+  return place;
+}
+/** Destination buttons in three rows (back wall, middle, front) ordered left to right like the room. */
+function padRows(f: Floor, places: string[]) {
+  const at = (place: string): Point => station(f, place);
+  const rows: string[][] = [[], [], []];
+  // The 6-row floor runs from z -5 (back wall) to z 5 (front): two grid rows per button row.
+  for (const place of places) {
+    const z = at(place)[1];
+    rows[z < -2 ? 0 : z < 2 ? 1 : 2].push(place);
+  }
+  return rows.map((row) => row.sort((a, b) => at(a)[0] - at(b)[0]));
+}
+const kindOf = (place: string) =>
+  /belt/.test(place) ? 'belt' : /counter/.test(place) ? 'counter' : (machines as readonly string[]).includes(place) ? 'machine' : (rawStock as readonly string[]).includes(place) ? 'supply' : place === 'Dock' ? 'dock' : 'recycle';
+/** What a station button moves or makes, for its picture. */
+const pictured = (j: Job, held?: Item): Item | undefined => (j.op === 'place' || j.op === 'deliver' || j.op === 'trash' ? held : (j.part ?? j.cargo));
+function Square({ item, state, label }: { item?: Item; state?: string; label?: string }) {
+  return (
+    <span className="tw-square" data-state={item ? (state ?? 'held') : 'empty'} role="img" aria-label={`${label ? label + ': ' : ''}${item ? itemLabel(item) + (state === 'working' ? ', being made' : state === 'ready' ? ', ready' : '') : 'empty'}`}>
+      {item && <ItemIcon item={item} />}
+    </span>
+  );
+}
 function Controller(p: Props & { lag: number }) {
-  const v = p.view,
-    id = p.snap.you!.id,
-    f = v.floors[0],
-    slot = v.slot + 2;
-  const revision = useRef(0);
-  const [pending, setPending] = useState<Plan>();
-  const [err, setError] = useState('');
-  const elapsed = useElapsed(v.match + '/' + slot, false);
-  const open = slot < v.limit && elapsed < 6000;
-  const plan = v.plans.find((a) => a.id === id && a.slot === slot);
-  const sending = pending?.slot === slot && pending.revision > (plan?.revision ?? 0);
-  const selected = sending ? pending.key : plan?.key;
+  const v = p.view;
+  const id = p.snap.you!.id;
+  const f = v.floors[0];
+  const walk = f.trips[id];
+  const [pending, setPending] = useState<{ type: 'walk' | 'interact'; key: string }>();
   const [draft, setDraft] = useState('');
-  useEffect(() => setError(''), [slot]);
-  const send = async (key: string, work?: string) => {
+  const [error, setError] = useState('');
+  const busy = useRef(false);
+  const options = v.options;
+  const tool = options.find((j) => j.key === draft);
+  const info = !walk && v.location ? stationInfo(f, id, v.location, v.slot) : undefined;
+  useEffect(() => {
+    if (draft && !tool) setDraft('');
+  }, [draft, tool]);
+  /** Opening a tool tells the crew this job is taken; closing it hands the job back. */
+  function open(key: string) {
+    setDraft(key);
+    setError('');
+    void getNet()
+      .act('factory:use', { match: v.match, key })
+      .catch((e) => {
+        if (!key) return;
+        setDraft('');
+        setError((e as Error).message);
+      });
+  }
+  async function send(type: 'walk' | 'interact', key: string, work?: string) {
+    // Walking can be redirected at any time; station actions wait until you arrive.
+    if (busy.current || (walk && type === 'interact')) return;
+    busy.current = true;
+    setPending({ type, key });
     setDraft('');
-    pick('');
-    const n = Math.max(revision.current, plan?.revision ?? 0) + 1;
-    revision.current = n;
-    const cmd = { match: v.match, slot, revision: n, key, work };
-    setPending(cmd);
     setError('');
     try {
       await wait(p.lag);
-      await getNet().act('factory:plan', cmd);
+      await getNet().act('factory:' + type, { match: v.match, key, work });
       await wait(p.lag);
     } catch (e) {
-      if (n === revision.current) {
-        setPending(undefined);
-        setError((e as Error).message);
-      }
+      setError((e as Error).message);
+    } finally {
+      busy.current = false;
+      setPending(undefined);
     }
-  };
-  const other = v.plans.find((a) => a.id !== id && a.slot === slot && a.key);
-  const options = v.options;
-  const [tab, setTab] = useState('Make');
-  const [source, pick] = useState('');
-  const transfers = options.filter((j) => j.part && !j.key.startsWith('make:'));
-  const origin = (j: (typeof options)[number]) => j.from + '/' + j.part;
-  const sources = [...new Map(transfers.map((j) => [origin(j), j])).values()];
-  const held = sources.find((j) => origin(j) === source);
-  const shown = options.filter((j) =>
-    tab === 'Make' ? j.key.startsWith('make:') : tab === 'Carry' ? held && origin(j) === source : !j.part,
-  );
-  const surfaces = v.surfaces ?? f.bays;
-  const job = options.find((j) => j.key === draft);
-  useEffect(() => {
-    if (!job && draft) {
-      setDraft('');
-      setError('Parts changed. Pick another job.');
-    }
-  }, [draft, job]);
+  }
+  const waiting = Boolean(pending || walk);
   return (
-    <div className="tw tw-pad">
-      <div className="tw-head">
-        <b style={{ color: v.crewIndex ? '#ffab79' : '#74e1bf' }}>
-          {v.crewIndex ? '◆ Copper' : '● Mint'}{' '}
-          <em className={'tw-color-' + v.seats.indexOf(id)}>{v.seats.indexOf(id) + 1}</em> {worker(p, id)}
-        </b>
-        <span>Revenue {f.score}</span>
-      </div>
-      {v.slot < 0 && v.decisions[0] && (
-        <strong>
-          {v.decisions[0].tie ? 'Random tie-break' : 'Vote winner'} · {worker(p, v.decisions[0].winner)}
-        </strong>
-      )}
-      <Bays f={f} slot={v.slot} />
-      {f.feedback[id] && <b role="status">{f.feedback[id]}</b>}
-      {!held && (
-        <div className="tw-status">
-          Partner · {worker(p, f.ids.find((t) => t !== id)!)}
-          <br />
-          Now · {f.trips[id]?.label ?? f.notes[id] ?? 'Standing by'}
-          <br />
-          Next · {v.plans.find((a) => a.id === id && a.slot === slot - 1)?.label || '—'}
+    <div className="tw tw-pad tw-console">
+      <section className="tw-local" aria-label="Station controls">
+        <div className="tw-head">
+          <b>
+            {pending?.type === 'walk'
+              ? 'Walking to ' + placeName(pending.key)
+              : walk
+                ? 'Walking to ' + placeName(walk.to)
+                : v.location
+                  ? placeName(v.location)
+                  : 'Choose a destination'}
+          </b>
+          <span className={'tw-color-' + v.seats.indexOf(id)}>Worker {v.seats.indexOf(id) + 1}</span>
         </div>
-      )}
-      <b>
-        {slot >= v.limit
-          ? 'Last jobs in progress'
-          : v.busyUntil
-            ? 'Plan again in ' + clock((v.busyUntil - slot) * 6000 - elapsed)
-            : open
-              ? 'Plan trip ' + (slot + 1) + ' · ' + clock(6000 - elapsed)
-              : 'Departure locked'}
-      </b>
-      <div aria-live="polite">
-        {err ||
-          (sending ? 'Sending…' : selected ? '✓ Queued · ' + plan?.label : other ? 'Partner · ' + other.label : '')}
-      </div>
-      {!job && (
-        <>
-          <div className="tw-tabs">
-            {['Make', 'Carry', 'Belts'].map((t) => (
-              <button
-                key={t}
-                aria-pressed={tab === t}
-                onClick={() => {
-                  setTab(t);
-                  pick('');
-                }}
-              >
-                {t}
-              </button>
-            ))}
-          </div>
-          {tab === 'Carry' && !held && (
-            <div className="tw-jobs">
-              {sources.map((j) => (
-                <button key={origin(j)} disabled={!open} onClick={() => pick(origin(j))}>
-                  <PartIcon part={j.part!} /> {parts[j.part!].label} <small>· {j.from}</small>
-                </button>
-              ))}
-              {!sources.length && <small>No loose parts</small>}
+        {!(tool && !waiting) && (
+          <div className="tw-holding">
+            <div>
+              <Square item={v.held} label="Your hands" />
+              <small>{v.held ? itemLabel(v.held) : 'Hands'}</small>
             </div>
-          )}
-          {tab === 'Carry' && held && (
-            <button className="tw-more" onClick={() => pick('')}>
-              ‹ {parts[held.part!].label} from {held.from}
-            </button>
-          )}
-          {tab !== 'Make' && !held && (
-            <div className="tw-contents">
-              {surfaces.map((surface, i) => (
-                <span key={i}>
-                  {name(f, i)} ·{' '}
-                  {surface.product
-                    ? recipes[surface.product].label
-                    : surface.loaded.map((p) => parts[p].label).join(' + ') || '—'}
+            {!waiting && info && info.spots.length > 0 && (
+              <div className="tw-here">
+                <span>
+                  {info.spots.map((s, i) => <Square key={i} item={s?.item} state={s?.state} label={`Spot ${i + 1}`} />)}
                 </span>
-              ))}
+                <small>{info.full && info.spots.length > 1 ? `${placeName(v.location!)}: full` : placeName(v.location!)}</small>
+              </div>
+            )}
+          </div>
+        )}
+        {v.days && v.round > 1 && v.slot < 1 && v.perkChosen[0] && <p className="tw-note">New today: {perkInfo(v.perkChosen[0].key).title}. {perkInfo(v.perkChosen[0].key).text}</p>}
+        {pending?.type === 'interact' && <p role="status">Sending action…</p>}
+        {(error || (!waiting && f.feedback[id])) && <p role="status">{error || f.feedback[id]}</p>}
+        {!waiting && tool ? (
+          <Tool
+            key={tool.key}
+            job={tool}
+            round={v.round}
+            starter={f.set === 0}
+            open
+            onClose={() => open('')}
+            onCommit={(work) => void send('interact', tool.key, work)}
+          />
+        ) : !waiting && v.location ? (
+          <>
+            {info?.making && <AtWork place={v.location} item={info.making} />}
+            {info?.user && <p className="tw-note">{worker(p, info.user)} is working here.</p>}
+            {info?.text && !info.user && <p className="tw-note" data-full={info.full || undefined}>{info.text}</p>}
+            <div className="tw-jobs">
+              {options.map((j) => {
+                const item = pictured(j, v.held);
+                return (
+                  <button
+                    key={j.key}
+                    data-op={j.op ?? 'build'}
+                    onClick={() => {
+                      if (blueprint(j.key, v.round, f.set === 0)) open(j.key);
+                      else void send('interact', j.key);
+                    }}
+                  >
+                    {item && <ItemIcon item={item} />}
+                    <span>{j.label}</span>
+                  </button>
+                );
+              })}
             </div>
-          )}
-        </>
-      )}
-      {job ? (
-        <Tool
-          key={job.key}
-          job={job}
-          round={v.round}
-          open={open}
-          onClose={() => setDraft('')}
-          onCommit={(work) => void send(job.key, work)}
-        />
-      ) : (
-        <div className="tw-jobs">
-          {shown.map((j) => (
-            <button
-              key={j.key}
-              disabled={!open}
-              aria-pressed={selected === j.key}
-              onClick={() => {
-                if (selected === j.key && !err) void send('');
-                else if (blueprint(j.key, v.round)) {
-                  setDraft(j.key);
-                  setError('');
-                } else void send(j.key);
-              }}
-            >
-              {j.part ? <PartIcon part={j.part} /> : null} {held ? j.to : j.label} <small>{j.duration * 6}s</small>
-              {other?.key === j.key ? ' · partner' : ''}
-            </button>
-          ))}
-        </div>
-      )}
+          </>
+        ) : null}
+      </section>
+      <nav className="tw-destinations" aria-label="Walk to">
+        {padRows(f, v.destinations).map((row, r) => (
+          <div className="tw-pad-row" key={r}>
+            {row.map((place) => {
+              const heading = (pending?.type === 'walk' ? pending.key : walk?.to) === place;
+              return (
+                <button
+                  key={place}
+                  aria-label={placeName(place)}
+                  disabled={Boolean(pending) || heading || (!walk && v.location === place)}
+                  aria-current={!walk && v.location === place ? 'location' : undefined}
+                  data-walking={heading || undefined}
+                  data-kind={kindOf(place)}
+                  onClick={() => void send('walk', place)}
+                >
+                  {padLabel(place)}
+                </button>
+              );
+            })}
+          </div>
+        ))}
+      </nav>
     </div>
   );
 }
 export function FactoryPhone(props: GameViewProps) {
-  const [lag, setLag] = useState(() => Number(sessionStorage.getItem('toy-lag')) || 0);
+  const debug = sessionStorage.getItem('factory-debug') === '1';
+  const [lag, setLag] = useState(() => (debug ? Number(sessionStorage.getItem('toy-lag')) || 0 : 0));
   const [snapshot, set] = useState<Props | null>(null);
   useEffect(() => {
     const queue = new Set<number>();
@@ -425,22 +422,24 @@ export function FactoryPhone(props: GameViewProps) {
       ) : (
         <p>Receiving workshop…</p>
       )}
-      <label className="tw-lag">
-        Test delay each way{' '}
-        <select
-          value={lag}
-          onChange={(e) => {
-            sessionStorage.setItem('toy-lag', e.target.value);
-            setLag(Number(e.target.value));
-          }}
-        >
-          {[0, 500, 1000, 2000].map((ms) => (
-            <option value={ms} key={ms}>
-              {ms} ms
-            </option>
-          ))}
-        </select>
-      </label>
+      {debug && (
+        <label className="tw-lag">
+          Test delay each way{' '}
+          <select
+            value={lag}
+            onChange={(e) => {
+              sessionStorage.setItem('toy-lag', e.target.value);
+              setLag(Number(e.target.value));
+            }}
+          >
+            {[0, 500, 1000, 2000].map((ms) => (
+              <option value={ms} key={ms}>
+                {ms} ms
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
     </>
   );
 }

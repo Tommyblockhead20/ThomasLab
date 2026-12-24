@@ -44,6 +44,7 @@ import {
   type Board,
   type BuildingDef,
 } from '../../shared/zoning-rules';
+import { ACHIEVEMENT_TARGETS, type EarnedAchievement } from '../../shared/achievements';
 import { BaseGame, GameError, clampInt, type GameContext, type GameModule } from '../framework/game';
 
 /** Scores are cash × this, so $57 shows as 5700 points next to other games. */
@@ -644,7 +645,7 @@ export class Zoning extends BaseGame {
   private finishGame() {
     if (this.phase === 'end') return;
     const ids = this.ctx.ids();
-    for (const id of ids) this.ctx.addScore(id, Math.max(0, this.cashOf(id) * SCORE_MULT));
+    for (const id of ids) this.ctx.addScore(id, this.cashOf(id) * SCORE_MULT);
     const ranked = ids.slice().sort((a, b) => this.cashOf(b) - this.cashOf(a));
     // "Worst neighbor": total income your buildings take away from other players' buildings right now.
     for (const [i, c] of this.board.cells.entries()) {
@@ -676,9 +677,25 @@ export class Zoning extends BaseGame {
       { label: 'Plot fights won', value: this.stats.get(id)!.won },
       { label: 'Rivals next door', value: rivalsNext(this.board, id) },
     ]]));
+    const T = ACHIEVEMENT_TARGETS;
+    const topCash = ranked.length ? this.cashOf(ranked[0]) : 0;
+    const winners = ranked.filter(id => this.cashOf(id) === topCash);
+    const leader = winners.map(id => this.name(id)).join(' and ');
+    const achievements = Object.fromEntries(
+      ids.map((id) => {
+        const list: EarnedAchievement[] = [];
+        const cash = this.cashOf(id);
+        const fights = this.stats.get(id)?.won ?? 0;
+        if (cash >= T.zo_tycoon_cash) list.push({ id: 'zo_tycoon', value: cash });
+        if (ids.length >= 3 && cash === topCash && topCash > 0 && this.goalResults.find((g) => g.id === id)?.met) list.push('zo_planner');
+        if (fights >= T.zo_shark_auctions) list.push({ id: 'zo_shark', value: fights });
+        return [id, list];
+      }),
+    );
     this.ctx.finish({
       stats,
-      headline: `${this.name(ranked[0])} owns the town: ${money(this.cashOf(ranked[0]))}`,
+      achievements,
+      headline: `${leader} ${winners.length === 1 ? 'wins with' : 'tie with'} ${money(topCash)}`,
       awards,
       verdict: ranked.map((id) => `${this.name(id)} ${money(this.cashOf(id))}`).join(' · '),
     });

@@ -1,14 +1,19 @@
 // The presentation screen: lobby, game stage, results and host controls.
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import QRCode from 'qrcode';
 import { currentPace, GAMES, GAME_BY_ID, timeLabel, roundsLabel } from '../../shared/games';
 import type { Snapshot } from '../../shared/types';
 import { clearHost, getNet, loadHost, saveHost, useNet } from '../net';
-import { audioPrefs, narrate, playSfx, skipNarration, unlockAudio } from '../audio';
+import { NARRATOR_NAME, audioPrefs, narrate, playSfx, skipNarration, unlockAudio } from '../audio';
+import { Character } from '../ui/character';
 import { Avatar, Modal, Presenter, ResultsView, Timer } from '../ui/common';
 import { CLIENT_GAMES } from '../games';
-import { GlobalOptions, SettingsPanel } from '../ui/settings';
+import { TIPS } from '../../shared/tips';
+import { BotOptions, GroupProfile, PlayOptions, SettingsPanel, hasBotOptions } from '../ui/settings';
 import { PackLogo } from '../ui/PackLogo';
+import { graphics, useClassic } from '../ui/graphics';
+import { PartyStage } from '../ui/PartyStage';
+import { Cast } from '../ui/Cast';
 import { Backdrop, FxLayer, callout, phaseKey, sfxVisual, useSceneChange } from '../ui/fx';
 
 export function joinUrl(code: string, lanHost?: string) {
@@ -75,7 +80,7 @@ export function HostApp() {
         skipTimer = window.setTimeout(() => void getNet().host('skipNarration').catch(() => {}), 150);
         return;
       }
-      narrate(e.text, e.interrupt);
+      narrate(e.text, e.interrupt, e.hello);
     };
     net.onSfx = (n) => {
       playSfx(n);
@@ -117,7 +122,7 @@ export function HostApp() {
       <div className="center-page">
         <Logo big />
         <p>{hostError ?? error ?? (connected ? 'Opening a room…' : 'Connecting to the game server…')}</p>
-        {(hostError || error) && (
+        {(hostError || error) && ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname) && (
           <p className="small">
             If you are running it yourself, start the server with <code>npm run dev</code> in the PartyGame folder.
           </p>
@@ -161,6 +166,50 @@ function Logo({ big = false }: { big?: boolean }) {
   return <PackLogo size={big ? 'lg' : 'md'} />;
 }
 
+const SHELF = GAMES.filter((g) => !g.hidden);
+const HIDDEN = GAMES.filter((g) => g.hidden);
+/** Extra games stay off the lobby shelf unless switched on in Settings. Kept per TV. */
+function useShowHidden() {
+  const [on, setOn] = useState(() => localStorage.getItem('pp-show-hidden') === '1');
+  useEffect(() => {
+    const sync = () => setOn(localStorage.getItem('pp-show-hidden') === '1');
+    window.addEventListener('pp-show-hidden', sync);
+    return () => window.removeEventListener('pp-show-hidden', sync);
+  }, []);
+  const set = (v: boolean) => (localStorage.setItem('pp-show-hidden', v ? '1' : '0'), window.dispatchEvent(new Event('pp-show-hidden')));
+  return [on, set] as const;
+}
+
+/**
+ * Lobby shelf layout: one row of posters while every title and detail line fits on a single line, two rows when
+ * any would wrap, and a vertical list when even two rows are too tight. Re-measured on resize and font load.
+ */
+type ShelfFit = 'one' | 'two' | 'list';
+function useShelfFit(count: number) {
+  const ref = useRef<HTMLElement>(null);
+  const [width, setWidth] = useState(0);
+  // The fit is kept with the width and count it was measured at; anything else starts over from one row.
+  const key = `${width}:${count}`;
+  const [measured, setMeasured] = useState<{ key: string; fit: ShelfFit }>({ key: '', fit: 'one' });
+  const fit = measured.key === key ? measured.fit : 'one';
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const ro = new ResizeObserver(([e]) => setWidth(Math.round(e.contentRect.width)));
+    ro.observe(el);
+    void document.fonts?.ready.then(() => setWidth((w) => w + 0.001));
+    return () => ro.disconnect();
+  }, []);
+  // Steps down before paint: one row, then two, then the list.
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el || fit === 'list') return;
+    const lines = el.querySelectorAll<HTMLElement>('.poster b, .poster small');
+    if ([...lines].some((t) => t.scrollWidth > t.clientWidth + 1)) setMeasured({ key, fit: fit === 'one' ? 'two' : 'list' });
+  }, [fit, key]);
+  return [ref, fit] as const;
+}
+
 function Lobby({ snap }: { snap: Snapshot }) {
   const [qr, setQr] = useState<string>('');
   const [err, setErr] = useState<string | null>(null);
@@ -168,6 +217,7 @@ function Lobby({ snap }: { snap: Snapshot }) {
   const [touched, setTouched] = useState(false);
   const [tick, setTick] = useState(0);
   const [lanHost, setLanHost] = useState<string>();
+  const [showHidden] = useShowHidden();
   useEffect(() => {
     if (!['localhost', '127.0.0.1', '[::1]'].includes(location.hostname) || import.meta.env.VITE_SEEKTOPIA_LOCAL !== '1') return;
     const abort = new AbortController();
@@ -189,7 +239,9 @@ function Lobby({ snap }: { snap: Snapshot }) {
     const t = setInterval(() => setTick((x) => x + 1), 4500);
     return () => clearInterval(t);
   }, [attract]);
-  const meta = attract ? GAMES[tick % GAMES.length] : GAME_BY_ID[snap.gameId];
+  const meta = attract ? SHELF[tick % SHELF.length] : GAME_BY_ID[snap.gameId];
+  const shelfGames = GAMES.filter((g) => showHidden || !g.hidden || g.id === meta.id);
+  const [shelfRef, shelfFit] = useShelfFit(shelfGames.length);
   const tooFew = n < meta.players[0],
     tooMany = n > meta.players[1];
   const pick = (id: string) => {
@@ -198,6 +250,33 @@ function Lobby({ snap }: { snap: Snapshot }) {
     void getNet().host('selectGame', { gameId: id });
   };
   const pal = { '--bg': meta.palette.bg, '--bg2': meta.palette.bg2, '--accent': meta.palette.accent, '--accent2': meta.palette.accent2, '--ink': meta.palette.ink } as React.CSSProperties;
+  /** The players as separate little pictures: without 3D, and while nobody is here yet. */
+  const flatPlayers = (
+    <div className="lobby-players">
+        {snap.players.map((p) => (
+          <div key={p.id} className={`lobby-player${snap.trackWins && p.wins && p.wins === topWins ? ' leader' : ''}`}>
+            {snap.trackWins && p.wins != null && p.wins === topWins && p.wins > 0 && <span className="crown" aria-label="In the lead" />}
+            <div className={`lobby-char${p.connected ? '' : ' dim'}`} title={p.name}>
+              <Character p={p} size={84} />
+              {p.vip && <em className="avatar-badge">★</em>}
+            </div>
+            <div className="avatar-name" style={{ '--pc': p.color } as React.CSSProperties}>{p.name}</div>
+            {snap.trackWins && <span className="win-count">{p.wins ?? 0} win{p.wins === 1 ? '' : 's'}</span>}
+            <button className="kick" aria-label={`Remove ${p.name}`} title={`Remove ${p.name}`} onClick={() => getNet().host('kick', { id: p.id })}>
+              ×
+            </button>
+          </div>
+        ))}
+        {Array.from({ length: Math.max(0, Math.min(snap.maxPlayers, meta.players[0]) - n) }, (_, i) => (
+          <div key={i} className="lobby-player empty">
+            <div className="avatar md">
+              <div className="avatar-face">?</div>
+            </div>
+          </div>
+        ))}
+        {n === 0 && <span className="lobby-wait">Waiting for players</span>}
+      </div>
+  );
   return (
     <div className="lobby2">
       <header className="lobby2-top">
@@ -256,8 +335,13 @@ function Lobby({ snap }: { snap: Snapshot }) {
         </div>
       </section>
 
-      <nav className="shelf" aria-label="Games">
-        {GAMES.map((g, i) => (
+      <nav
+        ref={shelfRef}
+        className={`shelf shelf-${shelfFit}`}
+        style={{ ['--cols' as any]: shelfFit === 'one' ? shelfGames.length : Math.ceil(shelfGames.length / 2) }}
+        aria-label="Games"
+      >
+        {shelfGames.map((g, i) => (
           <button
             key={g.id}
             className={`poster pick-${g.id} ${g.id === meta.id ? 'on' : ''} ${n > 0 && (n < g.players[0] || n > g.players[1]) ? 'blocked' : ''}`}
@@ -283,26 +367,17 @@ function Lobby({ snap }: { snap: Snapshot }) {
 
       <footer className="lobby2-players">
         {snap.interrupted && <div className="code-label">The server restarted during {snap.interrupted}. Everyone is still here, so start it again when ready.</div>}
-        <div className="lobby-players">
-          {snap.players.map((p) => (
-            <div key={p.id} className={`lobby-player${snap.trackWins && p.wins && p.wins === topWins ? ' leader' : ''}`}>
-              {snap.trackWins && p.wins != null && p.wins === topWins && p.wins > 0 && <span className="crown" aria-label="In the lead" />}
-              <Avatar p={p} badge={p.vip ? '★' : undefined} />
+        {n > 0 ? (
+          <PartyStage guests={snap.players.map((p) => ({ p }))} mode="lobby" flat={flatPlayers} label={(p) => (
+            <div className={`lobby-player${snap.trackWins && p.wins && p.wins === topWins ? ' leader' : ''}${p.connected ? '' : ' dim'}`}>
+              <div className="avatar-name" style={{ '--pc': p.color } as React.CSSProperties}>{p.vip ? '★ ' : ''}{p.name}</div>
               {snap.trackWins && <span className="win-count">{p.wins ?? 0} win{p.wins === 1 ? '' : 's'}</span>}
               <button className="kick" aria-label={`Remove ${p.name}`} title={`Remove ${p.name}`} onClick={() => getNet().host('kick', { id: p.id })}>
                 ×
               </button>
             </div>
-          ))}
-          {Array.from({ length: Math.max(0, Math.min(snap.maxPlayers, meta.players[0]) - n) }, (_, i) => (
-            <div key={i} className="lobby-player empty">
-              <div className="avatar md">
-                <div className="avatar-face">?</div>
-              </div>
-            </div>
-          ))}
-          {n === 0 && <span className="lobby-wait">Waiting for players</span>}
-        </div>
+          )} />
+        ) : flatPlayers}
       </footer>
 
       {opts && (
@@ -316,7 +391,6 @@ function Lobby({ snap }: { snap: Snapshot }) {
             ))}
           </ul>
           {meta.settings.length > 0 && <SettingsPanel snap={snap} />}
-          <p className="small">Room-wide options (pace, sound, content, bots) are under Settings, bottom right.</p>
           {snap.gameId === 'whoknew' && <p className="small">Players who skipped the profile questions won't be featured.</p>}
         </Modal>
       )}
@@ -336,6 +410,8 @@ function useStandingsCallouts(snap: Snapshot) {
     const sorted = [...ps].sort((a, b) => b.score - a.score);
     const top = sorted[0];
     const tie = sorted[1].score === top.score && top.score > 0;
+    // The dethroning is its own full-screen scene. Say it on the reveal that follows instead of over the top of it.
+    if (snap.view?.phase === 'dethrone') return;
     const now = { scores: new Map(ps.map((p) => [p.id, p.score])), leader: tie ? null : top.id, tie };
     const was = prev.current;
     prev.current = now;
@@ -368,8 +444,11 @@ function Stage({ snap }: { snap: Snapshot }) {
         <div className="stage-code">
           Join: <b>{snap.code}</b>
         </div>
+        {snap.introReady && snap.introReady.need > 0 && <div className="stage-ready">Read it? Tap Got it · {snap.introReady.count}/{snap.introReady.need}</div>}
         <Timer timer={snap.timer} big tick />
       </header>
+      <PhaseTip snap={snap} />
+      <Cast snap={snap} main={main} />
       <main className={`stage-main scene phase-${snap.view?.phase ?? 'none'}`} ref={main}>{snap.view?.phase === 'error' ? <p>This screen broke. The game is fine; the next screen will load.</p> : <G.Screen snap={snap} view={snap.view} />}</main>
       {snap.paused && (
         <div className="paused">
@@ -540,9 +619,10 @@ function SettingsFab({ snap }: { snap: Snapshot }) {
   );
 }
 
-/** Everything that isn't specific to one game: pace, size, sound, screen, content, bots, code, win tracker. */
+/** Everything that isn't specific to one game, in columns by theme so it all fits on one screen. */
 function SettingsModal({ snap, onClose }: { snap: Snapshot; onClose: () => void }) {
   const prefs = useAudioPrefs();
+  const classic = useClassic();
   const [full, setFull] = useState(!!document.fullscreenElement);
   useEffect(() => {
     const on = () => setFull(!!document.fullscreenElement);
@@ -551,6 +631,7 @@ function SettingsModal({ snap, onClose }: { snap: Snapshot; onClose: () => void 
   }, []);
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [showHidden, setShowHidden] = useShowHidden();
   const run = (cmd: 'setRoom' | 'setPace' | 'lock', data: unknown) =>
     getNet()
       .host(cmd, data)
@@ -567,72 +648,119 @@ function SettingsModal({ snap, onClose }: { snap: Snapshot; onClose: () => void 
       .finally(() => setBusy(false));
   };
   return (
-    <Modal onClose={onClose}>
+    <Modal onClose={onClose} wide>
       <h2>Settings</h2>
-      <div className="room-grid">
-        <span className="next-label">Pace</span>
-        <div role="radiogroup" aria-label="Pace for every game" className="room-row">
-          {(['fast', 'normal', 'slow'] as const).map((p) => (
-            <button key={p} role="radio" aria-checked={pace === p} className={`mode-chip ${pace === p ? 'on' : ''}`} onClick={() => run('setPace', { pace: p })}>
-              {p === 'fast' ? 'Fast' : p === 'normal' ? 'Normal' : 'Relaxed'}
-            </button>
-          ))}
-          {pace === null && <small className="next-note">custom</small>}
-        </div>
+      <div className="set-cols">
+        <section>
+          <h3>Gameplay</h3>
+          <div className="setting" role="radiogroup" aria-label="Pace for every game">
+            <span title="Presets for each game’s timing settings">Game pace{pace === null && ' (custom)'}</span>
+            <div className="set-row">
+              {(['fast', 'normal', 'slow'] as const).map((p) => (
+                <button key={p} role="radio" aria-checked={pace === p} className={`mode-chip ${pace === p ? 'on' : ''}`} onClick={() => run('setPace', { pace: p })}>
+                  {p === 'fast' ? 'Fast' : p === 'normal' ? 'Normal' : 'Relaxed'}
+                </button>
+              ))}
+            </div>
+          </div>
+          <PlayOptions snap={snap} />
+        </section>
 
-        <span className="next-label">Max players</span>
-        <div className="room-row stepper">
-          <button className="mode-chip" aria-label="Fewer" disabled={snap.maxPlayers <= Math.max(2, n)} onClick={() => run('setRoom', { maxPlayers: snap.maxPlayers - 1 })}>−</button>
-          <b>{snap.maxPlayers}</b>
-          <button className="mode-chip" aria-label="More" disabled={snap.maxPlayers >= 16} onClick={() => run('setRoom', { maxPlayers: snap.maxPlayers + 1 })}>+</button>
-          <label className="check">
-            <input type="checkbox" checked={snap.locked} onChange={(e) => run('lock', { locked: e.target.checked })} /> Lock room
+        <section>
+          <h3>Sound</h3>
+          <div className="setting">
+            <span>Volume</span>
+            <input type="range" min={0} max={100} value={Math.round(prefs.volume * 100)} onChange={(e) => prefs.setVolume(Number(e.target.value) / 100)} onPointerUp={() => playSfx('join')} aria-label="Volume" />
+            <div className="set-row">
+              <button className={`mode-chip ${prefs.muted ? '' : 'on'}`} onClick={() => prefs.setMuted(!prefs.muted)}>{prefs.muted ? 'Muted' : 'Sound on'}</button>
+              <button className={`mode-chip ${prefs.music ? 'on' : ''}`} onClick={() => prefs.setMusic(!prefs.music)}>Music</button>
+            </div>
+          </div>
+          <label className="setting">
+            <span>Narrator</span>
+            <select value={prefs.narrator} onChange={(e) => prefs.setNarrator(e.target.value as typeof prefs.narrator)}>
+              {(['both', 'voice', 'captions', 'skip'] as const).map((m) => <option key={m} value={m}>{NARRATOR_LABEL[m]}</option>)}
+            </select>
           </label>
-        </div>
+          <div className="setting" role="radiogroup" aria-label="Narrator voice">
+            <span>Voice</span>
+            <div className="set-row">
+              {(['rita', 'bob'] as const).map((w) => (
+                <button key={w} role="radio" aria-checked={prefs.who === w} className={`mode-chip ${prefs.who === w ? 'on' : ''}`} onClick={() => prefs.setWho(w)}>{NARRATOR_NAME[w]}</button>
+              ))}
+            </div>
+          </div>
+        </section>
 
-        <span className="next-label">Volume</span>
-        <div className="room-row">
-          <input type="range" min={0} max={100} value={Math.round(prefs.volume * 100)} onChange={(e) => prefs.setVolume(Number(e.target.value) / 100)} onPointerUp={() => playSfx('join')} aria-label="Volume" />
-          <button className={`mode-chip ${prefs.muted ? '' : 'on'}`} onClick={() => prefs.setMuted(!prefs.muted)}>{prefs.muted ? 'Muted' : 'Sound'}</button>
-          <button className={`mode-chip ${prefs.music ? 'on' : ''}`} onClick={() => prefs.setMusic(!prefs.music)}>Music</button>
-        </div>
+        <section>
+          <h3>Room</h3>
+          <div className="setting">
+            <span>Code</span>
+            <div className="set-row">
+              <b className="set-code">{snap.code}</b>
+              <button className="mode-chip" disabled={busy} onClick={newCode}>New code</button>
+            </div>
+          </div>
+          <div className="setting">
+            <span>Max players</span>
+            <div className="set-row">
+              <button className="mode-chip" aria-label="Fewer" disabled={snap.maxPlayers <= Math.max(2, n)} onClick={() => run('setRoom', { maxPlayers: snap.maxPlayers - 1 })}>−</button>
+              <b className="set-count">{snap.maxPlayers}</b>
+              <button className="mode-chip" aria-label="More" disabled={snap.maxPlayers >= 16} onClick={() => run('setRoom', { maxPlayers: snap.maxPlayers + 1 })}>+</button>
+              <button className={`mode-chip ${snap.locked ? 'on' : ''}`} aria-pressed={snap.locked} onClick={() => run('lock', { locked: !snap.locked })}>{snap.locked ? 'Locked' : 'Lock room'}</button>
+            </div>
+          </div>
+          <div className="setting">
+            <span>Win tracker</span>
+            <div className="set-row">
+              <button className={`mode-chip ${snap.trackWins ? 'on' : ''}`} onClick={() => run('setRoom', { trackWins: !snap.trackWins })}>{snap.trackWins ? 'On' : 'Off'}</button>
+              {snap.trackWins && <button className="mode-chip" onClick={() => run('setRoom', { resetWins: true })}>Reset wins</button>}
+            </div>
+          </div>
+          {snap.group?.available && <GroupProfile name={snap.group.name} />}
+        </section>
 
-        <span className="next-label">Narrator</span>
-        <div role="radiogroup" aria-label="Narrator" className="room-row">
-          {(['both', 'voice', 'captions', 'skip'] as const).map((m) => (
-            <button key={m} role="radio" aria-checked={prefs.narrator === m} className={`mode-chip ${prefs.narrator === m ? 'on' : ''}`} onClick={() => prefs.setNarrator(m)}>
-              {NARRATOR_LABEL[m]}
-            </button>
-          ))}
-        </div>
+        <section>
+          <h3>Screen</h3>
+          <div className="setting">
+            <span>Motion</span>
+            <div className="set-row">
+              <button className={`mode-chip ${prefs.calm ? '' : 'on'}`} onClick={() => prefs.setCalm(false)}>Full</button>
+              <button className={`mode-chip ${prefs.calm ? 'on' : ''}`} onClick={() => prefs.setCalm(true)}>Calm</button>
+            </div>
+          </div>
+          <div className="setting">
+            <span title="Classic draws everything flat. Try it if the TV stutters.">Graphics</span>
+            <div className="set-row">
+              <button className={`mode-chip ${classic ? '' : 'on'}`} onClick={() => graphics.setClassic(false)}>3D</button>
+              <button className={`mode-chip ${classic ? 'on' : ''}`} onClick={() => graphics.setClassic(true)}>Classic 2D</button>
+            </div>
+          </div>
+          <div className="setting">
+            <span>Window</span>
+            <div className="set-row">
+              <button className={`mode-chip ${full ? 'on' : ''}`} onClick={() => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.())}>
+                {full ? 'Exit fullscreen' : 'Fullscreen'}
+              </button>
+            </div>
+          </div>
+          {HIDDEN.length > 0 && (
+            <div className="setting">
+              <span title={HIDDEN.map((g) => g.title).join(', ')}>Extra games</span>
+              <div className="set-row">
+                <button className={`mode-chip ${showHidden ? 'on' : ''}`} onClick={() => setShowHidden(!showHidden)}>{showHidden ? 'Shown' : 'Hidden'}</button>
+              </div>
+            </div>
+          )}
+        </section>
 
-        <span className="next-label">Motion</span>
-        <div className="room-row">
-          <button className={`mode-chip ${prefs.calm ? '' : 'on'}`} onClick={() => prefs.setCalm(false)}>Full</button>
-          <button className={`mode-chip ${prefs.calm ? 'on' : ''}`} onClick={() => prefs.setCalm(true)}>Calm</button>
-        </div>
-
-        <span className="next-label">Screen</span>
-        <div className="room-row">
-          <button className={`mode-chip ${full ? 'on' : ''}`} onClick={() => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.())}>
-            {full ? 'Exit fullscreen' : 'Fullscreen'}
-          </button>
-        </div>
-
-        <span className="next-label">Win tracker</span>
-        <div className="room-row">
-          <button className={`mode-chip ${snap.trackWins ? 'on' : ''}`} onClick={() => run('setRoom', { trackWins: !snap.trackWins })}>{snap.trackWins ? 'On' : 'Off'}</button>
-          {snap.trackWins && <button className="mode-chip" onClick={() => run('setRoom', { resetWins: true })}>Reset wins</button>}
-        </div>
-
-        <span className="next-label">Code</span>
-        <div className="room-row">
-          <b className="room-code">{snap.code}</b>
-          <button className="mode-chip" disabled={busy} onClick={newCode}>New code</button>
-          <small className="next-note">Everyone has to rejoin with the new code.</small>
-        </div>
+        {hasBotOptions(snap) && (
+          <section>
+            <h3>Bots</h3>
+            <BotOptions snap={snap} />
+          </section>
+        )}
       </div>
-      <GlobalOptions snap={snap} />
       {err && <p className="error">{err}</p>}
     </Modal>
   );
@@ -706,4 +834,26 @@ export function ModeSwitch({ meta, settings }: { meta: (typeof GAMES)[number]; s
       ))}
     </div>
   );
+}
+
+/** The first time a phase with a tip comes up in a game, show the tip for a while. Later times stay quiet. */
+function PhaseTip({ snap }: { snap: Snapshot }) {
+  const seen = useRef({ seq: -1, phases: new Set<string>() });
+  const [tip, setTip] = useState<string | null>(null);
+  const phase: string | undefined = snap.view?.phase;
+  useEffect(() => {
+    if (seen.current.seq !== snap.gameSeq) seen.current = { seq: snap.gameSeq, phases: new Set() };
+    const villain: string | undefined = snap.view?.villain;
+    const text = phase && TIPS[snap.gameId]?.[phase]?.replace(/murderer/g, villain ?? 'murderer');
+    if (!text || seen.current.phases.has(phase)) return;
+    seen.current.phases.add(phase);
+    setTip(text);
+  }, [snap.gameSeq, snap.gameId, phase]);
+  useEffect(() => {
+    if (!tip) return;
+    const t = window.setTimeout(() => setTip(null), 10000);
+    return () => window.clearTimeout(t);
+  }, [tip]);
+  if (!tip) return null;
+  return <div className="phase-tip" role="status"><b>Tip</b> {tip}</div>;
 }

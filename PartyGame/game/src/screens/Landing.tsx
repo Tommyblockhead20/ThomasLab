@@ -78,7 +78,7 @@ export function Landing() {
             <i className="ts-catcher" />
             {wheels(3)}
           </li>
-          {GAMES.map(car)}
+          {GAMES.filter((g) => !g.hidden).map(car)}
         </ul>
       </section>
       <footer className="landing-foot">

@@ -12,8 +12,10 @@
 // Scoring: 100 for a correct pick, partial credit for rankings,
 // matching and multi-selects, accuracy-based credit (plus a closest-guess bonus) for numbers. Opinion
 // questions pay whoever agreed with the room.
+import { adultOk, adultOnly, type Rating } from '../../shared/types';
 import type { Rng } from '../../shared/rng';
 import { BANK, BANK_BY_ID, bankForPhone, bankKey, fillCity, generationOf, NA, SKIP, type BankQ, type Generation } from '../../shared/whoknew-bank';
+import { ACHIEVEMENT_TARGETS, type EarnedAchievement } from '../../shared/achievements';
 import { BaseGame, GameError, leaders, type GameContext, type GameModule } from '../framework/game';
 import { botDumb, botGood, botSkill, botSpread } from '../framework/bots';
 import { LANDMARKS, miles, type Place } from '../places';
@@ -124,7 +126,7 @@ export interface Gen {
   rng: Rng;
   people: Person[];
   today: Date;
-  rating: 'family' | 'mature';
+  rating: Rating;
   /** Bank questions usable as trivia right now. */
   bank: BankQ[];
   /** The room's shared city, when most players live in one. */
@@ -854,7 +856,7 @@ const yearSpread = (people: Person[]) => {
 
 /** Which bank questions fit this room at all (rating, city, generation). */
 function bankFits(q: BankQ, people: Person[], rating: string, city: string | null): boolean {
-  if (q.mature && rating !== 'mature') return false;
+  if (q.mature && !adultOk(rating)) return false;
   if (q.city && !city) return false;
   if (q.gens) {
     // Fits if at least two thirds of the known birth years fall in one of its generations.
@@ -931,6 +933,9 @@ export class WhoKnew extends BaseGame {
   /** Running head start per player from the questions planned so far (see EDGE). */
   edge = new Map<string, number>();
   usedOpinions: Set<string>;
+  private opinionsThisGame = new Set<string>();
+  /** Bank questions this group has been asked about themselves, oldest first. The basics (birthday, height, places) aren't in the bank, so they always come back. */
+  private groupAsks: Set<string>;
   usedQuestions: Set<string>;
   today = new Date();
   /** 2-player co-op team score and the most it could have been. */
@@ -945,6 +950,7 @@ export class WhoKnew extends BaseGame {
     for (const id of ctx.ids()) this.stats.set(id, { right: 0, asked: 0, featuredHit: 0, featured: 0, estimates: 0, estPts: 0 });
     this.usedOpinions = ctx.used('whoknew-opinion');
     this.usedQuestions = ctx.used('whoknew-q');
+    this.groupAsks = ctx.used('whoknew-ask');
     const target = Number(ctx.settings.questions) || 15;
     const base = Math.floor(target / ROUNDS);
     this.sizes = Array.from({ length: ROUNDS }, (_, i) => base + (i >= ROUNDS - (target % ROUNDS) ? 1 : 0));
@@ -990,7 +996,8 @@ export class WhoKnew extends BaseGame {
     const answeredBy = (q: BankQ) => people.filter((x) => hasBankAnswer(x, q)).length;
     const fits = BANK.filter((q) => bankFits(q, people, this.ctx.global.rating, city) && !this.askedBank.has(q.id) && !(q.same && this.askedBank.has(q.same)) && !BANK.some((x) => x.same === q.id && this.askedBank.has(x.id)) && (!opening || !q.later) && answeredBy(q) < people.length / 2 && !(twin(q) && answeredBy(twin(q)!) >= people.length / 2));
     // Prefer questions not asked lately; fall back to the least recently asked when the room has run through them.
-    const recent = WhoKnew.recentAsks;
+    // What this group has had counts as more recent than what other rooms on this server had.
+    const recent = [...WhoKnew.recentAsks.filter((id) => !this.groupAsks.has(id)), ...this.groupAsks];
     const age = (q: BankQ) => recent.lastIndexOf(q.id); // -1 = not recent
     const unseen = fits.filter((q) => age(q) < 0);
     const cands = unseen.length >= count + 2 ? unseen : [...unseen, ...fits.filter((q) => age(q) >= 0).sort((a, b) => age(a) - age(b)).slice(0, count + 2 - unseen.length)];
@@ -1018,6 +1025,8 @@ export class WhoKnew extends BaseGame {
     for (const id of this.askList) {
       this.askedBank.add(id);
       WhoKnew.recentAsks = [...WhoKnew.recentAsks.filter((x) => x !== id), id].slice(-150);
+      this.groupAsks.delete(id);
+      this.groupAsks.add(id);
       if (BANK_BY_ID[id].kind === 'text') this.textAsked++;
     }
     this.fresh = new Set(this.askList);
@@ -1061,7 +1070,7 @@ export class WhoKnew extends BaseGame {
       people,
       today: this.today,
       rating: this.ctx.global.rating,
-      bank: BANK.filter((q) => (!q.mature || this.ctx.global.rating === 'mature') && (!q.city || city)),
+      bank: BANK.filter((q) => (!q.mature || adultOk(this.ctx.global.rating)) && (!q.city || city)),
       city,
       round: this.round,
     };
@@ -1163,7 +1172,12 @@ export class WhoKnew extends BaseGame {
     }
     this.shortfall = Math.max(0, size - wantOpinion - chosen.length);
     // Opinion questions need no answers, so they also fill any gap.
-    const opinionPool = this.ctx.rng.shuffle(OPINIONS.filter((o) => (!o.mature || this.ctx.global.rating === 'mature') && !this.usedOpinions.has(o.id)));
+    const canAsk = OPINIONS.filter((o) => !o.mature || adultOk(this.ctx.global.rating));
+    // This group has had them all: start over, apart from the ones asked earlier in this game.
+    if (canAsk.filter((o) => !this.usedOpinions.has(o.id)).length < size - chosen.length) for (const o of canAsk) if (!this.opinionsThisGame.has(o.id)) this.usedOpinions.delete(o.id);
+    const opinionPool = this.ctx.rng.shuffle(canAsk.filter((o) => !this.usedOpinions.has(o.id)));
+    // 18+ only rooms draw the spicy opinions first and fall back to clean ones when those run out.
+    if (adultOnly(this.ctx.global.rating)) opinionPool.sort((a, b) => Number(!!b.mature) - Number(!!a.mature));
     const opinions: Question[] = [];
     // Small rooms: an opinion vote between 2-3 people is nearly always a tie or a sure thing, so it barely
     // separates scores. Cap them (2 players: 1 per round, 3 players: 2) and let a short round stay short.
@@ -1194,7 +1208,10 @@ export class WhoKnew extends BaseGame {
   private ask(): void {
     const q = this.q!;
     this.usedQuestions.add(q.key);
-    if (q.category === 'opinion') this.usedOpinions.add(q.key.slice(3));
+    if (q.category === 'opinion') {
+      this.usedOpinions.add(q.key.slice(3));
+      this.opinionsThisGame.add(q.key.slice(3));
+    }
     this.answers.clear();
     this.brakeGuess = null;
     this.outcome = null;
@@ -1418,6 +1435,29 @@ export class WhoKnew extends BaseGame {
     }
     const est = ids.filter((id) => st(id).estimates > 0).sort((a, b) => st(b).estPts / st(b).estimates - st(a).estPts / st(a).estimates);
     if (est[0]) awards.push({ title: 'Human Calculator', playerId: est[0], detail: 'Best at estimates and math.', icon: '🧮' });
+    const T = ACHIEVEMENT_TARGETS;
+    const allIds = this.ctx.ids();
+    const maxScore = Math.max(0, ...allIds.map((id) => this.ctx.scores.get(id) ?? 0));
+    const buildAch = (coopPct?: number) =>
+      Object.fromEntries(
+        allIds.map((id) => {
+          const list: EarnedAchievement[] = [];
+          if (coopPct !== undefined) {
+            if (coopPct >= T.wk_coop_pct) list.push({ id: 'wk_win', value: coopPct });
+          } else if (allIds.length >= 3 && maxScore > 0 && (this.ctx.scores.get(id) ?? 0) === maxScore) {
+            list.push('wk_win');
+          }
+          if (st(id).asked >= T.wk_sharp_min_asked) {
+            const hitPct = Math.round((100 * st(id).right) / st(id).asked);
+            if (hitPct >= T.wk_sharp_pct) list.push({ id: 'wk_sharp', value: hitPct });
+          }
+          if (st(id).featured >= T.wk_enigma_min_featured) {
+            const featPct = Math.round((100 * st(id).featuredHit) / st(id).featured);
+            if (featPct <= T.wk_enigma_max_pct) list.push({ id: 'wk_enigma', value: featPct });
+          }
+          return [id, list];
+        }),
+      );
     if (this.coop && this.teamMax > 0) {
       const pct = Math.round((100 * this.teamTotal) / this.teamMax);
       const verdict = pct >= 75 ? 'Practically telepathic.' : pct >= 55 ? 'You know each other well.' : pct >= 35 ? 'Room to grow.' : 'Strangers on a train.';
@@ -1427,7 +1467,7 @@ export class WhoKnew extends BaseGame {
         { label: 'Team score', value: `${this.teamTotal} / ${this.teamMax}` },
         { label: 'You got right', value: `${st(id).right} of ${st(id).asked}` },
       ]]));
-      return this.ctx.finish({ headline: `Team score ${this.teamTotal} / ${this.teamMax} (${pct}%). ${verdict}`, awards, stats, recap: this.recap() });
+      return this.ctx.finish({ headline: `Team score ${this.teamTotal} / ${this.teamMax} (${pct}%). ${verdict}`, awards, stats, achievements: buildAch(pct), recap: this.recap() });
     }
     const stats = Object.fromEntries(this.ctx.ids().map((id) => [id, [
       { label: 'Right answers', value: st(id).right },
@@ -1436,7 +1476,7 @@ export class WhoKnew extends BaseGame {
       { label: 'Estimate points', value: st(id).estPts },
     ]]));
     const top = [...this.ctx.ids()].sort((a, b) => (this.ctx.scores.get(b) ?? 0) - (this.ctx.scores.get(a) ?? 0))[0];
-    this.ctx.finish({ headline: top ? `${this.ctx.name(top)} knows this room best` : 'Game over', awards, stats, recap: this.recap() });
+    this.ctx.finish({ headline: top ? `${this.ctx.name(top)} knows this room best` : 'Game over', awards, stats, achievements: buildAch(), recap: this.recap() });
   }
 
   // ---- views ----

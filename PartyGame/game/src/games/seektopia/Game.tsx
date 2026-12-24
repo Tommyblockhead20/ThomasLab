@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { Snapshot } from '../../../shared/types';
 import { BIOME_NAMES, blockDistance, boardingTag, continueWalk, footOnlyPasses, walkingLeg, hexDistance, laterStops, MODES, regionalModeSpeed, routeTable, serviceDeparture, serviceLegs, servicePhase, STREET_WIDTH_LABEL, townRoute, type Mode, type Route } from '../../../shared/seektopia-atlas';
-import { makeSketch, QUESTION_CATEGORIES, REWARDS, RHYME_WORD_COUNT, type Category } from '../../../shared/seektopia-clues';
+import { makeSketch, QUESTION_CATEGORIES, questionDraw, RHYME_WORD_COUNT, type Category } from '../../../shared/seektopia-clues';
 import { cardFloor, CURSES, type Card } from '../../../shared/seektopia-cards';
 import type { Channel, Decision, HiderView, PublicCurse, PublicView, SeektopiaView } from '../../../shared/seektopia-view';
 import type { GameViewProps } from '..';
@@ -13,7 +13,8 @@ const timestr = (seconds: number) => {
   const n = Math.max(0, Math.ceil(seconds));
   return Math.floor(n / 60) + ':' + String(n % 60).padStart(2, '0');
 };
-const phaseTitle = { hiding: 'Head start', regional: 'Regional search', local: 'Local search', reveal: 'Reveal' };
+const phaseTitle = { planning: 'Planning', hiding: 'Head start', regional: 'Regional search', local: 'Local search', reveal: 'Reveal' };
+const beforeSearch = (view: PublicView) => view.phase === 'planning' || view.phase === 'hiding';
 const channelTitle = { move: 'Travel', question: 'Questions', investigate: 'Objectives' };
 const allModes = Object.keys(MODES) as Mode[];
 type Act = (type: string, data?: unknown) => void;
@@ -59,7 +60,7 @@ function Clock({ view, now }: { view: PublicView; now: number }) {
   return <time className="sk-clock" aria-label={label} title={label}>{timestr(deadline !== null ? deadline - now : now - view.started)}</time>;
 }
 function ExtraTime({ snap, view }: { snap: Snapshot; view: PublicView }) {
-  if (!snap.canHost || snap.paused || view.phase === 'reveal' || (view.deadline ?? view.cap) === null) return null;
+  if (!snap.canHost || snap.paused || view.phase === 'planning' || view.phase === 'reveal' || (view.deadline ?? view.cap) === null) return null;
   return <button className="sk-map-mode sk-extra-time" aria-label="Add 10 seconds" onClick={() => void getNet().host('extend', { seconds: 10 })}>+10s</button>;
 }
 /** The host screen counts the whole round, head start included, instead of the current phase. */
@@ -109,7 +110,7 @@ function mapCurse(view: PublicView): PublicCurse | null {
 function Votes({ view, snap, act, compact = false }: { view: PublicView; snap: Snapshot; act?: Act; compact?: boolean }) {
   const vote = (decision: Decision) => act?.('vote', decision);
   const channels = Object.keys(channelTitle) as Channel[];
-  if (solo(view)) return null;
+  if (solo(view) && !channels.some(channel => view.proposals[channel].length)) return null;
   return <section className="sk-votes">
     <div className="sk-section-label"><b>Votes</b><span>{view.needed} to pass</span></div>
     {channels.map(channel => {
@@ -119,7 +120,7 @@ function Votes({ view, snap, act, compact = false }: { view: PublicView; snap: S
       return <div key={channel}>
         {!!proposals.length && <small>{channelTitle[channel]}</small>}
         {proposals.map(p => <div className="sk-proposal" key={p.key}>
-          <div><b>{p.label}</b><small>{p.voters.map(id => snap.players.find(player => player.id === id)?.name ?? 'Seeker').join(', ') || 'No votes'}</small></div>
+          <div><b>{p.label}</b><small>{p.waiting ? 'Queued · ' : ''}{p.voters.map(id => snap.players.find(player => player.id === id)?.name ?? 'Seeker').join(', ') || 'No votes'}</small></div>
           {act ? <button aria-pressed={myVote?.key === p.key} onClick={() => vote(p.decision)}>{p.voters.length}/{view.needed}{myVote?.key === p.key ? ' ✓' : ' · Vote'}</button> :
             <strong>{p.voters.length}<span>/{view.needed}</span></strong>}
         </div>)}
@@ -138,7 +139,7 @@ function QuickVotes({ view, snap, act }: { view: PublicView; snap: Snapshot; act
   return <div className="sk-quick-votes" role="group" aria-label="Active votes">
     {options.map(({ channel, proposal }) => <button key={channel} onClick={() => act('vote', proposal.decision)}
       aria-pressed={proposal.voters.includes(snap.you?.id ?? '')} aria-label={'Vote: ' + proposal.label}>
-      <span>{proposal.label}</span><b>{proposal.voters.length}/{view.needed}</b>
+      <span>{proposal.waiting ? 'Queued · ' : ''}{proposal.label}</span><b>{proposal.voters.length}/{view.needed}</b>
     </button>)}
   </div>;
 }
@@ -203,7 +204,7 @@ function History({ view, limit = 80 }: { view: PublicView; limit?: number }) {
  */
 function QuestionCooldown({ view, now }: { view: PublicView; now: number }) {
   if (view.questionLock <= now) return null;
-  return <div className="sk-pending"><b>{view.lockReason === 'Rejected' ? 'Wrong town penalty' : 'Waiting after the last question'}</b>
+  return <div className="sk-pending"><b>{view.lockReason === 'Rejected' ? 'Wrong town' : 'Question cooldown'}</b>
     <span>Next question in {timestr(view.questionLock - now)}</span></div>;
 }
 
@@ -223,28 +224,26 @@ function Questions({ view, now, act }: { view: PublicView; now: number; act?: Ac
     {view.errand && <div className="sk-pending"><b>{view.errand.back > view.errand.done ? 'Errand walk' : 'Checking in'}</b><span>{view.errand.back === view.errand.done ? 'At ' + view.errand.place + ': done in ' + timestr(view.errand.done - now) : view.errand.done > now ? 'Reaching ' + view.errand.place + ' in ' + timestr(view.errand.done - now) : 'Walking back from ' + view.errand.place + ': at the gate in ' + timestr(view.errand.back - now)}</span></div>}
     <QuestionCooldown view={view} now={now} />
     <div className="sk-question-tiles">{shown.map(q => {
-      const [draw, keep] = q.reward ?? REWARDS[q.category];
-      const used = view.uses[q.id] ?? 0;
+      const draw = questionDraw(q);
       const askedHere = view.askedHere.includes(q.id);
-      const answer = view.clues.find(c => c.questionId === q.id && (!askedHere || q.rule === 'name-rhyme' || c.origin === view.position && c.town === (view.town?.hexId ?? null)));
+      const answer = view.clues.find(c => c.questionId === q.id && (!askedHere || q.shared || q.rule === 'name-rhyme' || c.origin === view.position && c.town === (view.town?.hexId ?? null)));
       const blocked = view.questionsBlocked.includes(q.id);
+      const canQueue = view.queuedQuestions.includes(q.id);
       const votes = view.proposals.question.find(p => p.decision.kind === 'ask' && p.decision.id === q.id)?.voters.length ?? 0;
       return <article key={q.id} data-state={askedHere ? 'asked' : blocked ? 'blocked' : 'open'} style={{ '--question': questionColor[q.category] } as React.CSSProperties}>
         {category === 'All' && <small>{q.category}</small>}
         <p>{q.text}</p>
-        {askedHere ? <strong>{answer ? answerWithLocation(answer) : 'Asked here'}</strong> :
-          <span className="sk-price">Hider draws {(used + 1) * draw}, keeps {(used + 1) * keep}{answer ? ' · Last time ' + answerWithLocation(answer) : ''}</span>}
-        {act && view.phase !== 'hiding' && !askedHere && <button aria-label={voteTo(view, 'Ask') + ': ' + q.text} disabled={!!view.pending || blocked}
-          onClick={() => act('vote', { kind: 'ask', id: q.id })}>{blocked ? view.blockReasons?.[q.id] ?? 'Not now' : voteTo(view, 'Ask') + (votes ? ' · ' + votes + '/' + view.needed : '')}</button>}
+        {askedHere ? <strong>{answer ? answerWithLocation(answer) : q.shared ? 'Used this round' : 'Asked here'}</strong> :
+          <span className="sk-price">{draw === 1 ? 'Hider draws 1 card' : 'Hider draws ' + draw + ', keeps 1'}{answer ? ' · Last time ' + answerWithLocation(answer) : ''}</span>}
+        {act && !askedHere && <button aria-label={voteTo(view, canQueue ? 'Queue question' : 'Ask') + ': ' + q.text} disabled={blocked && !canQueue}
+          title={view.blockReasons?.[q.id]} onClick={() => act('vote', { kind: 'ask', id: q.id })}>{blocked && !canQueue ? view.blockReasons?.[q.id] ?? 'Not now' :
+            voteTo(view, canQueue ? 'Queue question' : 'Ask') + (votes ? ' · ' + votes + '/' + view.needed : '')}</button>}
       </article>;
     })}</div>
   </section>;
 }
 
-const questionColor: Record<Category, string> = {
-  Terrain: '#acbc85', Transport: '#e9c488', 'Town life': '#db9d85',
-  Orientation: '#86b6bb', Distance: '#d2a39a', Landmarks: '#aa9fbf', Photos: '#c9b27a',
-};
+const questionColor: Record<Category, string> = { Position: '#86b6bb', Terrain: '#acbc85', Routes: '#e9c488', Places: '#aa9fbf', Photos: '#c9b27a' };
 function QuestionWall({ view, now }: { view: PublicView; now: number }) {
   const current = view.pending?.question.id;
   const clue = view.clues.find(c => c.sketch);
@@ -304,8 +303,8 @@ export function SeektopiaScreen({ snap, view: incoming }: GameViewProps) {
         <h1>{view.town?.name ?? view.atlas.name}</h1>
       </div>
       <div className="sk-time-block">
-        <small>{view.phase === 'hiding' ? spy(snap, view) + ' is hiding' : 'Round time'}</small>
-        {view.phase === 'hiding' ? <Clock view={view} now={now} /> : <RoundClock view={view} now={now} />}
+        <small>{view.phase === 'planning' ? spy(snap, view) + ' is planning' : view.phase === 'hiding' ? spy(snap, view) + ' is hiding' : 'Round time'}</small>
+        {beforeSearch(view) ? <Clock view={view} now={now} /> : <RoundClock view={view} now={now} />}
         <ExtraTime snap={snap} view={view} />
       </div>
     </header>
@@ -349,8 +348,9 @@ const isTransit = (mode: Mode) => mode !== 'walk' && mode !== 'horse';
 function usePlans(view: PublicView, now: number, to: number | null, hidden?: HiderView): Plan[] {
   const travel = hidden ? hidden.secretTravel : view.travel;
   const leg = !hidden && view.stopping ? undefined : walkingLeg(travel, now);
-  const position = leg ? leg.to : hidden?.hiddenAt ?? view.position;
-  const boardable = hidden ? allModes : view.availableModes;
+  const futureTrip = !hidden && travel && !leg ? travel : null;
+  const position = leg ? leg.to : hidden?.hiddenAt ?? futureTrip?.to ?? view.position;
+  const boardable = view.town && !hidden ? ['walk' as Mode] : allModes;
   const modes = leg ? ['walk' as Mode] : boardable;
   const bridge = hidden ? null : view.curses.find(c => c.bridge)?.bridge ?? null;
   const pace = view.townSpeed;
@@ -380,9 +380,9 @@ function usePlans(view: PublicView, now: number, to: number | null, hidden?: Hid
     return { walk, direct, transfers, exits };
   }, [regional, to, view.atlas, position, pace, bridge, modes.join('/'), boardable.join('/'), !!leg]);
   if (!boardable.length || to === null || to === position && !leg) return [];
-  const start = leg ? leg.end : now;
+  const start = leg?.end ?? futureTrip?.arrive ?? (hidden && view.phase === 'planning' ? view.deadline ?? now : view.errand?.back && !hidden ? Math.max(now, view.errand.back) : now);
   const sites = view.town && !hidden ? view.town.blocks : view.atlas.cells;
-  const deadline = hidden ? view.deadline ?? Infinity : Infinity;
+  const deadline = hidden ? view.hidingDeadline ?? view.deadline ?? Infinity : Infinity;
   const onward = (route: Route | null) => leg && travel ? continueWalk(travel, now, route) : route;
   if (!tables) {
     if (leg && to === position) { const route = onward(null)!; return [{ key: 'walk', mode: 'walk', to, arrive: route.arrive, title: 'Walk', detail: 'Stop after this block', button: 'Walk there', route }]; }
@@ -485,7 +485,7 @@ function SeekerBoard({ view, snap, now, act }: { view: PublicView; snap: Snapsho
   const [measureFrom, setMeasureFrom] = useState<number | null>(null);
   const [radius, setRadius] = useState(3);
   const [exclusion, setExclusion] = useState<'suspected' | 'confirmed'>('suspected');
-  const waiting = view.phase === 'hiding';
+  const waiting = beforeSearch(view);
   const easy = view.ruledOut !== undefined;
   const sites = view.town?.blocks ?? view.atlas.cells;
   // The first place a stroke touches decides whether this stroke paints or erases your shading.
@@ -502,15 +502,18 @@ function SeekerBoard({ view, snap, now, act }: { view: PublicView; snap: Snapsho
     if ((tool === 'measure' || tool === 'line') && measureFrom === null) setMeasureFrom(id);
   }, [tool, measureFrom]);
   const redirect = !view.stopping && !!walkingLeg(view.travel, now);
-  const plans = usePlans(view, now, tool === 'travel' && (!view.travel || redirect) ? selected : null);
+  const plans = usePlans(view, now, tool === 'travel' ? selected : null);
   const mineAt = (kind: string, at: number, from?: number) => view.annotations.some(n => n.by === snap.you?.id && n.kind === kind && n.at === (from ?? at) && (kind !== 'line' || n.to === at));
   const distance = measureFrom !== null && selected !== null ? view.town ? blockDistance(view.town.blocks[measureFrom], view.town.blocks[selected]) :
     hexDistance(view.atlas.cells[measureFrom], view.atlas.cells[selected]) : null;
   const preview = plans[0]?.route ?? null;
   const best = plans[0];
   const travel = (p: Plan) => { act('vote', { kind: 'travel', mode: p.mode, to: p.to }); select(null); };
-  const enterLeave = !waiting && tool === 'travel' && !view.travel && !view.townCheck && (view.town || view.atlas.cells[view.position]?.eligible);
-  const townVote = view.town ? 'Leave ' + view.town.name : 'Enter ' + view.atlas.cells[view.position].name;
+  const arriveAt = view.travel?.to ?? view.position;
+  const enterLeave = tool === 'travel' && (view.town || view.atlas.cells[arriveAt]?.eligible);
+  const townVote = view.town ? 'Leave ' + view.town.name : 'Enter ' + view.atlas.cells[arriveAt].name;
+  const queueTravel = (p: Plan) => waiting || !!view.errand || !view.availableModes.includes(p.mode) || !!view.travel && (!redirect || p.mode !== 'walk');
+  const travelLabel = (p: Plan) => queueTravel(p) ? voteTo(view, 'Queue') + ' · ' + p.button : voteTo(view, p.button);
   const stopLabel = view.travel && !view.stopping && (now < view.travel.depart ? 'Cancel trip' : view.town ? 'Stop at next block' :
     isTransit(view.travel.mode) ? 'Get off at next stop' : 'Stop at next hex');
   return <section className="sk-panel sk-phone-board">
@@ -533,7 +536,7 @@ function SeekerBoard({ view, snap, now, act }: { view: PublicView; snap: Snapsho
         <option value="travel">Travel</option><option value="radius">Radius overlay</option><option value="pin">Pin</option><option value="line">Draw a line</option>
       </select></label>}
       <label>Layer<select aria-label="Map layer" value={layer} onChange={e => setLayer(e.target.value as typeof layer)}>
-        <option value="atlas">{view.town ? 'Town map' : 'Atlas'}</option><option value="transport">{view.town ? 'Streets' : 'Transport'}</option><option value="landmarks">Landmarks</option>{!view.town && <option value="elevation">Elevation</option>}
+        <option value="atlas">{view.town ? 'Town map' : 'Atlas'}</option><option value="transport">{view.town ? 'Streets' : 'Routes'}</option><option value="landmarks">Landmarks</option>{!view.town && <option value="elevation">Elevation</option>}
       </select></label>
       </div>
     {layer === 'landmarks' && <label>Landmark filter<select value={landmark} disabled={view.fog === 'landmarks'} onChange={e => setLandmark(e.target.value)}>
@@ -563,15 +566,16 @@ function SeekerBoard({ view, snap, now, act }: { view: PublicView; snap: Snapsho
       routePreview={preview} paint={tool === 'brush' ? paint : null}
       measure={(tool === 'measure' || tool === 'line') && measureFrom !== null && selected !== null ? { at: measureFrom, to: selected } : null}
       radius={tool === 'radius' && selected !== null ? { at: selected, count: radius } : null} />
-    {!waiting && tool === 'travel' && (best || enterLeave || stopLabel) && <div className="sk-map-action">
-      {best ? <button className="sk-primary" aria-label={voteTo(view, best.button)} onClick={() => travel(best)}>
-        {voteTo(view, best.button)} <span>{timestr(best.arrive - now)}</span>
-      </button> : enterLeave ? <button className="sk-primary" aria-label={voteTo(view, townVote)} onClick={() => act('vote', { kind: view.town ? 'leave' : 'enter' })}>
-        {voteTo(view, view.town ? 'Leave town' : 'Enter town')}
-      </button> : stopLabel && <button className="sk-map-mode" onClick={() => act('vote', { kind: 'stop' })}>{voteTo(view, stopLabel)}</button>}
+    {tool === 'travel' && (best || enterLeave || stopLabel) && <div className="sk-map-action">
+      {best ? <button className="sk-primary" aria-label={travelLabel(best)} onClick={() => travel(best)}>
+        {travelLabel(best)} <span>{timestr(best.arrive - now)}</span>
+      </button> : stopLabel ? <button className="sk-map-mode" onClick={() => act('vote', { kind: 'stop' })}>{voteTo(view, stopLabel)}</button> :
+        enterLeave && <button className="sk-primary" aria-label={voteTo(view, townVote)} onClick={() => act('vote', { kind: view.town ? 'leave' : 'enter' })}>
+          {voteTo(view, waiting || view.townCheck || view.travel ? view.town ? 'Queue leaving town' : 'Queue entering town' : view.town ? 'Leave town' : 'Enter town')}
+        </button>}
     </div>}
     </div>
-    {waiting && tool !== 'brush' && <p className="sk-map-hint">{spy(snap, view)} is hiding. Browse the map while you wait.</p>}
+    {waiting && tool !== 'brush' && <p className="sk-map-hint">You can vote now. Approved moves and questions start when the search opens.</p>}
     {!waiting && !view.travel && !site && tool === 'travel' && (view.town || view.townCheck) && <p className="sk-map-hint">Tap a destination to see how to get there.</p>}
     {(tool === 'measure' || tool === 'line') && (measureFrom === null || measureFrom === selected) && <p className="sk-map-hint">{measureFrom === null ? 'Tap a starting point.' : 'Tap a second point.'}</p>}
     {view.travel && <Riding atlas={view.atlas} route={view.travel} now={now} sites={sites} stopping={view.stopping} local={!!view.town}
@@ -582,7 +586,7 @@ function SeekerBoard({ view, snap, now, act }: { view: PublicView; snap: Snapsho
       {view.town?.center === site.id && <small>Town center</small>}
       {view.town && view.fog !== 'names' && <small>{view.town.blocks[site.id].streets.map(street => street.name).join(' · ')}</small>}
       {tool === 'travel' && view.town && view.inspected.includes(site.id) && <span className="sk-muted">Searched this visit</span>}
-      {!waiting && tool === 'travel' && (!view.travel || redirect) && (site.id !== view.position || redirect) && <TravelOptions plans={plans} now={now} label={p => voteTo(view, p.button)}
+      {tool === 'travel' && (site.id !== arriveAt || redirect) && <TravelOptions plans={plans} now={now} label={travelLabel}
         act={travel} bestButton={false} />}
       {tool === 'travel' && view.transportEffect && plans.some(p => p.mode === 'walk') && <small>Walking times are estimates while dice can change the trip.</small>}
       {(tool === 'measure' || tool === 'line') && <div className="sk-tool-buttons">
@@ -607,8 +611,10 @@ function SeekerBoard({ view, snap, now, act }: { view: PublicView; snap: Snapsho
 
 function SecretMap({ view, hidden, now, act }: { view: PublicView; hidden: HiderView; now: number; act: Act }) {
   const [selected, select] = useState<number | null>(null);
+  const planning = view.phase === 'planning';
   const redirect = !!walkingLeg(hidden.secretTravel, now);
-  const plans = usePlans(view, now, view.phase === 'hiding' && (!hidden.secretTravel || redirect) && !hidden.locked ? selected : null, hidden);
+  const planAt = planning ? view.deadline ?? now : now;
+  const plans = usePlans(view, planAt, beforeSearch(view) && (!hidden.secretTravel || redirect) && !hidden.locked ? selected : null, hidden);
   if (!hidden.town) {
     const here = view.atlas.cells[hidden.hiddenAt];
     const place = selected === null ? null : view.atlas.cells[selected];
@@ -617,13 +623,15 @@ function SecretMap({ view, hidden, now, act }: { view: PublicView; hidden: Hider
       <div className="sk-map-context"><small>Your location</small><h2>{here.name}</h2></div>
       <SeekMap atlas={view.atlas} position={hidden.hiddenAt} route={hidden.secretTravel} now={now} selected={selected} onSelect={select} reachable={hidden.reachable}
         traffic={{ pace: view.townSpeed, schedule: view.schedule }} routePreview={preview} people={[{ id: 'private', name: 'You', avatar: '◆', color: '#8f5845' }]} />
-      {!hidden.secretTravel && !place && <p className="sk-map-hint">Pick an outlined town you can reach before the search begins.</p>}
+      {planning ? <p className="sk-map-hint">Tap an outlined town to preview routes. You can travel when the head start begins.</p> :
+        !hidden.secretTravel && !place && <p className="sk-map-hint">Pick an outlined town you can reach before the search begins.</p>}
       {hidden.secretTravel && <Riding atlas={view.atlas} route={hidden.secretTravel} now={now} sites={view.atlas.cells} cancelLabel="Cancel the trip"
         stop={at => act('hideStop', at === undefined ? undefined : { at })} />}
-      {!hidden.secretTravel && here.eligible && here.id !== view.position && <button className="sk-primary sk-hide-here" onClick={() => act('hideLock')}>Hide in {here.name}</button>}
+      {!planning && !hidden.secretTravel && here.eligible && here.id !== view.position && <button className="sk-primary sk-hide-here" onClick={() => act('hideLock')}>Hide in {here.name}</button>}
       {(!hidden.secretTravel || redirect) && place && (place.id !== here.id || redirect) && <div className="sk-site sk-destination"><header><div><h3>{place.name}</h3><small>{place.eligible ? 'Hiding town' : 'Travel waypoint'}</small></div>
         <button className="sk-clear-site" aria-label="Clear selection" onClick={() => select(null)}>×</button></header>
-        <TravelOptions plans={plans} now={now} label={p => p.button} empty="You can’t get there before your head start ends." act={p => { act('hideTravel', { mode: p.mode, to: p.to }); select(null); }} /></div>}
+        <TravelOptions plans={plans} now={planAt} label={p => p.button} empty="You can’t get there before your head start ends."
+          act={planning ? undefined : p => { act('hideTravel', { mode: p.mode, to: p.to }); select(null); }} /></div>}
       <Timetable view={view} now={now} />
     </section>;
   }
@@ -650,14 +658,16 @@ function SecretMap({ view, hidden, now, act }: { view: PublicView; hidden: Hider
 }
 
 function toggle(arr: number[], id: number) { return arr.includes(id) ? arr.filter(n => n !== id) : [...arr, id]; }
-function CardFace({ card, children }: { card: Card; children: React.ReactNode }) {
+function CardFace({ card, children, onSelect, selected }: { card: Card; children: React.ReactNode; onSelect?: () => void; selected?: boolean }) {
   const icon = card.kind === 'time' ? '⏱' : card.kind === 'power' ? '★' : '☠';
   const scope = card.kind === 'curse' ? CURSES.find(c => c.id === card.key)?.scope : undefined;
-  return <article className={'sk-card sk-card-' + card.kind}>
+  return <article className={'sk-card sk-card-' + card.kind} data-selected={selected || undefined}>
     <div className="sk-card-top"><small>{card.kind === 'time' ? 'Time bonus' : card.kind === 'power' ? 'Power-up' : 'Curse'}</small><span aria-hidden="true">{icon}</span></div>
-    <b>{card.name}</b>{scope && scope !== 'both' && <span className="sk-card-scope">{scope === 'local' ? 'Local search only' : 'Regional search only'}</span>}<p>{card.text}</p><div className="sk-card-foot">{children}</div></article>;
+    <b>{card.name}</b>{scope && scope !== 'both' && <span className="sk-card-scope">{scope === 'local' ? 'Local search only' : 'Regional search only'}</span>}<p>{card.text}</p><div className="sk-card-foot">{children}</div>
+    {onSelect && <button type="button" className="sk-card-trigger" aria-label={'Select ' + card.name} aria-pressed={!!selected} onClick={onSelect} />}
+  </article>;
 }
-function Cards({ hidden, now, act }: { hidden: HiderView; now: number; act: Act }) {
+function Cards({ hidden, act }: { hidden: HiderView; act: Act }) {
   const [pay, setPay] = useState<number[]>([]);
   const [selected, setSelected] = useState<number | null>(null);
   const active = hidden.hand.find(c => c.uid === selected);
@@ -667,22 +677,24 @@ function Cards({ hidden, now, act }: { hidden: HiderView; now: number; act: Act 
     <div className="sk-section-label"><b>Private hand</b><span>{hidden.hand.length}/{hidden.handLimit} cards</span></div>
     {hidden.draw && <p className="sk-muted">New cards are waiting for you to choose.</p>}
     {!hidden.hand.length && !hidden.draw && <p className="sk-muted">Empty hand</p>}
-    <div className={'sk-card-list' + (hidden.hand.length > 4 ? ' sk-card-compact' : '')}>{hidden.hand.map(c => <CardFace card={c} key={c.uid}>
-      {c.kind !== 'time' && <button disabled={!!hidden.playable[c.uid]} aria-pressed={active?.uid === c.uid} onClick={() => { setSelected(c.uid); setPay([]); }}>Select card</button>}
-      {c.kind !== 'time' && hidden.playable[c.uid] && <small>{hidden.playable[c.uid]}</small>}
-    </CardFace>)}</div>
-    {active && !hidden.playable[active.uid] && <div className="sk-site"><b>Play {active.name}</b>
+    <div className={'sk-card-list' + (hidden.hand.length > 4 ? ' sk-card-compact' : '')}>{hidden.hand.map(c => <Fragment key={c.uid}>
+      <CardFace card={c} selected={active?.uid === c.uid}
+        onSelect={c.kind !== 'time' && !hidden.playable[c.uid] ? () => { setSelected(c.uid); setPay([]); } : undefined}>
+        {c.kind !== 'time' && hidden.playable[c.uid] && <small>{hidden.playable[c.uid]}</small>}
+      </CardFace>
+    {active?.uid === c.uid && !hidden.playable[c.uid] && <div className="sk-site sk-play-card"><b>{active.name}</b>
       {!!required && <div className="sk-tool-buttons"><small>{active.key === 'copy' ? 'Select a card to copy.' : 'Select ' + required + ' card(s) to pay.'}</small>
         {hidden.hand.filter(c => c.uid !== active.uid && (active.key !== 'copy' || (c.key !== 'copy' && c.key !== 'limit')) && (!curse?.timeCost || (c.kind === 'time' && cardFloor(c) >= curse.timeCost))).map(c =>
           <button key={c.uid} aria-pressed={pay.includes(c.uid)} onClick={() => setPay(toggle(pay, c.uid))}>{c.name}</button>)}</div>}
-      <button className="sk-primary" disabled={pay.length !== required} onClick={() => act('play', { uid: active.uid, pay })}>Play card</button>
+      <button className="sk-primary" disabled={pay.length !== required} onClick={() => act('play', { uid: active.uid, pay })}>Play this card</button>
     </div>}
+    </Fragment>)}</div>
   </section>;
 }
 
 /**
  * New cards: with room in the hand, tapping Keep takes the card at once. With a full hand you may keep fewer (or none),
- * and the discards sit on the same screen. Every tap is sent ahead, so if the 30s runs out your last choice stands.
+ * and the discards sit on the same screen. Every tap is sent ahead so the last choice stands on timeout.
  */
 function DrawPopup({ hidden, now, act }: { hidden: HiderView; now: number; act: Act }) {
   const draw = hidden.draw!;
@@ -775,7 +787,10 @@ function AnswerDesk({ view, hidden, now, act }: { view: PublicView; hidden: Hide
     {hidden.rhyme && <RhymePicker key={view.pending?.until} offer={hidden.rhyme} answer={hidden.answers![0]} act={act} />}
     <div className="sk-tool-buttons">
       {!photo && !hidden.rhyme && hidden.answers!.map(a => <button key={a} className="sk-primary" onClick={() => act('sendAnswer', { choice: a })}>Send: {a}</button>)}
-      {cards.map(c => <button key={c.uid} onClick={() => act('play', { uid: c.uid, pay: [] })}>{c.key === 'veto' ? 'Veto' : 'Reroll'} ({c.name})</button>)}
+      {(['veto', 'reroll'] as const).map(key => {
+        const card = cards.find(c => c.key === key);
+        return card && <button key={key} onClick={() => act('play', { uid: card.uid, pay: [] })}>{key === 'veto' ? 'Veto' : 'Randomize'}</button>;
+      })}
     </div>
   </div>;
 }
@@ -783,12 +798,12 @@ function AnswerDesk({ view, hidden, now, act }: { view: PublicView; hidden: Hide
 /** A full-screen card at the start of each round so nobody mistakes their role. */
 function RoleSplash({ view, snap, hider, now, onClose }: { view: PublicView; snap: Snapshot; hider: boolean; now: number; onClose(): void }) {
   return <div className={'sk-role sk-role-' + (hider ? 'hider' : 'seeker')} role="dialog" aria-modal="true" aria-labelledby="sk-role-title">
-    {view.phase === 'hiding' && <time className="sk-role-clock" aria-label="Head start left">Head start {timestr((view.deadline ?? now) - now)}</time>}
+    <time className="sk-role-clock" aria-label="Planning time left">Planning {timestr((view.deadline ?? now) - now)}</time>
     <small>Round {view.round} of {view.rounds}</small>
     <h2 id="sk-role-title">{hider ? 'You’re hiding' : 'You’re seeking'}</h2>
-    <p>{hider ? 'Use your head start to travel in secret, then pick a hiding spot. Answer the seekers’ questions truthfully and stay hidden as long as you can.' :
-      spy(snap, view) + ' is hiding. Wait for their head start to end, then travel and ask questions to track them down.'}</p>
-    <button onClick={onClose}>Got it</button>
+    <p>{hider ? 'Preview your routes now. When the head start begins, travel in secret and pick a hiding spot.' :
+      spy(snap, view) + ' is hiding this round. Plan your first move and question while you wait.'}</p>
+    <button onClick={onClose}>Open map</button>
   </div>;
 }
 
@@ -819,29 +834,29 @@ export function SeektopiaPhone({ snap, view: incoming }: GameViewProps) {
     </header>
     {error && <div className="sk-error" role="alert">{error}</div>}
     {!view.result && <QuestionToasts view={view} skipAsked={!!hidden} />}
-    {!view.result && seenRole !== roleKey && <RoleSplash view={view} snap={snap} hider={!!hidden} now={now} onClose={() => setSeenRole(roleKey)} />}
+    {view.phase === 'planning' && now < (view.deadline ?? now) && seenRole !== roleKey && <RoleSplash view={view} snap={snap} hider={!!hidden} now={now} onClose={() => setSeenRole(roleKey)} />}
     {view.result ? <Scores view={view} snap={snap} /> : <>
       <Curse view={view} now={now} act={hidden ? undefined : act} />
       {hidden?.curseWalk && <div className="sk-alert">{hidden.curseWalk.name} · Rolled {hidden.curseWalk.steps}. Your curse walk finishes in {timestr(hidden.curseWalk.done - now)}.</div>}
       {hidden?.answers && <AnswerPopup view={view} hidden={hidden} now={now} act={act} />}
-      {hidden?.draw && !hidden.answers && <DrawPopup hidden={hidden} now={now} act={act} />}
+      {hidden?.draw && <div hidden={!!hidden.answers}><DrawPopup hidden={hidden} now={now} act={act} /></div>}
       {hidden && view.pending?.walking && <div className="sk-alert">Thermometer survey underway at {view.pending.at}</div>}
       <nav className="sk-tabs" aria-label="Game panels">
         <button aria-pressed={tab === 'map'} onClick={() => chooseTab('map')}>{hidden ? 'Private map' : 'Map'}</button>
         <button aria-pressed={tab === 'questions'} onClick={() => chooseTab('questions')}>Questions</button>
         {hidden ? <button aria-pressed={tab === 'hand'} onClick={() => chooseTab('hand')}>Hand{hidden.hand.length > 0 && <small>{hidden.hand.length}</small>}</button> :
-          <button aria-pressed={tab === 'desk'} onClick={() => chooseTab('desk')}>{solo(view) ? 'Answers' : 'Clues & votes'}{hasVotes && <i aria-label="Active votes" />}</button>}
+        <button aria-pressed={tab === 'desk'} onClick={() => chooseTab('desk')}>{solo(view) && !hasVotes ? 'Answers' : 'Clues & votes'}{hasVotes && <i aria-label="Active votes" />}</button>}
       </nav>
-      {!hidden && tab !== 'desk' && view.phase !== 'hiding' && !solo(view) && <QuickVotes view={view} snap={snap} act={act} />}
+      {!hidden && tab !== 'desk' && <QuickVotes view={view} snap={snap} act={act} />}
       {tab === 'map' && (hidden ? <SecretMap key={hidden.town?.hexId ?? 'region'} view={view} hidden={hidden} now={now} act={act} /> :
-        <SeekerBoard key={view.phaseSeq} view={view} snap={snap} now={now} act={act} />)}
+        <SeekerBoard key={view.round + '/' + (view.town?.hexId ?? 'atlas')} view={view} snap={snap} now={now} act={act} />)}
       {tab === 'questions' && <Questions view={view} now={now} act={!hidden ? act : undefined} />}
       {tab === 'questions' && hidden && view.clues.length > 0 && <section className="sk-panel"><div className="sk-section-label"><b>Answers given</b></div><History view={view} /></section>}
       {tab === 'desk' && !hidden && (
-        <section className="sk-panel sk-desk">{hasVotes && <Votes view={view} snap={snap} act={view.phase === 'hiding' ? undefined : act} compact />}
+        <section className="sk-panel sk-desk">{hasVotes && <Votes view={view} snap={snap} act={act} compact />}
           <QuestionStatus view={view} now={now} act={act} />
           <h2>Answers</h2><History view={view} /></section>)}
-      {tab === 'hand' && hidden && <Cards hidden={hidden} now={now} act={act} />}
+      {tab === 'hand' && hidden && <Cards hidden={hidden} act={act} />}
     </>}
   </div>;
 }

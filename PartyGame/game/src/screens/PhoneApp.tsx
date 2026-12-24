@@ -1,11 +1,14 @@
 // The phone controller: join, lobby, game controls and results.
 import { useEffect, useRef, useState } from 'react';
-import { AVATARS, GAMES, GAME_BY_ID, timeLabel, roundsLabel } from '../../shared/games';
+import { Character } from '../ui/character';
+import { useSavedLook, Wardrobe } from '../ui/Wardrobe';
+import { GAMES, GAME_BY_ID, timeLabel, roundsLabel } from '../../shared/games';
 import { ModeSwitch, NextUp, PickBadges, pickOf } from './HostApp';
 import { PackLogo } from '../ui/PackLogo';
-import { GameStats } from '../ui/GameStats';
+import { AccountPanel, GameStats, UnlockedBanner } from '../ui/GameStats';
+import { ACHIEVEMENTS } from '../../shared/achievements';
 import type { Snapshot } from '../../shared/types';
-import { clearSession, getNet, lastName, loadSession, saveName, saveSession, useNet } from '../net';
+import { clearSession, getNet, lastName, loadSession, saveName, saveSession, serverUrl, useNet } from '../net';
 import { audioPrefs, playSfx, unlockAudio } from '../audio';
 import { Avatar, ErrorText, LookAtTV, Timer } from '../ui/common';
 import { CLIENT_GAMES } from '../games';
@@ -48,7 +51,7 @@ export function PhoneApp({ initialCode }: { initialCode: string }) {
   if (kicked)
     return (
       <div className="phone center-page">
-        <h2>{kickReason === 'newCode' ? 'The host switched to a new room code.' : kickReason === 'idle' ? 'The room closed after a long quiet spell.' : 'You were removed from the room.'}</h2>
+        <h2>{kickReason === 'replaced' ? 'Your seat moved to another tab or device.' : kickReason === 'newCode' ? 'The host switched to a new room code.' : kickReason === 'idle' ? 'The room closed after a long quiet spell.' : 'You were removed from the room.'}</h2>
         {kickReason === 'newCode' && <p>Ask for the new code on the TV.</p>}
         <a className="btn big" href={location.pathname + '#join'}>
           Join again
@@ -70,7 +73,10 @@ function JoinForm({ initialCode, busy, connected }: { initialCode: string; busy:
     setSending(true);
     setError(null);
     try {
-      const r = await getNet().request<{ code: string; id: string; token: string }>('room:join', { code, name });
+      const r = await getNet().request<{ code: string; id: string; token: string }>('room:join', {
+        code,
+        name,
+      });
       saveSession({ ...r, name });
       saveName(name);
       history.replaceState(null, '', `${location.pathname}?room=${r.code}${location.search.match(/&server=[^&]+/)?.[0] ?? ''}`);
@@ -127,14 +133,14 @@ export function PhoneRoom({ snap, connected }: { snap: Snapshot; connected: bool
         <span className="phone-score">
           <CountUp value={you.score} /> pts
         </span>
-        {snap.canHost && (
+        {snap.canHost && snap.stage !== 'lobby' && (
           <button className="menu-btn" onClick={() => setMenu(!menu)} aria-label="Host menu">
             ☰
           </button>
         )}
       </header>
       {!connected && <div className="banner warn">Reconnecting…</div>}
-      {menu && snap.canHost && <VipMenu snap={snap} close={() => setMenu(false)} />}
+      {menu && snap.canHost && snap.stage !== 'lobby' && <VipMenu snap={snap} close={() => setMenu(false)} />}
       <main className="phone-main scene" ref={main}>
         {snap.paused && snap.stage === 'playing' ? (
           <LookAtTV text="Paused" sub="The host paused the game." />
@@ -144,12 +150,27 @@ export function PhoneRoom({ snap, connected }: { snap: Snapshot; connected: bool
           !you.inGame ? (
             <LookAtTV text="You're in!" sub="You'll join the next game." />
           ) : (
-            <GamePhone snap={snap} />
+            <>
+              <GamePhone snap={snap} />
+              {snap.introReady && <GotIt r={snap.introReady} />}
+            </>
           )
         ) : (
           <PhoneResults snap={snap} />
         )}
       </main>
+    </div>
+  );
+}
+
+/** On a game's rules screen: tap once you've read them; it moves on when everyone has. */
+function GotIt({ r }: { r: NonNullable<Snapshot['introReady']> }) {
+  return (
+    <div className="got-it">
+      <button className="btn big" disabled={r.mine} onClick={() => void getNet().act('intro:ready').catch(() => {})}>
+        {r.mine ? 'Waiting for the others' : 'Got it'}
+      </button>
+      <small>{r.count}/{r.need} ready</small>
     </div>
   );
 }
@@ -164,47 +185,35 @@ function PhoneLobby({ snap }: { snap: Snapshot }) {
   const you = snap.you!;
   const [picking, setPicking] = useState(false);
   const [profile, setProfile] = useState(false);
+  const [trophies, setTrophies] = useState(false);
   const [peek, setPeek] = useState<string | null>(null);
   const [opts, setOpts] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const meta = GAME_BY_ID[snap.gameId];
   const n = snap.players.length;
   const vip = snap.canHost;
-  const taken = new Set(snap.players.filter((p) => p.id !== you.id).map((p) => p.avatar));
+  useSavedLook(snap);
   if (profile) return <ProfileForm onClose={() => setProfile(false)} />;
   const shown = GAME_BY_ID[(peek ?? snap.gameId) as keyof typeof GAME_BY_ID] ?? meta;
   const pal = (g: typeof meta) => ({ '--bg': g.palette.bg, '--bg2': g.palette.bg2, '--accent': g.palette.accent, '--accent2': g.palette.accent2, '--ink': g.palette.ink }) as React.CSSProperties;
   return (
     <div className="phone-lobby2">
       <div className="me-card">
-        <button className="avatar-btn" onClick={() => setPicking(!picking)} aria-label="Change avatar">
-          <Avatar p={you} size="md" showName={false} />
+        <button className="avatar-btn" onClick={() => setPicking(!picking)} aria-label="Change your character">
+          <Character p={you} size={78} />
+          <span className="me-dress">Dress up</span>
         </button>
         <div className="me-text">
           <b>You're in, {you.name}!</b>
-          <small>{vip ? '★ You’re the VIP' : `Waiting for ${snap.players.find((p) => p.vip)?.name ?? 'the VIP'} to start.`}</small>
+          <small>
+            {vip ? '★ You’re the VIP' : `Waiting for ${snap.players.find((p) => p.vip)?.name ?? 'the VIP'} to start.`}
+            {' · '}
+            {snap.account ? `🏆 ${Object.keys(snap.account.achievements).length}/${ACHIEVEMENTS.length}` : 'Guest'}
+          </small>
         </div>
         <span className="me-count">👥 {n}</span>
       </div>
-      {picking && (
-        <div className="avatar-grid">
-          {AVATARS.map((a) => (
-            <button
-              key={a}
-              disabled={taken.has(a)}
-              className={a === you.avatar ? 'on' : ''}
-              onClick={() =>
-                getNet()
-                  .act('avatar', { avatar: a })
-                  .then(() => setPicking(false))
-                  .catch((e) => setErr(e.message))
-              }
-            >
-              {a}
-            </button>
-          ))}
-        </div>
-      )}
+      {picking && <Wardrobe snap={snap} onClose={() => setPicking(false)} />}
       <ErrorText error={err} />
 
       <section className={`phone-spot pick-${shown.id}`} style={pal(shown)} key={shown.id}>
@@ -277,7 +286,7 @@ function PhoneLobby({ snap }: { snap: Snapshot }) {
 
       <h3 className="shelf-label">{vip ? 'Pick a game' : 'Games'}</h3>
       <div className="phone-shelf">
-        {GAMES.map((g, i) => (
+        {GAMES.filter((g) => !g.hidden || g.id === snap.gameId).map((g, i) => (
           <button
             key={g.id}
             className={`poster pick-${g.id} ${g.id === snap.gameId ? 'on' : ''} ${g.id === shown.id ? 'peek' : ''}`}
@@ -306,11 +315,23 @@ function PhoneLobby({ snap }: { snap: Snapshot }) {
           {snap.profileComplete ? 'Edit your Who Knew? answers' : 'Answer a few questions about yourself (for Who Knew?)'}
         </button>
       ) : null}
+      <button className="btn small ghost" onClick={() => setTrophies(!trophies)}>
+        {trophies
+          ? 'Hide achievements'
+          : snap.account
+            ? `🏆 Achievements & stats (${Object.keys(snap.account.achievements).length}/${ACHIEVEMENTS.length})`
+            : `🏆 View achievements (${ACHIEVEMENTS.length})`}
+      </button>
+      {trophies && <AccountPanel account={snap.account ?? null} focusGame={shown.id} />}
       <button
         className="btn small ghost"
-        onClick={() => {
+        onClick={async () => {
           if (confirm('Leave this room?')) {
-            void getNet().request('room:leave');
+            try {
+              await getNet().request('room:leave', {}, 1500);
+            } catch {
+              /* offline or room already closed */
+            }
             clearSession();
             location.href = location.pathname + '#join';
             location.reload();
@@ -347,10 +368,12 @@ function VipMenu({ snap, close }: { snap: Snapshot; close: () => void }) {
 function PhoneResults({ snap }: { snap: Snapshot }) {
   const r = snap.results;
   const mine = r?.standings.find((s) => s.id === snap.you!.id);
+  const ranked = mine && mine.rank > 0 ? mine : undefined;
   return (
     <div className="phone-results">
-      <LookAtTV text={mine ? `You finished #${mine.rank}` : 'Game over!'} sub={mine ? `${mine.score.toLocaleString()} points` : undefined} />
-      {mine && r?.myStats?.length ? <GameStats gameId={r.gameId} rows={r.myStats} rank={mine.rank} of={r.standings.length} score={mine.score} /> : null}
+      <LookAtTV mood={!ranked ? 'wave' : ranked.rank === 1 ? 'dance' : ranked.rank <= 3 ? 'clap' : 'sad'} text={ranked ? `You finished #${ranked.rank}` : r?.headline ?? 'Game over!'} sub={ranked ? `${ranked.score.toLocaleString()} points` : undefined} />
+      <UnlockedBanner unlocked={r?.unlocked} mineId={snap.you!.id} />
+      {mine && r?.myStats?.length ? <GameStats gameId={r.gameId} rows={r.myStats} rank={mine.rank} of={r.standings.length} score={mine.score} account={snap.account} /> : null}
       {snap.canHost && (
         <div className="col gap">
           <button className="btn big" onClick={() => void getNet().host('restart')}>

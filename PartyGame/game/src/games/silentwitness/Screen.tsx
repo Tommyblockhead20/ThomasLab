@@ -1,10 +1,13 @@
 // Silent Witness presentation screen.
 import { GAME_BY_ID } from '../../../shared/games';
 import type { PlayerInfo } from '../../../shared/types';
-import { Avatar, PlayerRow, Scoreboard, StandingsLine, usePlayers } from '../../ui/common';
+import { Avatar, Star, PlayerRow, Scoreboard, StandingsLine, usePlayers } from '../../ui/common';
 import { DrawingView } from '../../ui/drawing';
 import type { GameViewProps } from '../index';
-import { SuspectPortrait, type Traits } from './Portrait';
+import { LineupStage, PlayerLineup, useLineup3D } from '../../ui/LineupStage';
+import { SuspectPortrait, traitPerson, type Traits } from './Portrait';
+
+const LOOK = { wall: '#35595f', stripe: '#cfd7c7', floor: '#172c32' };
 
 interface Suspect {
   id: string;
@@ -160,6 +163,7 @@ export function SilentWitnessScreen({ snap, view }: GameViewProps) {
       body = (
         <div className="sw-stage">
           <Header chip="The accusation" title={v.accused ? `The room accuses ${get(v.accused)?.name}` : ranked.length ? "It's a tie. Nobody is arrested." : 'Nobody voted.'} />
+          <PlayerLineup look={LOOK} height="44vh" players={inGame} guilty={v.accused ? [v.accused] : []} label={(p) => <b>{counts[p.id] ? `${counts[p.id]} vote${counts[p.id] === 1 ? '' : 's'}` : '–'}</b>} flat={
           <div className="sw-bars">
             {ranked.map((p) => (
               <div key={p.id} className={`sw-bar ${v.accused === p.id ? 'accused' : ''}`}>
@@ -171,7 +175,7 @@ export function SilentWitnessScreen({ snap, view }: GameViewProps) {
                 </div>
               </div>
             ))}
-          </div>
+          </div>} />
         </div>
       );
       break;
@@ -183,7 +187,7 @@ export function SilentWitnessScreen({ snap, view }: GameViewProps) {
           <p className="screen-sub">
             <b>{get(v.accused)?.name}</b> is the {v.villain}. But they get one last chance: name the true witness, and the {v.villain}'s side still wins.
           </p>
-          <Avatar p={get(v.accused)} size="lg" badge="🔒" />
+          {get(v.accused) && <PlayerLineup look={{ ...LOOK, cage: true }} height="38vh" players={[get(v.accused)!]} guilty={[v.accused]} flat={<Avatar p={get(v.accused)} size="lg" badge="🔒" />} />}
           <p className="hint">Backed the true witness too loudly? You may have given them away.</p>
           <TrustHistory v={v} get={get} />
         </div>
@@ -232,16 +236,18 @@ function Header({ chip, title, sub }: { chip?: string; title?: string; sub?: str
 }
 
 function Lineup({ suspects, get, done, cleared, small }: { suspects: Suspect[]; get: Get; done?: string[]; cleared?: string[]; small?: boolean }) {
-  return (
-    <div className={`sw-lineup ${small ? 'small' : ''}`}>
+  const solid = useLineup3D() && !small;
+  return (<>
+    {solid && <LineupStage look={LOOK} height="40vh" row={suspects.map((s) => ({ id: s.id, suspect: traitPerson(s.traits), state: cleared?.includes(s.id) ? 'out' : 'in' }))} />}
+    <div className={`sw-lineup ${small ? 'small' : ''} ${solid ? 'solid' : ''}`} style={solid ? { gridTemplateColumns: `repeat(${suspects.length}, minmax(0, 1fr))` } : undefined}>
       {suspects.map((s) => (
         <div key={s.id} className={`sw-suspect ${cleared?.includes(s.id) ? 'cleared' : ''} ${done?.includes(s.id) ? 'done' : ''}`}>
-          <SuspectPortrait traits={s.traits} size={small ? 64 : 90} />
+          {!solid && <SuspectPortrait traits={s.traits} size={small ? 64 : 90} />}
           <Avatar p={get(s.id)} size="sm" badge={done?.includes(s.id) ? '✓' : undefined} />
         </div>
       ))}
     </div>
-  );
+  </>);
 }
 
 /** The case board: suspects (cleared ones dimmed), both witnesses' sketches so far, and the evidence. */
@@ -306,7 +312,7 @@ function RevealCard({ title, id, get, suspects, badge }: { title: string; id: st
     <div className="sw-reveal-card">
       <span className="sw-chip">{title}</span>
       {s && <SuspectPortrait traits={s.traits} size={80} />}
-      <Avatar p={get(id)} size="md" badge={badge} />
+      <span className="sw-star"><Star p={get(id)} size={150} mood={badge === '🔪' ? 'shock' : badge === '👁️' ? 'cheer' : badge === '🤥' ? 'wave' : 'sad'} /><em className="avatar-badge">{badge}</em></span>
     </div>
   );
 }
