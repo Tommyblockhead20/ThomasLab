@@ -1,5 +1,6 @@
 // Original synthesized sound effects (WebAudio) and browser text-to-speech narration with captions.
-import type { SfxName } from '../shared/types';
+import type { GameId, SfxName } from '../shared/types';
+import { Band, VOICES, type Energy, type Voice } from './music';
 
 let ctx: AudioContext | null = null;
 let muted = localStorageGet('rumpus:muted') === '1';
@@ -23,7 +24,10 @@ export const NARRATOR_NAME: Record<NarratorWho, string> = { rita: 'Robo Rita', b
 let who: NarratorWho = localStorageGet('rumpus:who') === 'bob' ? 'bob' : 'rita';
 /** Who has said hello since this page opened. */
 const greeted = new Set<NarratorWho>();
-let musicOn = localStorageGet('rumpus:music') === '1';
+/** 0 off, 0.5 soft, 1 full. Before there was real music it was off unless asked for, so an old "off" was nobody's choice. */
+let musicLevel = Number(localStorageGet('pp:music') ?? '0.5') || 0;
+/** The exact voice picked in Settings, by name. Empty: the best one for the chosen narrator. */
+let voiceName = localStorageGet('pp:voice') ?? '';
 let calm = localStorageGet('rumpus:calm') === '1';
 /** Master volume 0..1 for effects, music and the narrator voice. */
 let volume = Math.max(0, Math.min(1, Number(localStorageGet('rumpus:volume') ?? '0.8') || 0));
@@ -60,13 +64,26 @@ export const audioPrefs = {
   },
   setWho(w: NarratorWho) {
     who = w;
+    voiceName = '';
+    localStorageSet('pp:voice', '');
     localStorageSet('rumpus:who', w);
     stopSpeech();
     narrate(helloLine(), true);
     listeners.forEach((l) => l());
   },
   get music() {
-    return musicOn;
+    return musicLevel;
+  },
+  get voiceName() {
+    return voiceName;
+  },
+  /** An exact voice, or '' to go back to picking one automatically. */
+  setVoiceName(name: string) {
+    voiceName = name;
+    localStorageSet('pp:voice', name);
+    stopSpeech();
+    narrate(helloLine(), true);
+    listeners.forEach((l) => l());
   },
   /** Calm = fewer animations. Defaults off (full motion) regardless of the OS setting. */
   get volume() {
@@ -75,6 +92,7 @@ export const audioPrefs = {
   setVolume(v: number) {
     volume = Math.max(0, Math.min(1, v));
     localStorageSet('rumpus:volume', String(volume));
+    duck();
     listeners.forEach((l) => l());
   },
   get calm() {
@@ -108,9 +126,9 @@ export const audioPrefs = {
   cycleNarrator() {
     audioPrefs.setNarrator(NARRATOR_MODES[(NARRATOR_MODES.indexOf(narrator) + 1) % NARRATOR_MODES.length]);
   },
-  setMusic(v: boolean) {
-    musicOn = v;
-    localStorageSet('rumpus:music', v ? '1' : '0');
+  setMusic(v: number) {
+    musicLevel = v;
+    localStorageSet('pp:music', String(v));
     updateMusic();
     listeners.forEach((l) => l());
   },
@@ -138,6 +156,20 @@ export function unlockAudio() {
   updateMusic();
 }
 
+/** Everything is played into here: straight out, plus a little of it through a small room, so nothing sounds like a bare beep. */
+let bus: GainNode | null = null;
+function out(): AudioNode {
+  if (bus) return bus;
+  const c = ctx!;
+  bus = c.createGain();
+  const wet = c.createGain(), room = c.createConvolver(), n = Math.floor(c.sampleRate * 1.1), echo = c.createBuffer(2, n, c.sampleRate);
+  for (let ch = 0; ch < 2; ch++) { const d = echo.getChannelData(ch); for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n) ** 3.2; }
+  room.buffer = echo;
+  wet.gain.value = 0.16;
+  bus.connect(c.destination);
+  bus.connect(room).connect(wet).connect(c.destination);
+  return bus;
+}
 function tone(freq: number, start: number, dur: number, type: OscillatorType = 'sine', vol = 0.15, slideTo?: number) {
   if (!ctx) return;
   const t = ctx.currentTime + start;
@@ -149,9 +181,13 @@ function tone(freq: number, start: number, dur: number, type: OscillatorType = '
   g.gain.setValueAtTime(0.0001, t);
   g.gain.exponentialRampToValueAtTime(Math.max(0.0002, vol * level()), t + 0.01);
   g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-  o.connect(g).connect(ctx.destination);
+  o.connect(g).connect(out());
   o.start(t);
   o.stop(t + dur + 0.02);
+}
+/** A note on one of the band's instruments, by MIDI number. */
+function note(voice: Voice, midi: number, start: number, dur: number, vol: number) {
+  if (ctx) VOICES[voice](ctx, out(), 440 * 2 ** ((midi - 69) / 12), ctx.currentTime + start, dur, vol * level());
 }
 
 function noise(start: number, dur: number, vol = 0.12, hp = 800) {
@@ -167,58 +203,61 @@ function noise(start: number, dur: number, vol = 0.12, hp = 800) {
   f.type = 'highpass';
   f.frequency.value = hp;
   g.gain.value = vol * level();
-  s.connect(f).connect(g).connect(ctx.destination);
+  s.connect(f).connect(g).connect(out());
   s.start(t);
 }
 
 export function playSfx(name: SfxName) {
   if (isMuted() || !ctx) return;
   switch (name) {
-    case 'join': tone(660, 0, 0.08, 'triangle'); tone(990, 0.07, 0.12, 'triangle'); break;
-    case 'start': [523, 659, 784, 1047].forEach((f, i) => tone(f, i * 0.09, 0.18, 'triangle', 0.12)); break;
+    case 'join': note('marimba', 76, 0, 0.2, 0.3); note('marimba', 83, 0.08, 0.3, 0.3); break;
+    case 'start': [60, 64, 67].forEach((m, i) => note('brass', m, i * 0.11, 0.12, 0.2)); [60, 64, 67, 72].forEach((m) => note('brass', m, 0.36, 0.55, 0.14)); tone(98, 0.36, 0.5, 'sine', 0.3); break;
     case 'tick': tone(1200, 0, 0.04, 'square', 0.04); break;
-    case 'submit': tone(520, 0, 0.06, 'sine'); tone(780, 0.05, 0.1, 'sine'); break;
-    case 'reveal': tone(300, 0, 0.35, 'sawtooth', 0.06, 900); break;
-    case 'correct': tone(784, 0, 0.1, 'triangle'); tone(1175, 0.09, 0.2, 'triangle'); break;
+    case 'submit': note('marimba', 72, 0, 0.12, 0.25); note('marimba', 79, 0.06, 0.2, 0.25); break;
+    case 'reveal': noise(0, 0.3, 0.06, 2200); [67, 71, 74, 79].forEach((m, i) => note('bell', m, i * 0.05, 0.8, 0.11)); break;
+    case 'correct': note('bell', 79, 0, 0.3, 0.2); note('bell', 84, 0.09, 0.6, 0.22); break;
     case 'wrong': tone(220, 0, 0.25, 'square', 0.07, 140); break;
-    case 'drum': for (let i = 0; i < 10; i++) noise(i * 0.07, 0.06, 0.08 + i * 0.01, 200); tone(110, 0.72, 0.4, 'sine', 0.3); break;
-    case 'win': [523, 659, 784, 1047, 784, 1047].forEach((f, i) => tone(f, i * 0.12, 0.25, 'triangle', 0.12)); break;
-    case 'lose': [392, 370, 349, 330].forEach((f, i) => tone(f, i * 0.22, 0.3, 'sawtooth', 0.06)); break;
+    case 'drum': for (let i = 0; i < 26; i++) noise(i * 0.045, 0.06, 0.03 + i * 0.004, 900); tone(104, 1.2, 0.6, 'sine', 0.4, 88); noise(1.2, 0.5, 0.1, 3500); break;
+    case 'win': [[67, 0], [67, 0.14], [67, 0.28], [72, 0.42], [70, 0.72], [74, 0.9]].forEach(([m, t]) => note('brass', m, t, 0.13, 0.22)); [60, 67, 72, 76, 79].forEach((m) => note('brass', m, 1.08, 1.1, 0.13)); tone(98, 1.08, 0.9, 'sine', 0.35); noise(1.08, 0.9, 0.09, 4000); break;
+    case 'lose': [62, 61, 60].forEach((m, i) => note('muted', m, i * 0.3, 0.26, 0.2)); note('muted', 59, 0.9, 0.9, 0.22); break;
     case 'whoosh': noise(0, 0.35, 0.08, 1500); break;
-    case 'coin': tone(988, 0, 0.07, 'square', 0.06); tone(1319, 0.07, 0.25, 'square', 0.06); break;
+    case 'coin': note('bell', 83, 0, 0.1, 0.16); note('bell', 88, 0.07, 0.4, 0.18); break;
     case 'build': tone(180, 0, 0.08, 'square', 0.08); noise(0.02, 0.1, 0.1, 400); tone(240, 0.12, 0.1, 'square', 0.08); break;
     case 'crash': noise(0, 0.6, 0.25, 100); tone(90, 0, 0.5, 'sawtooth', 0.12, 40); break;
     case 'buzz': tone(150, 0, 0.4, 'sawtooth', 0.1); break;
     case 'pop': tone(400, 0, 0.06, 'sine', 0.15, 900); break;
-    case 'sting': tone(440, 0, 0.15, 'sawtooth', 0.08); tone(466, 0.15, 0.5, 'sawtooth', 0.08); break;
+    case 'sting': [48, 54, 57, 63].forEach((m) => note('brass', m, 0, 0.7, 0.13)); tone(65, 0, 0.7, 'sine', 0.35); break;
     case 'select': tone(880, 0, 0.05, 'triangle', 0.08); tone(1320, 0.04, 0.08, 'triangle', 0.06); break;
     case 'open': tone(330, 0, 0.12, 'sine', 0.1, 660); break;
     case 'tock': tone(700, 0, 0.06, 'square', 0.06); tone(350, 0.02, 0.08, 'sine', 0.08); break;
     case 'timeup': tone(880, 0, 0.12, 'square', 0.07); tone(660, 0.14, 0.12, 'square', 0.07); tone(440, 0.28, 0.3, 'square', 0.07); break;
-    case 'cheer': noise(0, 1.1, 0.07, 900); [659, 784, 988].forEach((f, i) => tone(f, 0.05 + i * 0.08, 0.3, 'triangle', 0.07)); break;
+    case 'cheer': for (let i = 0; i < 22; i++) noise(0.03 + i * 0.05 + (i % 3) * 0.013, 0.05, 0.07 * (1 - i / 26), 1100); [72, 76, 79].forEach((m, i) => note('marimba', m, i * 0.08, 0.3, 0.2)); break;
     case 'swoosh': noise(0, 0.25, 0.06, 2500); tone(500, 0, 0.25, 'sine', 0.05, 1400); break;
     case 'blip': tone(1500, 0, 0.03, 'sine', 0.08); break;
   }
 }
 
-// ---------- procedural background music (very quiet, optional) ----------
-let musicTimer: number | null = null;
+// ---------- music ----------
+let band: Band | null = null;
+/** What is going on, told by the TV. Phones never set it, so they never play. */
+let scene: { name: GameId | 'lobby'; energy: Energy; hurry: boolean } | null = null;
+/** The TV says which game's tune to play and how much of it. */
+export function setScene(next: typeof scene) {
+  scene = next;
+  updateMusic();
+}
 function updateMusic() {
-  const should = musicOn && !isMuted() && !!ctx;
-  if (should && musicTimer == null) {
-    const scale = [0, 3, 5, 7, 10, 12];
-    let step = 0;
-    musicTimer = window.setInterval(() => {
-      if (!ctx) return;
-      const root = [196, 174.6, 220, 164.8][Math.floor(step / 16) % 4];
-      if (step % 4 === 0) tone(root / 2, 0, 0.5, 'sine', 0.05);
-      if (Math.random() < 0.55) tone(root * 2 ** (scale[Math.floor(Math.random() * scale.length)] / 12), 0, 0.22, 'triangle', 0.025);
-      step++;
-    }, 260);
-  } else if (!should && musicTimer != null) {
-    clearInterval(musicTimer);
-    musicTimer = null;
-  }
+  if (!ctx) return;
+  if (!scene || !musicLevel || isMuted()) return void band?.stop();
+  band ??= new Band(ctx, ctx.destination);
+  band.energy = scene.energy;
+  band.hurry = scene.hurry;
+  band.play(scene.name);
+  duck();
+}
+/** The band drops back while the narrator talks. */
+function duck() {
+  band?.volume(level() * musicLevel * 0.55 * (speaking && voiceOn() ? 0.3 : 1), speaking ? 0.25 : 1.2);
 }
 
 // ---------- narration ----------
@@ -284,13 +323,46 @@ function runCaption(text: string, msPerLetter: number) {
 /** First names of the male voices that Windows, Edge, macOS and Chrome ship. Anything else counts as a woman's voice. */
 const MALE = /\b(male|david|mark|james|george|richard|ravi|sean|guy|andrew|brian|christopher|eric|roger|steffan|ryan|thomas|william|liam|connor|mitchell|prabhat|luke|wayne|sam|abeo|chilemba|elimu|daniel|alex|fred|aaron|arthur|gordon|rishi|oliver|tom|albert|ralph|junior|reed|rocko|eddy|grandpa)\b/i;
 const whoOf = (v: SpeechSynthesisVoice): NarratorWho => (MALE.test(v.name) ? 'bob' : 'rita');
-/** The best English voice for the chosen narrator; the other narrator steps in if this device has only one. */
+/** Natural voices (Edge has them) sound far better than the old desktop ones, which matters most over a call. Chrome's own come next. */
+const quality = (v: SpeechSynthesisVoice) => (/natural|neural|online|premium|enhanced|siri/i.test(v.name) ? 10 : /google/i.test(v.name) ? 6 : 0);
+const voicesHere = () => (typeof speechSynthesis !== 'undefined' ? speechSynthesis.getVoices().filter((v) => v.lang.startsWith('en')) : []);
+/** Every English voice this browser has, best first, for the picker in Settings. */
+export function voiceList() {
+  return voicesHere().sort((a, b) => quality(b) - quality(a) || +/en[-_]US/i.test(b.lang) - +/en[-_]US/i.test(a.lang) || a.name.localeCompare(b.name))
+    .map((v) => ({ name: v.name, label: v.name.replace(/^Microsoft |\s*Online|\s*\(Natural\)|\s*-\s*English.*$|\s*Desktop/g, '').trim() + (/en[-_]US/i.test(v.lang) ? '' : ` (${v.lang.slice(3)})`), natural: quality(v) >= 10 }));
+}
+/** Voices arrive a moment after the page does. */
+export function onVoices(f: () => void) {
+  if (typeof speechSynthesis === 'undefined') return () => {};
+  speechSynthesis.addEventListener?.('voiceschanged', f);
+  return () => speechSynthesis.removeEventListener?.('voiceschanged', f);
+}
+/** The voice picked by name, or the best English voice for the chosen narrator; the other narrator steps in if this device has only one. */
 function pickVoice(): SpeechSynthesisVoice | null {
-  const voices = typeof speechSynthesis !== 'undefined' ? speechSynthesis.getVoices() : [];
-  // Natural voices (Edge has them) sound far better than the old desktop ones, which matters most over a call.
+  const voices = voicesHere(), exact = voices.find((v) => v.name === voiceName);
+  if (exact) return exact;
+  // Aria and Guy are the liveliest of the natural ones.
   const rank = (v: SpeechSynthesisVoice) =>
-    (whoOf(v) === who ? 100 : 0) + (/natural|neural|online|premium|enhanced/i.test(v.name) ? 10 : 0) + (/en[-_]US/i.test(v.lang) ? 2 : 0) + (v.localService ? 1 : 0);
-  return voices.filter((v) => v.lang.startsWith('en')).sort((a, b) => rank(b) - rank(a))[0] ?? null;
+    (whoOf(v) === who ? 100 : 0) + quality(v) + (/\b(aria|guy|jenny|andrew)\b/i.test(v.name) ? 3 : 0) + (/en[-_]US/i.test(v.lang) ? 2 : 0) + (v.localService ? 1 : 0);
+  return voices.sort((a, b) => rank(b) - rank(a))[0] ?? null;
+}
+/** What the voice is given to say: the caption without the marks it would stumble over or read out loud. */
+export function sayable(text: string) {
+  return text
+    // Ratings like "7/10" are read as fractions ("seven tenths"), so the voice says just the number; captions keep "/10".
+    .replace(/(\d+(?:\.\d+)?)\s*\/\s*10(?!\d)/g, '$1')
+    .replace(/(^|\s)\+(\d)/g, '$1plus $2')
+    .replace(/(\d)\s*×/g, '$1 times').replace(/×/g, ' times ')
+    .replace(/\s*&\s*/g, ' and ')
+    .replace(/\bvs\.?(?=\s)/gi, 'versus')
+    .replace(/#(\d)/g, 'number $1')
+    .replace(/[“”"«»]/g, '')
+    .replace(/\s*[·•→—–]\s*/g, ', ')
+    .replace(/…+|\.{3,}/g, ', ')
+    // A shouted word gets spelled out by some voices.
+    .replace(/\b[A-Z]{4,}\b/g, (w) => w[0] + w.slice(1).toLowerCase())
+    .replace(/[\p{Extended_Pictographic}\u{FE0F}\u{200D}]/gu, '')
+    .replace(/\s+([,.!?])/g, '$1').replace(/,\s*([.!?])/g, '$1').replace(/^[\s,]+/, '').replace(/\s{2,}/g, ' ').trim();
 }
 function helloLine() {
   const v = pickVoice();
@@ -304,6 +376,7 @@ function needsHello() {
 }
 
 function next() {
+  queueMicrotask(duck);
   const text = queue.shift();
   pieceTimers.forEach(clearTimeout);
   if (text == null) {
@@ -318,14 +391,15 @@ function next() {
   const fallback = () => (runCaption(text, silent / text.length), window.setTimeout(next, silent));
   if (isMuted() || !voiceOn() || typeof speechSynthesis === 'undefined') return void fallback();
   try {
-    // Ratings like "7/10" are read as fractions ("seven tenths"), so the voice says just the number; captions keep "/10".
-    const u = new SpeechSynthesisUtterance(text.replace(/(\d+(?:\.\d+)?)\s*\/\s*10(?!\d)/g, '$1'));
+    const said = sayable(text), u = new SpeechSynthesisUtterance(said);
     const v = pickVoice();
     if (v) u.voice = v;
     u.volume = level();
-    // Left alone: the older Windows voices get buzzy when their pitch is shifted, and call software makes that worse.
-    u.rate = 1;
-    u.pitch = 1;
+    // The older Windows voices get buzzy when they are bent, and call software makes that worse, so only natural ones get any:
+    // a short shout goes quicker, and a long explanation takes its time.
+    const lively = v && quality(v) >= 10;
+    u.rate = !lively ? 1 : said.length < 60 && /!/.test(said) ? 1.08 : said.length > 180 ? 0.98 : 1.03;
+    u.pitch = lively && said.length < 60 && /!$/.test(said) ? 1.06 : 1;
     let done = false;
     const finish = () => {
       if (done) return;
@@ -333,7 +407,7 @@ function next() {
       next();
     };
     const follow = runCaption(text, 68);
-    u.onboundary = (e) => follow(e.charIndex);
+    u.onboundary = (e) => follow(Math.round((e.charIndex * text.length) / Math.max(1, said.length)));
     u.onend = finish;
     u.onerror = finish;
     // Some browsers never fire onend; do not get stuck.
@@ -370,6 +444,7 @@ export function skipNarration() {
   queue = [];
   stopSpeech();
   speaking = false;
+  duck();
   pieceTimers.forEach(clearTimeout);
   showCaption(null);
 }

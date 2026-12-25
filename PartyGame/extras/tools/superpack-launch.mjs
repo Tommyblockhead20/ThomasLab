@@ -103,5 +103,7 @@ if (publicUrl) {
   console.log('  The link changes every time you start. Close this window to stop.');
   console.log('==============================================================\n');
   if (!reachable) console.log('(The link is still warming up. If it won\'t load, wait a minute and refresh.)\n');
-  if (process.env.SUPERPACK_NO_OPEN !== '1') spawn('cmd', ['/c', 'start', '', tv], { stdio: 'ignore', detached: true }).unref();
+  // Edge has natural narrator voices; other browsers on Windows only get the old robotic ones.
+  const page = process.env.SUPERPACK_EDGE === '1' ? 'microsoft-edge:' + tv : tv;
+  if (process.env.SUPERPACK_NO_OPEN !== '1') spawn('cmd', ['/c', 'start', '', page], { stdio: 'ignore', detached: true }).unref();
 }

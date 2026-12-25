@@ -5,8 +5,9 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import QRCode from 'qrcode';
 import { currentPace, GAMES, GAME_BY_ID, timeLabel, roundsLabel } from '../../shared/games';
 import type { Snapshot } from '../../shared/types';
-import { clearHost, getNet, loadHost, saveHost, useNet } from '../net';
-import { NARRATOR_NAME, audioPrefs, narrate, onCaption, playSfx, skipNarration, unlockAudio } from '../audio';
+import { clearHost, getNet, loadHost, saveHost, serverNow, useNet } from '../net';
+import { NARRATOR_NAME, audioPrefs, narrate, onCaption, onVoices, playSfx, setScene, skipNarration, unlockAudio, voiceList } from '../audio';
+import { energyOf } from '../music';
 import { Character } from '../ui/character';
 import { Avatar, BOARD_SETTLE, Modal, Presenter, ResultsView, Timer } from '../ui/common';
 import { useGame, useGameAhead } from '../games';
@@ -70,6 +71,7 @@ export function HostApp() {
     };
   }, [hasSnap]);
   curGame.current = !snap || snap.stage === 'lobby' ? 'lobby' : snap.gameId;
+  useMusic(snap);
 
   useEffect(() => {
     const net = getNet();
@@ -183,6 +185,26 @@ function Finished({ snap }: { snap: Snapshot }) {
   const wrap = useRef<HTMLDivElement>(null);
   useFit(wrap, `results${snap.results!.gameId}`);
   return <div className="results-wrap" ref={wrap}><ResultsView snap={snap} results={snap.results!} /></div>;
+}
+
+/** Tells the band what is going on: which game, how busy the moment is, and whether the clock is nearly out. */
+function useMusic(snap: Snapshot | null) {
+  const stage = snap?.stage, phase = snap?.view?.phase as string | undefined, game = snap?.gameId, paused = !!snap?.paused, ends = snap?.timer && !snap.timer.fixed ? snap.timer.endsAt : 0;
+  const [hurry, setHurry] = useState(false);
+  useEffect(() => {
+    setHurry(false);
+    if (!ends || paused || stage !== 'playing') return;
+    // Not worth speeding up a clock that only ever had a few seconds on it.
+    const left = ends - serverNow() - 10_000;
+    if (left < 5000) return;
+    const t = setTimeout(() => setHurry(true), left);
+    return () => clearTimeout(t);
+  }, [ends, paused, stage]);
+  useEffect(() => {
+    if (!stage || !game) return;
+    setScene({ name: stage === 'lobby' ? 'lobby' : game, energy: paused ? 'hush' : energyOf(stage, phase), hurry });
+  }, [stage, game, phase, paused, hurry]);
+  useEffect(() => () => setScene(null), []);
 }
 
 function Logo({ big = false }: { big?: boolean }) {
@@ -654,6 +676,28 @@ function SettingsFab({ snap }: { snap: Snapshot }) {
   );
 }
 
+/** Any voice this browser has. Windows' own are the old robotic ones; Edge brings natural ones, so offer a way over there. */
+function VoicePicker() {
+  const prefs = useAudioPrefs(), [, again] = useState(0);
+  useEffect(() => onVoices(() => again((n) => n + 1)), []);
+  const voices = voiceList(), natural = voices.filter((v) => v.natural), rest = voices.filter((v) => !v.natural);
+  const list = (vs: typeof voices) => vs.map((v) => <option key={v.name} value={v.name}>{v.label}</option>);
+  return (
+    <>
+      {voices.length > 1 && (
+        <select value={prefs.voiceName} onChange={(e) => prefs.setVoiceName(e.target.value)} aria-label="Pick a voice">
+          <option value="">Pick for me</option>
+          {natural.length > 0 && <optgroup label="Natural">{list(natural)}</optgroup>}
+          {rest.length > 0 && <optgroup label={natural.length ? 'Classic' : 'Voices'}>{list(rest)}</optgroup>}
+        </select>
+      )}
+      {!natural.length && /Windows/.test(navigator.userAgent) && !/Edg\//.test(navigator.userAgent) && (
+        <a className="mode-chip edge-link" href={`microsoft-edge:${location.href}`}>Natural voices: open in Edge</a>
+      )}
+    </>
+  );
+}
+
 /** In full screen a browser takes Esc for itself, so ask for it back: a tap opens the menu, holding it leaves full screen. */
 async function toggleFullscreen() {
   if (document.fullscreenElement) return document.exitFullscreen();
@@ -714,7 +758,14 @@ function SettingsModal({ snap, onClose }: { snap: Snapshot; onClose: () => void 
             <input type="range" min={0} max={100} value={Math.round(prefs.volume * 100)} onChange={(e) => prefs.setVolume(Number(e.target.value) / 100)} onPointerUp={() => playSfx('join')} aria-label="Volume" />
             <div className="set-row">
               <button className={`mode-chip ${prefs.muted ? '' : 'on'}`} onClick={() => prefs.setMuted(!prefs.muted)}>{prefs.muted ? 'Muted' : 'Sound on'}</button>
-              <button className={`mode-chip ${prefs.music ? 'on' : ''}`} onClick={() => prefs.setMusic(!prefs.music)}>Music</button>
+            </div>
+          </div>
+          <div className="setting" role="radiogroup" aria-label="Music">
+            <span>Music</span>
+            <div className="set-row">
+              {([[0, 'Off'], [0.5, 'Soft'], [1, 'Full']] as const).map(([v, label]) => (
+                <button key={label} role="radio" aria-checked={prefs.music === v} className={`mode-chip ${prefs.music === v ? 'on' : ''}`} onClick={() => prefs.setMusic(v)}>{label}</button>
+              ))}
             </div>
           </div>
           <label className="setting">
@@ -727,9 +778,10 @@ function SettingsModal({ snap, onClose }: { snap: Snapshot; onClose: () => void 
             <span>Voice</span>
             <div className="set-row">
               {(['rita', 'bob'] as const).map((w) => (
-                <button key={w} role="radio" aria-checked={prefs.who === w} className={`mode-chip ${prefs.who === w ? 'on' : ''}`} onClick={() => prefs.setWho(w)}>{NARRATOR_NAME[w]}</button>
+                <button key={w} role="radio" aria-checked={!prefs.voiceName && prefs.who === w} className={`mode-chip ${!prefs.voiceName && prefs.who === w ? 'on' : ''}`} onClick={() => prefs.setWho(w)}>{NARRATOR_NAME[w]}</button>
               ))}
             </div>
+            <VoicePicker />
           </div>
         </section>
 
