@@ -13,14 +13,14 @@ export function FinaleScreen({ v, get, studio }: { v: any; get: Get; studio: boo
   const s = v.special, nm: Name = (id) => (id ? (get(id)?.name ?? '?') : '?'), inNow = s.done?.length ?? 0;
   switch (v.phase) {
     case 'lineWrite':
-      return <div className="screen-center"><h1 className="screen-title">Two quick questions</h1><p className="screen-sub">They’re about you, and they’re on your phone. {inNow} finished.</p></div>;
+      return <div className="screen-center"><h1 className="screen-title">Two quick questions</h1><p className="screen-sub">{inNow} finished.</p></div>;
     case 'lineAsk':
     case 'lineTell':
       return <Line s={s} over={v.phase === 'lineTell'} get={get} nm={nm} />;
     case 'splitWrite':
-      return <div className="screen-center"><h1 className="screen-title">Split them down the middle</h1><p className="screen-sub">Write a yes or no question for the others. “Have you ever…”, “Would you…”, “Could you…” {inNow} in.</p></div>;
+      return <div className="screen-center"><h1 className="screen-title">Split them down the middle</h1><p className="screen-sub">{inNow} in.</p></div>;
     case 'splitAnswer':
-      return <div className="screen-center"><h1 className="screen-title">Yes or no?</h1><p className="screen-sub">Answer all {s.questions.length} on your phone. Nobody sees who said what. {inNow} finished.</p></div>;
+      return <div className="screen-center"><h1 className="screen-title">Yes or no?</h1><p className="screen-sub">{inNow} finished.</p></div>;
     case 'splitCall':
       return <div className="wk-question"><h1 className="wk-qtext small">Which one split the room best?</h1><div className={`wk-papers ${s.questions.length > 6 ? 'many' : ''}`}>{s.questions.map((t: string, i: number) => <div key={i} style={{ '--i': i } as React.CSSProperties}><p>{t}</p></div>)}</div></div>;
     case 'splitTell':
@@ -102,7 +102,7 @@ function Seats({ s, over, get, nm, studio }: { s: any; over: boolean; get: Get; 
           <p>Tonight’s guests: {s.guests.map(nm).join(', ')}</p>
           <div className="chairs">{Array.from({ length: n }, (_, i) => <span key={i}><i /><b>{i + 1}</b></span>)}</div>
           <div className="cloth"><small>left</small><small>right</small></div>
-          <p className="hint">{s.done.length} locked in. A whole table pays best, and sooner pays more.</p>
+          <p className="hint">{s.done.length} locked in.</p>
         </div>
       )}
       {over && <h2 className="order">{(s.stand as string[]).map((id, i) => <span key={id}><small>{i + 1}</small> {nm(id)}</span>)}</h2>}
@@ -126,7 +126,7 @@ function Prove({ s, phase, get, nm }: { s: any; phase: string; get: Get; nm: Nam
     }, 900);
     return () => clearTimeout(t);
   }, [over]);
-  if (phase === 'provePick') return <div className="screen-center"><p className="wk-chip">Dare {s.n} of {s.total}</p><h1 className="screen-title">{nm(s.who)} is picking a dare</h1><p className="screen-sub">The further they go, the more it pays.</p></div>;
+  if (phase === 'provePick') return <div className="screen-center"><p className="wk-chip">Dare {s.n} of {s.total}</p><h1 className="screen-title">{nm(s.who)} is picking a dare</h1></div>;
   const row = (yes: boolean) => <div className={`side ${yes ? 'yes' : 'no'} ${over ? (s.did === yes ? 'won' : 'lost') : ''}`}><b>{yes ? 'They will' : 'No chance'}</b><div>{side(yes).map((id) => <Avatar key={id} p={get(id)} size="sm" />)}</div></div>;
   return (
     <div className="wk-question wk-prove">
@@ -151,7 +151,7 @@ export function FinalePhone({ v, nm }: { v: any; nm: Name }) {
     case 'lineWrite':
       return me.ask ? <BankAsk key={me.ask.id} q={me.ask} n={me.n} total={s.questions} skipsLeft={9} busy={busy} error={error} onSend={(value) => send('tell', { id: me.ask.id, value })} /> : <Waiting text="Got it!" sub="See you in the line." />;
     case 'lineAsk':
-      if (me.isMe) return <LookAtTV text="They’re placing you" sub="Poker face! You get what the others average." />;
+      if (me.isMe) return <LookAtTV text="They’re placing you" sub="Poker face!" />;
       if (me.picked !== null) return <Waiting />;
       return (
         <div className="phone-task wk-spotpick">
@@ -165,7 +165,7 @@ export function FinalePhone({ v, nm }: { v: any; nm: Name }) {
         </div>
       );
     case 'lineTell':
-      return <LookAtTV text={won ? `+${won}` : 'Not there'} sub={s.up === v.you ? 'That was you. You get the average.' : undefined} />;
+      return <LookAtTV text={won ? `+${won}` : 'Not there'} sub={s.up === v.you ? 'That was you.' : undefined} />;
     case 'splitWrite':
       return me.sent ? <Waiting text="Yours is in" /> : <SplitWrite />;
     case 'splitAnswer': {
@@ -199,14 +199,14 @@ export function FinalePhone({ v, nm }: { v: any; nm: Name }) {
       return me.role === 'who' ? <PickDare dares={me.dares} pays={me.pays} /> : <LookAtTV text={`${nm(s.who)} is picking a dare`} sub={me.role === 'ref' ? 'You’re the referee for this one.' : undefined} />;
     case 'proveBet':
       if (me.role === 'who') return <LookAtTV text="They’re betting on you" sub={`${s.dare.text}. ${s.dare.target} in ${s.dare.secs} seconds.`} />;
-      if (me.role === 'ref') return <LookAtTV text="You’re the referee" sub={`You’ll tap once for every one of the ${s.dare.unit} you accept. You get what the bettors average, so be fair.`} />;
+      if (me.role === 'ref') return <LookAtTV text="You’re the referee" sub={`Tap once for each of the ${s.dare.unit} you accept.`} />;
       if (me.bet !== null) return <Waiting text={me.bet ? 'You believe in them' : 'You doubt them'} />;
       return (
         <div className="phone-task wk-yesno">
           <p className="phone-label">{s.dare.text}: {s.dare.target} in {s.dare.secs} seconds</p>
           <h2 className="phone-q">Will {nm(s.who)} do it?</h2>
           <div><button className="yes" disabled={busy} onClick={() => send('bet', { yes: true })}>Yes</button><button className="no" disabled={busy} onClick={() => send('bet', { yes: false })}>No chance</button></div>
-          <p className="hint">Being right when most are wrong pays up to double.</p>
+          
           <ErrorText error={error} />
         </div>
       );
@@ -221,7 +221,7 @@ export function FinalePhone({ v, nm }: { v: any; nm: Name }) {
         </div>
       );
     case 'proveTell':
-      return <LookAtTV text={won ? `+${won}` : 'No points this time'} sub={me.role === 'ref' ? 'Thanks, ref. You get the average.' : undefined} />;
+      return <LookAtTV text={won ? `+${won}` : 'No points this time'} sub={me.role === 'ref' ? 'Thanks, ref.' : undefined} />;
     default:
       return <ShowPhone v={v} nm={nm} />;
   }
@@ -254,7 +254,7 @@ function Seater({ guests, clues, nm }: { guests: string[]; clues: { text: string
   return (
     <div className="phone-task wk-seater">
       <div className="seats">{seats.map((id, i) => <button key={i} className={id ? 'full' : hold ? 'open' : ''} onClick={() => sit(i)}><small>{i + 1}</small>{id ? nm(id) : ''}</button>)}</div>
-      <p className="hint">{hold ? `Tap a seat for ${nm(hold)}.` : 'Tap a guest, then their seat. 1 is on the left.'}</p>
+      <p className="hint">{hold ? `Tap a seat for ${nm(hold)}.` : 'Tap a guest, then their seat.'}</p>
       <div className="guests">{guests.filter((id) => !seats.includes(id)).map((id) => <button key={id} className={hold === id ? 'on' : ''} onClick={() => setHold(hold === id ? null : id)}>{nm(id)}</button>)}</div>
       <button className="btn big" disabled={busy || seats.includes(null)} onClick={() => void send('plan', { order: seats })}>Lock it in</button>
       <ErrorText error={error} />

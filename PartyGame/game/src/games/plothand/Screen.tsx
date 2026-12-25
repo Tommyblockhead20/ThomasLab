@@ -33,8 +33,7 @@ export function PlotHandScreen({ snap, view }: GameViewProps) {
       return (
         <div className="screen-center">
           {roundChip}
-          {v.prompt && <h1 className="screen-title ph-prompt">{v.prompt}</h1>}
-          <p className="screen-sub">Pick your plot card: a word of your own.</p>
+          <h1 className="screen-title ph-prompt">{v.prompt || 'Pick your plot card'}</h1>
           {v.teams ? <Teams teams={v.teams} get={get} done={v.done ?? []} /> : done(v.done)}
         </div>
       );
@@ -68,7 +67,6 @@ export function PlotHandScreen({ snap, view }: GameViewProps) {
           <h1 className="screen-title">
             Turn {v.turn} of {v.turns}
           </h1>
-          <p className="screen-sub">Writers add up to {v.turnCards === 1 ? 'one card' : `${v.turnCards} cards`} and any small words, then the stories move on. Everyone else: win words on your phone.</p>
           <div className="ph-mini-stories">
             {(v.stories ?? []).map((s: any) => (
               <div key={s.id} className="ph-mini-story">
@@ -106,7 +104,6 @@ export function PlotHandScreen({ snap, view }: GameViewProps) {
         <div className="screen-center">
           {roundChip}
           <h1 className="screen-title">{v.kind === 'stars' ? "Rate the other team's story" : 'Vote on your phones'}</h1>
-          {v.kind === 'sentences' && <p className="screen-sub">Pick a favorite story and up to two funniest sentences. Not your own.</p>}
           {shelf ? <StoryShelf v={v} /> : <div className="ph-mini-stories">
             {(v.stories ?? []).map((s: any) => (
               <div key={s.id} className="ph-mini-story">

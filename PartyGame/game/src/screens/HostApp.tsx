@@ -413,7 +413,6 @@ function Lobby({ snap }: { snap: Snapshot }) {
             ))}
           </ul>
           {meta.settings.length > 0 && <SettingsPanel snap={snap} />}
-          {snap.gameId === 'whoknew' && <p className="small">Players who skipped the profile questions won't be featured.</p>}
         </Modal>
       )}
     </div>

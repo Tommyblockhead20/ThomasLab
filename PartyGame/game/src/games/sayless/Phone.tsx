@@ -33,11 +33,11 @@ export function SayLessPhone({ snap, view }: GameViewProps) {
   const who = talkers.map(nm).join(' & '), seated = seats.map(nm).join(' & ');
   switch (v.phase) {
     case 'intro':
-      return <LookAtTV text="Say Less" sub={v.sides?.length ? `Your team: ${sideNames(v, nm).join(', ')}. Get them to say it first!` : v.tagTeams ? 'Tag teams describe. Everyone else guesses.' : 'Describe with the words you’re given. Guess fast.'} />;
+      return <LookAtTV text="Say Less" sub={v.sides?.length ? `Your team: ${sideNames(v, nm).join(', ')}` : undefined} />;
     case 'pick':
-      if (v.role !== 'talker') return <LookAtTV text={v.sides?.length ? `${who} are up` : `${who} ${talkers.length > 1 ? 'are' : 'is'} picking a secret`} sub="Get ready to guess!" />;
-      if (!v.offered) return <LookAtTV text="You’re both describing it" sub={`${nm(v.picker)}’s team is behind, so they pick the secret.`} />;
-      return <Picker offered={v.offered} note={v.sides?.length ? 'The other talker gets the same one. First team to say it wins the pot.' : v.partners?.length ? `Tag team with ${v.partners.map(nm).join(' & ')}. Either of you can pick.` : ''} />;
+      if (v.role !== 'talker') return <LookAtTV text={v.sides?.length ? `${who} are up` : `${who} ${talkers.length > 1 ? 'are' : 'is'} picking a secret`} />;
+      if (!v.offered) return <LookAtTV text="You’re both describing it" />;
+      return <Picker offered={v.offered} note={v.partners?.length ? `Tag team with ${v.partners.map(nm).join(' & ')}` : ''} />;
     case 'talk':
       if (v.role === 'talker') return <Talker v={v} nm={nm} />;
       if (v.role !== 'guesser') return <LookAtTV text={`${who} ${talkers.length > 1 ? 'are' : 'is'} describing`} />;
@@ -46,16 +46,16 @@ export function SayLessPhone({ snap, view }: GameViewProps) {
       if (v.thankWho) return <Thanks v={v} nm={nm} />;
       return <LookAtTV text={`It was ${v.secret}`} sub={v.myPoints ? `+${v.myPoints}` : v.role === 'talker' ? 'Nobody got it' : 'Missed it'} />;
     case 'hotwrite':
-      if (v.role === 'seat') return <LookAtTV text="You’re in the Hot Seat" sub={`${(v.desks ?? []).length} secrets are coming, all at once. Type anything you think of.`} />;
+      if (v.role === 'seat') return <LookAtTV text="You’re in the Hot Seat" />;
       if (v.role !== 'describer') return <LookAtTV text="The Hot Seat" />;
       if (v.offered) return <Picker offered={v.offered} note={`Something ${seated} will get fast.`} />;
-      if (v.said) return <LookAtTV text="You’re locked in" sub="Once the clock starts, say as much as you like." />;
+      if (v.said) return <LookAtTV text="You’re locked in" />;
       return <Talker v={v} nm={nm} hot={`One opening line for ${seated}`} />;
     case 'hot':
       if (v.role === 'seat') return <HotGuesser v={v} nm={nm} />;
       if (v.role !== 'describer') return <LookAtTV text="The Hot Seat" />;
       if (v.mine) return <LookAtTV text={`${nm(v.mine.by)} got yours!`} sub={`+${v.myPoints}`} />;
-      return <Talker v={v} nm={nm} hot="Say as much as you like. Every second counts!" />;
+      return <Talker v={v} nm={nm} hot="Every second counts!" />;
     case 'hotreveal':
       return <LookAtTV text={v.myPoints ? `+${v.myPoints}` : 'So close'} sub={v.role === 'seat' ? 'What a finish.' : v.mine ? 'They got yours.' : 'Yours got away.'} />;
     default:
@@ -185,7 +185,7 @@ function Talker({ v, nm, hot, helping }: { v: any; nm: Name; hot?: string; helpi
     <div className="phone-task sl-phone">
       <p className="sl-secret">{CAT_ICON[v.myCat]} <b>{v.mySecret}</b></p>
       {helping && <p className="sl-got">You got it! <b>+{v.myPoints}</b></p>}
-      {helping && <p className="hint">{v.sides?.length ? 'Now help your team get it too.' : 'Now help the others. Whoever gets it next can thank you for +75.'}</p>}
+      {helping && <p className="hint">{v.sides?.length ? 'Now help your team.' : 'Now help the others.'}</p>}
       {hot && <p className="hint">{hot}</p>}
       {v.partners?.length ? <p className="hint">{v.sides?.length ? `Race ${v.partners.map(nm).join(' & ')}: your team is ${sideNames(v, nm).join(', ')}` : `Tag team with ${v.partners.map(nm).join(' & ')}`}</p> : null}
       {tpl ? (
@@ -243,7 +243,7 @@ function Talker({ v, nm, hot, helping }: { v: any; nm: Name; hot?: string; helpi
       <ErrorText error={error} />
       {!tpl && reply == null && guesses.length > 0 && (
         <div className="sl-feed">
-          <p className="hint">Tap a guess to answer it{hot || helping ? '' : v.sides?.length ? ', or warm it up' : ', or warm it up (+25 to them)'}</p>
+          <p className="hint">Tap a guess to answer it</p>
           {guesses.map((g) => (
             <div key={g.gid} className={`sl-guess ${g.warm ? 'warm' : ''}`}>
               <button onClick={() => setReply(g.text)}><span>{nm(g.by)}</span> {g.text}</button>

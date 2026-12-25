@@ -39,7 +39,7 @@ export function SilentWitnessScreen({ snap, view }: GameViewProps) {
     case 'briefing':
       body = (
         <div className="sw-stage">
-          <Header chip="The suspects" title="Everyone is a suspect" sub="Check your phone. Don’t show anyone." />
+          <Header chip="The suspects" title="Everyone is a suspect" />
           <Lineup suspects={suspects} get={get} done={v.done} />
         </div>
       );
@@ -47,7 +47,7 @@ export function SilentWitnessScreen({ snap, view }: GameViewProps) {
     case 'catVote':
       body = (
         <div className="sw-stage">
-          <Header chip={roundChip} title="What should the witnesses sketch?" sub="Vote on your phone, in secret." />
+          <Header chip={roundChip} title="What should the witnesses sketch?" />
           <div className="sw-cats">
             {v.cats?.map((c: any) => (
               <div key={c.key} className={`sw-cat ${c.used ? 'used' : ''}`}>
@@ -67,7 +67,6 @@ export function SilentWitnessScreen({ snap, view }: GameViewProps) {
           <h1 className="screen-title">
             Everybody sketch: the {v.villain}'s {String(v.catLabel).toLowerCase()}
           </h1>
-          <p className="screen-sub">The witnesses draw what they saw. Everyone else draws a guess. No words!</p>
           <PlayerRow players={inGame} done={v.done} />
         </div>
       );
@@ -110,7 +109,7 @@ export function SilentWitnessScreen({ snap, view }: GameViewProps) {
     case 'trust':
       body = (
         <div className="sw-stage">
-          <Header chip={roundChip} title={v.phase === 'trust' ? 'Public vote: Witness A or Witness B?' : 'Who do you believe?'} sub={v.phase === 'trust' ? 'Everyone will see your vote.' : 'Talk it over.'} />
+          <Header chip={roundChip} title={v.phase === 'trust' ? 'Public vote: Witness A or Witness B?' : 'Who do you believe?'} />
           {v.phase === 'discuss' && v.pairs?.length > 0 && (
             <div className="sw-pairs">
               {v.pairs.map(([a, b]: [string, string], i: number) => (
@@ -151,7 +150,7 @@ export function SilentWitnessScreen({ snap, view }: GameViewProps) {
     case 'accuse':
       body = (
         <div className="sw-stage">
-          <Header chip="Final accusation" title={`Who is the ${v.villain}?`} sub="Secret vote. A tie means nobody is arrested." />
+          <Header chip="Final accusation" title={`Who is the ${v.villain}?`} />
           <Board v={v} suspects={suspects} get={get} done={v.done} />
         </div>
       );
@@ -185,7 +184,7 @@ export function SilentWitnessScreen({ snap, view }: GameViewProps) {
         <div className="screen-center">
           <h1 className="screen-title sw-caught">Caught!</h1>
           <p className="screen-sub">
-            <b>{get(v.accused)?.name}</b> is the {v.villain}. But they get one last chance: name the true witness, and the {v.villain}'s side still wins.
+            <b>{get(v.accused)?.name}</b> is the {v.villain}. One last chance: name the true witness.
           </p>
           {get(v.accused) && <PlayerLineup look={{ ...LOOK, cage: true }} height="38vh" players={[get(v.accused)!]} guilty={[v.accused]} flat={<Avatar p={get(v.accused)} size="lg" badge="🔒" />} />}
           <p className="hint">Backed the true witness too loudly? You may have given them away.</p>

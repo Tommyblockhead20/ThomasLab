@@ -37,9 +37,6 @@ export function ChainScreen({ snap, view }: GameViewProps) {
       body = (
         <div className="screen-center">
           <h1 className="screen-title">Check your phone. Keep it secret.</h1>
-          <p className="screen-sub">
-            You have a role and one true clue about the {v.villain}. {v.evilCount} players are evil.
-          </p>
           <PlayerRow players={inGame} done={v.done} />
         </div>
       );
@@ -51,7 +48,6 @@ export function ChainScreen({ snap, view }: GameViewProps) {
           <h1 className="screen-title">
             {v.stage === 0 ? 'Draw your clue' : v.kind === 'draw' ? 'Draw what you were handed' : 'Describe the drawing'}
           </h1>
-          <p className="screen-sub">{v.kind === 'draw' ? 'No letters or numbers.' : 'A few words. Nobody else sees what you were shown.'}</p>
           <PlayerRow players={inGame} done={v.done} />
         </div>
       );
@@ -62,10 +58,9 @@ export function ChainScreen({ snap, view }: GameViewProps) {
         <div className="cc-stage">
           <div className="cc-head">
             <span className="cc-chip">{v.phase === 'accuse' ? 'Silent accusation. No talking!' : !found ? 'The votes are in…' : v.goodWon ? 'Solved!' : 'Not enough good votes'}</span>
-            {v.phase === 'accuse' && <span className="hint">Vote on your phone.</span>}
           </div>
           <Lineup suspects={v.suspects} culprit={v.phase === 'accuseReveal' ? v.culprit : null} counts={v.counts} />
-          <h3 className="cc-sub">The evidence that reached the end of each chain</h3>
+          <h3 className="cc-sub">The evidence</h3>
           <div className="cc-evidence">
             {v.evidence.map((e: any) => (
               <div key={e.n} className="cc-ev">
@@ -87,7 +82,7 @@ export function ChainScreen({ snap, view }: GameViewProps) {
               Chain {v.n} of {v.total}
             </span>
             <span className="hint">
-              The {v.villain} was <b>{v.suspect.name}</b>. {v.goodWon ? 'Case closed. Here is how the evidence travelled.' : 'Find where the evidence bent.'}
+              The {v.villain} was <b>{v.suspect.name}</b>.
             </span>
           </div>
           <div className="cc-chain">
@@ -116,7 +111,7 @@ export function ChainScreen({ snap, view }: GameViewProps) {
           <div className="cc-head">
             <span className="cc-chip">{v.phase === 'debate' ? 'Talk it out' : `Pick exactly ${v.evilCount}`}</span>
             <span className="hint">
-              {v.evilCount} evil players. The {v.villain} was {v.suspect.name}.
+              {v.phase === 'debate' && `${v.evilCount} evil players. `}The {v.villain} was {v.suspect.name}.
             </span>
           </div>
           <div className="cc-mini-chains">

@@ -16,7 +16,7 @@ export function ChainPhone({ snap, view }: GameViewProps) {
       return (
         <div className="phone-task">
           <RoleCard v={v} get={get} open />
-          {v.ready ? <p className="hint">Ready. Waiting for the others…</p> : <button className="btn" onClick={() => send('ready')} disabled={busy}>Got it</button>}
+          {v.ready ? <p className="hint">Ready!</p> : <button className="btn" onClick={() => send('ready')} disabled={busy}>Got it</button>}
           <ErrorText error={error} />
         </div>
       );
@@ -55,7 +55,7 @@ export function ChainPhone({ snap, view }: GameViewProps) {
       );
     }
     case 'accuse':
-      if (v.voted !== null && v.voted !== undefined) return <Waiting text={`You accused ${v.suspects[v.voted]?.name}.`} sub="No talking until the reveal." />;
+      if (v.voted !== null && v.voted !== undefined) return <Waiting text={`You accused ${v.suspects[v.voted]?.name}.`} />;
       return (
         <div className="phone-task">
           <p className="phone-label">Who is the {v.villain}? Silently.</p>
@@ -75,11 +75,11 @@ export function ChainPhone({ snap, view }: GameViewProps) {
     case 'hunt':
     case 'runoff':
       if (v.voted) return <Waiting text="Vote locked." sub={`You picked ${v.voted.map((id: string) => get(id)?.name).join(', ')}.`} />;
-      if (v.phase === 'runoff' && !v.canVote) return <LookAtTV text="You're in the runoff." sub="The others decide." />;
+      if (v.phase === 'runoff' && !v.canVote) return <LookAtTV text="You're in the runoff." />;
       return <MultiPick key={v.phase} v={v} get={get} busy={busy} error={error} onSubmit={(players) => send(v.phase, { players })} />;
     case 'verdict': {
       const won = v.winner === v.mine;
-      return <LookAtTV text={won ? 'Your team wins!' : 'Your team loses.'} sub={v.mine === 'evil' ? 'You were on the evil team.' : 'You were on the good team.'} />;
+      return <LookAtTV text={won ? 'Your team wins!' : 'Your team loses.'} />;
     }
     case 'review':
     case 'debate':

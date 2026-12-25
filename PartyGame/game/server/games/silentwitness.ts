@@ -295,7 +295,7 @@ export class SilentWitness extends BaseGame {
 
   private startAccuse() {
     this.accuseVotes.clear();
-    this.ctx.narrate(`Final accusation, in secret. Who is the ${this.villain}?`, true);
+    this.ctx.narrate(`Final accusation, in secret. Who is the ${this.villain}? A tie means nobody is arrested.`, true);
     this.go('accuse', this.scaled(ACCUSE_TIME, 3), () => this.endAccuse());
   }
 

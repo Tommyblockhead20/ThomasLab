@@ -34,11 +34,7 @@ export function SketchyAlibiScreen({ snap, view }: GameViewProps) {
         <div className="screen-center">
           <span className="sa-chip">{caseLabel}</span>
           <h1 className="screen-title">{v.phase === 'briefing' ? 'Check your phone in secret' : 'Draw your alibi'}</h1>
-          <p className="screen-sub">
-            {v.phase === 'briefing'
-              ? `Your phone says where you all were. One of you only got a hint.`
-              : 'What were you doing when the lights went out?'}
-          </p>
+          {v.phase === 'draw1' && <p className="screen-sub">What were you doing when the lights went out?</p>}
           <PlayerRow players={inGame} done={v.done} />
         </div>
       );
@@ -48,7 +44,6 @@ export function SketchyAlibiScreen({ snap, view }: GameViewProps) {
         <div className="screen-center">
           <span className="sa-chip">{caseLabel}</span>
           <h1 className="screen-title sa-event">Where were we?</h1>
-          <p className="sa-scene">Explain your drawing without naming the place. The {v.villain} gets one guess at the end.</p>
           <div className="sa-thumbs">
             {cast.map((id) => (
               <div key={id} className="sa-thumb">
@@ -81,7 +76,6 @@ export function SketchyAlibiScreen({ snap, view }: GameViewProps) {
                 );
               })}
             </div>
-            <p className="screen-sub">Explain your drawings, one after the other.</p>
           </div>
         );
         break;
@@ -98,7 +92,6 @@ export function SketchyAlibiScreen({ snap, view }: GameViewProps) {
                 Alibi {v.n} of {v.total}
               </span>
               <Star p={get(v.speaker)} size={280} mood="wave" />
-              <p className="screen-sub">Explain your drawing!</p>
               {v.asker && (
                 <p className="sa-asker">
                   Then <b>{get(v.asker)?.name}</b> asks one question.
@@ -158,7 +151,6 @@ export function SketchyAlibiScreen({ snap, view }: GameViewProps) {
         <div className="sa-stage">
           <div className="sa-head">
             <span className="sa-chip">{v.phase === 'runoff' ? 'Runoff vote' : !found ? 'The votes are in…' : v.tied?.length ? 'A tie!' : v.accused ? 'The accused' : 'No votes'}</span>
-            {v.phase === 'runoff' && <span className="hint">Pick one of the tied players. Still tied = nobody is arrested.</span>}
           </div>
           <PlayerLineup look={LOOK} height="44vh" players={v.phase === 'runoff' ? ranked : inGame} guilty={v.phase !== 'runoff' && v.accused ? [v.accused] : []} label={(p) => <b>{v.phase === 'voteReveal' && !found ? '…' : counts[p.id] ? `${counts[p.id]} vote${counts[p.id] === 1 ? '' : 's'}` : '–'}</b>} flat={
           <div className="sa-bars">
@@ -183,7 +175,6 @@ export function SketchyAlibiScreen({ snap, view }: GameViewProps) {
         <div className="screen-center">
           <span className="sa-chip">{caseLabel}</span>
           <h1 className="screen-title">The {v.villain} is guessing…</h1>
-          <p className="screen-sub">Guess right and they get away, even if they were caught.</p>
           <div className="sa-guess-list">
             {(v.options ?? []).map((o: { key: string; name: string }) => (
               <span key={o.key} className="sa-chip">{o.name}</span>

@@ -22,18 +22,18 @@ export function SpecialScreen({ snap, v, get, studio }: { snap: Snapshot; v: any
     case 'specialIntro':
       return <div className="screen-center"><p className="wk-chip">The finale</p>{!studio && <h1 className="screen-title">{s.name}</h1>}<p className="wk-rulesline">{s.rules}</p></div>;
     case 'dayWrite':
-      return <div className="screen-center"><h1 className="screen-title">Your typical day</h1><p className="screen-sub">A few taps on your phone. Be honest: a boring day is the hardest to spot. {s.done.length} in.</p></div>;
+      return <div className="screen-center"><h1 className="screen-title">Your typical day</h1><p className="screen-sub">Be honest: a boring day is the hardest to spot. {s.done.length} in.</p></div>;
     case 'dayWatch':
     case 'dayReveal':
       return <Dollhouse snap={snap} s={s} over={v.phase === 'dayReveal'} get={get} />;
     case 'mapRate':
-      return <div className="screen-center"><h1 className="screen-title">{s.topic.ask}</h1><p className="screen-sub">Answer for everyone on your phone. It’s averaged with what they say, and never shown. {s.inNow} of {s.of} in.</p></div>;
+      return <div className="screen-center"><h1 className="screen-title">{s.topic.ask}</h1><p className="screen-sub">{s.inNow} of {s.of} in.</p></div>;
     case 'mapAsk':
     case 'mapTell':
     case 'mapReveal':
       return <TownMap s={s} phase={v.phase} get={get} />;
     case 'forgeWrite':
-      return <div className="screen-center"><h1 className="screen-title">Get writing</h1><p className="screen-sub">Asked about you? Tell the truth. About someone else? Fake it well. {s.done.length} finished.</p></div>;
+      return <div className="screen-center"><h1 className="screen-title">Get writing</h1><p className="screen-sub">{s.done.length} finished.</p></div>;
     case 'forgeVote':
     case 'forgeReveal':
       return <Forgeries key={s.n} s={s} over={v.phase === 'forgeReveal'} get={get} />;
@@ -189,17 +189,17 @@ export function SpecialPhone({ snap, v }: { snap: Snapshot; v: any }) {
         <div className="phone-task">
           <p className="phone-label">You are light {me.letter}</p>
           <h2 className="phone-q">{me.isMe ? `${s.ask.letter} is you! Tap anyone to blend in.` : `Who is ${s.ask.letter}?`}</h2>
-          <p className="hint">{me.isMe ? 'You get what the others average, so it costs you nothing.' : `Worth ${me.worth}. The closer two lights are, ${s.topic.closer}.`}</p>
+          <p className="hint">{me.isMe ? 'Poker face!' : `Worth ${me.worth}`}</p>
           <ChoiceList options={me.names.map((id: string) => ({ value: id, label: nm(id) }))} onPick={(value) => send('pick', { value })} disabled={busy} />
           <ErrorText error={error} />
         </div>
       );
     case 'mapTell':
-      return <LookAtTV text={s.gains[v.you] ? `+${s.gains[v.you]}` : 'Not this time'} sub={s.ask.right === v.you ? 'That was you. You get the average.' : `It was ${nm(s.ask.right)}.`} />;
+      return <LookAtTV text={s.gains[v.you] ? `+${s.gains[v.you]}` : 'Not this time'} sub={s.ask.right === v.you ? 'That was you.' : `It was ${nm(s.ask.right)}.`} />;
     case 'forgeWrite':
       return <Writer tasks={me.tasks} nm={nm} />;
     case 'forgeVote':
-      if (!me.votes) return <LookAtTV text={s.card.target === v.you ? 'This one’s about you' : 'You knew it!'} sub={s.card.target === v.you ? 'Keep a straight face.' : 'You wrote exactly what they did, so you score too.'} />;
+      if (!me.votes) return <LookAtTV text={s.card.target === v.you ? 'This one’s about you' : 'You knew it!'} sub={s.card.target === v.you ? 'Keep a straight face.' : 'You wrote exactly what they did.'} />;
       if (me.picked !== null) return <Waiting />;
       return (
         <div className="phone-task">
@@ -291,7 +291,6 @@ function Rates({ ask, others, words, nm }: { ask: string; others: string[]; word
   return (
     <div className="phone-task wk-rates">
       <p className="phone-label">{ask}</p>
-      <p className="hint">It’s averaged with their answer. Nobody ever sees yours.</p>
       {others.map((id) => (
         <div key={id} role="radiogroup" aria-label={nm(id)}>
           <b>{nm(id)}</b>

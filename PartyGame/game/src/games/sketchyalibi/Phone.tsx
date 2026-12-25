@@ -14,7 +14,7 @@ export function SketchyAlibiPhone({ snap, view }: GameViewProps) {
       return (
         <div className="phone-task">
           <Secret v={v} open />
-          {v.ready ? <p className="hint">Ready. Waiting for the others…</p> : <button className="btn" onClick={() => send('ready')} disabled={busy}>Got it</button>}
+          {v.ready ? <p className="hint">Ready!</p> : <button className="btn" onClick={() => send('ready')} disabled={busy}>Got it</button>}
           <ErrorText error={error} />
         </div>
       );
@@ -42,12 +42,12 @@ export function SketchyAlibiPhone({ snap, view }: GameViewProps) {
             <ErrorText error={error} />
           </div>
         );
-      if (v.asking) return <LookAtTV text={`Your question for ${get(v.speaker)?.name ?? 'them'}!`} sub={<>Ask one question out loud when they finish.<Secret v={v} /></>} />;
+      if (v.asking) return <LookAtTV text={`Your question for ${get(v.speaker)?.name ?? 'them'}!`} sub={<Secret v={v} />} />;
       return <LookAtTV text={`${(v.speakers ?? [v.speaker]).map((s: string) => get(s)?.name ?? 'Someone').join(' & ')} ${(v.speakers?.length ?? 1) > 1 ? 'are' : 'is'} explaining.`} sub={<Secret v={v} />} />;
     case 'vote':
     case 'runoff': {
-      if (v.voted) return <Waiting text={`You voted for ${get(v.voted)?.name ?? '?'}.`} sub="Secret ballot." />;
-      if (!v.options?.length) return <LookAtTV text="You're in the runoff." sub="The others decide." />;
+      if (v.voted) return <Waiting text={`You voted for ${get(v.voted)?.name ?? '?'}.`} />;
+      if (!v.options?.length) return <LookAtTV text="You're in the runoff." />;
       return (
         <div className="phone-task">
           <p className="phone-label">{v.phase === 'runoff' ? 'Runoff: who is it?' : `Who is the ${v.villain}?`}</p>
@@ -62,7 +62,7 @@ export function SketchyAlibiPhone({ snap, view }: GameViewProps) {
       if (v.guessed) return <Waiting text="Guess locked in." />;
       return (
         <div className="phone-task">
-          <p className="phone-label">Where was everyone? Guess right and you get away.</p>
+          <p className="phone-label">Where was everyone?</p>
           <div className="sa-guess-choices">
           <ChoiceList options={v.options.map((o: { key: string; name: string }) => ({ value: o.key, label: o.name }))} onPick={(k) => send('guess', { event: k })} disabled={busy} />
           </div>

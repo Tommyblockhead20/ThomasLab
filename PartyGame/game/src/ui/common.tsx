@@ -129,7 +129,7 @@ export function LookAtTV({ text = 'Look at the TV!', sub, mood: watching }: { te
   );
 }
 
-export function Waiting({ text = 'Got it! Waiting for everyone else…', sub }: { text?: string; sub?: ReactNode }) {
+export function Waiting({ text = 'Got it!', sub }: { text?: string; sub?: ReactNode }) {
   return (
     <div className="look">
       <div className="look-icon sent" aria-hidden>

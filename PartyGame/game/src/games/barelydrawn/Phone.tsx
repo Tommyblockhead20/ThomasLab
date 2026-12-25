@@ -16,13 +16,13 @@ export function BarelyDrawnPhone({ snap, view }: GameViewProps) {
     case 'livePick':
       if (v.waitingFor) {
         const names = (v.waitingForAll ?? [v.waitingFor]).map((a: string) => get(a)?.name ?? 'Someone');
-        return <LookAtTV text={`${names.join(' & ')} ${names.length > 1 ? 'are' : 'is'} picking prompts…`} sub={names.length > 1 ? 'Two drawings at once. Guess both!' : 'You guess next.'} />;
+        return <LookAtTV text={`${names.join(' & ')} ${names.length > 1 ? 'are' : 'is'} picking prompts…`} />;
       }
-      if (v.picked) return <Waiting text={`You'll draw “${v.picked}”.`} sub={v.partner ? `${get(v.partner)?.name} draws at the same time.` : 'Waiting for everyone to pick…'} />;
+      if (v.picked) return <Waiting text={`You'll draw “${v.picked}”.`} />;
       return (
         <div className="phone-task">
           <p className="phone-label">Pick a prompt to draw</p>
-          {v.partner && <p className="hint">You and {get(v.partner)?.name} draw at the same time. Be quick!</p>}
+          
           <ChoiceList
             options={(v.offers ?? []).map((o: any) => ({ value: String(o.tier), label: o.text, sub: `${TIER_NAME[o.value]} · ${o.value}` }))}
             onPick={(t) => send('pick', { tier: Number(t) })}
@@ -32,7 +32,7 @@ export function BarelyDrawnPhone({ snap, view }: GameViewProps) {
         </div>
       );
     case 'draw':
-      if (v.done) return <Waiting text="Submitted!" sub="Waiting for the other artists…" />;
+      if (v.done) return <Waiting text="Submitted!" />;
       return <Pad v={v} onDone={() => send('done')} />;
     case 'liveDraw':
       if (v.artist) return <Artist v={v} onDone={() => send('done')} onApprove={(player) => send('approve', { player })} get={get} drawing={!v.done} />;
@@ -68,7 +68,7 @@ function Pad({ v, onDone }: { v: any; onDone: () => void }) {
       prompt={
         <>
           Draw: <span className="bd-prompt">{v.prompt}</span> <small>({v.value})</small>
-          {v.twist && <small className="bd-twist">{v.twist === 'blind' ? 'You can’t see your lines. Trust yourself!' : 'One line only: it ends when your finger lifts.'}</small>}
+          {v.twist && <small className="bd-twist">{v.twist === 'blind' ? 'Trust yourself!' : 'One line only'}</small>}
         </>
       }
       onDone={onDone}
@@ -111,9 +111,9 @@ function Artist({ v, onDone, onApprove, get, drawing = false }: { v: any; onDone
 }
 
 function Guesser({ v, send, busy, error }: { v: any; send: (t: string, d?: unknown) => Promise<boolean>; busy: boolean; error: string | null }) {
-  if (v.correct) return <Waiting text={v.approved ? `The artist accepted your guess! +${v.points}` : `Got it! +${v.points}`} sub="Waiting for the others…" />;
+  if (v.correct) return <Waiting text={v.approved ? `The artist accepted your guess! +${v.points}` : `Got it! +${v.points}`} />;
   if (!v.canGuess) return <LookAtTV text="You'll guess the next one." />;
-  if (v.triesLeft != null && v.triesLeft <= 0) return <LookAtTV text="Out of guesses." sub="The artist might still accept one of them." />;
+  if (v.triesLeft != null && v.triesLeft <= 0) return <LookAtTV text="Out of guesses." />;
   const pads: any[] = v.pads ?? [];
   const live = v.phase === 'liveDraw';
   return (
@@ -131,7 +131,7 @@ function Guesser({ v, send, busy, error }: { v: any; send: (t: string, d?: unkno
       ) : (
         v.pad && <DrawingView id={v.pad} live={live} className="bd-phone-view" />
       )}
-      <p className="phone-label">{pads.length > 1 ? 'Guess either one. A guess counts for whichever it matches.' : `What is it? (${TIER_NAME[v.value]})`}</p>
+      <p className="phone-label">{pads.length > 1 ? 'Guess either one' : `What is it? (${TIER_NAME[v.value]})`}</p>
       <TextEntry key={v.wrong?.length ?? 0} onSubmit={(t) => send('guess', { text: t })} placeholder="Your guess" max={40} busy={busy} label="Guess" clearOnSend />
       <ErrorText error={error} />
       {v.wrong?.length > 0 && (
@@ -151,7 +151,7 @@ function Lineup({ v, get, busy, error, onSubmit }: { v: any; get: ReturnType<typ
     setSel(null);
   }
   if (v.mine) return <Waiting text={`Drawing ${v.label} is yours. Watch them squirm.`} />;
-  if (v.picked) return <Waiting text={`Locked in: “${v.picked}”. Waiting for the next drawing…`} />;
+  if (v.picked) return <Waiting text={`Locked in: “${v.picked}”`} />;
   return (
     <div className="phone-task">
       <p className="phone-label">
@@ -174,7 +174,7 @@ function Lineup({ v, get, busy, error, onSubmit }: { v: any; get: ReturnType<typ
 
 function Board({ v, send, busy, error }: { v: any; send: (t: string, d?: unknown) => Promise<boolean>; busy: boolean; error: string | null }) {
   const [sel, setSel] = useState<string | null>(null);
-  if (v.locked) return <Waiting text="Locked in!" sub="Waiting for the rest of the room…" />;
+  if (v.locked) return <Waiting text="Locked in!" />;
   const assigned: Record<string, string> = v.assigned ?? {};
   const label = (key: string) => v.options.find((o: any) => o.value === key)?.label;
   const used = new Set(Object.values(assigned));

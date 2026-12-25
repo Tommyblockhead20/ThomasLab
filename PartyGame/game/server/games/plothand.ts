@@ -554,7 +554,7 @@ export class PlotHand extends BaseGame {
       this.ctx.sfx('drum');
       return this.go('results', RESULTS_TIME, () => this.afterResults());
     }
-    this.ctx.narrate(this.voteKind() === 'stars' ? "Rate the other team's story." : this.mode === 'teams' ? "Pick your favorite of the other teams' stories!" : 'Vote for your favorite!');
+    this.ctx.narrate(this.voteKind() === 'stars' ? "Rate the other team's story." : this.mode === 'teams' ? "Pick your favorite of the other teams' stories!" : this.voteKind() === 'sentences' ? 'Pick your favorite story, and up to two of the funniest lines.' : 'Vote for your favorite!');
     this.go('vote', this.scaled(VOTE_TIME, 4), () => this.endVote());
   }
 

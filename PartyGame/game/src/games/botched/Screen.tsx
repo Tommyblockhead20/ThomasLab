@@ -68,8 +68,7 @@ export function BotchedScreen({ snap, view }: GameViewProps) {
           {top}
           <h2 className="bt-sub">{v.phase === 'build' ? 'Robots under construction' : v.crown ? 'One robot, all three courses' : 'Last-minute tinkering'}</h2>
           {v.phase === 'modify' && <Candidates list={v.candidates} />}
-          <p className="hint">{v.phase === 'build' ? 'Fit up to three parts, including at most one uncommon.' : 'One new part or upgrade each. Remove as many as you like.'}</p>
-          <div className="bt-ready" aria-label="Builder status">
+            <div className="bt-ready" aria-label="Builder status">
             {ids.map((id) => (
               <div className="bt-pit-player" data-ready={v.ready?.includes(id) ?? false} key={id}>
                 <Avatar p={getOne(id)} size="sm" showName={false} />

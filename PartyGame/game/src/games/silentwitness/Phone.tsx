@@ -16,7 +16,7 @@ export function SilentWitnessPhone({ snap, view }: GameViewProps) {
         return (
           <LookAtTV
             text={v.askTarget ? `Ask ${get(v.askTarget)?.name ?? '?'}: which witness do you trust, and why?` : `${get(v.askedBy)?.name ?? '?'} will question you.`}
-            sub={v.askTarget && v.askedBy ? `${get(v.askedBy)?.name ?? '?'} will question you too.` : 'Then everyone talks it over.'}
+            sub={v.askTarget && v.askedBy ? `${get(v.askedBy)?.name ?? '?'} will question you too.` : undefined}
           />
         );
       return <LookAtTV />;
@@ -25,7 +25,7 @@ export function SilentWitnessPhone({ snap, view }: GameViewProps) {
         <div className="phone-task">
           <Secret v={v} open />
           {v.ready ? (
-            <p className="hint">Ready. Waiting for the others…</p>
+            <p className="hint">Ready!</p>
           ) : (
             <button className="btn" onClick={() => send('ready')} disabled={busy}>
               Got it
@@ -55,7 +55,7 @@ export function SilentWitnessPhone({ snap, view }: GameViewProps) {
         </div>
       );
     case 'trust':
-      if (v.voted) return <Waiting text={`You trust Witness ${v.voted}.`} sub="Everyone can see it." />;
+      if (v.voted) return <Waiting text={`You trust Witness ${v.voted}.`} />;
       return (
         <div className="phone-task">
           <p className="phone-label">Public vote: who do you trust?</p>
@@ -72,7 +72,7 @@ export function SilentWitnessPhone({ snap, view }: GameViewProps) {
         </div>
       );
     case 'accuse':
-      if (v.voted) return <Waiting text={`You accused ${get(v.voted)?.name ?? '?'}.`} sub="Secret ballot." />;
+      if (v.voted) return <Waiting text={`You accused ${get(v.voted)?.name ?? '?'}.`} />;
       return (
         <div className="phone-task">
           <p className="phone-label">Who is the {v.villain}?</p>
@@ -87,7 +87,6 @@ export function SilentWitnessPhone({ snap, view }: GameViewProps) {
         return (
           <div className="phone-task">
             <p className="phone-label">Last chance! Who is the TRUE witness?</p>
-            <p className="hint">Guess right and your side still wins.</p>
             <ChoiceList options={v.options.map((id: string) => ({ value: id, label: get(id)?.name ?? '?' }))} onPick={(id) => send('guess', { player: id })} disabled={busy} />
             <ErrorText error={error} />
           </div>

@@ -15,11 +15,11 @@ export function BotchedPhone({ snap, view }: GameViewProps) {
   const robot: Robot = v.robot ?? {};
   const get = usePlayers(snap);
   const mates: string[] = v.teammates ?? [];
-  const teamHint = mates.length > 0 && <p className="hint bt-team-hint">Building with {mates.map((m) => get(m)?.name ?? '?').join(' & ')}. You share one robot: either of you can change it.</p>;
+  const teamHint = mates.length > 0 && <p className="hint bt-team-hint">Building with {mates.map((m) => get(m)?.name ?? '?').join(' & ')}</p>;
 
   switch (v.phase) {
     case 'intro':
-      return <LookAtTV text="Botched!" sub="Read the rules on the TV. You'll build a robot next." />;
+      return <LookAtTV text="Botched!" />;
     case 'build':
       if (v.ready)
         return (
@@ -77,17 +77,17 @@ export function BotchedPhone({ snap, view }: GameViewProps) {
     case 'run':
       if (v.stage) {
         const stage = v.stage === 'final' ? 'Final' : v.stage === 'heat1' ? 'Heat 1' : 'Heat 2';
-        return <LookAtTV text={`${EVENT_BY_ID[v.event as 'drag']?.name ?? 'Event'} · ${stage}`} sub={v.racing ? 'Your robot is in this one. Watch the TV.' : v.stage === 'final' ? 'You missed the final. Cheer anyway.' : 'Your robot races in the other heat.'} />;
+        return <LookAtTV text={`${EVENT_BY_ID[v.event as 'drag']?.name ?? 'Event'} · ${stage}`} sub={v.racing ? 'Your robot is in this one.' : v.stage === 'final' ? 'You missed the final. Cheer anyway.' : 'Your robot races in the other heat.'} />;
       }
-      return <LookAtTV text={`${EVENT_BY_ID[v.event as 'drag']?.name ?? 'Event'} in progress`} sub="Watch your robot on the TV." />;
+      return <LookAtTV text={`${EVENT_BY_ID[v.event as 'drag']?.name ?? 'Event'} in progress`} />;
     case 'fight':
       if (!v.racing) return <LookAtTV text={EVENT_BY_ID[v.event as 'drag']?.name ?? 'Fight'} sub="Your robot fights in the other heat." />;
-      if (!v.driving) return <LookAtTV text={`${EVENT_BY_ID[v.event as 'drag']?.name ?? 'Fight'} in progress`} sub="Your robot drives itself. Watch the TV." />;
-      if (v.state === ST.out) return <LookAtTV text="You're out!" sub="Watch the TV for the rest." />;
+      if (!v.driving) return <LookAtTV text={`${EVENT_BY_ID[v.event as 'drag']?.name ?? 'Fight'} in progress`} sub="Your robot drives itself." />;
+      if (v.state === ST.out) return <LookAtTV text="You're out!" />;
       if (v.pedals) return <PedalPad started={v.started} state={v.state} canBoost={v.canBoost} charge={v.charge} waiting={v.waiting} tug={v.event === 'tug'} />;
       return <DrivePad started={v.started} state={v.state} canBoost={v.canBoost} />;
     case 'live':
-      if (!v.racing) return <LookAtTV text="Manual Mode" sub="Your robot races in the other heat. Watch the TV." />;
+      if (!v.racing) return <LookAtTV text="Manual Mode" sub="Your robot races in the other heat." />;
       return <ManualPad started={v.started} done={v.done} hits={v.hits} />;
     case 'heat':
       return <LookAtTV text={!v.ran ? 'Heat results' : v.through ? "You're in the final!" : `Out in the heat (${v.place}${ord(v.place)})`} sub={v.ran ? undefined : v.through ? 'Your robot made the final.' : 'Your heat is still to come.'} />;
@@ -139,7 +139,7 @@ function Builder({ robot, hand, color, busy, error, onChange }: { robot: Robot; 
           </button>
         ))}
       </div>
-      {(msg || !part) && <p className="hint bt-work-hint">{msg ?? `${BASES.find((b) => b.id === (robot.base ?? 'box'))?.good}. Pick a part, then a spot.`}</p>}
+      {(msg || !part) && <p className="hint bt-work-hint">{msg ?? `${BASES.find((b) => b.id === (robot.base ?? 'box'))?.good}.`}</p>}
       <PartGrid hand={hand} robot={robot} part={part} onPick={(p) => (setTrying(part !== p), setPart(part === p ? null : p))} canUse={(p) => PART_BY_ID[p].slots.some((s) => !cannotBuildAdd(robot, p, s))} />
       <LatestBars robot={robot} tried={tried} />
       <button className="btn bt-commit" disabled={busy} onClick={() => onChange(robot, true)}>
@@ -232,11 +232,11 @@ function Modify({ robot, color, v, send, busy, error }: { robot: Robot; color: s
         {add ? (
           <>
             <PartArt part={add.part} size={36} />
-            <span><b>{upgrade ? 'Upgrading' : 'Adding'} {PART_BY_ID[add.part].name}</b><small>That's your one new part this round.</small></span>
+            <span><b>{upgrade ? 'Upgrading' : 'Adding'} {PART_BY_ID[add.part].name}</b></span>
             <button className="btn small ghost" onClick={() => (setAdd(null), setMsg(null))}>Take off</button>
           </>
         ) : (
-          <span><b>New part: none yet</b><small>You get one new part or upgrade this round.</small></span>
+          <span><b>New part: none yet</b></span>
         )}
       </div>
       {removes.length > 0 && (
@@ -251,14 +251,14 @@ function Modify({ robot, color, v, send, busy, error }: { robot: Robot; color: s
       <p className="hint">
         {msg ??
           (part && add && part !== add.part
-            ? `Placing this takes ${PART_BY_ID[add.part].name} back off. Only one new part per round.`
+            ? `Placing this takes ${PART_BY_ID[add.part].name} back off.`
             : part
             ? upgradeHere.length
-              ? `Tap its own spot to upgrade it (★2), or another glowing spot${MULTI.includes(part) ? ' for a second copy' : ''}.`
-              : 'Tap a glowing spot.'
+              ? 'Same spot upgrades it to ★2.'
+              : ''
             : add
-              ? 'Tap your parts to remove them, or lock it in.'
-              : 'Pick one part from the crate. Tap your own parts to remove any.')}
+              ? ''
+              : 'Tap your own parts to remove them.')}
       </p>
       <PartGrid hand={hand} robot={mid} part={part} onPick={(p) => (setTrying(part !== p), setPart(part === p ? null : p))} canUse={(p) => targets(p).length > 0} showUpgrades chosen={add?.part} />
       <LatestBars robot={preview} tried={tried} candidates={v.candidates} />
@@ -367,7 +367,7 @@ function PedalPad({ started, state, canBoost, charge, waiting, tug }: { started:
     onLostPointerCapture: () => press(k, false),
   });
   if (state === ST.done) return <LookAtTV text="Finished!" />;
-  if (state === ST.sunk) return <LookAtTV text="You sank!" sub="Watch the TV for the rest." />;
+  if (state === ST.sunk) return <LookAtTV text="You sank!" />;
   const label = !started ? 'Get ready…' : waiting ? 'Your leg is coming up…' : state === ST.flipped ? 'Flipped over!' : state === ST.spin ? 'Spinning out!' : state === ST.stuck ? 'Stuck!' : state === ST.air ? 'Flying!' : charge <= 0 ? 'Battery flat!' : held.go ? 'Watch the TV!' : tug ? 'Hold to pull!' : 'Hold to go!';
   return (
     <div className="phone-stack bt-drive bt-pedals">

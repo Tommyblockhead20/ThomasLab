@@ -91,9 +91,9 @@ export const GAMES: GameMeta[] = [
     minutes: [15, 21],
     palette: { bg: '#2b1055', bg2: '#7597de', accent: '#ffd166', accent2: '#ef476f', ink: '#ffffff' },
     rules: [
-      'Everyone answers a few quick questions about themselves, and a few more between rounds. Skip anything you like.',
-      'Guess facts and opinions about the people in the room.',
-      'Pick, rank, guess and estimate on your phone. Closer guesses earn more.',
+      'Answer a few questions about yourself. Skip anything you like.',
+      'Then guess facts and opinions about everyone in the room.',
+      'Closer guesses earn more.',
     ],
     settings: [
       { key: 'questions', label: 'Questions', options: [{ value: 12, label: '12 (short)' }, { value: 15, label: '15' }, { value: 18, label: '18 (long)' }], default: 15 },
@@ -117,9 +117,9 @@ export const GAMES: GameMeta[] = [
     minutes: [10, 15],
     palette: { bg: '#fdf6e3', bg2: '#e9dcc0', accent: '#1d3557', accent2: '#e63946', ink: '#1d3557' },
     rules: [
-      'Pick a prompt. Classic uses easy prompts; harder prompts earn more in the other modes.',
-      'Draw with limited ink. Erasing is free and spent ink stays spent.',
-      'Everyone else guesses. You score for each correct guess and for ink left over.',
+      'Pick a prompt and draw it with as little ink as you can.',
+      'Erasing is free, but it won’t give ink back.',
+      'Score for every correct guess, and for ink left over.',
     ],
     settings: [
       { key: 'mode', label: 'Mode', options: [{ value: 'match', label: 'Line-up: pick each drawing’s prompt from a list' }, { value: 'classic', label: 'Classic: type your guesses' }, { value: 'live', label: 'Live: guess while they draw' }], default: 'match' },
@@ -150,7 +150,7 @@ export const GAMES: GameMeta[] = [
     rules: [
       'Everyone gets one true clue. It travels the room: drawn, described, drawn again.',
       'Some of you are secretly the murderer and accomplices. Bend the evidence without getting caught.',
-      'Vote in secret, then see how the clues changed. If you miss, the second-chance hunt can reveal the evil team.',
+      'Vote for the culprit. Miss, and you get one shot at the whole evil team.',
     ],
     settings: [
       { key: 'evil', label: 'Evil players', options: [{ value: 0, label: 'Standard' }, { value: -1, label: 'One fewer' }, { value: 1, label: 'One more' }], default: 0 },
@@ -176,9 +176,9 @@ export const GAMES: GameMeta[] = [
     minutes: [12, 18],
     palette: { bg: '#2d0b16', bg2: '#6b1d2f', accent: '#f6c667', accent2: '#c7f0db', ink: '#fbeee0' },
     rules: [
-      'Innocent players know the event. The murderer only gets a vague hint.',
-      'Draw what you were doing. Then the crime is revealed. Defend your drawing out loud, without naming the place.',
-      'One more drawing, then a secret vote. Catch the murderer, but if they guess the place, they still slip away.',
+      'Everyone knows where you all were, except the murderer. They only get a hint.',
+      'Draw your alibi, then defend it out loud without naming the place.',
+      'Catch the murderer. If they guess the place, they still slip away.',
     ],
     settings: [
       { key: 'cases', label: 'Mysteries', options: [{ value: 1, label: '1' }, { value: 2, label: '2' }, { value: 3, label: '3' }], default: 2 },
@@ -202,10 +202,10 @@ export const GAMES: GameMeta[] = [
     minutes: [10, 15],
     palette: { bg: '#0b2027', bg2: '#40798c', accent: '#cfd7c7', accent2: '#f6aa1c', ink: '#f2f2f2' },
     rules: [
-      'Everyone has a public suspect card. One of you is the murderer.',
-      'Two anonymous witnesses sketch clues. The true witness sketches the murderer; the false witness frames someone else.',
-      'Everyone sketches every round, so nobody can tell who the witnesses are. The lab adds one verified clue per round.',
-      "Catch the murderer. Then the murderer gets one guess at who the true witness is. Don't make it obvious!",
+      'One of you is the murderer.',
+      'Two witnesses sketch what they saw. One draws the murderer. The other frames someone.',
+      'Everyone sketches, so nobody knows who the witnesses are.',
+      "Catch the murderer, but protect the true witness. The murderer gets one guess at who it is.",
     ],
     settings: [
       { key: 'rounds', label: 'Evidence rounds', options: [{ value: 3, label: '3' }, { value: 4, label: '4' }], default: 3 },
@@ -284,9 +284,9 @@ export const GAMES: GameMeta[] = [
     palette: { bg: '#1b1b1e', bg2: '#373f51', accent: '#58a4b0', accent2: '#ff9f1c', ink: '#f4f4f9' },
     rules: [
       'Start with up to three parts, including at most one uncommon.',
-      'Between events, add or upgrade one part and remove any you like.',
-      'The course is rolled from the votes. Robots behind in the standings get more weight.',
-      'Robots compete on their own. Points for every robot you beat.',
+      'Between events, add or upgrade one part.',
+      'Vote on the next event. Whoever is behind gets more say.',
+      'Points for every robot you beat.',
     ],
     settings: [
       { key: 'events', label: 'Competitions', options: [{ value: 4, label: '4' }, { value: 5, label: '5' }, { value: 6, label: '6' }], default: 5 },
@@ -338,9 +338,9 @@ export const GAMES: GameMeta[] = [
     minutes: [13, 19],
     palette: { bg: '#2b0f2e', bg2: '#5a1f4f', accent: '#ff5d8f', accent2: '#ffd23f', ink: '#fff4f8' },
     rules: [
-      'Pick a secret and describe it by filling in sentences. Each word shows on the TV as you choose it.',
-      'Everyone else types guesses. A right answer wins what is in the pot, and every extra sentence shrinks it.',
-      'Got it? Now you give clues too. Whoever gets it next says who helped them most, for a bonus.',
+      'Pick a secret and describe it by filling in sentences.',
+      'A right guess wins the pot. Every extra sentence shrinks it.',
+      'Got it? Now you give clues too.',
       'Hot Seat finale: whoever is behind faces everyone’s secrets at once, against the clock.',
     ],
     settings: [

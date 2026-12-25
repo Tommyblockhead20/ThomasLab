@@ -26,7 +26,6 @@ export function BarelyDrawnScreen({ snap, view }: GameViewProps) {
             {GAME_BY_ID.barelydrawn.rules.map((r) => (
               <li key={r}>{r}</li>
             ))}
-            <li>Your score = prompt value × share who got it × (40% + 60% × ink left).</li>
           </ul>
         </div>
       );
@@ -126,7 +125,6 @@ export function BarelyDrawnScreen({ snap, view }: GameViewProps) {
             </div>
             <div className="bd-side">
               <h2>{v.phase === 'liveGuess' ? 'Pencils down. Last guesses!' : 'What is it?'}</h2>
-              <p className="hint">Type your guess on your phone{v.mode === 'live' ? '. Faster is worth more.' : '. Guess as often as you like.'}</p>
               <h3>Got it</h3>
               <div className="bd-got">
                 {e.correct.length === 0 && <span className="hint">Nobody yet…</span>}
@@ -275,7 +273,7 @@ export function BarelyDrawnScreen({ snap, view }: GameViewProps) {
         <div className="bd-stage">
           <div className="bd-head">
             <Round v={v} />
-            <span className="bd-chip">Match every drawing to its prompt on your phone</span>
+            <span className="bd-chip">Match them up</span>
           </div>
           <div className="bd-board">
             <div className="drawing-grid" style={{ gridTemplateColumns: `repeat(${cols(v.drawings.length)}, 1fr)` }}>
@@ -293,7 +291,6 @@ export function BarelyDrawnScreen({ snap, view }: GameViewProps) {
                   {o}
                 </div>
               ))}
-              <p className="hint">{v.decoys > 0 ? `${v.decoys} of these were never drawn.` : 'No decoys: every prompt was drawn.'}</p>
             </div>
           </div>
           <PlayerRow players={inGame} done={v.done} />

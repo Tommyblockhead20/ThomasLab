@@ -29,7 +29,7 @@ export function BetTable({ v, get, studio }: { v: any; get: Get; /** The answer 
         <span className="wk-count">{v.phase === 'betGuess' ? 'Guess first. Then everyone bets.' : `Free chip: ${b.free}${b.share ? ` · your own points (up to ${b.share > 0.3 ? 'a third' : 'a fifth'}): double or nothing` : ''}`}</span>
       </div>
       <h1 className={`wk-qtext ${slots.length ? 'small' : ''}`}>{b.text}</h1>
-      {!slots.length && <p className="screen-sub">Type your best guess{b.unit ? ` (${b.unit})` : ''}. Closest without going over wins, so don’t aim too high.</p>}
+      {!slots.length && <p className="screen-sub">Type your best guess{b.unit ? ` (${b.unit})` : ''}. Closest without going over wins.</p>}
       {slots.length > 0 && (
         <div className="wk-felt" style={{ gridTemplateColumns: `repeat(${slots.length}, minmax(0, 1fr))` }}>
           {slots.map((s, i) => (
@@ -65,7 +65,6 @@ export function BetPhone({ v }: { v: any }) {
       <div className="phone-task">
         <p className="phone-label">Final bet {b.n} of {b.total}</p>
         <h2 className="phone-q">{b.text}</h2>
-        <p className="hint">Closest without going over wins. You don’t have to bet on yourself.</p>
         <NumberEntry key={b.n} unit={b.unit} min={0} max={b.max} busy={busy} onSubmit={(value) => send('answer', { value })} />
         <ErrorText error={error} />
       </div>
@@ -97,7 +96,6 @@ function PlaceChips({ v }: { v: any }) {
         <button role="radio" aria-checked={hold === 'free'} className={hold === 'free' ? 'on' : ''} onClick={() => setHold('free')}>Free chip<b>{b.free}</b></button>
         {limit > 0 && <button role="radio" aria-checked={hold === 'own'} className={`own ${hold === 'own' ? 'on' : ''}`} onClick={() => setHold('own')}>Your points<b>{own === null ? 'optional' : num(stake)}</b></button>}
       </div>
-      <p className="hint">{hold === 'own' ? 'Double or nothing, wherever you put it.' : 'Costs you nothing. Pays what the square says.'}</p>
       {hold === 'own' && (
         <div className="wk-parts">
           {([[0.25, 'A bit'], [0.5, 'Half'], [1, `All ${num(limit)}`]] as const).map(([p, t]) => <button key={p} className={part === p ? 'on' : ''} onClick={() => setPart(p)}>{t}</button>)}

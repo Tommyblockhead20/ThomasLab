@@ -13,7 +13,7 @@ export function WhoKnewPhone({ snap, view }: GameViewProps) {
   if (v.special) return <SpecialPhone snap={snap} v={v} />;
   switch (v.phase) {
     case 'ask':
-      if (!v.ask) return <Waiting text="Thanks! Waiting for everyone else…" />;
+      if (!v.ask) return <Waiting text="Thanks!" />;
       return <BankAsk key={v.ask.id} q={v.ask} n={v.n} total={v.total} skipsLeft={v.skipsLeft ?? 0} busy={busy} error={error} onSend={(value) => send('bank', { id: v.ask.id, value })} />;
     case 'question': {
       const q = v.q;
@@ -24,7 +24,7 @@ export function WhoKnewPhone({ snap, view }: GameViewProps) {
           <div className="phone-task">
             <p className="phone-label">Spotlight: this one is about you</p>
             <h2 className="phone-q">{q.text}</h2>
-            <p className="hint">You can't score on it. Instead: how many of the others will get it right? Exact = 50, off by one = 25.</p>
+            <p className="hint">How many of the others will get it right?</p>
             <ChoiceList options={Array.from({ length: v.players ?? 2 }, (_, i) => ({ value: String(i), label: String(i) }))} onPick={(n) => send('answer', { value: Number(n) })} disabled={busy} />
             <ErrorText error={error} />
           </div>
@@ -119,7 +119,7 @@ function MultiPick({ options, count, busy, onSubmit }: { options: { value: strin
   const ok = count ? on.length === count : true;
   return (
     <div>
-      <p className="hint">{count ? `Pick ${count}.` : 'Tap everyone who fits. Leaving people out is an answer too.'}</p>
+      <p className="hint">{count ? `Pick ${count}.` : 'Tap everyone who fits.'}</p>
       <div className="choices">
         {options.map((o) => (
           <button key={o.value} className={`choice ${on.includes(o.value) ? 'on' : ''}`} onClick={() => toggle(o.value)}>

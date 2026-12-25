@@ -273,7 +273,7 @@ export class SketchyAlibi extends BaseGame {
 
   private startRunoff() {
     this.cur.runoffVotes.clear();
-    this.ctx.narrate('Runoff vote. Pick one of the tied players.', true);
+    this.ctx.narrate('Runoff vote. Pick one of the tied players. Tie again, and nobody is arrested.', true);
     this.go('runoff', this.scaled(RUNOFF_TIME, 2), () => this.endRunoff());
   }
 
@@ -294,7 +294,7 @@ export class SketchyAlibi extends BaseGame {
   private judge() {
     const c = this.cur;
     c.voteCaught = c.accused === c.murderer;
-    this.ctx.narrate(`Before the reveal, the ${this.villain} makes one secret guess. Where were we all?`, true);
+    this.ctx.narrate(`Before the reveal, the ${this.villain} makes one secret guess. Where were we all? If they’re right, they get away.`, true);
     this.go('guess', this.scaled(GUESS_TIME, 2), () => this.endGuess());
   }
 

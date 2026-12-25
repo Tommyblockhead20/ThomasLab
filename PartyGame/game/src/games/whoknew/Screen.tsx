@@ -52,7 +52,6 @@ export function WhoKnewScreen({ snap, view }: GameViewProps) {
       body = (
         <div className="screen-center">
           <h1 className="screen-title">{v.opening ? 'First: all about you' : `Before round ${v.round + 1}: a few more`}</h1>
-          <p className="screen-sub">Answer on your phone.</p>
           {!studio && <PlayerRow players={inGame} done={v.done} />}
         </div>
       );
@@ -149,8 +148,6 @@ function Question({ v, get, footer }: { v: any; get: Get; footer: React.ReactNod
           </div>
         </div>
       )}
-      {q.input === 'multi' && <p className="screen-sub">{q.pickCount ? `Pick ${q.pickCount} on your phone.` : 'Pick everyone who fits. Wrong picks and misses both cost you.'}</p>}
-      {q.input === 'number' && <p className="screen-sub">Type a number{q.unit ? ` (${q.unit})` : ''} on your phone. Closest guess gets a bonus.</p>}
       {footer}
     </div>
   );
@@ -163,7 +160,7 @@ function Spot({ q, get }: { q: any; get: Get }) {
       <div className="wk-spot brake">
         <Avatar p={get(q.brake)} size="sm" />
         <span>
-          <b>Spotlight!</b> {get(q.brake)?.name ?? 'They'} can't score on this one. They're guessing how many of you get it right.
+          <b>Spotlight!</b> {get(q.brake)?.name ?? 'They'} is guessing how many of you get it right.
         </span>
       </div>
     );

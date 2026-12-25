@@ -14,7 +14,7 @@ export function ShowScreen({ v, get }: { v: any; get: Get }) {
   const s = v.special, nm: Name = (id) => (id ? (get(id)?.name ?? '?') : '?'), inNow = s.done?.length ?? 0;
   switch (v.phase) {
     case 'quizWrite':
-      return <div className="screen-center"><h1 className="screen-title">{s.questions} quick questions</h1><p className="screen-sub">They’re on your phone. The show is made from your answers. {inNow} finished.</p></div>;
+      return <div className="screen-center"><h1 className="screen-title">{s.questions} quick questions</h1><p className="screen-sub">{inNow} finished.</p></div>;
     case 'letPlay':
     case 'letTell':
       return <LetterWall key={s.n} s={s} over={v.phase === 'letTell'} get={get} nm={nm} />;
@@ -24,12 +24,12 @@ export function ShowScreen({ v, get }: { v: any; get: Get }) {
     case 'boardTell':
       return <BigBoard s={s} phase={v.phase} get={get} nm={nm} />;
     case 'surveyWrite':
-      return <div className="screen-center"><h1 className="screen-title">Fill in the survey</h1><p className="screen-sub">Be obvious! You score when the other team guesses what you said. {inNow} finished.</p><div className="ws-sides">{s.sides.map((side: string[], k: number) => <p key={k} className={`team${k}`}><b>{TEAMS[k]}</b> {side.map(nm).join(', ')}</p>)}</div></div>;
+      return <div className="screen-center"><h1 className="screen-title">Fill in the survey</h1><p className="screen-sub">{inNow} finished.</p><div className="ws-sides">{s.sides.map((side: string[], k: number) => <p key={k} className={`team${k}`}><b>{TEAMS[k]}</b> {side.map(nm).join(', ')}</p>)}</div></div>;
     case 'surveyPlay':
     case 'surveyTell':
       return s.boards ? <SurveyBoards s={s} over={v.phase === 'surveyTell'} nm={nm} /> : null;
     case 'doorsAsk':
-      return <div className="screen-center"><h1 className="screen-title">{s.pair.map(nm).join(' and ')}</h1><p className="screen-sub">{s.total} questions, two closed doors. Same answer, or not? {inNow} finished.</p></div>;
+      return <div className="screen-center"><h1 className="screen-title">{s.pair.map(nm).join(' and ')}</h1><p className="screen-sub">{inNow} finished.</p></div>;
     case 'doorsOpen':
     case 'doorsTell':
       return s.ask ? <DoorsOpen s={s} get={get} nm={nm} /> : null;
@@ -63,7 +63,7 @@ function BigBoard({ s, phase, get, nm }: { s: any; phase: string; get: Get; nm: 
         <p className="screen-sub"><b>{nm(s.up)}</b>, pick a square</p>
       </div>
     );
-  if (phase === 'boardBet') return <div className="screen-center"><p className="wk-chip">The hidden wager</p><h1 className="screen-title">{s.about}</h1><p className="screen-sub">Risk up to a third of your points on your phone. {s.done.length} in.</p></div>;
+  if (phase === 'boardBet') return <div className="screen-center"><p className="wk-chip">The hidden wager</p><h1 className="screen-title">{s.about}</h1><p className="screen-sub">{s.done.length} in.</p></div>;
   const over = phase === 'boardTell';
   return (
     <div className="wk-question">
@@ -143,7 +143,7 @@ export function ShowPhone({ v, nm }: { v: any; nm: Name }) {
         <div className="phone-task">
           <p className="phone-label">How sure are you about “{s.about}”?</p>
           <ChoiceList options={[['Nothing', 0], ['A little', 1 / 3], ['Most of it', 2 / 3], ['All I can', 1]].map(([label, f]) => ({ value: String(Math.round(me.most * Number(f))), label, sub: f ? `${Math.round(me.most * Number(f))} points` : 'Safe' }))} onPick={(n) => send('wager', { n: Number(n) })} disabled={busy} />
-          <p className="hint">Right wins it, wrong loses it.</p>
+          
           <ErrorText error={error} />
         </div>
       );
@@ -169,7 +169,7 @@ export function ShowPhone({ v, nm }: { v: any; nm: Name }) {
         <div className="phone-task">
           <p className="phone-label">{TEAMS[me.side]} · {left} to find · {s.strikes - s.misses[me.side].length} misses left</p>
           <h2 className="phone-q">{s.prompt}</h2>
-          <p className="hint">What did the other team say? Your whole team shares the misses, so talk it over.</p>
+          <p className="hint">What did the other team say?</p>
           <TextEntry onSubmit={(text) => send('guess', { text }, true)} max={28} busy={busy} label="Guess" placeholder="They said…" clearOnSend submitAtDeadline={false} />
           <ErrorText error={error} />
           <p className="hint">{[...board.filter((x: any) => x.found).map((x: any) => `✓ ${x.text}`), ...s.misses[me.side].map((m: any) => `✕ ${m.text}`)].join('   ')}</p>
@@ -214,7 +214,7 @@ function Fill({ prompt, n, total }: { prompt: string; n: number; total: number }
     <form className="phone-task" onSubmit={(e) => { e.preventDefault(); void send('fill', { answers: [a, b] }, true); }}>
       <p className="phone-label">Survey {n} of {total}</p>
       <h2 className="phone-q">{prompt}</h2>
-      <p className="hint">Two answers. Go for what most people would say.</p>
+      <p className="hint">Go for what most people would say.</p>
       <input className="ws-input" value={a} maxLength={28} autoFocus autoComplete="off" placeholder="First answer" aria-label="First answer" onChange={(e) => setA(e.target.value)} />
       <input className="ws-input" value={b} maxLength={28} autoComplete="off" placeholder="Second answer" aria-label="Second answer" onChange={(e) => setB(e.target.value)} />
       <button className="btn big" disabled={busy || !a.trim() || !b.trim()}>Next</button>

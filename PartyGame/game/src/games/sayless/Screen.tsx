@@ -71,7 +71,7 @@ function Body({ v, get, pot, studio }: { v: any; get: Get; pot: number; studio: 
         <div className="sl-top center">
           <h1 className="screen-title sl-hot-title">The Hot Seat</h1>
           <h2>{(v.seats ?? []).map(nm).join(' & ')}: {(v.desks ?? []).length} secrets are coming at once</h2>
-          <p className="screen-sub">Everyone else is writing one opening line. {(v.desks ?? []).filter((d: any) => d.ready).length} of {(v.desks ?? []).length} locked in.</p>
+          <p className="screen-sub">{(v.desks ?? []).filter((d: any) => d.ready).length} of {(v.desks ?? []).length} locked in.</p>
         </div>
       );
     default:

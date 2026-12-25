@@ -23,7 +23,7 @@ export function PlotHandPhone({ snap, view }: GameViewProps) {
           {v.team && <p className="hint">Team: {v.team.map((id: string) => get(id)?.name).join(', ')}</p>}
           {v.custom ? (
             <p className="ph-note">
-              Your plot word: <b className="ph-card custom">{v.custom}</b>. {v.customLeft == null ? 'Use it as often as you like.' : `Use it up to ${v.customLeft} times this round.`}
+              Your plot word: <b className="ph-card custom">{v.custom}</b>
             </p>
           ) : (
             <CustomWord send={send} busy={busy} />
@@ -41,7 +41,7 @@ export function PlotHandPhone({ snap, view }: GameViewProps) {
             <p className="phone-label">
               Breather <span className="hint">· turn {v.turn}/{v.turns}</span>
             </p>
-            <p className="ph-note">{v.nextIn > 0 ? `You write again in ${v.nextIn} turn${v.nextIn === 1 ? '' : 's'}.` : 'You are done writing this round.'} Stock up on words meanwhile.</p>
+            <p className="ph-note">{v.nextIn > 0 ? `You write again in ${v.nextIn} turn${v.nextIn === 1 ? '' : 's'}.` : 'You are done writing this round.'}</p>
             <Hand hand={v.hand} custom={v.custom} left={v.customLeft} />
             <ErrorText error={error} />
             <Minigames v={v} send={send} busy={busy} />
@@ -71,7 +71,7 @@ export function PlotHandPhone({ snap, view }: GameViewProps) {
         );
       return (
         <div className="phone-task">
-          <LookAtTV text="Story time!" sub="Listen up. You vote next." />
+          <LookAtTV text="Story time!" />
           <ReadToggle v={v} send={send} busy={busy} />
         </div>
       );
@@ -315,7 +315,7 @@ function Write({ v, send, busy, error, get }: { v: any; send: Send; busy: boolea
       </div>
       {canWrite ? (
         <>
-          {teams && !v.myTurn && <p className="ph-note">{ranOut ? <><b>Time ran out.</b> Your draft is saved for your next turn.</> : 'Draft your next line, or win words below.'}</p>}
+          {teams && !v.myTurn && ranOut && <p className="ph-note"><b>Time ran out.</b> Your draft is saved.</p>}
           {/* the line being built: tap a tile in it to remove it */}
           <div className="ph-line" aria-live="polite">
             {toks.length === 0 && <i className="hint">Tap a card, then small words to join it up.</i>}
@@ -327,7 +327,7 @@ function Write({ v, send, busy, error, get }: { v: any; send: Send; busy: boolea
           </div>
           <p className="ph-pips">
             {Array.from({ length: v.turnCards }, (_, i) => <i key={i} className={i < used.size ? 'on' : ''} />)}
-            {used.size} of {v.turnCards} card{v.turnCards === 1 ? '' : 's'} <span className="hint">· small words are free</span>
+            {used.size} of {v.turnCards} card{v.turnCards === 1 ? '' : 's'}
           </p>
           {check && !check.ok && <p className="hint ph-why">{check.error}</p>}
           <div className="row ph-actions">
@@ -349,7 +349,7 @@ function Write({ v, send, busy, error, get }: { v: any; send: Send; busy: boolea
             ))}
           </div>
 
-          <p className="ph-section">Your words <span className="hint">(hold for other forms: burp → burped)</span></p>
+          <p className="ph-section">Your words <span className="hint">(hold to change one)</span></p>
           <div className="ph-tiles">
             {v.custom && (
               <Tile
@@ -442,7 +442,7 @@ function Write({ v, send, busy, error, get }: { v: any; send: Send; busy: boolea
           )}
         </>
       ) : (
-        <p className="ph-note">Added! Win more words while you wait.</p>
+        <p className="ph-note">Added!</p>
       )}
       <ErrorText error={error} />
       {!canWrite && <Hand hand={v.hand} custom={v.custom} left={v.customLeft} />}
