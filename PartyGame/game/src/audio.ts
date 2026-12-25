@@ -1,6 +1,7 @@
 // Original synthesized sound effects (WebAudio) and browser text-to-speech narration with captions.
 import type { GameId, NarrationCue, SfxName } from '../shared/types';
 import { GAME_HOST, NARRATORS, type NarratorId } from './narrators';
+import { STORIES } from './narrator-stories';
 import { Band, VOICES, type Energy, type Voice } from './music';
 
 let ctx: AudioContext | null = null;
@@ -24,8 +25,16 @@ let onlyHost: NarratorId | null = ((id) => (id && Object.hasOwn(NARRATORS, id) ?
 /** The game on the TV, or null in the lobby. */
 let onAir: GameId | null = null;
 export const hostOf = (game: GameId | null): NarratorId => onlyHost ?? (game && GAME_HOST[game]) ?? 'rita';
-/** Who has said hello since this page opened. */
-const greeted = new Set<NarratorId>();
+/** How many chapters of each host's story have been heard, and who to tell when another one has. */
+let heard: Record<string, number> = {};
+let onHeard: (host: NarratorId, chapters: number) => void = () => {};
+export function setStories(h: Record<string, number>, tell: typeof onHeard) {
+  // Never backwards: a chapter just finished may not have reached the server yet.
+  for (const [id, n] of Object.entries(h)) heard[id] = Math.max(n, heard[id] ?? 0);
+  onHeard = tell;
+}
+/** The chapter each host has opened since this page did, so cutting a game short doesn't mean hearing the same opening again. */
+const opened = new Map<NarratorId, number>();
 /** 0 off, 0.5 soft, 1 full. Before there was real music it was off unless asked for, so an old "off" was nobody's choice. */
 let musicLevel = Number(localStorageGet('pp:music') ?? '0.5') || 0;
 /** The exact voice picked in Settings, by name. Empty: everyone has their own. */
@@ -263,7 +272,9 @@ function duck() {
 /** `line`: the piece of the caption to show now, or null. `talking`: the narrator is mid-line, captioned or not. */
 type OnCaption = (line: string | null, talking: boolean) => void;
 const captionListeners = new Set<OnCaption>();
-let queue: { text: string; aside?: boolean }[] = [];
+interface Line { text: string; aside?: boolean; /** Called once it has been said to the end. */ after?: () => void }
+let queue: Line[] = [];
+let current: Line | undefined;
 /** How long until the screen moves on, so an aside is never cut off halfway. Endless while people are answering. */
 let timeLeft: () => number = () => Infinity;
 export function setNarratorScene(game: GameId | null, left: () => number) {
@@ -385,10 +396,16 @@ function oneOf(lines: string[]) {
   return lines[i];
 }
 function entrance() {
-  const id = talker(), me = NARRATORS[id];
-  if (greeted.has(id)) return oneOf(me.back);
-  greeted.add(id);
-  return me.hello;
+  const id = talker(), at = heard[id] ?? 0, chapter = STORIES[id][at];
+  if (!chapter || opened.get(id) === at) return oneOf(NARRATORS[id].back);
+  opened.set(id, at);
+  return at ? chapter.open : NARRATORS[id].hello;
+}
+/** The last word of a game: the next chapter of the host's story, or when that's all told, a goodbye. */
+function goodbye(): Line | null {
+  const id = talker(), at = heard[id] ?? 0, chapter = STORIES[id][at], over = NARRATORS[id].asides.over;
+  if (chapter) return { text: chapter.close, aside: true, after: () => { heard[id] = at + 1; onHeard(id, at + 1); } };
+  return over ? { text: oneOf(over), aside: true } : null;
 }
 /** Settings: hear the host, or the new voice. */
 function sayHello() {
@@ -404,11 +421,14 @@ let turn = 0;
 let cutting = false;
 function next() {
   const mine = ++turn;
+  // Lines that are cut off never get here with themselves still current.
+  current?.after?.();
   cutting = false;
   queueMicrotask(duck);
   // An aside only goes ahead if there is time to finish it.
   if (queue[0]?.aside && timeLeft() < 900 + queue[0].text.length * 75) queue.shift();
-  const text = queue.shift()?.text;
+  current = queue.shift();
+  const text = current?.text;
   pieceTimers.forEach(clearTimeout);
   if (text == null) {
     speaking = false;
@@ -451,13 +471,15 @@ export function narrate(text: string, interrupt = false, hello = false, cue?: Na
   // A host introduces themselves, which makes "Welcome to…" one welcome too many.
   if (hello) text = `${entrance()} ${text.replace(/^Welcome to [^.!?]+[.!?]\s*/, '')}`.trim();
   const asides = cue && NARRATORS[talker()].asides[cue];
+  const extra: Line | null = cue === 'over' ? goodbye() : asides && (!OFTEN.has(cue!) || Math.random() < 0.6) ? { text: oneOf(asides), aside: true } : null;
   // Only the newest pending line is kept: lines are tied to phases, and a backlog would leave the
   // captions describing a phase that already ended. The line being spoken finishes first.
   queue = cutting && !interrupt ? [queue[0], { text }] : [{ text }];
-  if (asides && (!OFTEN.has(cue!) || Math.random() < 0.55)) queue.push({ text: oneOf(asides), aside: true });
+  if (extra) queue.push(extra);
   if (!speaking) return next();
   if (!interrupt) return;
   cutting = true;
+  current = undefined;
   // The browser gets a moment to drop the old line before it is handed the new one.
   const mine = ++turn;
   stopSpeech();
@@ -477,6 +499,7 @@ export function skipNarration() {
   queue = [];
   turn++;
   cutting = false;
+  current = undefined;
   stopSpeech();
   speaking = false;
   duck();

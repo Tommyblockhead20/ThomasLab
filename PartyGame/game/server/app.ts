@@ -19,6 +19,7 @@ import type { Snapshot } from '../shared/types';
 import { searchPlaces } from './places';
 import { profileForEditing } from './games/whoknew-profile';
 import type { HostCommand } from '../shared/types';
+import { StoryStore } from './stories';
 
 export interface ServerOptions {
   initialGame?: Snapshot['gameId'];
@@ -30,6 +31,8 @@ export interface ServerOptions {
   saveFile?: string;
   /** Where to save group profiles (host passwords and everyone's stats). Unset = profiles are off and phones save locally. */
   accountsFile?: string;
+  /** Where to keep the hosts' place in their stories. Unset = only until the server stops. */
+  storiesFile?: string;
   tls?: TlsOptions;
   /** Local directory for anonymous playtest journals. */
   playtestDir?: string;
@@ -61,6 +64,7 @@ export function createPartyServer(opts: ServerOptions) {
   const http = opts.tls ? createTlsServer(opts.tls, app) : createServer(app);
   const rooms = new Map<string, Room>();
   let accounts: AccountStore | undefined;
+  const stories = new StoryStore(opts.storiesFile);
   if (opts.accountsFile) {
     try {
       if (opts.staticDir) {
@@ -196,7 +200,7 @@ export function createPartyServer(opts: ServerOptions) {
       if (rooms.size >= opts.maxRooms) throw new GameError('The server is full right now. Try again in a few minutes.');
       leaveCurrent();
       const code = newCode();
-      const room = new Room(code, { emitTo, playtest, accounts }, opts.devTools, opts.seed);
+      const room = new Room(code, { emitTo, playtest, accounts, stories }, opts.devTools, opts.seed);
       if (opts.initialGame) {
         room.gameId = opts.initialGame;
         room.maxPlayers = GAME_BY_ID[room.gameId].players[1];
@@ -380,7 +384,7 @@ export function createPartyServer(opts: ServerOptions) {
       const list = JSON.parse(readFileSync(saveFile, 'utf8')) as ReturnType<Room['save']>[];
       for (const d of list) {
         if (d.v !== 1 || Date.now() - d.lastActivity > opts.roomIdleMinutes * 60_000 || rooms.has(d.code)) continue;
-        const restored = Room.restore(d, { emitTo, playtest, accounts }, opts.devTools, opts.seed);
+        const restored = Room.restore(d, { emitTo, playtest, accounts, stories }, opts.devTools, opts.seed);
         restored.allowBots = !!opts.allowBots;
         rooms.set(d.code, restored);
       }

@@ -3,6 +3,7 @@ import { randomBytes, timingSafeEqual } from 'node:crypto';
 import { applyPace, AVATARS, COLORS, defaultSettings, estMinutes, GAME_BY_ID, GAMES, sanitizeSettings } from '../../shared/games';
 import { Rng } from '../../shared/rng';
 import { cleanName } from '../../shared/text';
+import type { StoryStore } from '../stories';
 import type { GameId, GlobalSettings, HostCommand, NarrationCue, PlayerInfo, Results, SfxName, Snapshot, UnlockedAchievement } from '../../shared/types';
 import { GameError, type Game, type GameContext, type FinishInfo } from './game';
 import { Pads } from './pads';
@@ -38,6 +39,7 @@ export interface RoomIO {
   emitTo(socketId: string, event: string, data: unknown): void;
   playtest?(game: GameId, startedAt: number): PlaytestLog;
   accounts?: AccountStore;
+  stories?: StoryStore;
 }
 
 const token = () => randomBytes(18).toString('base64url');
@@ -562,6 +564,9 @@ export class Room {
         if (!this.io.accounts || !this.groupId) throw new GameError('Open a group first.');
         this.io.accounts.groupSetPassword(this.groupId, data?.password);
         break;
+      case 'storyHeard':
+        this.io.stories?.hear(data?.host, data?.chapters);
+        break;
       case 'groupSignOut':
         this.setGroup(null);
         break;
@@ -839,6 +844,7 @@ export class Room {
       dev: this.dev,
       botsAllowed: this.botsAllowed,
       introReady: this.introView(forPlayer),
+      stories: forPlayer ? undefined : this.io.stories?.view(),
       gameSeq: this.gameSeq,
       pick: {
         ...this.tally(),

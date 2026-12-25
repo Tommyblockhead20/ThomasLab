@@ -5,7 +5,12 @@ import { sayable } from '../../game/src/audio';
 import { readFileSync } from 'node:fs';
 import { GAMES } from '../../game/shared/games';
 import type { GameId, NarrationCue } from '../../game/shared/types';
-import { GAME_HOST, NARRATORS } from '../../game/src/narrators';
+import { GAME_HOST, NARRATORS, NARRATOR_IDS } from '../../game/src/narrators';
+import { STORIES } from '../../game/src/narrator-stories';
+import { StoryStore } from '../../game/server/stories';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 
 test('music: every game has a theme whose bars add up', () => {
   assert.deepEqual(Object.keys(THEMES).filter((k) => k !== 'lobby').sort(), GAMES.map((g) => g.id).sort());
@@ -67,4 +72,23 @@ test('hosts: every game that asks for a word gets one from its own host', () => 
   const all = Object.values(NARRATORS);
   assert.equal(new Set(all.map((n) => n.voices[0])).size, all.length);
   for (const n of all) for (const l of Object.values(n.asides).flat()) assert.ok(l!.length <= 90, l);
+});
+
+test('hosts: everyone has a full story, short enough to fit where it is told', () => {
+  for (const id of NARRATOR_IDS) {
+    assert.equal(STORIES[id].length, 8, id);
+    STORIES[id].forEach((c, i) => {
+      assert.equal(!c.open, i === 0, `${id} ${i + 1}: only the first chapter opens with the hello`);
+      assert.ok(c.open.length <= 95 && c.close && c.close.length <= 260, `${id} ${i + 1}`);
+    });
+  }
+});
+
+test('hosts: their place in the story survives a restart, and only moves forwards', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'stories-')), file = join(dir, 's.json');
+  try {
+    const a = new StoryStore(file);
+    a.hear('king', 1); a.hear('king', 2); a.hear('king', 1); a.hear('__proto__', 3); a.hear('nora', 'x'); a.hear('nora', 1e9);
+    assert.deepEqual(new StoryStore(file).view(), { king: 2 });
+  } finally { rmSync(dir, { recursive: true, force: true }); }
 });

@@ -6,6 +6,7 @@ test-results/
 .rooms-save.json*
 .game-times.jsonl
 .accounts.json*
+.host-stories.json*
 /playtests/
 backups/
 /.claude/

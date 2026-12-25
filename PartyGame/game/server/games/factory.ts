@@ -162,6 +162,7 @@ export class Factory extends BaseGame {
     this.seed = ctx.rng.int(1000000);
     this.count = ctx.settings.matches;
     this.limit = ctx.settings.minutes * 10;
+    ctx.narrate?.('Two crews, two workshops. Ship the most toys!', true);
     this.reset();
   }
   private now() {

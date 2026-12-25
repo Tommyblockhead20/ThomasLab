@@ -170,6 +170,8 @@ export interface Snapshot {
   /** Name of a game a server restart cut short (shown once in the lobby). */
   interrupted?: string | null;
   dev: boolean;
+  /** The TV only: how many chapters of each host's story have been heard. */
+  stories?: Record<string, number>;
   /** The host may add bots (developer tools, or ALLOW_BOTS=1 on the server). */
   botsAllowed?: boolean;
   /** During a game's rules screen: how many people tapped "Got it" (it moves on once everyone has). */
@@ -250,6 +252,7 @@ export type SfxName =
 
 export type HostCommand =
   | 'skipNarration'
+  | 'storyHeard'
   | 'pickNext'
   | 'playlist'
   | 'setPace'

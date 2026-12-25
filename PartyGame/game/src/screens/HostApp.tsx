@@ -6,7 +6,7 @@ import QRCode from 'qrcode';
 import { currentPace, GAMES, GAME_BY_ID, timeLabel, roundsLabel } from '../../shared/games';
 import type { Snapshot } from '../../shared/types';
 import { clearHost, getNet, loadHost, saveHost, serverNow, useNet } from '../net';
-import { audioPrefs, hostOf, narrate, onCaption, onVoices, playSfx, setNarratorScene, setScene, skipNarration, unlockAudio, voiceList } from '../audio';
+import { audioPrefs, hostOf, narrate, onCaption, onVoices, playSfx, setNarratorScene, setScene, setStories, skipNarration, unlockAudio, voiceList } from '../audio';
 import { NARRATORS, NARRATOR_IDS } from '../narrators';
 import { NarratorFace } from '../ui/NarratorFace';
 import { energyOf } from '../music';
@@ -79,6 +79,8 @@ export function HostApp() {
     const s = getNet().state.snap;
     return s?.stage === 'playing' && s.timer?.fixed ? s.timer.endsAt - serverNow() : Infinity;
   }), [snap?.stage, snap?.gameId]);
+  const stories = snap?.stories;
+  useEffect(() => setStories(stories ?? {}, (host, chapters) => void getNet().host('storyHeard', { host, chapters }).catch(() => {})), [JSON.stringify(stories)]);
   // Back in the lobby, whoever was hosting is done talking.
   useEffect(() => { if (snap?.stage === 'lobby') skipNarration(); }, [snap?.stage]);
 
