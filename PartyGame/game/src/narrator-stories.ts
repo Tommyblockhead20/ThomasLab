@@ -45,7 +45,7 @@ export const STORIES: Record<NarratorId, Chapter[]> = {
   ],
   link: [
     { open: '', close: 'Eleven years ago, a queen stepped out for some air and never came back. They gave me the case, and a parking space. I’ve lost both.' },
-    { open: 'Link. Pour yourself something strong. I’ve got tap.', close: 'I had one lead: a poster of the queen. It was a single line. I followed that line for two years. It was a line.' },
+    { open: 'Link. Pour yourself something nice. I’ve got tap.', close: 'I had one lead: a poster of the queen. It was a single line. I followed that line for two years. It was a line.' },
     { open: 'The phone rang today. It was me, checking the phone.', close: 'I had a partner once. Marcel. He saw everything, and he never said a word about it. I mean that. It was a real problem.' },
     { open: 'I’ve got a hunch. The doctor says it’s posture.', close: 'Marcel cracked the case. He ran in here and acted the whole thing out. A box. A hat. A hill. I said, is it a sandwich? He quit that night.' },
     { open: 'A shadow crossed my desk tonight. Mine. I let it go with a warning.', close: 'The dame next door offered me nine notebooks of evidence. I told her I don’t take help from amateurs. She told me about my blinds. I’ve been thinking about it since.' },

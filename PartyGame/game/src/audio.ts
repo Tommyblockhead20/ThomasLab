@@ -2,7 +2,7 @@
 import type { GameId, NarrationCue, Rating, SfxName } from '../shared/types';
 import { GAME_HOST, NARRATORS, type NarratorId } from './narrators';
 import { STORIES } from './narrator-stories';
-import { AFTER_DARK, rated } from './narrators-rated';
+import { AFTER_DARK, BOLD, rated } from './narrators-rated';
 import { Band, VOICES, type Energy, type Voice } from './music';
 
 let ctx: AudioContext | null = null;
@@ -401,7 +401,7 @@ function oneOf(lines: string[]) {
 }
 function entrance() {
   const id = talker(), at = heard[id] ?? 0, chapter = STORIES[id][at];
-  if (!chapter || opened.get(id) === at) return oneOf(rated(NARRATORS[id].back, AFTER_DARK[id]?.back, rating));
+  if (!chapter || opened.get(id) === at) return oneOf(rated(NARRATORS[id].back, undefined, AFTER_DARK[id]?.back, rating));
   opened.set(id, at);
   return at ? chapter.open : NARRATORS[id].hello;
 }
@@ -409,7 +409,7 @@ function entrance() {
 function goodbye(): Line | null {
   const id = talker(), at = heard[id] ?? 0, chapter = STORIES[id][at], over = NARRATORS[id].asides.over;
   if (chapter) return { text: (rating === 'adult' && AFTER_DARK[id]?.story?.[at + 1]) || chapter.close, aside: true, after: () => { heard[id] = at + 1; onHeard(id, at + 1); } };
-  return over ? { text: oneOf(rated(over, AFTER_DARK[id]?.asides.over, rating)), aside: true } : null;
+  return over ? { text: oneOf(rated(over, BOLD[id]?.over, AFTER_DARK[id]?.asides.over, rating)), aside: true } : null;
 }
 /** Settings: hear the host, or the new voice. */
 function sayHello() {
@@ -475,7 +475,7 @@ export function narrate(text: string, interrupt = false, hello = false, cue?: Na
   // A host introduces themselves, which makes "Welcome to…" one welcome too many.
   if (hello) text = `${entrance()} ${text.replace(/^Welcome to [^.!?]+[.!?]\s*/, '')}`.trim();
   const asides = cue && NARRATORS[talker()].asides[cue];
-  const extra: Line | null = cue === 'over' ? goodbye() : asides && (!OFTEN.has(cue!) || Math.random() < 0.6) ? { text: oneOf(rated(asides, AFTER_DARK[talker()]?.asides[cue!], rating)), aside: true } : null;
+  const extra: Line | null = cue === 'over' ? goodbye() : asides && (!OFTEN.has(cue!) || Math.random() < 0.6) ? { text: oneOf(rated(asides, BOLD[talker()]?.[cue!], AFTER_DARK[talker()]?.asides[cue!], rating)), aside: true } : null;
   // Only the newest pending line is kept: lines are tied to phases, and a backlog would leave the
   // captions describing a phase that already ended. The line being spoken finishes first.
   queue = cutting && !interrupt ? [queue[0], { text }] : [{ text }];

@@ -1,5 +1,6 @@
-// How the hosts change with the room's content setting. Family friendly drops the lines in NOT_FAMILY. 18+ only leans on the ones in
-// AFTER_DARK, and Mixed lets one through now and then. The same limits hold at every rating: they tease the whole room, never whoever
+// How the hosts change with the room's content setting. Family friendly drops the lines in NOT_FAMILY. Mixed adds BOLD: the same people
+// with the brakes off, but not dirty, since in a mixed room that is the players' job. 18+ only has all that and leans on AFTER_DARK, the
+// only place for anything filthy. The same limits hold at every rating: they tease the whole room, never whoever
 // is losing badly, and never anything a player told Who Knew? about themselves.
 import type { NarrationCue, Rating } from '../shared/types';
 import type { NarratorId } from './narrators';
@@ -14,9 +15,71 @@ export const NOT_FAMILY = new Set([
   'I’ve seen your drawings. I’d call it evidence of something.', 'Whoever’s talking loudest, I don’t like it.', 'You had one job. I had one too, once.',
   'Three courses! I’ve seen better odds on a toaster in a bathtub!', 'And that’s why you never bet on a human!', 'A human designed that. You can tell.',
   'No recipe! That’s how I do it, and hardly anybody’s been ill!',
+  'And these are the people who replaced me.', 'I’ve known you ten minutes and I got it.', 'Fascinating. I have already forgotten it.', 'Good night. The door is that way. It always was.',
+  'I’d have missed it too. That’s not a compliment.', 'Trust your instincts. They got you this far, which is a sofa.',
 ]);
 
-type Dark = { back?: string[]; asides: Partial<Record<NarrationCue, string[]>>; /** Endings that replace a chapter's own, by chapter number (from 1). They never change the plot. */ story?: Record<number, string> };
+type Asides = Partial<Record<NarrationCue, string[]>>;
+/** More of themselves, for every room but a family one. Nothing dirty in here. */
+export const BOLD: Partial<Record<NarratorId, Asides>> = {
+  rita: {
+    good: ['Marry me! Sorry! Too much! I got excited!'],
+    nobody: ['I love you all, but wow.', 'I’m going to tell the other robots you did great. I’m going to lie. For you.'],
+    over: ['If anybody unplugs me after this, I will haunt your toaster. Kidding! Love you! Not kidding!'],
+  },
+  bob: {
+    build: ['That robot’s going to outlive you, and it’s on fire!', 'I’ve called its next of kin!', 'I’m legally required to say that’s a robot!'],
+    win: ['A human will want a photo with it now. Pathetic!', 'I haven’t been this happy since they recalled my rival!'],
+    over: ['Once again, zero humans finished the course! Not one! Think about that!'],
+  },
+  king: {
+    usurped: ['I’ve had that crown longer than you’ve had opinions!', 'Treason! Is it treason? It feels like treason!'],
+    fall: ['History will forget you. I’ve already started.', 'I’d offer you a shoulder to cry on, but it’s velvet.', 'Oh, delicious. Do that again, slower.', 'I’ve waited all evening for that, and it was worth every second.'],
+    good: ['I hope that chair gives you splinters.', 'You’re enjoying this. It’s vulgar.', 'I’ve started a petition.'],
+    nobody: ['I’ve ruled over sheep. The sheep would’ve had a go.', 'Congratulations. You’ve all lost to a piece of paper.'],
+    over: ['I demand a recount. And a sandwich.'],
+  },
+  nora: {
+    good: ['I’d worry about how quickly you knew that.', 'Ooh, somebody’s been reading somebody’s messages.'],
+    nobody: ['I’ve seen strangers at a bus stop who were closer than you lot.', 'I’m not angry. I’m writing it down.', 'And tomorrow you’ll all say what great friends you are. I’ll know.'],
+    last: ['If this ends a friendship, I want a good seat.'],
+    over: ['I’ve changed my mind about two of you. I won’t say which. It’ll be more fun.'],
+  },
+  inka: {
+    start: ['If you waste me on shading, I’m telling everyone.', 'Be brave! It’s my life, not yours!'],
+    nobody: ['I died for that. A bit of me did. For that.', 'I’ve been spilled on carpets with more meaning.'],
+  },
+  link: {
+    talk: ['I don’t trust any of you. Don’t take it personally. Take it to the station.', 'That story’s got more holes than my raincoat.', 'I’ve met honest people. You can tell by how they don’t look like that.'],
+    caught: ['Look at that face. Eleven years I’ve waited to see somebody else look like that.'],
+    escaped: ['You let them walk. I’d shout, but I’d only wake the landlord.', 'Nice work, detectives. The criminal says thanks.'],
+    lose: ['I’ve seen better police work from a pigeon.'],
+  },
+  diddit: {
+    start: ['Do your best. I have prepared a face for it.', 'I’ve hung worse. In the cellar. Facing the wall.'],
+    talk: ['I have heard more convincing stories from the cat.', 'Do go on. I am paid by the hour, and dead inside by the minute.'],
+    vote: ['I would vote for all of you, given the paperwork.'],
+    escaped: ['A room full of witnesses, and not one of you any use. I’ve worked with furniture that saw more.'],
+    over: ['I shall miss you the way one misses a draft.'],
+  },
+  al: {
+    start: ['My lawyer says I have to tell you the pot’s not clean!', 'Go on, ruin it! I ruin one every day!'],
+    vote: ['No bribes! Unless it’s sausages!', 'If mine doesn’t win, I’m crying in the big fridge! I haven’t entered! I’ll still cry!'],
+  },
+  margo: {
+    start: ['If you see a bear, tell it I’m sorry! It’ll know!', 'I’ve only had to be rescued nine times! Eight of them this year!'],
+    search: ['I once searched three weeks for a village. I was the mayor by then.', 'Whatever you do, don’t do what I’d do!'],
+    escaped: ['You’ll never find them now! I’ve never found anybody! That’s two of us!'],
+  },
+  curt: {
+    good: ['Don’t smile. It’s one point.', 'Stop celebrating.'],
+    nobody: ['I’ve met smarter chairs.', 'That cost me words.', 'I had hopes. Briefly.'],
+    win: ['I almost felt something.'],
+    over: ['I’ve had worse. Once.', 'Leave the snacks.'],
+  },
+};
+
+type Dark = { back?: string[]; asides: Asides; /** Endings that replace a chapter's own, by chapter number (from 1). They never change the plot. */ story?: Record<number, string> };
 export const AFTER_DARK: Partial<Record<NarratorId, Dark>> = {
   rita: {
     back: ['It’s Rita! I’ve read the 18 plus settings, and I have so many questions about your bodies.'],
@@ -141,9 +204,8 @@ export const AFTER_DARK: Partial<Record<NarratorId, Dark>> = {
   },
 };
 
-const DARK_SHARE: Record<Rating, number> = { family: 0, mature: 0.25, adult: 0.65 };
 /** The lines to pick from this time, at this rating. */
-export function rated(lines: string[], dark: string[] | undefined, rating: Rating, roll = Math.random()): string[] {
+export function rated(lines: string[], bold: string[] | undefined, dark: string[] | undefined, rating: Rating, roll = Math.random()): string[] {
   if (rating === 'family') return lines.filter((l) => !NOT_FAMILY.has(l));
-  return dark?.length && roll < DARK_SHARE[rating] ? dark : lines;
+  return rating === 'adult' && dark?.length && roll < 0.65 ? dark : [...lines, ...(bold ?? [])];
 }

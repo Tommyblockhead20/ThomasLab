@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 import { GAMES } from '../../game/shared/games';
 import type { GameId, NarrationCue } from '../../game/shared/types';
 import { GAME_HOST, NARRATORS, NARRATOR_IDS } from '../../game/src/narrators';
-import { AFTER_DARK, NOT_FAMILY, rated } from '../../game/src/narrators-rated';
+import { AFTER_DARK, BOLD, NOT_FAMILY, rated } from '../../game/src/narrators-rated';
 import { STORIES } from '../../game/src/narrator-stories';
 import { StoryStore } from '../../game/server/stories';
 import { mkdtempSync, rmSync } from 'node:fs';
@@ -99,13 +99,14 @@ test('hosts: family rooms get clean lines, 18+ rooms get the others, and nobody 
   for (const l of NOT_FAMILY) assert.ok(all.has(l), `no host says "${l}"`);
   for (const id of NARRATOR_IDS) {
     const n = NARRATORS[id], dark = AFTER_DARK[id];
-    for (const lines of [n.back, ...Object.values(n.asides)]) assert.ok(rated(lines!, ['dark'], 'family', 0).length && !rated(lines!, ['dark'], 'family', 0).includes('dark'), id);
-    for (const [cue, lines] of Object.entries(dark?.asides ?? {})) {
+    for (const lines of [n.back, ...Object.values(n.asides)]) { const clean = rated(lines!, ['bold'], ['dark'], 'family', 0); assert.ok(clean.length && !clean.includes('bold') && !clean.includes('dark'), id); }
+    for (const [cue, lines] of [...Object.entries(dark?.asides ?? {}), ...Object.entries(BOLD[id] ?? {})]) {
       assert.ok(n.asides[cue as NarrationCue], `${id} is never asked for "${cue}"`);
       for (const l of lines!) assert.ok(l.length <= 110, l);
     }
     for (const [k, l] of Object.entries(dark?.story ?? {})) assert.ok(STORIES[id][+k - 1] && l.length <= 260, `${id} ${k}`);
   }
-  assert.deepEqual(rated(['a'], ['b'], 'adult', 0.5), ['b']);
-  assert.deepEqual(rated(['a'], ['b'], 'mature', 0.5), ['a']);
+  assert.deepEqual(rated(['a'], ['b'], ['c'], 'adult', 0.5), ['c']);
+  // Nothing filthy in a mixed room, whatever the dice say.
+  assert.deepEqual(rated(['a'], ['b'], ['c'], 'mature', 0), ['a', 'b']);
 });
