@@ -2,7 +2,7 @@
 //
 // Flow: intro → opening questionnaire (everyone answers the same handful of quick questions about
 // themselves on their phone) → round 1 → scores → a few more questions → round 2 → scores → a few
-// more → round 3 (with a special round before it, see whoknew-specials.ts) → three final bets (shared/whoknew-bets.ts, 3+ players) → results.
+// more → round 3 → one finale, a different one each game (3+ players): see whoknew-specials.ts, or shared/whoknew-bets.ts for the bets → results.
 //
 // Questions come from two places: background facts from the lobby profile (birthday, birth year, height,
 // cities) and the in-game question bank (shared/whoknew-bank.ts), turned into trivia by many formats in
@@ -22,7 +22,7 @@ import { LANDMARKS, miles, type Place } from '../places';
 import { BANK_GENERATORS, botBankAnswer, cleanBankAnswer, fmtNum, hasBankAnswer, opt } from './whoknew-bankgen';
 import { OPINIONS } from './whoknew-content';
 import { makeBets } from './whoknew-bets';
-import { BENCHED, SPECIALS, makeSpecial, type Host, type Special, type SpecialId } from './whoknew-specials';
+import { BENCHED, FINALES, makeSpecial, type FinaleId, type Host, type Special } from './whoknew-specials';
 import { BETS, makeSlots, settle, stakeLimit, winningSlot, type Bet, type Settled, type Slot } from '../../shared/whoknew-bets';
 import type { Profile } from './whoknew-profile';
 
@@ -941,9 +941,10 @@ export class WhoKnew extends BaseGame {
   private groupAsks: Set<string>;
   usedQuestions: Set<string>;
   today = new Date();
-  /** The special round being played, and the ones already tried this game. */
+  /** What this game ends on. `special`: it, once it is running, unless it's the bets. */
+  finale: FinaleId | null = null;
   special: Special | null = null;
-  private specialsTried = new Set<SpecialId>();
+  private tried = new Set<FinaleId>();
   // the final bets
   bets: Question[] = [];
   bi = -1;
@@ -1216,14 +1217,13 @@ export class WhoKnew extends BaseGame {
   }
   private afterRound(): void {
     if (this.round >= ROUNDS) {
-      if (this.ctx.settings.finale === false || this.ctx.ids().length < 3) return this.end();
-      this.bets = makeBets(this.people(), BANK.filter((q) => !q.city && (!q.mature || adultOk(this.ctx.global.rating))), this.ctx.rng, this.today, BETS.length, this.usedQuestions);
-      if (!this.bets.length) return this.end();
-      this.ctx.narrate('That’s the last question. Now, the final bets!');
-      return this.go('scores', 8, () => this.nextBet(), { fixed: true });
+      const want = this.ctx.settings.finale;
+      if (want === 'off' || want === false || this.ctx.ids().length < 3) return this.end();
+      this.ctx.narrate('That’s the last question. But there’s still the finale!');
+      return this.go('scores', 8, () => this.startFinale(), { fixed: true });
     }
     this.ctx.narrate(`That's round ${this.round}. Let’s check the scores.`);
-    this.go('scores', 8, () => this.afterScores(), { fixed: true });
+    this.go('scores', 8, () => this.startAsk(), { fixed: true });
   }
 
   private ask(): void {
@@ -1242,38 +1242,41 @@ export class WhoKnew extends BaseGame {
     this.go('question', this.seconds(q), () => this.reveal());
   }
 
-  // ---- special rounds ----
-  private afterScores(): void {
-    // One special goes before the last round, a second before the middle one.
-    const want = Number(this.ctx.settings.specials ?? 1);
-    if (this.ctx.ids().length >= 3 && this.round >= ROUNDS - want) return this.startSpecial();
-    this.startAsk();
-  }
-  private startSpecial(): void {
-    const n = this.ctx.ids().length, asked = String(this.ctx.settings.special ?? 'auto') as SpecialId, had = this.ctx.used('whoknew-special');
-    const can = (Object.keys(SPECIALS) as SpecialId[]).filter((id) => !BENCHED.has(id) && SPECIALS[id].min <= n && !this.specialsTried.has(id));
-    if (!can.length) return this.startAsk();
+  // ---- the finale ----
+  private startFinale(): void {
+    const n = this.ctx.ids().length, asked = String(this.ctx.settings.finale ?? 'auto') as FinaleId, had = this.ctx.used('whoknew-special');
+    const can = (Object.keys(FINALES) as FinaleId[]).filter((id) => !BENCHED.has(id) && FINALES[id].min <= n && !this.tried.has(id));
+    if (!can.length) return this.end();
     // The group's new ones first; once they have had them all, start over.
     if (can.every((id) => had.has(id))) for (const id of can) had.delete(id);
     const id = can.includes(asked) ? asked : this.ctx.rng.pick(can.filter((x) => !had.has(x)));
-    this.specialsTried.add(id);
+    this.tried.add(id);
+    if (id === 'bets') {
+      this.bets = makeBets(this.people(), BANK.filter((q) => !q.city && (!q.mature || adultOk(this.ctx.global.rating))), this.ctx.rng, this.today, BETS.length, this.usedQuestions);
+      if (!this.bets.length) return this.startFinale();
+    }
+    this.finale = id;
+    had.add(id);
     const host: Host = {
       ctx: this.ctx, people: () => this.people(), now: () => this.ctx.now?.() ?? Date.now(), phase: () => this.phase,
       go: (phase, seconds, next, opts) => this.go(phase, seconds, next, opts),
       allIn: (done, not = []) => this.allIn(done, this.ctx.activeIds().filter((x) => !not.includes(x))),
       pay: (who, pts) => { this.ctx.addScore(who, pts); this.roundDeltas[who] = (this.roundDeltas[who] ?? 0) + pts; },
-      stop: (swap) => { this.special = null; if (swap) this.startSpecial(); else this.startAsk(); },
+      stop: (swap) => { this.special = null; if (swap) this.startFinale(); else this.end(); },
       bank: () => BANK.filter((q) => (!q.mature || adultOk(this.ctx.global.rating)) && !this.askedBank.has(q.id)),
+      // As much as the last round's questions.
+      weight: ROUND_WEIGHT[ROUNDS - 1],
     };
-    const special = (this.special = makeSpecial(id, host));
-    had.add(id);
+    const special = id === 'bets' ? null : makeSpecial(id, host);
+    this.special = special;
     this.ctx.sfx('sting');
-    this.ctx.narrate(`Special round: ${SPECIALS[id].name}! ${SPECIALS[id].rules}`, true);
-    this.go('specialIntro', 12, () => special.start(), { fixed: true });
+    this.ctx.narrate(`The finale: ${FINALES[id].name}! ${FINALES[id].rules}`, true);
+    this.go('specialIntro', 12, () => (special ? special.start() : this.nextBet()), { fixed: true });
   }
   private specialView(id?: string) {
-    const x = this.special!, intro = this.phase === 'specialIntro';
-    return { special: { id: x.id, name: SPECIALS[x.id].name, rules: intro ? SPECIALS[x.id].rules : undefined, points: Object.fromEntries(x.points), gains: x.gains, ...(intro ? {} : x.view()), ...(id && !intro ? { me: x.mine(id) } : {}) } };
+    const x = this.special, f = FINALES[this.finale!];
+    if (!x || this.phase === 'specialIntro') return { special: { id: this.finale, name: f.name, rules: f.rules, points: {}, gains: {} } };
+    return { special: { id: x.id, name: f.name, points: Object.fromEntries(x.points), gains: x.gains, ...x.view(), ...(id ? { me: x.mine(id) } : {}) } };
   }
 
   // ---- the final bets ----
@@ -1290,7 +1293,7 @@ export class WhoKnew extends BaseGame {
     this.chips.clear();
     this.slots = [];
     this.settled = null;
-    this.ctx.narrate(`${this.bi === 0 ? 'Guess first, then bet on whoever you trust. ' : this.bi === this.bets.length - 1 ? 'The last one, for up to a third of your points. ' : ''}${q.text}`, true);
+    this.ctx.narrate(`${this.bi === 0 ? '' : this.bi === this.bets.length - 1 ? 'The last one, for up to a third of your points. ' : ''}${q.text}`, true);
     this.ctx.sfx('whoosh');
     this.go('betGuess', this.scaled((PACE[this.ctx.settings.pace] ?? 20) + 10, 0.5, 8), () => this.openBets());
   }
@@ -1533,11 +1536,12 @@ export class WhoKnew extends BaseGame {
     this.advance();
   }
   advance() {
-    if (this.special) return this.phase === 'specialIntro' ? this.special.start() : this.special.advance();
+    if (this.phase === 'specialIntro') return this.special ? this.special.start() : this.nextBet();
+    if (this.special) return this.special.advance();
     if (this.phase === 'question') this.reveal();
     else if (this.phase === 'ask') this.startRound();
     else if (this.phase === 'reveal') this.next();
-    else if (this.phase === 'scores') this.round >= ROUNDS ? this.nextBet() : this.afterScores();
+    else if (this.phase === 'scores') this.round >= ROUNDS ? this.startFinale() : this.startAsk();
     else if (this.phase === 'betGuess') this.openBets();
     else if (this.phase === 'betPlace') this.revealBet();
     else if (this.phase === 'betReveal') this.nextBet();
@@ -1657,7 +1661,7 @@ export class WhoKnew extends BaseGame {
 
   screenView() {
     const base = { phase: this.phase, seq: this.phaseSeq, round: this.round, rounds: ROUNDS, mult: ROUND_WEIGHT[this.round - 1] ?? 1 };
-    if (this.special) return { ...base, ...this.specialView() };
+    if (this.special || this.phase === 'specialIntro') return { ...base, ...this.specialView() };
     switch (this.phase) {
       case 'intro':
         return { ...base };
@@ -1694,7 +1698,7 @@ export class WhoKnew extends BaseGame {
 
   playerView(id: string) {
     const base = { phase: this.phase, seq: this.phaseSeq, round: this.round, rounds: ROUNDS, mult: ROUND_WEIGHT[this.round - 1] ?? 1 };
-    if (this.special) return { ...base, ...this.specialView(id), you: id };
+    if (this.special || this.phase === 'specialIntro') return { ...base, ...this.specialView(id), you: id };
     switch (this.phase) {
       case 'ask': {
         const cur = this.currentAsk(id);

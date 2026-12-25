@@ -149,7 +149,7 @@ for (const [n, bets] of [[2, false], [5, true], [16, true]] as const) {
   test(`final bets: ${bets ? 'played' : 'skipped'} with ${n} players, nothing given away early`, () => {
     const early: string[] = [], seen = new Set<string>();
     const res = runGame({
-      game: 'whoknew', players: n, seed: 40 + n,
+      game: 'whoknew', players: n, seed: 40 + n, settings: { finale: 'bets' },
       setup: (room, ps) => { const r = new Rng(9); for (const p of ps) room.profiles.set(p.id, randomProfile(r, 1)); },
       inspect: ({ phase, screen, players }) => {
         if (!String(phase).startsWith('bet')) return;
@@ -167,7 +167,7 @@ for (const [id, n] of [['dollhouse', 3], ['dollhouse', 12], ['map', 4], ['map', 
   test(`special round ${id} with ${n} players: plays, pays and keeps its secrets`, () => {
     const seen: string[] = [], leaks: string[] = [], paid: number[] = [];
     const res = runGame({
-      game: 'whoknew', players: n, seed: 90 + n, settings: { special: id }, actRate: n <= 4 || id === 'forgery' ? 1 : 0.6,
+      game: 'whoknew', players: n, seed: 90 + n, settings: { finale: id }, actRate: n <= 4 || id === 'forgery' ? 1 : 0.6,
       setup: (room, ps) => { const r = new Rng(9); for (const p of ps) room.profiles.set(p.id, randomProfile(r, 1)); },
       inspect: ({ room, phase, screen, players }) => {
         const g = room.game as any;
@@ -201,7 +201,7 @@ test('Dollhouse: where a day puts you, and an early right name pays more', () =>
   let clock = 0, phase = '';
   const ids = ['a', 'b', 'c'], paid: Record<string, number> = {}, special = makeSpecial('dollhouse', {
     ctx: { rng: new Rng(3), ids: () => ids, name: (x: string) => x, narrate() {}, sfx() {}, after: () => () => {}, used: () => new Set(), global: {} } as any,
-    people: () => [], now: () => clock, phase: () => phase, go: (p) => { phase = p; }, allIn: () => false, pay: (id, n) => { paid[id] = n; }, stop() {}, bank: () => [],
+    people: () => [], now: () => clock, phase: () => phase, go: (p) => { phase = p; }, allIn: () => false, pay: (id, n) => { paid[id] = n; }, stop() {}, bank: () => [], weight: 1,
   });
   special.start();
   for (const id of ids) special.act(id, 'day', day);
@@ -232,7 +232,7 @@ test('Time capsule: rarer right calls pay more, and only the subject answers', (
   const ids = ['a', 'b', 'c', 'd'], paid: Record<string, number> = {}, q = { id: 'x', kind: 'choice', ask: 'Best?', short: 'Best', options: ['w', 'x', 'y', 'z'] };
   const special = makeSpecial('capsule', {
     ctx: { rng: new Rng(2), ids: () => ids, name: (x: string) => x, narrate() {}, sfx() {}, after: () => () => {}, used: () => new Set(), global: {} } as any,
-    people: () => ids.map((id) => ({ id, name: id, p: {} })), now: () => 0, phase: () => phase, go: (p) => { phase = p; }, allIn: () => false, pay: (id, n) => { paid[id] = n; }, stop() {}, bank: () => [q as any],
+    people: () => ids.map((id) => ({ id, name: id, p: {} })), now: () => 0, phase: () => phase, go: (p) => { phase = p; }, allIn: () => false, pay: (id, n) => { paid[id] = n; }, stop() {}, bank: () => [q as any], weight: 1,
   });
   special.start();
   const who = (special.view() as any).who as string, [x, y, z] = ids.filter((id) => id !== who);
@@ -250,7 +250,7 @@ test('Social map: one light at a time, and whoever it is gets the average', () =
   let phase = '' as string;
   const ids = ['a', 'b', 'c', 'd', 'e'], got: Record<string, number> = {}, special = makeSpecial('map', {
     ctx: { rng: new Rng(8), ids: () => ids, name: (x: string) => x, narrate() {}, sfx() {}, after: () => () => {}, used: () => new Set(), global: {} } as any,
-    people: () => ids.map((id) => ({ id, name: id, p: {} })), now: () => 0, phase: () => phase, go: (p) => { phase = p; }, allIn: () => false, pay: (id, n) => { got[id] = n; }, stop() {}, bank: () => [],
+    people: () => ids.map((id) => ({ id, name: id, p: {} })), now: () => 0, phase: () => phase, go: (p) => { phase = p; }, allIn: () => false, pay: (id, n) => { got[id] = n; }, stop() {}, bank: () => [], weight: 1,
   });
   special.start();
   assert.equal(String(phase), 'mapRate');
@@ -278,4 +278,21 @@ test('Social map: one light at a time, and whoever it is gets the average', () =
   }
   assert.equal(turns, 3, 'the last two lights are hardly a guess');
   assert.equal(phase, 'mapReveal');
+});
+
+test('the finale rotates: a group sees all four before any repeats, one a game', () => {
+  const used = new Map<string, Set<string>>(), seen: string[] = [];
+  for (let i = 0; i < 8; i++) {
+    const kinds = new Set<string>();
+    const res = runGame({
+      game: 'whoknew', players: 6, seed: 300 + i,
+      setup: (room, ps) => { const r = new Rng(9), was = used.get('x'); for (const p of ps) room.profiles.set(p.id, randomProfile(r, 1)); if (was) for (const x of was) (room as any).used_('whoknew-special').add(x); },
+      inspect: ({ room }) => { const g = room.game as any; if (g?.finale) { kinds.add(g.finale); used.set('x', new Set(g.ctx.used('whoknew-special'))); } },
+    });
+    assert.deepEqual(res.errors, []);
+    assert.equal(kinds.size, 1, 'one finale a game');
+    seen.push([...kinds][0]);
+  }
+  assert.equal(new Set(seen.slice(0, 4)).size, 4, seen.join());
+  assert.equal(new Set(seen.slice(4)).size, 4, seen.join());
 });

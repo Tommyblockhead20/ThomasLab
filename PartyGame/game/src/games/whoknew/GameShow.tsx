@@ -9,7 +9,7 @@ const Studio = stageSet<Awaited<ReturnType<typeof kit>>, Show>('game show', kit,
 /** Whether the studio can be drawn. */
 export const useStudio = Studio.use;
 
-const HEIGHT: Record<string, number> = { intro: 38, ask: 50, question: 33, reveal: 29, scores: 38, betGuess: 44, betPlace: 33, betReveal: 30, specialIntro: 48, dayWrite: 50, mapRate: 50, forgeWrite: 50, forgeVote: 30, forgeReveal: 28, capSeal: 38, capAnswer: 38, capReveal: 36 };
+const HEIGHT: Record<string, number> = { intro: 38, ask: 50, question: 33, reveal: 29, scores: 38, betGuess: 44, betPlace: 33, betReveal: 30, specialIntro: 40, dayWrite: 50, mapRate: 50, forgeWrite: 50, forgeVote: 30, forgeReveal: 28, capSeal: 38, capAnswer: 38, capReveal: 36 };
 
 /** The right answer in as few words as fit on the screen. */
 function answerOf(q: any, name: (id: string) => string): string {
@@ -55,7 +55,7 @@ function showOf(snap: Snapshot, v: any, category: Record<string, string>): Show 
   if (v.special) {
     const x = v.special, subject: string | undefined = x.card?.target ?? x.who, over = v.phase === 'forgeReveal' || v.phase === 'capReveal';
     show.id = `${v.phase}|${x.n ?? 0}`;
-    show.board = { top: 'Special round', main: v.phase === 'capReveal' ? (x.answer ?? 'No comment') : x.name, tone: over ? 'good' : v.phase === 'specialIntro' ? 'plain' : 'ask' };
+    show.board = { top: 'The finale', main: v.phase === 'capReveal' ? (x.answer ?? 'No comment') : x.name, tone: over ? 'good' : v.phase === 'specialIntro' ? 'plain' : 'ask' };
     show.middle = subject && has(subject) ? [subject] : [];
     each((p) => {
       if (over) { const n = x.gains[p.id] ?? 0; return [n ? `+${n}` : '0', n ? 'good' : 'off', n ? 'cheer' : p.id === subject ? 'shock' : 'sad']; }
@@ -78,7 +78,7 @@ function showOf(snap: Snapshot, v: any, category: Record<string, string>): Show 
   }
   if (v.phase === 'scores') {
     const top = Math.max(1, ...players.map((p) => p.score)), low = Math.min(...players.map((p) => p.score));
-    show.board = v.team ? { top: `Round ${v.round} of ${v.rounds}`, main: `Team: ${v.team.total}`, tone: 'plain' } : { top: `After round ${v.round} of ${v.rounds}`, main: v.final ? 'Final bets next!' : 'Scores', tone: 'plain' };
+    show.board = v.team ? { top: `Round ${v.round} of ${v.rounds}`, main: `Team: ${v.team.total}`, tone: 'plain' } : { top: `After round ${v.round} of ${v.rounds}`, main: v.final ? 'One finale to go!' : 'Scores', tone: 'plain' };
     each((p) => [String(p.score), p.score === top ? 'on' : 'off', p.score === top ? 'dance' : p.score === low && low < top ? 'sad' : 'clap']);
     if (!v.team) show.rise = Object.fromEntries(players.map((p) => [p.id, Math.max(0, p.score) / top]));
   }

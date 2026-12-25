@@ -1,5 +1,6 @@
-// Who Knew?'s special rounds, one between two ordinary ones. Each is a little game of its own that the main game (whoknew.ts)
-// hands the floor to: Dollhouse, Social map and Forgery (Time capsule is benched). Each pays roughly 300 to someone who does well.
+// Who Knew?'s finales. Every game ends on one of them, in rotation. Each is a little game of its own that the main game
+// (whoknew.ts) hands the floor to: Dollhouse, Social map and Forgery (Time capsule is benched). The fourth, the bets, needs the
+// scores and lives in whoknew.ts itself. Each pays roughly 300 to someone who does well, times `Host.weight`.
 import { adultOk } from '../../shared/types';
 import { cleanText } from '../../shared/text';
 import { blockedWord } from '../../shared/plothand-words';
@@ -12,14 +13,17 @@ import { FAKES, FORGERY, FORGERY_MATURE } from './whoknew-forgery-content';
 import type { Person } from './whoknew';
 
 export type SpecialId = 'dollhouse' | 'map' | 'forgery' | 'capsule';
-export const SPECIALS: Record<SpecialId, { name: string; min: number; rules: string }> = {
+/** Everything a game can end on. */
+export type FinaleId = SpecialId | 'bets';
+export const FINALES: Record<FinaleId, { name: string; min: number; rules: string }> = {
   dollhouse: { name: 'Dollhouse', min: 3, rules: 'Everyone’s typical day plays out in one house, but only as shadows. Work out who is who. The sooner you’re right, the more it pays.' },
   map: { name: 'Social map', min: 4, rules: 'Everyone is a light on a map. The closer two lights are, the closer those two people are, in one way or another. One light at a time: who is it?' },
   forgery: { name: 'Forgery', min: 3, rules: 'One person answers honestly. Everyone else forges an answer in their name. Spot the real one, and fool people with yours.' },
+  bets: { name: 'Place your bets', min: 3, rules: 'Everyone guesses a number about this room. Then bet on whoever’s guess you trust. The closest one that isn’t too high wins, and long shots pay more.' },
   capsule: { name: 'Time capsule', min: 3, rules: 'Seal in what you think someone will say. Then they answer for real, in front of everyone.' },
 };
 /** Built, but never offered. Time capsule: a guess at someone's answer, which Forgery does better. */
-export const BENCHED = new Set<SpecialId>(['capsule']);
+export const BENCHED = new Set<FinaleId>(['capsule']);
 /** What the main game lends a special. */
 export interface Host {
   ctx: GameContext;
@@ -33,6 +37,8 @@ export interface Host {
   /** The special is over. `swap`: it couldn't be played after all, so try another. */
   stop(swap?: boolean): void;
   bank(): BankQ[];
+  /** Everything pays this many times over. */
+  weight: number;
 }
 const LETTERS = 'ABCDEFGHIJKLMNOP';
 
@@ -59,7 +65,7 @@ export abstract class Special {
   protected pay(list: Record<string, number>) {
     this.gains = {};
     for (const [id, n] of Object.entries(list)) {
-      const pts = Math.round(n);
+      const pts = Math.round(n * this.h.weight);
       this.gains[id] = pts;
       if (!pts) continue;
       this.points.set(id, (this.points.get(id) ?? 0) + pts);
@@ -308,7 +314,7 @@ class SocialMap extends Special {
   mine(id: string) {
     const letter = [...this.who].find(([, x]) => x === id)?.[0] ?? null;
     return letter
-      ? { letter, picked: this.picks.get(id) ?? null, isMe: this.h.phase() === 'mapAsk' && this.order[this.i] === letter, names: this.open().filter((x) => x !== id), worth: lightPays(this.open().filter((x) => x !== id).length) }
+      ? { letter, picked: this.picks.get(id) ?? null, isMe: this.h.phase() === 'mapAsk' && this.order[this.i] === letter, names: this.open().filter((x) => x !== id), worth: lightPays(this.open().filter((x) => x !== id).length) * this.h.weight }
       : { sent: this.rates.has(id), others: this.ids.filter((x) => x !== id), words: this.topic.words };
   }
   bot(id: string) {

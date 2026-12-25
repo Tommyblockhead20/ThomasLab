@@ -1,4 +1,4 @@
-// Who Knew?'s special rounds, on the TV and on the phone: Dollhouse, Social map, Forgery and Time capsule.
+// Who Knew?'s finales, on the TV and on the phone: Dollhouse, Social map, Forgery and Time capsule.
 import { useEffect, useState } from 'react';
 import type { PlayerInfo, Snapshot } from '../../../shared/types';
 import { FUN, MAX_FUN, MORNINGS, WORK, clockText, hourAt, typicalDay, whereAt, type Day, type Room } from '../../../shared/whoknew-day';
@@ -19,7 +19,7 @@ export function SpecialScreen({ snap, v, get, studio }: { snap: Snapshot; v: any
   const s = v.special, nm = (id?: string) => (id ? (get(id)?.name ?? '?') : '?');
   switch (v.phase) {
     case 'specialIntro':
-      return <div className="screen-center"><p className="wk-chip">Special round</p><h1 className="screen-title">{s.name}</h1><p className="wk-rulesline">{s.rules}</p></div>;
+      return <div className="screen-center"><p className="wk-chip">The finale</p>{!studio && <h1 className="screen-title">{s.name}</h1>}<p className="wk-rulesline">{s.rules}</p></div>;
     case 'dayWrite':
       return <div className="screen-center"><h1 className="screen-title">Your typical day</h1><p className="screen-sub">A few taps on your phone. Be honest: a boring day is the hardest to spot. {s.done.length} in.</p></div>;
     case 'dayWatch':
@@ -198,7 +198,7 @@ export function SpecialPhone({ snap, v }: { snap: Snapshot; v: any }) {
     case 'forgeWrite':
       return <Writer tasks={me.tasks} nm={nm} />;
     case 'forgeVote':
-      if (!me.votes) return <LookAtTV text={s.card.target === v.you ? 'This one’s about you' : 'You knew it!'} sub={s.card.target === v.you ? 'Keep a straight face.' : 'You wrote exactly what they did. +100'} />;
+      if (!me.votes) return <LookAtTV text={s.card.target === v.you ? 'This one’s about you' : 'You knew it!'} sub={s.card.target === v.you ? 'Keep a straight face.' : 'You wrote exactly what they did, so you score too.'} />;
       if (me.picked !== null) return <Waiting />;
       return (
         <div className="phone-task">
