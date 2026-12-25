@@ -99,12 +99,15 @@ export function BotchedPhone({ snap, view }: GameViewProps) {
 
 const ord = (n: number) => (n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] ?? 'th');
 
+/** A bare Boxy: what every first build is measured against. */
+const STOCK: Robot = { base: 'box' };
+
 /** Tap a part, then a glowing spot on the robot. Tap a filled spot to clear it. */
 function Builder({ robot, hand, color, busy, error, onChange }: { robot: Robot; hand: PartId[]; color: string; busy: boolean; error: string | null; onChange: (r: Robot, ready: boolean) => void }) {
   const [part, setPart] = useState<PartId | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
   const count = extras(robot);
-  // The bars show the latest thing touched: the part being tried, or the last change made to the robot.
+  // A part picked but not placed yet still counts in the bars.
   const [trying, setTrying] = useState(false);
   const fits = part ? PART_BY_ID[part].slots.filter((s) => !cannotBuildAdd(robot, part, s)) : [];
   const tryOn = (p: PartId): Robot | null => { const s = PART_BY_ID[p].slots.find((x) => !cannotBuildAdd(robot, p, x)); return s ? { ...robot, [s]: p } : null; };
@@ -140,7 +143,7 @@ function Builder({ robot, hand, color, busy, error, onChange }: { robot: Robot; 
       </div>
       {(msg || !part) && <p className="hint bt-work-hint">{msg ?? `${BASES.find((b) => b.id === (robot.base ?? 'box'))?.good}.`}</p>}
       <PartGrid hand={hand} robot={robot} part={part} onPick={(p) => (setTrying(part !== p), setPart(part === p ? null : p))} canUse={(p) => PART_BY_ID[p].slots.some((s) => !cannotBuildAdd(robot, p, s))} />
-      <LatestBars robot={robot} tried={tried} />
+      <Bars robot={tried ?? robot} was={STOCK} />
       <button className="btn bt-commit" disabled={busy} onClick={() => onChange(robot, true)}>
         {count === 0 ? 'Lock in stock robot' : 'Lock in robot'}
       </button>
@@ -260,7 +263,7 @@ function Modify({ robot, color, v, send, busy, error }: { robot: Robot; color: s
               : 'Tap your own parts to remove them.')}
       </p>
       <PartGrid hand={hand} robot={mid} part={part} onPick={(p) => (setTrying(part !== p), setPart(part === p ? null : p))} canUse={(p) => targets(p).length > 0} showUpgrades chosen={add?.part} />
-      <LatestBars robot={preview} tried={tried} candidates={v.candidates} />
+      <Bars robot={tried ?? preview} was={robot} candidates={v.candidates} />
       <div className="bt-modes">
         <button className="btn" disabled={busy || !label} onClick={() => send('modify', { op: 'set', removes, add })}>
           {label ? 'Lock it in' : 'Pick a change'}
@@ -302,7 +305,8 @@ function PartGrid({ hand, robot, part, onPick, canUse, showUpgrades = false, cho
   );
 }
 
-/** Ten little blocks a rating. `was`: the robot before the change, so gained blocks show green and lost ones orange. */
+/** Ten little blocks a rating. `was`: what to compare with, so gained blocks show green and lost ones orange. It stays put while
+ *  you try things: a stock Boxy for the first build, last round's robot when tinkering. */
 function Bars({ robot, was, candidates = [], compact }: { robot: Robot; was?: Robot; candidates?: EventDef[]; compact?: boolean }) {
   const keys = new Set(candidates.flatMap((c) => c.keys as string[]));
   const before = was && Object.fromEntries(bars(was).map((b) => [b.key, b.value]));
@@ -322,14 +326,6 @@ function Bars({ robot, was, candidates = [], compact }: { robot: Robot; was?: Ro
       })}
     </div>
   );
-}
-
-/** Bars showing only the latest thing touched: a part being tried on, or else the last change made to the robot. */
-function LatestBars({ robot, tried, candidates }: { robot: Robot; tried: Robot | null; candidates?: EventDef[] }) {
-  const [seen, setSeen] = useState<{ now: Robot; before?: Robot }>({ now: robot });
-  const changed = JSON.stringify(seen.now) !== JSON.stringify(robot);
-  if (changed) setSeen({ now: robot, before: seen.now });
-  return <Bars robot={tried ?? robot} was={tried ? robot : changed ? seen.now : seen.before} candidates={candidates} />;
 }
 
 /** What the thumbs are doing, sent to the server as it changes. */
