@@ -51,7 +51,7 @@
 .tw-design:not(.is-tv) .tw-shelf button { min-height: 72px; padding: 10px 12px; }
 
 /* closing time, over the darkened floors */
-.tb-closing { position: absolute; inset: 0 -1vw; z-index: 6; height: auto; padding: 0 3vw; background: #0a1430d0; animation: tb-closing 8.4s both; pointer-events: none; }
+.tb-closing { position: absolute; inset: 0 -1vw; z-index: 6; width: auto; height: auto; padding: 0 3vw; background: #0a1430d0; animation: tb-closing 8.4s both; pointer-events: none; }
 @keyframes tb-closing { 0% { opacity: 0; } 5%, 92% { opacity: 1; } 100% { opacity: 0; } }
 /* a new day */
 .tb-day { overflow: hidden; background: linear-gradient(#ffb56bdd, #ff8f70cc 45%, #1b3350ee); inset: 0 -1vw; }

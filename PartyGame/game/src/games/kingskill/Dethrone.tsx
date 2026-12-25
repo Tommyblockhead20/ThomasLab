@@ -15,8 +15,11 @@ const TEXT: Record<string, string> = {
   thief: 'Crown stolen!',
 };
 
+/** The crown thief: not a player, but dressed like one. */
+const THIEF = { avatar: '🦝', color: '#2b2b35', look: ['ninjaMask'] } as PlayerInfo;
+
 /** A player's 3D character standing on (0, 0); a robed emoji if the device can't draw it. */
-function Figure({ p, robe, mood = 'idle' }: { p?: PlayerInfo; robe: string; mood?: 'idle' | 'cheer' }) {
+function Figure({ p, robe, mood = 'idle' }: { p?: PlayerInfo; robe: string; mood?: 'idle' | 'cheer' | 'wave' }) {
   // Hats off: the crown goes there.
   const pic = useCharacterPic(p && { ...p, look: p.look?.filter((id) => COSMETIC_BY_ID[id]?.slot !== 'hat') }, mood);
   // The picture is 3 units square with the feet 0.12 above its bottom edge; the head's top lands at about -166, where the crown sits.
@@ -65,8 +68,10 @@ export function Dethrone({ anim, king, taker, title, text }: { anim: string; kin
         <g className="ksd-shake">
           <path d="M60 520 V330 h28 v-24 h20 v24 h24 v-24 h20 v24 h28 v70 h70 v-28 h18 v28 h20 v-28 h18 v28 h20 V520 Z" fill="#2b1746" opacity=".75" />
           <path d="M1140 520 V350 h-26 v-22 h-20 v22 h-22 v-22 h-20 v22 h-26 v80 h-70 V520 Z" fill="#2b1746" opacity=".6" />
+          {/* The far ridge in front of the castles, so they stand on something. */}
+          <path d="M0 675 V500 Q120 470 250 490 T560 520 Q760 540 930 492 T1200 478 V675 Z" fill="#5a2a56" />
           <path d="M0 675 V560 Q250 545 400 455 Q450 420 490 418 H710 Q750 420 800 455 Q950 545 1200 560 V675 Z" fill="url(#ksd-hill)" stroke="#173d2c" strokeWidth="6" />
-          <path className="ksd-moat" d="M0 675 V625 Q90 600 190 625 T400 640 L430 675 Z" fill="#3aa9f8" stroke="#1f6fb0" strokeWidth="5" />
+          <path className="ksd-moat" d="M0 675 V625 Q90 600 190 625 T400 640 Q500 650 560 675 Z" fill="#3aa9f8" stroke="#1f6fb0" strokeWidth="5" />
           <g transform="translate(600 418)">
             <path d="M-66 0 V-205 Q-60 -240 0 -250 Q60 -240 66 -205 V0 Z" fill="#8c2f4b" stroke="#ffc93c" strokeWidth="9" />
             <rect x="-84" y="-78" width="24" height="78" rx="6" fill="#ffc93c" stroke="#7a4b00" strokeWidth="4" /><rect x="60" y="-78" width="24" height="78" rx="6" fill="#ffc93c" stroke="#7a4b00" strokeWidth="4" />
@@ -103,7 +108,8 @@ export function Dethrone({ anim, king, taker, title, text }: { anim: string; kin
           )}
           {anim === 'thief' && (
             <g transform="translate(600 -320)"><g className="ksd-raccoon">
-              <line y2="505" stroke="#c8a26a" strokeWidth="9" /><text y="525" fontSize="110" textAnchor="middle" dominantBaseline="central">🦝</text>
+              <line y2="540" stroke="#c8a26a" strokeWidth="7" />
+              <g transform="translate(-52 600) scale(.72)"><Figure p={THIEF} robe="#2b2b35" mood="wave" /></g>
             </g></g>
           )}
           {anim !== 'trapdoor' && <g transform="translate(600 232) scale(.6)"><path className="ksd-pow" d="M0 -120 L28 -50 L100 -76 L62 -14 L126 24 L50 36 L54 112 L0 58 L-54 112 L-50 36 L-126 24 L-62 -14 L-100 -76 L-28 -50 Z" fill="#fff3c4" stroke="#ff9f1c" strokeWidth="9" strokeLinejoin="round" /></g>}

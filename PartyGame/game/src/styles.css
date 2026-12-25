@@ -495,7 +495,8 @@ code { background: rgba(0,0,0,.3); padding: 2px 6px; border-radius: 6px; }
 .cc-suspect b, .secret .cc-suspect b { color: #1b1b1b; display: block; font-size: 1.05rem; border-bottom: 2px solid #1b1b1b; margin-bottom: 4px; }
 .cc-suspect ul { list-style: none; margin: 0; padding: 0; }
 .cc-suspect li { line-height: 1.25; }
-.cc-suspect.big { font-size: 1.1rem; width: 300px; max-width: 100%; align-self: center; }
+.cc-suspect.big { font-size: 1.1rem; width: 400px; max-width: 100%; align-self: center; }
+.cc-suspect.big li { display: flex; gap: .45em; }
 .cc-suspect.guilty { outline: 4px solid var(--accent2); transform: scale(1.04); }
 .cc-suspect.cleared { opacity: .35; }
 .cc-suspect.frame { outline: 3px dashed var(--accent); }
@@ -669,6 +670,8 @@ code { background: rgba(0,0,0,.3); padding: 2px 6px; border-radius: 6px; }
   }
   /* Barely Drawn's minimal sketches looked oversized at full height: cap them. */
   .host.game-barelydrawn :is(.bd-art, .bd-lineup-one) > .drawing canvas { width: min(100%, calc(100cqh * 4 / 3), calc(52dvh * 4 / 3)); }
+  /* The drawing's box is taller than its paper, which sits in the middle of it. */
+  .host.game-barelydrawn :is(.bd-art, .bd-lineup-one) > .drawing { --tape: calc(50% - min(37.5cqw, 50cqh, 26dvh) - 14px); }
   .host .phase-review .cc-chain {
     flex: 1;
     min-height: 0;
@@ -871,7 +874,7 @@ code { background: rgba(0,0,0,.3); padding: 2px 6px; border-radius: 6px; }
 .zo-payday { animation: zo-bob .9s ease-in-out infinite; }
 .zo-firm { display: block; font-size: .72rem; opacity: .7; font-style: italic; }
 .zo-map.lively .zo-cell.building .zo-icon { animation: zo-bob 2.4s ease-in-out infinite; display: inline-block; }
-.zo-map.lively .zo-cell.road { overflow: hidden; }
+.zo-map.lively .zo-cell.road { overflow: clip; }
 .zo-car { position: absolute; font-size: .55em; pointer-events: none; }
 .zo-car.h { top: 18%; animation: zo-drive-h 4s linear infinite; }
 .zo-car.v { left: 22%; animation: zo-drive-v 4s linear infinite; }
@@ -1029,7 +1032,7 @@ button.zo-card:active { transform: translateY(3px); box-shadow: 0 2px 0 #13315c;
 .ks-rung.now { background: #ffc93c; color: #111; opacity: 1; transform: scale(1.15); }
 .ks-q { font-size: 2.6rem; max-width: 1100px; margin: .6rem auto; }
 .ks-q.small { font-size: 1.5rem; opacity: .8; }
-.ks-options { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem 2rem; font-size: 1.5rem; text-align: left; max-width: 1000px; margin: 0 auto; }
+.ks-options { display: grid; grid-template-columns: auto auto; justify-content: center; gap: .5rem 2rem; font-size: 1.5rem; text-align: left; max-width: 1000px; margin: 0 auto; }
 .ks-order { font-size: 1.5rem; }
 .ks-lock { font-weight: 700; color: #ffc93c; min-height: 2.6em; margin: 0; }
 .ks-role { font-weight: 700; opacity: .8; margin: 0; }
@@ -1420,7 +1423,9 @@ button.zo-card:disabled { opacity: .4; cursor: not-allowed; }
 .avatar-pic img { position: absolute; left: -6%; bottom: -5%; width: 112%; height: 112%; max-width: none; display: block; }
 .party-stage { position: relative; width: 100%; height: clamp(118px, 15vh, 215px); overflow: hidden; }
 .party-stage.ps-podium { height: clamp(300px, 46vh, 520px); margin: 8px 0 4px; }
-.party-stage.ps-podium.bt-podium { height: 30vh; }
+/* A narrow box here: people walking in fade in at the sides, and the lowest names may hang a little below it. */
+.party-stage.ps-podium.bt-podium { height: 30vh; margin-bottom: 18px; overflow: clip; overflow-clip-margin: 18px; }
+.bt-podium .party-gl { -webkit-mask: linear-gradient(90deg, transparent, #000 7% 93%, transparent); mask: linear-gradient(90deg, transparent, #000 7% 93%, transparent); }
 .party-gl { position: absolute; inset: 0; width: 100% !important; height: 100% !important; display: block; pointer-events: none; }
 .party-tag { position: absolute; left: 0; top: 0; transition: opacity .35s; text-align: center; white-space: nowrap; }
 .party-tag .avatar-name { max-width: 130px; margin: 0 auto; padding: 1px 9px; border-radius: 99px; width: fit-content; color: #15151f; background: var(--pc, #fff); }
@@ -1551,6 +1556,7 @@ button.zo-card:disabled { opacity: .4; cursor: not-allowed; }
 .bd-math.steps > :nth-child(4), .bd-math.steps > :nth-child(5) { animation-delay: 2.1s; }
 .bd-math.steps > :nth-child(6), .bd-math.steps > :nth-child(7) { animation-delay: 2.8s; }
 .game-barelydrawn .bd-answer.late { animation-delay: 1s; }
+.game-barelydrawn .bd-answer { max-width: calc(100% - 24px); }
 .bd-who { animation: fadein .4s 1.2s both; }
 :root.calm .bd-math.steps > *, :root.calm .bd-who, :root.calm .bd-answer.late { animation: none; }
 

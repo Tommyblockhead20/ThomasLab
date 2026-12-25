@@ -57,7 +57,7 @@ export function TownLandscape({ town, width, height, paper }: { town: Town; widt
       <path d={coast + `V${height}H0Z`} fill={`url(#${paper}-harbour)`} />
       <path d={coast} fill="none" stroke="#546e67" strokeWidth="2" />
       {[5, 12].map(dy => <path key={dy} d={coast} transform={`translate(0 ${dy})`} fill="none" stroke="#d9e4c9" strokeWidth=".95" opacity={dy === 5 ? .64 : .38} />)}
-      {[20, 28, 35].map((dy, i) => <path key={dy} d={`M${18 + 22 * i} ${shore + dy}q${width * .20} 3 ${width * .40} -1t${width * .42} -1`}
+      {[20, 28, 35].map((dy, i) => <path key={dy} d={`M${18 + 22 * i} ${shore + dy}q${width * .2} 3 ${width * .4} -1t${width * .42} -1`}
         fill="none" stroke="#d6e3cb" strokeWidth="1.15" opacity=".38" />)}
     </>}
     <rect x="7" y="7" width={width - 14} height={height - 14} rx="3" fill="none" stroke="#6c6752" opacity=".56" strokeWidth="1.15" />
@@ -135,8 +135,13 @@ export function TownBuildings({ block }: { block: Pick<Block, 'kind'> }) {
     <path d="M8-7 26-14 26 11 8 15Z" fill="#986a59" stroke="#694e43" />
     <path d="M-30-5-21-21-5-22 6-13 17-22 29-13 8-5-12-11Z" fill={kind === 'factory' ? '#795755' : '#6f6056'} stroke="#654d42" />
     <path d="M-24 0-16 2v7l-8-2Zm12 3 8 2v7l-8-2Z" fill="#e8c28c" stroke="#795947" strokeWidth="1" />
-    <path d="M18-9v-19l5-2 2 19-7 2Z" fill="#8d5e55" stroke="#654d42" />
-    {kind === 'factory' && <path d="M26-14v-15l4-1 2 14-6 2Z M-25 9l20 6 10-2" fill="#946155" stroke="#624d43" />}
+    {/* Chimneys stand on the right-hand roof slope, inside its edge. */}
+    {(kind === 'factory' ? [14, 21.5] : [17]).map((x, i) => <g key={x}>
+      {kind === 'factory' && <path d={`M${x + 3}-31q-4-3 0-5 5-3 8 0 4 3-1 5Z`} fill="#efe6cf" stroke="none" opacity=".75" />}
+      <path d={`M${x} ${-9 + i}l.8-20h4l.8 18Z`} fill="#8d5e55" stroke="#654d42" />
+      <path d={`M${x + .2}-29h5.2`} stroke="#5a4038" strokeWidth="2" />
+    </g>)}
+    {kind === 'blacksmith' && <><path d="M12 14V4q3-6 8-7v14Z" fill="#4d3a33" stroke="#654d42" /><path d="M13.5 13q0-5 3-7 0 3 1.6 3.4.6-1.4.4-2.6 1.6 2 1 5Z" fill="#f2a14b" /></>}
   </g>;
   if (kind === 'mill' || kind === 'station' || kind === 'inn') {
     const roof = roofColors[kind];
@@ -144,21 +149,67 @@ export function TownBuildings({ block }: { block: Pick<Block, 'kind'> }) {
       <path d="M-35-17-22-26 29-22 35 14 20 24-31 18Z" fill="#dbc197" stroke="#a58b66" />
       <Cottage x={-9} y={-2} roof={roof} scale={1.35} />
       <Cottage x={15} y={4} roof={roof} scale={.9} />
-      {kind === 'mill' && <g transform="translate(17 6)"><circle r="9" fill="#ad9170" stroke="#614e3b" strokeWidth="1.6" /><path d="M0-8V8M-8 0H8M-6-6 6 6m0-12L-6 6" stroke="#6c543b" strokeWidth="1.5" /><circle r="2" fill="#e4cc9b" /></g>}
+      {kind === 'mill' && <path d="M2 17q12-4 32-1l-.4 5q-18-3-30 1Z" fill="#7fa6a8" stroke="#5d8587" strokeWidth=".9" />}
+      {kind === 'mill' && <g transform="translate(18 9)"><circle r="9" fill="#ad9170" stroke="#614e3b" strokeWidth="1.6" /><path d="M0-8V8M-8 0H8M-6-6 6 6m0-12L-6 6" stroke="#6c543b" strokeWidth="1.5" /><circle r="2" fill="#e4cc9b" /></g>}
       {kind === 'station' && <path d="M-28 14h56m-56 5h56m-54-7v9m8-9v9m8-9v9m8-9v9m8-9v9m8-9v9m8-9v9" stroke="#696b5e" strokeWidth="1.2" />}
-      {kind === 'inn' && <path d="M5-10v13m0-11h14v8H9V-8" fill="#b7604f" stroke="#694d3d" strokeWidth="1.55" />}
+      {/* The sign hangs from its own post by the gate. */}
+      {kind === 'inn' && <g stroke="#694d3d" strokeLinejoin="round">
+        <ellipse cx="-24" cy="20" rx="5" ry="1.6" fill="#5d6244" opacity=".3" stroke="none" />
+        <path d="M-26 20V1h13m-10 0v3m8-3v3" fill="none" strokeWidth="1.6" />
+        <path d="M-24.5 4h11v9h-11Z" fill="#b7604f" strokeWidth="1.2" /><path d="M-21.5 6.5h4v4.5h-4Zm4 1h1.6v2.6h-1.6" fill="#f3dfae" strokeWidth=".8" />
+      </g>}
     </g>;
   }
   const roof = roofColors[kind] ?? roofColors.house;
+  if (kind === 'university') return <g strokeLinejoin="round">
+    <path d="M-34-16-21-26 30-22 35 13 22 22-31 18Z" fill="#d8c294" stroke="#b1a177" />
+    <path d="M-26 17 30 17 26 21-30 21Z" fill="#725c45" opacity=".25" />
+    <path d="M-27-3H27V15H-27Z" fill="#ecd4a6" stroke="#735d49" />
+    <path d="M-29-3-26-10H26l3 7Z" fill={roof} stroke="#684c3d" />
+    <path d="M-7-12a7 7 0 0 1 14 0Z" fill="#7d9a8f" stroke="#4f665d" /><path d="M0-19v-5l5 1.6-5 1.6" fill="#a95343" stroke="#645650" strokeWidth="1" />
+    <path d="M-22 1h4v7h-4Zm8 0h4v7h-4Zm24 0h4v7h-4Zm8 0h4v7h-4Z" fill="#a9b7ae" stroke="#6f5f51" strokeWidth=".9" />
+    <path d="M-10-3 0-11 10-3Z" fill="#f6e4ba" stroke="#735d49" /><path d="M-8-3v18m5-18v18m6-18v18m5-18v18" stroke="#8d7558" strokeWidth="2.2" />
+    <path d="M-12 15h24v3h-24Z" fill="#dcc598" stroke="#735d49" strokeWidth=".9" />
+  </g>;
+  if (kind === 'monastery') return <g strokeLinejoin="round">
+    <path d="M-34-16-21-26 30-22 35 13 22 22-31 18Z" fill="#d8c294" stroke="#b1a177" />
+    <Cottage x={-14} y={-4} roof={roof} scale={1.2} />
+    <path d="M-20-22v-7m-2.6 2.4h5.2" stroke="#4e5c56" strokeWidth="1.6" />
+    {/* the cloister: a covered walk round a garden */}
+    <path d="M1 2H31V17H1Z" fill="#ecd4a6" stroke="#735d49" /><path d="M-1 2 3-4H29l4 6Z" fill={roof} stroke="#684c3d" />
+    {[4, 11, 18, 25].map(x => <path key={x} d={`M${x} 17v-7a2.4 2.4 0 0 1 4.8 0v7Z`} fill="#7a6450" stroke="#735d49" strokeWidth=".8" />)}
+  </g>;
+  if (kind === 'mine') return <g strokeLinejoin="round">
+    <path d="M-34-16-21-26 30-22 35 13 22 22-31 18Z" fill="#d8c294" stroke="#b1a177" />
+    <path d="M-7 15Q-3-7 9-15Q17-21 24-12Q33-2 34 14Q14 19-7 15Z" fill="#978b6f" stroke="#6d6350" /><path d="M9-15Q7-4 1 1M24-12Q22-3 28 3" fill="none" stroke="#7d725b" />
+    <path d="M7 15V4a7 7 0 0 1 14 0v11Z" fill="#3c332d" stroke="#7a5b3c" strokeWidth="2.4" />
+    <path d="M11 15 7 22m10-7 5 7M9.6 17.5h8.6m-10 3h12" stroke="#5b4a3b" strokeWidth="1.2" />
+    <path d="M10 10h9l-1.5 5h-6Z" fill="#8a6a4c" stroke="#4c3b2e" /><path d="M11 10q2-3 4-2 3-.6 3 2Z" fill="#2f3133" />
+    <Cottage x={-19} y={0} roof={roof} scale={.95} />
+  </g>;
   return <g>
     <path d="M-34-16-21-26 30-22 35 13 22 22-31 18Z" fill={kind === 'house' ? '#b9b487' : '#d8c294'} stroke="#b1a177" />
     {kind === 'house' && <><Tree x={27} y={-13} size={.8} /><path d="M-32 15h62" stroke="#a79b6e" strokeDasharray="3 2" /></>}
-    <Cottage x={-15} y={-2} roof={roof} scale={kind === 'house' ? 1 : 1.12} />
-    <Cottage x={12} y={3} roof={kind === 'house' ? '#887861' : roof} scale={.88} />
-    {kind === 'church' && <path d="M8 0V-16l5-14 5 14V-3L13 0Zm5-27v-8m-3 3h6" fill="#647a76" stroke="#4e5c56" strokeWidth="1.5" />}
-    {(kind === 'dock' || kind === 'port') && <path d="M-25 16h51v9H5m-25-9v12m15-12v10m18-10v13m10-13v10" fill="none" stroke="#7f6b51" strokeWidth="2.2" />}
+    <Cottage x={kind === 'church' ? -12 : -15} y={-2} roof={roof} scale={kind === 'house' ? 1 : 1.12} />
+    {kind !== 'church' && <Cottage x={12} y={3} roof={kind === 'house' ? '#887861' : roof} scale={.88} />}
+    {/* The tower is walled down to the ground like the nave beside it, with the spire on top. */}
+    {kind === 'church' && <g strokeLinejoin="round">
+      <path d="M4 16 22 13 27 16 13 21Z" fill="#725c45" opacity=".25" />
+      <path d="M4-10 13-7V18L4 14Z" fill="#ecd4a6" stroke="#735d49" /><path d="M13-7 21-10V14L13 18Z" fill="#b69a73" stroke="#735d49" />
+      <path d="M3-10 12.5-31 13-6.5Z" fill="#7d908b" stroke="#4e5c56" /><path d="M12.5-31 22-10 13-6.5Z" fill="#5a6d69" stroke="#4e5c56" />
+      <path d="M12.5-31v-7m-2.7 2.5h5.4" stroke="#4e5c56" strokeWidth="1.5" />
+      <path d="M7 14.5V9a2 2 0 0 1 4 1.5v5.5Z" fill="#6f5f51" /><path d="M8.5-3v5M17-3.5v5" stroke="#6f5f51" strokeWidth="1.8" />
+    </g>}
+    {/* A plank jetty over the water, on posts. */}
+    {(kind === 'dock' || kind === 'port') && <g strokeLinejoin="round">
+      <path d="M-33 17Q-10 14 34 16V25Q8 27-33 25Z" fill="#6f9ea3" stroke="#527f86" strokeWidth=".9" />
+      <path d="M-28 22q4-1.5 8 0M10 23.5q4-1.5 8 0" stroke="#d6e3cb" fill="none" opacity=".7" />
+      <path d="M-22 17v7m14-7v7m14-7v7" stroke="#5f4c38" strokeWidth="2" />
+      <path d="M-25 13H9V18H-25Z" fill="#a98a62" stroke="#6d563f" /><path d="M-19 13v5m6-5v5m6-5v5m6-5v5m6-5v5" stroke="#7f6448" strokeWidth=".9" />
+      <path d="M13 18H31q-2 5-5 5H17Z" fill="#8c4c3b" stroke="#4d3a33" />{kind === 'port' ? <path d="M21 18V5l8 9.5H21" fill="#f3e6c4" stroke="#6b5a45" /> : <path d="M17 18l9-6" stroke="#6b5a45" strokeWidth="1.4" />}
+    </g>}
     {kind === 'port' && <path d="M17-8v-23l12 4-12 4" fill="#a95343" stroke="#645650" strokeWidth="1.4" />}
-    {kind === 'stable' && <path d="M-25 11v9h50v-9m-42 2v8m10-8v8m10-8v8m10-8v8" fill="none" stroke="#795d44" strokeWidth="1.5" />}
-    {kind === 'mine' && <path d="M11 14v-5a6 6 0 0 1 12 0v5H11Z" fill="#53473e" stroke="#9f8463" strokeWidth="2" />}
+    {kind === 'stable' && <path d="M-28 15H27m-55 4.5H27" fill="none" stroke="#8a6b4d" strokeWidth="1.7" />}
+    {kind === 'stable' && <path d="M-27 12v10m10.7-10v10m10.7-10v10m10.7-10v10m10.7-10v10m10.7-10v10" fill="none" stroke="#6b5139" strokeWidth="2" />}
   </g>;
 }

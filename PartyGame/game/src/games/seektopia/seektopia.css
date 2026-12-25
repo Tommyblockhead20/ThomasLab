@@ -132,7 +132,7 @@
 .sk-waiting, .sk-transit, .sk-pending, .sk-site, .sk-itinerary, .sk-dispatch-note { background: #173034; padding: .55rem .65rem; border: 1px solid #416360; border-radius: .55rem; }
 .sk-transit, .sk-pending, .sk-site, .sk-itinerary { display: grid; gap: .3rem; }
 .sk-transit span, .sk-pending span, .sk-itinerary small { color: #e1d1aa; font-size: .83rem; display: block; }
-.sk-pending { border-color: #b5864c; }
+.sk-pending { border-color: #b5864c; margin-bottom: .55rem; }
 .sk-curse { background: #4d363c; color: var(--sk-ink); border: 1px solid #b58779; padding: .55rem .7rem; border-radius: .55rem; }
 .sk-curse b { color: #f6c894; }
 .sk-curse p { font-size: .87rem; }
@@ -371,4 +371,4 @@
 @keyframes sk-grow { from { width: 0; } }
 :root.calm :is(.sk-banner, .sk-fan, .sk-fan *, .sk-end *, .sk-tour *) { animation: none !important; }
 .sk-end-board:has(li:nth-child(6)) { grid-template-columns: 1fr 1fr; } .sk-end-board:has(li:nth-child(6)) li { font-size: 1rem; }
-.sk-tv .sk-map-land { position: absolute; inset: 0; will-change: transform; } .sk-tv .sk-map-land + .sk-map { position: relative; will-change: transform; }
+.sk-tv .sk-map-land { position: absolute; inset: 0; will-change: transform; } .sk-tv .sk-map-land + .sk-map { position: relative; will-change: transform; } .sk-tv .sk-map-names { pointer-events: none; }

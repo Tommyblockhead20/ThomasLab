@@ -37,13 +37,18 @@ export function Toy({ kind }: { kind: Product }) {
           <path d="M5 44H64V32H32V21H11Z" fill="#ffc242" />
           <path d="M23 30L62 6" strokeWidth="9" />
           <path d="M62 6V25Q72 35 75 24" fill="none" />
-          <circle cx="17" cy="49" r="8" fill="#516575" />
-          <circle cx="52" cy="49" r="8" fill="#516575" />
+          {[17, 52].map((x) => (
+            <g key={x}>
+              <circle cx={x} cy="49" r="9" fill="#39465a" />
+              <circle cx={x} cy="49" r="4" fill="#ffbf36" />
+            </g>
+          ))}
         </>
       ) : kind === 'heli' ? (
         <>
           <path d="M14 9H70M44 10V21M25 52H68M37 43V52M56 43V52" strokeWidth="5" />
           <path d="M5 16L15 25H32Q62 10 71 37Q71 47 35 43L8 32Z" fill="#ef5538" />
+          <path d="M7 11V29" strokeWidth="4" strokeLinecap="round" />
           <path d="M49 22V35H69Q65 23 49 22" fill="#7de4f9" />
         </>
       ) : kind === 'rod' ? (
@@ -62,11 +67,13 @@ export function Toy({ kind }: { kind: Product }) {
         </g>
       ) : kind === 'plane' ? (
         <>
-          <path fill="#e74734" d="M9 36V14H17L26 32Z" />
-          <path fill="#ffbc30" d="M6 28L63 21V41L8 37Z" />
-          <path fill="#30acca" d="M39 28L22 5H36L55 26L55 38L32 58H19L39 37Z" />
-          <path strokeWidth="6" d="M68 13V49" />
-          <circle fill="#ed4930" cx="68" cy="31" r="6" />
+          <path fill="#42bdd6" d="M33 29L17 12H29L47 27Z" />
+          <path fill="#ffbc30" d="M7 36Q30 23 56 25Q67 27 67 34Q67 42 53 43H22Z" />
+          <path fill="#e74734" d="M7 36L3 15H14L23 31Z" />
+          <path fill="#7de4f9" d="M39 26Q47 15 56 25Z" />
+          <path fill="#30acca" d="M33 37L18 58H33L53 37Z" />
+          <path strokeWidth="5" strokeLinecap="round" d="M71 17V51" />
+          <circle fill="#ed4930" cx="70" cy="34" r="5" />
         </>
       ) : kind === 'boat' ? (
         <>
@@ -175,25 +182,43 @@ export function PartIcon({ part }: { part: Part }) {
       strokeLinejoin="round"
     >
       {part === 'skids' ? (
-        <path d="M3 11H25L31 6M3 23H25L31 18" stroke="#ad662e" strokeWidth="5" fill="none" />
+        <>
+          <path d="M4 10H24L29 6M4 22H24L29 18" strokeWidth="7.4" strokeLinecap="round" fill="none" />
+          <path d="M4 10H24L29 6M4 22H24L29 18" stroke="#c97b3c" strokeWidth="3.2" strokeLinecap="round" fill="none" />
+        </>
       ) : part === 'tower' ? (
         <path d="M9 24L13 5H21L25 24Z" fill="#dea15e" />
       ) : part === 'blank' ? (
-        <path d="M3 23L29 5" stroke="#bd803b" strokeWidth="5" />
+        <>
+          <path d="M5 22L28 6" strokeWidth="8" strokeLinecap="round" />
+          <path d="M5 22L28 6" stroke="#d19a50" strokeWidth="3.8" strokeLinecap="round" />
+        </>
       ) : part === 'hub' ? (
         <path d="M14 2H20V11H31V17H20V26H14V17H3V11H14Z" fill="#ffcd5a" />
       ) : part === 'rotor' ? (
-        <path d="M3 13H31M17 5V23" stroke="#66c6d9" strokeWidth="6" />
+        <>
+          <path d="M3 11H14V3H20V11H31V17H20V25H14V17H3Z" fill="#66c6d9" />
+          <circle cx="17" cy="14" r="2" fill="#242e41" stroke="none" />
+        </>
       ) : part === 'sail' || part === 'banner' ? (
         <path d={part === 'sail' ? 'M7 3L29 23H7Z' : 'M5 5H29V21L17 16L5 21Z'} fill="#f07f8b" />
       ) : part === 'canopy' || part === 'shell' ? (
-        <path d="M4 22Q4 5 17 5Q30 5 30 22Z" fill={part === 'canopy' ? '#76dcff' : '#a6cd69'} />
+        <>
+          <path d="M4 22Q4 5 17 5Q30 5 30 22Z" fill={part === 'canopy' ? '#76dcff' : '#3f9b63'} />
+          <path d={part === 'canopy' ? 'M9 17Q10 11 15 10' : 'M12 9L9 19M17 8V19M22 9L25 19'} fill="none" stroke={part === 'canopy' ? '#e6fbff' : '#a6e07c'} strokeWidth="1.8" strokeLinecap="round" />
+        </>
       ) : part === 'rails' ? (
-        <path strokeWidth="4" fill="none" d="M3 11H24Q30 11 30 4M3 24H24Q30 24 30 17" />
+        <>
+          <path strokeWidth="6" fill="none" strokeLinecap="round" d="M4 11H23Q29 11 29 5M4 24H23Q29 24 29 18" />
+          <path strokeWidth="1.8" fill="none" strokeLinecap="round" stroke="#b9cbd6" d="M4 11H23Q29 11 29 5M4 24H23Q29 24 29 18" />
+        </>
       ) : part === 'hook' ? (
-        <path fill="none" strokeWidth="4" d="M12 3V18Q17 31 27 18V12L22 16" />
+        <>
+          <path fill="none" strokeWidth="5.6" strokeLinecap="round" d="M11 4V17Q11 24 18 24Q25 24 25 16V12L21 15" />
+          <path fill="none" strokeWidth="1.8" strokeLinecap="round" stroke="#b9cbd6" d="M11 4V17Q11 24 18 24Q25 24 25 16V12" />
+        </>
       ) : part === 'body' ? (
-        <rect x="2" y="7" width="30" height="14" rx="7" fill="#ffda8e" />
+        <rect x="2" y="7" width="30" height="14" rx="7" fill="#fff3d6" />
       ) : part === 'hull' ? (
         <path fill="#48bfda" d="M2 7H32L25 22H9Z" />
       ) : part === 'wing' ? (
@@ -234,15 +259,14 @@ export function MachineIcon({ machine }: { machine: Machine }) {
       <title>{machine}</title>
       {machine === 'Saw' ? (
         <>
-          <circle cx="12" cy="12" r="8" />
-          <path d="M12 2.5l1.6 2.2M21.5 12l-2.2 1.6M12 21.5l-1.6-2.2M2.5 12l2.2-1.6M18.7 5.3l-.4 2.7M18.7 18.7l-2.7-.4M5.3 18.7l.4-2.7M5.3 5.3l2.7.4" />
-          <circle cx="12" cy="12" r="2" fill="#eef6ff" />
+          <path strokeWidth="1.6" d="M12 2L14.6 5.2L18.6 4.2L18.9 8.3L22.6 10.2L20.4 13.7L22.1 17.4L18.1 18.3L16.7 22.1L13 20.4L9.5 22.4L7.8 18.7L3.7 18.2L4.7 14.2L1.6 11.5L5 9.1L4.6 5L8.7 5.4Z" />
+          <circle cx="12.2" cy="12.4" r="2.6" fill="#eef6ff" stroke="none" />
         </>
       ) : machine === 'Lathe' ? (
         <>
-          <path d="M3 8v8M21 8v8" />
-          <rect x="6" y="10" width="12" height="4" rx="2" />
-          <path d="M12 4a4 3 0 0 1 4 3M12 20a4 3 0 0 1-4-3" />
+          <path d="M2.5 6v13M21.5 6v13" strokeWidth="2.6" />
+          <path d="M5.5 8.5H8Q9.6 11.5 12 9H15Q16.6 11.5 18.5 8.5V15.5Q16.6 12.5 15 15H12Q9.6 12.5 8 15.5H5.5Z" fill="#eef6ff" strokeWidth="1" />
+          <path d="M10 21L13.5 17.5" />
         </>
       ) : machine === 'Press' ? (
         <>
@@ -264,10 +288,10 @@ export function MachineIcon({ machine }: { machine: Machine }) {
         </>
       ) : (
         <>
-          <path d="M5 20h14M8 20V9h10v4" />
-          <path d="M8 9V5h7" />
-          <path d="M17 13v4" strokeWidth="1.4" />
-          <path d="M14 17h6" />
+          <path d="M3 20.5H21" />
+          <path d="M4 20V8.5Q4 6 6.5 6H19.5V12H15.5V10.5H9.5V20Z" fill="#eef6ff" strokeWidth="1" />
+          <path d="M17.5 12.5V18.5" strokeWidth="1.5" />
+          <path d="M10.5 5V2.5H14V5" strokeWidth="1.6" />
         </>
       )}
     </svg>
@@ -341,7 +365,7 @@ function Panel({ view: v, names, i }: { view: FactoryView; names: Record<string,
           return (
             <div key={m} className={'tw-sign tw-' + m.toLowerCase() + (running ? ' working' : '')}>
               {m}
-              {running ? <PartIcon part={running.part} /> : stock.length ? <><PartIcon part={stock[0]} />✓</> : null}
+              {running ? <PartIcon part={running.part} /> : stock.length ? <> ✓<PartIcon part={stock[0]} /></> : null}
             </div>
           );
         })}

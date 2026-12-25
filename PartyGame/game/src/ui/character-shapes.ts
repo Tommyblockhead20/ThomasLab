@@ -51,6 +51,15 @@ export const dome = (to: To, p: Paint, at: V, size: V) => put(to, keep('dome', (
 /** A cylinder, `r0` wide at the bottom and `r1` at the top. */
 export const tube = (to: To, p: Paint, at: V, r0: number, r1: number, h: number, rot?: V) =>
   put(to, keep(`tube${(r1 / r0).toFixed(3)}`, () => new THREE.CylinderGeometry(r1 / r0, 1, 1, 24)), p, at, [r0, h, r0], rot);
+const UP = new THREE.Vector3(0, 1, 0);
+/** A thin bar from one point to another. */
+export function rod(to: To, p: Paint, a: V, b: V, r: number) {
+  const from = new THREE.Vector3(...a), way = new THREE.Vector3(...b).sub(from), h = way.length();
+  const m = tube(to, p, [0, 0, 0], r, r, h);
+  m.position.copy(from).addScaledVector(way, 0.5);
+  m.quaternion.setFromUnitVectors(UP, way.normalize());
+  return m;
+}
 export const ring = (to: To, p: Paint, at: V, r: number, thick: number, rot?: V, arc = PI * 2) =>
   put(to, keep(`ring${(thick / r).toFixed(3)}:${arc.toFixed(2)}`, () => new THREE.TorusGeometry(1, thick / r, 10, 32, arc)), p, at, r, rot);
 
@@ -78,13 +87,12 @@ const outlines = {
     s.lineTo(0.05, 0.2);
     s.lineTo(0.45, 1);
   },
-  feathers: (s) => {
-    s.moveTo(0, 0);
-    s.quadraticCurveTo(0.5, 0.95, 1.3, 0.8);
-    s.quadraticCurveTo(1.15, 0.5, 1.15, 0.3);
-    s.quadraticCurveTo(0.95, 0.25, 0.9, 0.02);
-    s.quadraticCurveTo(0.65, 0.02, 0.55, -0.22);
-    s.quadraticCurveTo(0.3, -0.12, 0, -0.3);
+  /** An axe head: the blade is the wide curved end. */
+  axe: (s) => {
+    s.moveTo(-0.3, 0.3);
+    s.quadraticCurveTo(0.3, 0.35, 0.75, 1);
+    s.quadraticCurveTo(1.2, 0, 0.75, -1);
+    s.quadraticCurveTo(0.3, -0.35, -0.3, -0.3);
   },
   bat: (s) => {
     s.moveTo(0, 0);

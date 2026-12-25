@@ -15,9 +15,10 @@ function RawIcon({ raw }: { raw: string }) {
         </>
       ) : raw === 'Dowel' ? (
         <>
-          <path d="M6 23L24 5" stroke="#242e41" strokeWidth="10" />
-          <path d="M6 23L24 5" stroke="#dfa565" strokeWidth="6.5" />
-          <circle cx="26" cy="4.5" r="3.6" fill="#f3cd97" />
+          <path d="M7 21L25 7" stroke="#242e41" strokeWidth="11" />
+          <path d="M7 21L25 7" stroke="#dfa565" strokeWidth="7" />
+          <circle cx="26" cy="7" r="4.4" fill="#f3cd97" />
+          <circle cx="26" cy="7" r="1.5" fill="none" stroke="#c98645" strokeWidth="1.2" />
         </>
       ) : raw === 'Metal' ? (
         <>
@@ -33,9 +34,11 @@ function RawIcon({ raw }: { raw: string }) {
         </>
       ) : (
         <>
-          <rect x="3" y="7" width="22" height="15" rx="7" fill="#f07f8b" />
-          <path d="M22 8H31V24L27 21L22 24Z" fill="#f7aab2" />
-          <circle cx="9" cy="14.5" r="3" fill="#fff3dd" />
+          <path d="M9 9H31V25Q27 22.5 23 25Q18 27.5 14 25Q11 23.5 9 25Z" fill="#f7aab2" />
+          <path d="M15 13V21M21 13V22M27 13V20" stroke="#d9727f" strokeWidth="1.4" />
+          <path d="M8 3H31V12H8Z" fill="#f07f8b" />
+          <circle cx="8" cy="7.5" r="5" fill="#fff3dd" />
+          <circle cx="8" cy="7.5" r="1.6" fill="#f07f8b" strokeWidth="1.4" />
         </>
       )}
     </svg>
@@ -69,7 +72,7 @@ export function PerkIcon({ perk }: { perk: string }) {
         ) : kind === 'chute' ? (
           <><path d="M3 4H12Q15 18 31 19V25Q9 25 3 4" fill="#ffc93c" /><path d="M9 4Q13 21 31 22" fill="none" stroke="#ef6245" /></>
         ) : kind === 'jigs' ? (
-          <><path d="M4 22L18 8M15 5L21 11" stroke="#a7bdce" strokeWidth="5" /><path d="M22 24V12M18 12H26" stroke="#ef6245" strokeWidth="4" /></>
+          <><path d="M8 3H31V19H8Z" fill="#a7bdce" />{[14, 20, 26].map((x) => <circle key={x} cx={x} cy="11" r="1.8" fill="#31475e" />)}<path d="M3 3H8V20H31V25H3Z" fill="#ef6245" /></>
         ) : kind === 'patience' ? (
           <><circle cx="17" cy="15" r="11" fill="#fff6da" /><path d="M17 8V15L22 18" stroke="#ef6245" fill="none" strokeWidth="3" /></>
         ) : kind === 'wrap' ? (

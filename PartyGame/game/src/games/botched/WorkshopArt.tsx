@@ -97,11 +97,20 @@ function thruster(ctx: Ink, palette: Metal, twin = false) {
   disc(ctx, 21, 30, 6, 9, '#203442', palette[1], 2.4);
   disc(ctx, 21, 30, 3, 5, twin ? '#80e4e4' : '#ffc075', '');
   if (twin) {
-    disc(ctx, 33, 36, 5, 8, '#203442', palette[1], 2);
-    disc(ctx, 33, 36, 2, 4, '#80e4e4', '');
+    shape(ctx, palette[0], [[33, 31], [46, 30], [46, 44], [33, 45]]);
+    disc(ctx, 32, 38, 4.6, 7.4, '#203442', palette[1], 2);
+    disc(ctx, 32, 38, 2, 4, '#80e4e4', '');
   } else {
     trace(ctx, palette[1], 2.7, [46, 22], [46, 34]);
     trace(ctx, palette[1], 2.7, [52, 22], [52, 34]);
+  }
+}
+
+/** Chunky treads standing out all round a tire. */
+function lugs(ctx: Ink, x: number, y: number, r: number, color: string) {
+  for (let i = 0; i < 14; i++) {
+    const a = i * Math.PI / 7;
+    for (const [c, w] of [['#10212b', 5], [color, 2.8]] as const) trace(ctx, c, w, [x + Math.cos(a) * r * .74, y + Math.sin(a) * r * .94], [x + Math.cos(a) * r * .88, y + Math.sin(a) * r * 1.1]);
   }
 }
 
@@ -116,9 +125,11 @@ const parts: Record<PartId, Paint> = {
     tire(ctx, 29, 35, 17, '#394b53', '#f4ad56');
   },
   grippy(ctx) {
-    tire(ctx, 53, 25, 13, '#344f4d', '#92d3af');
-    tire(ctx, 30, 35, 14, '#344f4d', '#92d3af');
-    for (let i = 0; i < 4; i++) trace(ctx, '#7bc1a5', 2.4, [31 + i * 3, 20 + i], [35 + i * 3, 25 + i]);
+    for (const [x, y, r] of [[53, 24, 12], [30, 34, 13]] as const) {
+      lugs(ctx, x + 5, y - 2, r, '#4f8f7a');
+      tire(ctx, x, y, r, '#344f4d', '#92d3af');
+      lugs(ctx, x, y, r, '#7bc1a5');
+    }
   },
   armor(ctx) {
     casework(ctx, 20, 20, 39, 24, 10, steel);
@@ -144,9 +155,9 @@ const parts: Record<PartId, Paint> = {
     shape(ctx, '#e0ffdf', [[39, 23], [32, 33], [39, 33], [36, 41], [48, 29], [41, 29], [44, 23]], '');
   },
   suspension(ctx) {
-    casework(ctx, 15, 40, 41, 6, 12, steel);
-    shock(ctx, 30, 27, 5, '#ffbc5b');
-    shock(ctx, 53, 24, 5, '#ffbc5b');
+    casework(ctx, 15, 42, 43, 6, 12, steel);
+    shock(ctx, 53, 28, 5, '#ffbc5b');
+    shock(ctx, 30, 29, 5, '#ffbc5b');
   },
   floats(ctx) {
     for (const [x, y] of [[25, 18], [12, 32]]) {
@@ -163,10 +174,9 @@ const parts: Record<PartId, Paint> = {
     }
   },
   riserBlocks(ctx) {
-    casework(ctx, 37, 21, 22, 20, 8, amber);
-    casework(ctx, 15, 26, 21, 21, 7, amber);
-    for (const [x, y] of [[19, 26], [41, 21]]) for (let n = 0; n < 3; n++) {
-      trace(ctx, '#8f5434', 1.8, [x, y + 6 + n * 4], [x + 12, y + 6 + n * 4]);
+    for (const [x, y] of [[37, 20], [14, 26]]) {
+      casework(ctx, x, y, 21, 20, 7, amber);
+      for (let n = 0; n < 3; n++) trace(ctx, '#8f5434', 1.8, [x + 4, y + 6 + n * 4], [x + 17, y + 6 + n * 4]);
     }
   },
   booster(ctx) { thruster(ctx, amber); },
@@ -185,11 +195,13 @@ const parts: Record<PartId, Paint> = {
   },
   magnet(ctx) {
     const u: Point[] = [[21, 16], [22, 36], [28, 44], [43, 46], [54, 41], [58, 31], [58, 13]];
-    trace(ctx, '#192b38', 15, ...u);
+    ctx.lineCap = 'butt';
+    trace(ctx, '#192b38', 14, ...u);
     trace(ctx, '#df6e72', 10, ...u);
     trace(ctx, '#f9b2a1', 2, [25, 24], [27, 36], [35, 41], [45, 41], [51, 37]);
-    casework(ctx, 15, 14, 12, 8, 3, steel);
-    casework(ctx, 52, 11, 12, 8, 3, steel);
+    ctx.lineCap = 'round';
+    casework(ctx, 15, 12, 12, 9, 3, steel);
+    casework(ctx, 52, 9, 12, 9, 3, steel);
   },
   treads(ctx) {
     shape(ctx, '#324650', [[19, 25], [54, 16], [65, 19], [72, 32], [62, 42], [24, 47], [13, 38]]);
@@ -206,7 +218,7 @@ const parts: Record<PartId, Paint> = {
   waterJet(ctx) {
     thruster(ctx, jade, true);
     trace(ctx, '#80e6ef', 2, [11, 30], [6, 30], [3, 32]);
-    trace(ctx, '#80e6ef', 1.5, [24, 40], [17, 41], [12, 43]);
+    trace(ctx, '#80e6ef', 1.5, [25, 42], [18, 43], [13, 45]);
   },
   nitro(ctx) {
     thruster(ctx, coral);
@@ -263,8 +275,12 @@ const parts: Record<PartId, Paint> = {
   grappler: (ctx) => {
     casework(ctx, 12, 30, 18, 12, 6, steel);
     trace(ctx, '#7f6a55', 2, [28, 34], [52, 22]);
-    trace(ctx, '#e2edf0', 3.5, [52, 22], [62, 14], [68, 20], [64, 28]);
-    trace(ctx, '#e2edf0', 3.5, [52, 22], [58, 32], [66, 32]);
+    // A claw: two bent fingers, open at the front.
+    for (const [ink, w] of [['#132431', 6.4], ['#e2edf0', 3.6]] as const) {
+      trace(ctx, ink, w, [54, 21], [59, 11], [68, 10], [72, 17]);
+      trace(ctx, ink, w, [54, 21], [62, 30], [71, 28], [73, 22]);
+    }
+    disc(ctx, 54, 21, 4, 4, '#91b5c4');
   },
   decoy: (ctx) => {
     shape(ctx, '#f2b6c8', [[22, 44], [24, 22], [56, 22], [58, 44]]);
@@ -304,7 +320,7 @@ const parts: Record<PartId, Paint> = {
     casework(ctx, 22, 16, 32, 20, 9, iron);
     trace(ctx, '#ffd084', 2.4, [25, 26], [51, 26]);
     shape(ctx, '#868e96', [[24, 34], [34, 34], [32, 41], [26, 41]]);
-    shape(ctx, '#17131f', [[29, 41], [33, 47], [29, 51], [25, 47]], '#6b5b95');
+    shape(ctx, '#17131f', [[29, 41], [32, 45.5], [32.6, 48], [31.4, 50.6], [29, 51.6], [26.6, 50.6], [25.4, 48], [26, 45.5]], '#8d7cc0');
   },
   spikeGun(ctx) {
     casework(ctx, 18, 24, 26, 16, 8, coral);
@@ -327,8 +343,15 @@ const parts: Record<PartId, Paint> = {
   repair(ctx) {
     casework(ctx, 18, 24, 36, 20, 9, jade);
     shape(ctx, '#f8f9fa', [[33, 27], [39, 27], [39, 31], [43, 31], [43, 37], [39, 37], [39, 41], [33, 41], [33, 37], [29, 37], [29, 31], [33, 31]], '');
-    trace(ctx, '#ced4da', 4, [46, 18], [60, 6]);
-    trace(ctx, '#ced4da', 3, [55, 5], [60, 6], [62, 11]);
+    // An open-ended wrench standing in the box.
+    for (const [ink, w, jaw] of [['#132431', 7, 5.4], ['#ced4da', 4.4, 3]] as const) {
+      trace(ctx, ink, w, [47, 20], [57, 11]);
+      ctx.beginPath();
+      ctx.arc(61, 7.6, 4.6, -.1, Math.PI * 1.55);
+      ctx.strokeStyle = ink;
+      ctx.lineWidth = jaw;
+      ctx.stroke();
+    }
   },
   sponsor(ctx) {
     shape(ctx, '#ffd166', [[18, 14], [62, 9], [65, 38], [21, 43]]);
@@ -414,11 +437,12 @@ function paintCourse(ctx: Ink, event: EventId) {
   switch (event) {
     case 'drag':
       shape(ctx, '#3d5059', [[11, 55], [47, 16], [84, 16], [104, 55]], ink);
-      trace(ctx, '#daf0e3', 2, [59, 53], [63, 45]);
-      trace(ctx, '#daf0e3', 1.7, [65, 36], [67, 30]);
-      for (let i = 0; i < 9; i++) for (let j = 0; j < 2; j++) {
-        ctx.fillStyle = (i + j) % 2 ? '#e8eee3' : '#1f303b';
-        ctx.fillRect(32 + i * 6.3 - j * 2, 31 + j * 4, 6.4, 4.1);
+      for (const [y0, y1] of [[54, 47], [43, 40], [28, 24], [21, 18]]) trace(ctx, '#daf0e3', 1.2 + y0 / 50, [65.5 - (y0 - 16) * .205, y0], [65.5 - (y1 - 16) * .205, y1]);
+      // The finish line runs edge to edge, narrowing with the road.
+      for (let i = 0; i < 10; i++) for (let j = 0; j < 2; j++) {
+        const at = (k: number, y: number): Point => { const d = (y - 16) / 39, l = 47 - 36 * d, r = 84 + 20 * d; return [l + (r - l) * k / 10, y]; };
+        const y = 30 + j * 4;
+        shape(ctx, (i + j) % 2 ? '#e8eee3' : '#1f303b', [at(i, y), at(i + 1, y), at(i + 1, y + 4), at(i, y + 4)], '');
       }
       rover(ctx, 40, 49, '#e1a36c');
       break;
@@ -531,9 +555,13 @@ function paintCourse(ctx: Ink, event: EventId) {
       break;
     case 'magnet':
       shape(ctx, '#3d5059', [[1, 44], [109, 38], [109, 58], [1, 58]], ink);
-      trace(ctx, '#192b38', 9, [46, 8], [46, 20], [54, 26], [62, 20], [62, 8]);
-      trace(ctx, '#df6e72', 6, [46, 8], [46, 20], [54, 26], [62, 20], [62, 8]);
-      for (const x of [44, 54, 64]) trace(ctx, '#f9b2a188', 1.2, [x, 30], [x, 38]);
+      // Hanging over the road with both poles pointing down at the robot.
+      ctx.lineCap = 'butt';
+      trace(ctx, '#192b38', 9, [45, 26], [45, 13], [49, 8], [59, 8], [63, 13], [63, 26]);
+      trace(ctx, '#df6e72', 6, [45, 25], [45, 13], [49, 8], [59, 8], [63, 13], [63, 25]);
+      for (const x of [45, 63]) trace(ctx, '#e2edf0', 6, [x, 20], [x, 25]);
+      ctx.lineCap = 'round';
+      for (const [x, lean] of [[45, 2], [63, -2]]) for (const k of [-1, 1]) trace(ctx, '#f9b2a1aa', 1.2, [x + k * 2, 28], [x + k * 2 + lean, 33]);
       rover(ctx, 54, 44, '#93c9c0');
       break;
     case 'lava':
@@ -579,8 +607,9 @@ function paintCourse(ctx: Ink, event: EventId) {
       if (event !== 'sumo' && event !== 'icesumo') {
         shape(ctx, '#f9d48a', [[54, 16], [58, 26], [68, 22], [63, 31], [68, 35], [58, 35], [54, 43], [51, 35], [44, 37], [47, 30], [43, 24], [51, 26]], '');
       } else {
-        trace(ctx, '#facbad', 2.6, [47, 26], [55, 26], [52, 23]);
-        trace(ctx, '#facbad', 2.6, [64, 21], [56, 21], [59, 18]);
+        // Two robots leaning on each other.
+        for (const x of [49, 52.5]) trace(ctx, '#facbad', 2, [x, 33], [x + 2.6, 36.5], [x, 40]);
+        for (const x of [61, 57.5]) trace(ctx, '#facbad', 2, [x, 33], [x - 2.6, 36.5], [x, 40]);
       }
       break;
   }

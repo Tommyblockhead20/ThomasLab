@@ -19,7 +19,8 @@
 .tb-money { grid-area: money; display: flex; flex-direction: column; }
 .tb-money strong { font-size: calc(var(--u) * 6); line-height: 1; color: #fff6da; }
 .tb-sold { grid-area: sold; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: .2em .9em; min-height: calc(var(--u) * 3.6); border-block: 2px dashed #ffffff24; padding: .25em 0; }
-.tb-sold span { display: flex; align-items: center; gap: .2em; animation: tb-rise .4s both; }
+.tb-sold .tw-toy { background: #f3e6c8; border-radius: .5em; padding: .12em .2em; }
+.tb-sold span { display: flex; align-items: center; gap: .3em; animation: tb-rise .4s both; }
 .tb .tb-sold .tw-toy { width: calc(var(--u) * 4); height: calc(var(--u) * 3.2); }
 .tb-crew footer { grid-area: foot; display: flex; flex-wrap: wrap; justify-content: center; gap: .1em 1.4em; font-weight: 700; }
 .tb-crew footer .bad { color: #ff9b86; } .tb-crew footer .good { color: #8ff0b4; }

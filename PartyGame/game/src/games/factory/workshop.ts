@@ -23,6 +23,9 @@ export function shell(k: Kit, world: T.Scene, i: number) {
   box(ink, 0, -0.71, 0, 18, 0.67, 13.48, 0.31);
   box(main, 0, -0.38, 0, 18, 0.53, 13.48, 0.21);
   box(dark, 0, -0.2, 0, 17.66, 0.26, 13.15, 0.12);
+  // Pale grout: the crew's paint used to show through the joints one way and not the other.
+  const [x0, z0] = center(0, 0), [x1, z1] = center(COLS - 1, ROWS - 1);
+  box(0xc4ad84, (x0 + x1) / 2, -0.115, (z0 + z1) / 2, COLS * CELL, 0.16, ROWS * CELL, 0.01);
   // One tile per grid square, so the layout grid is visible on the floor.
   for (let c = 0; c < COLS; c++)
     for (let r = 0; r < ROWS; r++) {

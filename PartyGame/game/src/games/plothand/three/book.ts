@@ -3,7 +3,7 @@
 import * as T from 'three';
 import type { PlayerInfo } from '../../../../shared/types';
 import type { Mood } from '../../../ui/character-models';
-import { box, PI, tube } from '../../../ui/character-shapes';
+import { ball, box, PI, tube } from '../../../ui/character-shapes';
 import { clamp, Folk, Sign, smooth, springy, StageSet, words } from '../../../ui/three/stageset';
 import type { Place } from '../pictures';
 
@@ -344,8 +344,11 @@ export class Desks extends StageSet<Writing> {
     this.folk.set(s.players, mood, this.t);
     for (const p of s.players) if (!this.quills.has(p.id)) {
       const q = new T.Group();
-      tube(q, '#fff8ee', [0, 0.17, 0], 0.012, 0.02, 0.34);
-      for (let i = 0; i < 4; i++) box(q, i % 2 ? '#fff8ee' : '#f1a9bd', [0.03, 0.22 + i * 0.07, 0], [0.13 - i * 0.02, 0.06, 0.012], [0, 0, 0.5]);
+      tube(q, '#e9dcc4', [0, 0.17, 0], 0.012, 0.016, 0.34);
+      // The feather: a long vane curving off the shaft, dipped in pink.
+      ball(q, '#fff8ee', [0.03, 0.31, 0], [0.075, 0.19, 0.01], [0, 0, -0.16]);
+      ball(q, '#f1a9bd', [0.06, 0.44, 0.002], [0.05, 0.1, 0.011], [0, 0, -0.3]);
+      tube(q, '#c9b48e', [0.03, 0.31, 0.01], 0.007, 0.004, 0.32, [0, 0, -0.16]);
       solid(q);
       this.scene.add(q);
       this.quills.set(p.id, q);

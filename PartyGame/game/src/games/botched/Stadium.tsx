@@ -1045,7 +1045,7 @@ export function Stadium({ sim, robots, players, crowd = [] }: { sim: any; robots
       };
       const rowH = n > 10 ? 17 : n > 8 ? 19 : 23;
       ctx.globalAlpha = replay ? 0 : 1;
-      const bw = 196, bx = VW - bw - 10, by = 10;
+      const bw = 226, bx = VW - bw - 10, by = 10;
       ctx.fillStyle = 'rgba(10,10,25,.72)';
       roundRect(ctx, bx, by, bw, 12 + rowH * n, 10);
       ctx.fill();
@@ -1063,7 +1063,9 @@ export function Stadium({ sim, robots, players, crowd = [] }: { sim: any; robots
         ctx.fill();
         ctx.fillStyle = '#fff';
         ctx.font = `${rowH - 9}px system-ui, sans-serif`;
-        ctx.fillText(name(i).slice(0, 14), bx + 46, y, bw - 100);
+        let label = name(i);
+        while (label.length > 4 && ctx.measureText(label).width > bw - 116) label = label.replace(/…$/, '').slice(0, -1).trimEnd() + '…';
+        ctx.fillText(label, bx + 46, y);
         const marker = tug ? (tugWins[i] ? `${tugWins[i]} WIN${tugWins[i] > 1 ? 'S' : ''}` : '') :
           st === ST.done ? (hot ? 'SURVIVED' : 'FINISH') : hot && holderWas === i ? 'POTATO' : st === ST.sunk ? 'SUNK' : st === ST.out ? (hot ? 'BOOM' : 'OUT') : st === ST.flipped ? 'FLIPPED' :
           st === ST.boost ? 'BOOST' : st === ST.spin ? 'SPIN' : st === ST.stuck ? 'STUCK' : st === ST.air ? 'AIR' : '';

@@ -134,7 +134,7 @@ export class TalkShow extends StageSet<ShowState> {
     glass.position.y = 0.6;
     glass.renderOrder = 2;
     j.add(glass);
-    ring(j, mat('#eaf8ff', { alpha: 0.6 }), [0, 1.2, 0], 0.44, 0.03, [PI / 2, 0, 0]);
+    const rim = ring(j, mat('#eaf8ff', { alpha: 0.6 }), [0, 1.2, 0], 0.44, 0.03, [PI / 2, 0, 0]);
     j.position.set(JAR, 0.76, 0.35);
 
     // The Hot Seat: a big red chair on a glowing plinth, with fire round the back.
@@ -155,7 +155,8 @@ export class TalkShow extends StageSet<ShowState> {
       h.add(f);
     }
     for (const o of [this.desk, this.jar, this.throne]) o.traverse((x) => { x.castShadow = x.receiveShadow = true; });
-    glass.castShadow = false;
+    // Glass: without this the rim alone draws a stray hoop on the floor.
+    glass.castShadow = rim.castShadow = false;
     this.lamp.position.set(0, 1.4, 1.4);
     this.scene.add(floor, rug, city, g, this.neon.mesh, this.desk, this.jar, this.throne, this.lamp);
   }

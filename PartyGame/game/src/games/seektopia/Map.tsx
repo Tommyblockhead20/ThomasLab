@@ -304,7 +304,6 @@ export function SeekMap({ atlas, town, position, route, now, people, others, sel
             const p = xy(c.id);
             return <g transform={'translate(' + p.x + ' ' + p.y + ')'} key={c.id}>
               {c.settlement && <><Harbour atlas={atlas} cell={c} /><SettlementMark cell={c} reachable={reachable?.includes(c.id)} />
-                {showNames && names.has(c.id) && <text y={18 * labelScale} transform={labelScale === 1 ? undefined : 'scale(' + labelScale + ')'} className={'sk-hex-label ' + (c.settlement === 'city' ? 'sk-city-label' : '')}>{c.name}</text>}
               </>}
               {markAt(c.id) && <path d="M-8-10 8 6m0-16-16 16" className={'sk-cross-mark sk-cross-' + markAt(c.id)} />}
               {showLandmarks && layer === 'landmarks' && (landmark ? c.tags.includes(landmark) || !!c.counts?.[landmark] : c.tags.some(tag => tag in landmarkSymbols)) &&
@@ -314,6 +313,11 @@ export function SeekMap({ atlas, town, position, route, now, people, others, sel
           })}
         </g>
       </>, [atlas, town, chart, id, width, height, selected, chosen, reachable, layer, landmark, labelScale, names, notes, radius, inspected, curse, onSelect, borders, ruled]);
+  /** Town names go over the passing trains, or a busy junction hides which town it is. */
+  const labels = useMemo(() => !town && showNames && <g pointerEvents="none">
+    {atlas.cells.map(c => { const p = xy(c.id); return c.settlement && names.has(c.id) && <text key={c.id} transform={'translate(' + p.x + ' ' + p.y + ')' + (labelScale === 1 ? '' : ' scale(' + labelScale + ')')} y={18 * labelScale}
+      className={'sk-hex-label ' + (c.settlement === 'city' ? 'sk-city-label' : '')}>{c.name}</text>; })}
+  </g>, [atlas, town, showNames, names, labelScale]);
   const painting = useRef<{ pointer: number; x: number; y: number; marks: Set<number> } | null>(null);
   const touchPlace = (x: number, y: number) => {
     const stroke = painting.current!;
@@ -364,6 +368,7 @@ export function SeekMap({ atlas, town, position, route, now, people, others, sel
       </defs>}
       {!tracking && drawing}
       {traffic && chart && <Traffic atlas={atlas} chart={chart} now={now} pace={traffic.pace} schedule={traffic.schedule} />}
+      {!tracking && labels}
       {living?.sky !== undefined && !local && <Sky atlas={atlas} now={living.sky} width={width} height={height} id={id} />}
       {living?.asking && <Rings at={point} now={now} />}
       <g pointerEvents="none">
@@ -405,6 +410,7 @@ export function SeekMap({ atlas, town, position, route, now, people, others, sel
         <path d="M0-13 4 0 0-1-4 0Z" fill="#234844" /><text className="sk-map-elev" y="-20">N</text>
       </g>}
     </svg>
+    {tracking && labels && <svg className="sk-map sk-map-land sk-map-names" aria-hidden="true" viewBox={trackedView}>{labels}</svg>}
   </div>;
 }
 

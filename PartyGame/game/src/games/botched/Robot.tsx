@@ -10,6 +10,7 @@ import { MountedPart } from './WorkshopArt';
 export function RobotSide({ robot, color, boost, flipped, onSlot, highlight = [], picked }: { robot: Robot; color: string; boost?: boolean; flipped?: boolean; onSlot?: (s: Slot) => void; highlight?: Slot[]; picked?: Slot | null }) {
   const big = robot.wheels === 'bigWheels',
     grippy = robot.wheels === 'grippy',
+    floaty = robot.wheels === 'pontoons',
     treads = robot.wheels === 'treads';
   const wr = big ? 0.36 : treads ? 0.22 : 0.26;
   const lift = wr - 0.26;
@@ -63,7 +64,7 @@ export function RobotSide({ robot, color, boost, flipped, onSlot, highlight = []
       {treads && <rect x={-0.62 - wr - 0.06} y={-2 * wr - 0.06} width={1.24 + 2 * wr + 0.12} height={2 * wr + 0.12} rx={wr + 0.06} fill="#2b2b2b" stroke="#777" strokeWidth={0.07} strokeDasharray="0.1 0.07" className="bt-tread" />}
       {(treads ? [-0.62, 0, 0.62] : [-0.62, 0.62]).map((x) => (
         <g key={x}>
-          <circle cx={x} cy={-wr} r={wr} fill="#222" stroke={grippy ? '#ff9f1c' : '#666'} strokeWidth={grippy ? 0.09 : 0.05} strokeDasharray={grippy ? '0.08 0.06' : undefined} />
+          <circle cx={x} cy={-wr} r={wr} fill={floaty ? '#ffc94d' : '#222'} stroke={grippy ? '#ff9f1c' : floaty ? '#a8761a' : '#666'} strokeWidth={grippy ? 0.09 : 0.05} strokeDasharray={grippy ? '0.08 0.06' : undefined} />
           <circle cx={x} cy={-wr} r={wr * 0.38} fill="#bbb" stroke="#555" strokeWidth={0.03} />
           <line x1={x - wr * 0.3} y1={-wr} x2={x + wr * 0.3} y2={-wr} stroke="#555" strokeWidth={0.03} />
         </g>
@@ -84,7 +85,7 @@ export function RobotSide({ robot, color, boost, flipped, onSlot, highlight = []
         const { x, y, angle, dx, dy } = attachments[s];
         const px = x + dx, py = y + L + dy;
         const mirror = s === 'front' && p === 'wedge';
-        const rotation = p === 'spikes' ? angle + (s === 'front' ? 180 : s === 'rear' ? -180 : 0) :
+        const rotation = p === 'magnet' ? 180 : p === 'spikes' ? angle + (s === 'front' ? 180 : s === 'rear' ? -180 : 0) :
           s === 'under' && (p === 'booster' || p === 'fan') ? -90 : 0;
         const hot = highlight.includes(s);
         return (

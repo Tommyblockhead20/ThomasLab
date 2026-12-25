@@ -2,8 +2,9 @@
 // Everything is built from simple shapes, so there are no model files. Loaded on demand (three.js is big): the rest of
 // the app goes through ui/character.tsx. Space: y up, facing +z, feet on y = 0, about 1.9 tall.
 import * as THREE from 'three';
-import { ball, box, cone, mat, PI, ring, tube, type Tick } from './character-shapes';
+import { ball, box, cone, keep, mat, PI, put, ring, tube, type Tick, type V } from './character-shapes';
 import { WEAR } from './character-wear';
+import { COSMETIC_BY_ID } from '../../shared/cosmetics';
 
 export type Mood = 'idle' | 'cheer' | 'sad' | 'walk' | 'wave' | 'clap' | 'dance' | 'think' | 'shock';
 export interface Rig { root: THREE.Group; pose: (t: number, mood: Mood) => void }
@@ -17,6 +18,8 @@ interface Animal {
   /** Eye size; 0 when the animal draws its own (on stalks, say). */
   eye?: number;
   limb?: string;
+  /** A head that isn't the usual round one. Hats are made for the round one, so it goes back to that under a hat. */
+  head?: Lump;
   extra: (p: Parts) => void;
 }
 const sides = [-1, 1] as const;
@@ -50,10 +53,23 @@ function stalks(p: Parts, c: string, h: number, x = 0.2) {
     ball(p.head, '#1c1c28', [s * x, 0.51 + h, 0.29], 0.06);
   }
 }
-const smile = (p: Parts, c: string, y = 0, w = 0.18) => ring(p.head, c, [0, y, 0.52], w, 0.022, [0.15, 0, PI], PI);
+type Lump = [centre: V, size: V];
+const SKULL: Lump = [[0, 0, 0], [0.58, 0.56, 0.56]], MUZZLE: Lump = [[0, -0.17, 0.38], [0.27, 0.2, 0.25]], MANTLE: Lump = [[0, 0.13, -0.01], [0.6, 0.69, 0.575]];
+/** A smile drawn on the face: its corners are at height `y`, `w` either side, and it dips `dip` times as far as it is wide.
+ *  It follows whichever of the round shapes in `on` is in front there, so it never sinks into a cheek. */
+function smile(p: Parts, c: string, y = 0, w = 0.18, on: Lump[] = [], dip = 1) {
+  const at = (a: number) => {
+    const x = -Math.cos(a) * w, v = y - Math.sin(a) * w * dip;
+    const z = [SKULL, ...on].map(([m, r]) => m[2] + r[2] * Math.sqrt(Math.max(0, 1 - ((x - m[0]) / r[0]) ** 2 - ((v - m[1]) / r[1]) ** 2)));
+    return new THREE.Vector3(x, v, Math.max(...z));
+  };
+  const g = keep(`smile:${y}:${w}:${dip}:${JSON.stringify(on)}`, () => new THREE.TubeGeometry(new THREE.CatmullRomCurve3(Array.from({ length: 13 }, (_, i) => at((i / 12) * PI))), 28, 0.021, 8));
+  put(p.head, g, c, [0, 0, 0]);
+  for (const a of [0, PI]) ball(p.head, c, at(a).toArray() as V, 0.021);
+}
 
 const ANIMALS: Record<string, Animal> = {
-  '🦊': { skin: '#f07b2e', belly: '#fff2e0', muzzle: '#fff2e0', nose: '#2b1a12', limb: '#5a3018', extra: (p) => { ears(p.head, 'point', '#f07b2e', '#3a2015'); tail(p.body, '#f07b2e', '#fff2e0'); } },
+  '🦊': { skin: '#f07b2e', belly: '#fff2e0', muzzle: '#fff2e0', nose: '#2b1a12', limb: '#5a3018', extra: (p) => { ears(p.head, 'point', '#f07b2e', '#3a2015'); tail(p.body, '#f07b2e', '#fff2e0'); smile(p, '#8a4a2a', -0.19, 0.09, [MUZZLE], 0.7); } },
   '🐸': { skin: '#62b94a', belly: '#dff2b8', eye: 0, extra: (p) => {
     for (const s of sides) {
       ball(p.head, '#62b94a', [s * 0.27, 0.42, 0.14], 0.2);
@@ -62,13 +78,12 @@ const ANIMALS: Record<string, Animal> = {
     }
     smile(p, '#2f6b28', -0.02, 0.26);
   } },
-  '🐙': { skin: '#e06a8c', belly: '#f7b6c8', limb: '#c94f74', extra: (p) => {
+  '🐙': { skin: '#e06a8c', belly: '#f7b6c8', limb: '#c94f74', head: MANTLE, extra: (p) => {
     for (let i = 0; i < 8; i++) {
       const a = (i / 8) * PI * 2 + 0.2;
       ball(p.body, '#c94f74', [Math.cos(a) * 0.42, 0.1, Math.sin(a) * 0.42], [0.15, 0.1, 0.24], [0, PI / 2 - a, 0]);
     }
-    ball(p.head, '#e06a8c', [0, 0.2, -0.1], [0.56, 0.58, 0.54]);
-    smile(p, '#8c2f50', -0.1, 0.13);
+    smile(p, '#8c2f50', -0.1, 0.13, [MANTLE]);
   } },
   '🦉': { skin: '#8a5f3c', belly: '#e8cfa4', eye: 1.5, extra: (p) => {
     for (const s of sides) {
@@ -88,6 +103,7 @@ const ANIMALS: Record<string, Animal> = {
     ears(p.head, 'point', '#fbf4ff', '#ffd6ea', 0.32, 0.46, 0.13);
     ['#ff8fc7', '#c79bff', '#8fc9ff', '#ff8fc7', '#c79bff'].forEach((c, i) => ball(p.head, c, [i % 2 ? 0.14 : -0.1, 0.55 - i * 0.22, -0.28 - Math.sin((i + 1) * 0.7) * 0.2], [0.22, 0.17, 0.17]));
     tail(p.body, '#c79bff', '#ff8fc7');
+    smile(p, '#c06a96', -0.2, 0.1, [MUZZLE], 0.6);
   } },
   '🐝': { skin: '#ffcf33', belly: '#2b2320', limb: '#2b2320', extra: (p) => {
     for (const y of [0.36, -0.36]) ring(p.head, '#2b2320', [0, y, 0], 0.445, 0.06, [PI / 2, 0, 0]);
@@ -100,6 +116,7 @@ const ANIMALS: Record<string, Animal> = {
   } },
   '🦖': { skin: '#5aa85a', belly: '#d6edb0', extra: (p) => {
     ball(p.head, '#5aa85a', [0, -0.14, 0.4], [0.38, 0.24, 0.32]);
+    smile(p, '#2c5a2c', -0.18, 0.25, [[[0, -0.14, 0.4], [0.38, 0.24, 0.32]]], 0.35);
     for (const s of sides) {
       ball(p.head, '#2c5a2c', [s * 0.1, -0.03, 0.69], 0.03);
       cone(p.head, '#fff', [s * 0.18, -0.34, 0.6], 0.05, 0.11, [PI, 0, 0]);
@@ -114,17 +131,20 @@ const ANIMALS: Record<string, Animal> = {
   '🐼': { skin: '#fafafa', belly: '#fafafa', limb: '#23232b', nose: '#23232b', extra: (p) => {
     ears(p.head, 'round', '#23232b', '#23232b');
     for (const s of sides) ball(p.head, '#23232b', [s * 0.21, 0.05, 0.43], [0.16, 0.19, 0.12], [0, 0, s * 0.5]);
+    smile(p, '#23232b', -0.18, 0.1, [], 0.7);
   } },
   '🦀': { skin: '#e2503b', belly: '#f6a08a', limb: '#c23d2b', eye: 0, extra: (p) => {
     stalks(p, '#e2503b', 0.22);
-    for (const s of sides) for (const k of [0, 1]) ball(p.body, '#c23d2b', [s * 0.48, 0.22 + k * 0.16, 0], [0.2, 0.06, 0.07], [0, 0, s * 0.5]);
+    for (const s of sides) for (const k of [0, 1]) ball(p.body, '#c23d2b', [s * 0.44, 0.2 + k * 0.13, 0.02], [0.2, 0.05, 0.06], [0, 0, -s * 0.45]);
     smile(p, '#8d2718', 0.02, 0.19);
   } },
   '🐨': { skin: '#9aa5b1', belly: '#e6ebf0', extra: (p) => {
     ears(p.head, 'round', '#9aa5b1', '#f1d5dc', 0.52, 0.26, 0.26);
     ball(p.head, '#2a2d36', [0, -0.07, 0.56], [0.1, 0.16, 0.08]);
+    smile(p, '#4d5560', -0.25, 0.1, [], 0.6);
   } },
   '🦔': { skin: '#e9c9a0', belly: '#fbeed8', muzzle: '#fbeed8', nose: '#2b1a12', extra: (p) => {
+    smile(p, '#8a6243', -0.19, 0.09, [MUZZLE], 0.7);
     const up = new THREE.Vector3(0, 1, 0);
     for (let i = 0; i < 60; i++) {
       const h = 1 - (i / 60) * 1.7, r = Math.sqrt(Math.max(0, 1 - h * h)), a = i * 2.4;
@@ -136,8 +156,9 @@ const ANIMALS: Record<string, Animal> = {
     }
   } },
   '🐳': { skin: '#4b93d1', belly: '#e4f3ff', extra: (p) => {
-    ball(p.head, '#e4f3ff', [0, -0.24, 0.12], [0.5, 0.33, 0.46]);
-    smile(p, '#2b5d8c', -0.06, 0.2);
+    const jaw: Lump = [[0, -0.23, 0.17], [0.47, 0.3, 0.46]];
+    ball(p.head, '#e4f3ff', ...jaw);
+    smile(p, '#2b5d8c', -0.12, 0.2, [jaw], 0.6);
     for (const s of sides) {
       ball(p.body, '#4b93d1', [0.36 + s * 0.16, 0.45, -0.5], [0.2, 0.07, 0.13], [0, s * 0.6, 0.4]);
       for (const k of [0, 1]) {
@@ -159,22 +180,26 @@ const ANIMALS: Record<string, Animal> = {
     smile(p, '#a0703a', 0.02, 0.17);
   } },
   '🦥': { skin: '#a98765', belly: '#e9d8bd', extra: (p) => {
-    ball(p.head, '#ecdcc2', [0, 0, 0.18], [0.44, 0.38, 0.42]);
-    for (const s of sides) ball(p.head, '#6b4e35', [s * 0.25, 0.05, 0.5], [0.18, 0.09, 0.08], [0, 0, s * 0.45]);
-    ball(p.head, '#3a2a1e', [0, -0.09, 0.61], [0.08, 0.055, 0.05]);
+    const face: Lump = [[0, -0.02, 0.24], [0.37, 0.32, 0.36]];
+    ball(p.head, '#ecdcc2', ...face);
+    // Eye stripes sit behind the eyes and trail off to the sides.
+    for (const s of sides) ball(p.head, '#6b4e35', [s * 0.27, 0.05, 0.44], [0.2, 0.12, 0.09], [0, s * 0.35, -s * 0.4]);
+    ball(p.head, '#3a2a1e', [0, -0.07, 0.6], [0.08, 0.055, 0.05]);
     for (let i = -2; i <= 2; i++) ball(p.head, '#8d6d4d', [i * 0.12, 0.5, 0.12], [0.1, 0.1, 0.16]);
-    smile(p, '#6b4e35', -0.14, 0.11);
+    smile(p, '#6b4e35', -0.17, 0.1, [face], 0.7);
   } },
   '🐯': { skin: '#f59b2d', belly: '#fff3dd', muzzle: '#fff3dd', nose: '#e06a7a', extra: (p) => {
     ears(p.head, 'round', '#f59b2d', '#2b1d12', 0.38, 0.42, 0.18);
     for (const s of [-1, 0, 1]) box(p.head, '#2b1d12', [s * 0.14, 0.4 - Math.abs(s) * 0.02, 0.38 - Math.abs(s) * 0.03], [0.05, 0.2, 0.05], [-0.75, 0, -s * 0.25]);
     for (const s of sides) for (const y of [0.02, -0.12]) box(p.head, '#2b1d12', [s * 0.51, y, 0.24], [0.06, 0.05, 0.2], [0, -s * 0.5, s * 0.2]);
     tail(p.body, '#f59b2d', '#2b1d12', 0.1);
+    smile(p, '#8a4f1c', -0.19, 0.09, [MUZZLE], 0.7);
   } },
   '🦝': { skin: '#8d949e', belly: '#d9dee5', muzzle: '#f2f4f7', nose: '#1f1f27', limb: '#3b3f49', extra: (p) => {
     ears(p.head, 'point', '#8d949e', '#3b3f49', 0.38, 0.42, 0.17);
     for (const s of sides) ball(p.head, '#2f323b', [s * 0.23, 0.06, 0.4], [0.22, 0.14, 0.14], [0, 0, -s * 0.25]);
     tail(p.body, '#8d949e', '#3b3f49');
+    smile(p, '#4a4f5a', -0.19, 0.09, [MUZZLE], 0.7);
   } },
   '🐞': { skin: '#2b2b33', belly: '#2b2b33', limb: '#2b2b33', extra: (p) => {
     antennae(p, '#2b2b33', '#d8342c');
@@ -198,7 +223,7 @@ export function poser({ root, body, head, arms, tick }: { root: THREE.Group; bod
     head.position.set(0, sad ? 1.24 : 1.32, sad ? 0.08 : 0);
     head.rotation.set(sad ? 0.42 : 0, cheer || sad ? 0 : Math.sin(t * 0.9) * 0.16, cheer ? Math.sin(t * 5.5) * 0.1 : Math.sin(t * 1.2) * 0.04);
     arms.forEach((g, i) => {
-      const out = cheer ? 2.45 + Math.sin(t * 11 + i) * 0.28 : sad ? 0.12 : 0.42 + Math.sin(t * 2.4) * 0.07;
+      const out = cheer ? 2.25 + Math.sin(t * 11 + i) * 0.28 : sad ? 0.12 : 0.42 + Math.sin(t * 2.4) * 0.07;
       g.rotation.set(sad ? -0.25 : 0, 0, sides[i] * out);
     });
     body.position.set(0, 0, 0);
@@ -212,7 +237,8 @@ export function poser({ root, body, head, arms, tick }: { root: THREE.Group; bod
       left.rotation.set(s * 0.9, 0, -0.25);
       right.rotation.set(-s * 0.9, 0, 0.25);
     } else if (mood === 'wave') {
-      right.rotation.set(0, 0, 2.5 + Math.sin(t * 10) * 0.4);
+      // Out to the side: any higher and the hand is lost behind the head.
+      right.rotation.set(0.25, 0, 2.05 + Math.sin(t * 10) * 0.35);
       head.rotation.z = -0.14;
       root.position.y = Math.abs(Math.sin(t * 5)) * 0.05;
     } else if (mood === 'clap') {
@@ -235,8 +261,9 @@ export function poser({ root, body, head, arms, tick }: { root: THREE.Group; bod
       const s = Math.sin(t * 28) * 0.02;
       head.position.y = 1.4;
       head.rotation.set(-0.16, s, s);
-      left.rotation.set(-0.5, 0, -2.75);
-      right.rotation.set(-0.5, 0, 2.75);
+      // Hands to the cheeks.
+      left.rotation.set(0.95, 0, -2.5);
+      right.rotation.set(0.95, 0, 2.5);
       body.scale.y = 1.05;
     }
     for (const f of tick) f(t);
@@ -261,11 +288,15 @@ export function buildCharacter({ avatar, color, look = [] }: { avatar: string; c
     g.position.set(s * 0.36, 0.74, 0.02);
     ball(g, color, [0, -0.1, 0], [0.12, 0.17, 0.12]);
     ball(g, limb, [0, -0.29, 0], [0.1, 0.16, 0.1]);
-    if (avatar === '🦀') for (const k of sides) cone(g, limb, [k * 0.09, -0.5, 0], 0.09, 0.26, [PI, 0, k * 0.3], 0.6);
+    if (avatar === '🦀') {
+      ball(g, a.skin, [0, -0.42, 0.02], [0.17, 0.15, 0.11]);
+      for (const k of sides) cone(g, a.skin, [k * 0.085, -0.57, 0.02], 0.075, 0.2, [PI, 0, -k * 0.12], 0.8);
+    }
     body.add(g);
     return g;
   });
-  ball(head, a.skin, [0, 0, 0], [0.58, 0.56, 0.56]);
+  const hatted = look.some((id) => COSMETIC_BY_ID[id]?.slot === 'hat');
+  ball(head, a.skin, ...((!hatted && a.head) || SKULL));
   if (a.muzzle) ball(head, a.muzzle, [0, -0.17, 0.38], [0.27, 0.2, 0.25]);
   if (a.nose) ball(head, a.nose, [0, -0.07, a.muzzle ? 0.62 : 0.57], [0.075, 0.055, 0.05]);
   const e = a.eye ?? 1;

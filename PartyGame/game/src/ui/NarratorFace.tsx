@@ -74,7 +74,7 @@ const DRAW: Record<NarratorId, (bare: boolean) => ReactNode> = {
     <>
       <defs><Shade id="king" from="#ffd9b8" to="#e9a37c" /><Shade id="king2" from="#ffe98a" to="#eea31f" /><Shade id="king3" from="#d3344b" to="#7c1431" /></defs>
       <path d="M12 100 q4 -20 38 -20 t38 20z" fill={f('king3')} /><path d="M26 86 q24 -9 48 0 l4 9 q-28 -9 -56 0z" fill="#fff" />
-      {[32, 44, 57, 68].map((x) => <path key={x} d={`M${x} 86 l1.5 4`} stroke="#33283a" strokeWidth="2.4" strokeLinecap="round" />)}
+      {[[29, 87], [36, 92.5], [64, 92.5], [71, 87]].map(([x, y]) => <path key={x} d={`M${x} ${y} l${x < 50 ? 1.5 : -1.5} 3.4`} stroke="#33283a" strokeWidth="2.4" strokeLinecap="round" />)}
       <g className="sway">
         <path d="M24 44 q-6 44 26 48 q32 -4 26 -48z" fill="#f4f1ea" /><path d="M31 74 q6 10 10 4 q4 12 9 4 q5 8 9 -4 q6 5 10 -4" fill="none" stroke="#cfc8bb" strokeWidth="2.5" strokeLinecap="round" />
         <circle cx="22" cy="48" r="5" fill="#e9a37c" /><circle cx="78" cy="48" r="5" fill="#e9a37c" />
@@ -92,7 +92,7 @@ const DRAW: Record<NarratorId, (bare: boolean) => ReactNode> = {
   ),
   nora: () => (
     <>
-      <defs><Shade id="nora" from="#ffdcc4" to="#eba98d" /><Shade id="nora2" from="#ffe9c2" to="#d9b4e8" /><Shade id="nora3" from="#f7efe1" to="#d8c6a8" flat /></defs>
+      <defs><Shade id="nora" from="#ffdcc4" to="#eba98d" /><Shade id="nora2" from="#fff3dc" to="#cdbfe0" /><Shade id="nora3" from="#f7efe1" to="#d8c6a8" flat /></defs>
       <path d="M18 100 q4 -18 32 -18 t32 18z" fill="#2f9e8f" />{[36, 43, 50, 57, 64].map((x, i) => <circle key={x} cx={x} cy={84 + 3 * Math.sin((i / 4) * Math.PI)} r="3.2" fill="#fff" />)}
       <g className="sway">
         <path d="M22 54 q-9 -36 28 -38 q37 2 28 38 q-2 12 -10 12 h-36 q-8 0 -10 -12z" fill={f('nora2')} />
@@ -103,7 +103,7 @@ const DRAW: Record<NarratorId, (bare: boolean) => ReactNode> = {
         <path d="M26 41 q12 -8 23 1 v8 q-3 8 -12 8 t-12 -9z M74 41 q-12 -8 -23 1 v8 q3 8 12 8 t12 -9z" fill="none" stroke="#7b2cbf" strokeWidth="2.8" strokeLinejoin="round" />{line('M26 41 l-5 -4 M74 41 l5 -4', '#7b2cbf', 2.8)}
         <path d="M47 58 q3 5 6 0" fill="none" stroke="#d1836b" strokeWidth="2.4" strokeLinecap="round" />
         <Mouth y={68} w={7.5} h={3.2} fill="#b3123f" />
-        <circle cx="33" cy="62" r="4" fill="#ff8a8a" opacity=".5" /><circle cx="67" cy="62" r="4" fill="#ff8a8a" opacity=".5" />
+        <circle cx="36.5" cy="61.5" r="3.6" fill="#ff8a8a" opacity=".5" /><circle cx="63.5" cy="61.5" r="3.6" fill="#ff8a8a" opacity=".5" />
       </g>
       {/* her curtain, pulled back just enough */}
       <path d="M0 0 h17 q-7 48 1 100 h-18z" fill={f('nora3')} />{line('M6 0 q-2 50 1 100 M12 0 q-5 50 1 100', '#c3ad88', 1.6)}
@@ -225,7 +225,7 @@ const DRAW: Record<NarratorId, (bare: boolean) => ReactNode> = {
         <path d="M24 38 v-14 q0 -10 12 -10 h30 q10 0 10 10 v14 q-3 -9 -7 -10 h-38 q-5 1 -7 10z" fill="#33241f" />
         <Eyes y={47} r={5.8} look={[0, 0.6]} />
         {/* half-lidded: everything is a bit much */}
-        <path d="M31 47 v-7.5 h16 v7.5z M53 47 v-7.5 h16 v7.5z" fill="#efbc96" />{line('M31 46.6 h16 M53 46.6 h16', '#8c5a40', 2)}{line('M31 36.5 h14 M55 36.5 h14', '#33241f', 4)}
+        <path d="M32.2 46.8 a6.8 6.8 0 0 1 13.6 0z M54.2 46.8 a6.8 6.8 0 0 1 13.6 0z" fill="#e8ab83" />{line('M31 46.6 h16 M53 46.6 h16', '#8c5a40', 2)}{line('M31 36.5 h14 M55 36.5 h14', '#33241f', 4)}
         <path d="M50 49 v8 h-4" fill="none" stroke="#b8734f" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
         <Mouth y={69} w={7} h={1.8} />
       </g>

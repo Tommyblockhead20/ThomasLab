@@ -2,7 +2,7 @@
 // 0,0,0; it is about 0.57 in radius and faces +z), necks and backs on the body (feet at y = 0), effects around both.
 // Hard-to-earn ones all move or glow.
 import * as THREE from 'three';
-import { ball, box, cone, cutout, dome, keep, mat, PI, put, ring, tube, type Paint, type Tick, type V } from './character-shapes';
+import { ball, box, cone, cutout, dome, keep, mat, PI, put, ring, rod, tube, type Paint, type Tick, type V } from './character-shapes';
 
 export interface Worn { head: THREE.Group; body: THREE.Group; aura: THREE.Group; tick: Tick[]; color: string }
 
@@ -18,7 +18,9 @@ const group = (to: THREE.Object3D, at: V, rot: V = [0, 0, 0]) => {
   to.add(g);
   return g;
 };
-/** `n` things flying round the character. */
+/** Glasses arms: from the edge of the lens back over the ears. */
+const temples = (h: THREE.Object3D, c: Paint) => { for (const s of sides) rod(h, c, [s * 0.37, 0.09, 0.6], [s * 0.595, 0.12, 0.06], 0.018); };
+/** `n` things flying round the character, always turned to face front (they are flat). */
 function orbit(w: Worn, n: number, r: number, y: number, speed: number, make: (g: THREE.Group, i: number) => void) {
   for (let i = 0; i < n; i++) {
     const g = group(w.aura, [0, 0, 0]);
@@ -26,7 +28,7 @@ function orbit(w: Worn, n: number, r: number, y: number, speed: number, make: (g
     w.tick.push((t) => {
       const a = t * speed + (i / n) * PI * 2;
       g.position.set(Math.cos(a) * r, y + Math.sin(t * 2 + i * 2) * 0.12, Math.sin(a) * r);
-      g.rotation.y = PI / 2 - a + t;
+      g.rotation.y = Math.sin(t * 1.7 + i * 2) * 0.55;
     });
   }
 }
@@ -41,8 +43,8 @@ export const WEAR: Record<string, (w: Worn) => void> = {
   glasses: (w) => {
     for (const s of sides) {
       ring(w.head, INK, [s * 0.21, 0.08, 0.61], 0.16, 0.026);
-      tube(w.head, INK, [s * 0.47, 0.09, 0.42], 0.018, 0.018, 0.42, [PI / 2, 0, -s * 0.45]);
     }
+    temples(w.head, INK);
     box(w.head, INK, [0, 0.1, 0.62], [0.1, 0.03, 0.03]);
   },
   scarf: (w) => {
@@ -60,7 +62,7 @@ export const WEAR: Record<string, (w: Worn) => void> = {
   // ---------- easy ----------
   cap: (w) => {
     cap(w.head, '#e63946');
-    ball(w.head, '#c42b38', [0, 0.32, 0.6], [0.34, 0.035, 0.28]);
+    ball(w.head, '#c42b38', [0, 0.27, 0.6], [0.37, 0.04, 0.3], [0.28, 0, 0]);
     ball(w.head, '#fff', [0, 0.67, -0.02], 0.05);
   },
   clownNose: (w) => void ball(w.head, mat('#ff2e3e', { glow: 0.25 }), [0, -0.05, 0.68], 0.15),
@@ -73,9 +75,9 @@ export const WEAR: Record<string, (w: Worn) => void> = {
     ball(w.head, '#ffd166', [0, 1.17, 0], 0.1);
   },
   safari: (w) => {
-    tube(w.head, '#c9a86a', [0, 0.36, 0], 0.8, 0.76, 0.05);
+    tube(w.head, '#c9a86a', [0, 0.27, 0], 0.82, 0.78, 0.05);
     cap(w.head, '#d9bb80');
-    ring(w.head, '#7a5530', [0, 0.41, 0], 0.54, 0.045, FLAT);
+    ring(w.head, '#7a5530', [0, 0.33, 0], 0.565, 0.04, FLAT);
   },
   starGlasses: (w) => {
     for (const s of sides) {
@@ -83,6 +85,7 @@ export const WEAR: Record<string, (w: Worn) => void> = {
       ball(w.head, '#4b2a6b', [s * 0.22, 0.08, 0.64], [0.1, 0.1, 0.02]);
     }
     box(w.head, '#ffcc2e', [0, 0.09, 0.61], [0.12, 0.04, 0.04]);
+    temples(w.head, '#ffcc2e');
   },
   beret: (w) => {
     ball(w.head, '#b3203a', [0.1, 0.48, 0], [0.58, 0.17, 0.56], [0, 0, -0.2]);
@@ -126,7 +129,7 @@ export const WEAR: Record<string, (w: Worn) => void> = {
   },
   propeller: (w) => {
     cap(w.head, '#3a86ff');
-    ball(w.head, '#ffbe0b', [0, 0.31, 0.58], [0.3, 0.035, 0.22]);
+    ball(w.head, '#ffbe0b', [0, 0.27, 0.58], [0.34, 0.04, 0.27], [0.28, 0, 0]);
     tube(w.head, '#ddd', [0, 0.73, 0], 0.025, 0.025, 0.18);
     const p = group(w.head, [0, 0.83, 0]);
     for (const s of sides) ball(p, s > 0 ? '#ff006e' : '#ffbe0b', [s * 0.2, 0, 0], [0.2, 0.025, 0.08]);
@@ -194,13 +197,14 @@ export const WEAR: Record<string, (w: Worn) => void> = {
     ring(w.head, '#15161f', [0, 0.43, 0], 0.5, 0.05, FLAT);
   },
   bubblePipe: (w) => {
-    tube(w.head, '#5b3418', [0.24, -0.22, 0.68], 0.03, 0.03, 0.3, [PI / 2, 0, -0.5]);
-    tube(w.head, '#7a4824', [0.31, -0.15, 0.83], 0.08, 0.095, 0.18);
+    rod(w.head, '#3b2110', [0.07, -0.22, 0.54], [0.4, -0.27, 0.74], 0.032);
+    tube(w.head, '#7a4824', [0.42, -0.2, 0.75], 0.08, 0.1, 0.2);
+    tube(w.head, '#3b2110', [0.42, -0.095, 0.75], 0.085, 0.085, 0.01);
     for (let i = 0; i < 3; i++) {
       const b = ball(w.head, mat('#c9f0ff', { alpha: 0.55, glow: 0.2 }), [0, 0, 0], 0.06);
       w.tick.push((t) => {
         const p = (t * 0.45 + i / 3) % 1;
-        b.position.set(0.31 + Math.sin(p * 7 + i) * 0.07, p * 0.75, 0.83);
+        b.position.set(0.42 + Math.sin(p * 7 + i) * 0.07, -0.05 + p * 0.8, 0.75);
         b.scale.setScalar(0.03 + p * 0.07);
       });
     }
@@ -210,7 +214,7 @@ export const WEAR: Record<string, (w: Worn) => void> = {
     w.tick.push((t) => (r.position.y = 0.84 + Math.sin(t * 2) * 0.04));
   },
   tape: (w) => {
-    for (const s of sides) box(w.head, '#c5cad1', [0, -0.18, 0.63], [0.4, 0.09, 0.03], [0.15, 0, s * 0.45]);
+    for (const s of sides) box(w.head, '#a3acb8', [0, -0.18, 0.63], [0.4, 0.09, 0.03], [0.15, 0, s * 0.45]);
   },
   groucho: (w) => {
     WEAR.glasses(w);
@@ -408,13 +412,21 @@ export const WEAR: Record<string, (w: Worn) => void> = {
   angelWings: (w) => {
     for (const s of sides) {
       const g = group(w.body, [s * 0.12, 0.66, -0.42]);
-      cutout(g, 'feathers', mat('#ffdf7a', { metal: true, glow: 0.35 }), [0, 0, 0], 0.95, undefined, 0.05).scale.x *= s;
-      cutout(g, 'feathers', mat('#fff6cf', { glow: 0.4 }), [0, -0.02, 0.05], 0.68, undefined, 0.05).scale.x *= s;
+      // Three rows of feathers fanned out from the shoulder, longest at the back, warming to gold near the shoulder.
+      const row = (c: Paint, z: number, n: number, long: number, from: number, step: number) => {
+        for (let i = 0; i < n; i++) {
+          const a = from - i * step, l = long * (0.86 + Math.sin(((i + 0.6) / n) * PI) * 0.22 - (i / n) * 0.34);
+          ball(g, c, [(s * Math.cos(a) * l) / 2, (Math.sin(a) * l) / 2, z - i * 0.008], [l / 2, l * 0.088, 0.03], [0, 0, s * a]);
+        }
+      };
+      row(mat('#fffaf0', { glow: 0.16 }), 0, 8, 1.2, 1.02, 0.22);
+      row(mat('#fff3d2', { glow: 0.2 }), 0.045, 7, 0.86, 1, 0.24);
+      row(mat('#ffe6a3', { glow: 0.25 }), 0.09, 5, 0.52, 0.95, 0.3);
       w.tick.push((t) => (g.rotation.y = s * (0.25 + Math.sin(t * 3.2) * 0.3)));
     }
   },
   gemCrown: (w) => {
-    const g = group(w.head, [0, 0.8, 0]);
+    const g = group(w.head, [0, 0.62, 0]);
     tube(g, GOLD(), [0, 0, 0], 0.36, 0.38, 0.16);
     for (let i = 0; i < 8; i++) {
       const a = (i / 8) * PI * 2, x = Math.cos(a) * 0.35, z = Math.sin(a) * 0.35;
@@ -422,7 +434,7 @@ export const WEAR: Record<string, (w: Worn) => void> = {
       ball(g, mat(['#ff2e63', '#2ec4ff', '#3ddc84', '#b388ff'][i % 4], { glow: 0.7 }), [x, 0.38, z], 0.055);
     }
     w.tick.push((t) => {
-      g.position.y = 0.8 + Math.sin(t * 2) * 0.05;
+      g.position.y = 0.62 + Math.sin(t * 2) * 0.04;
       g.rotation.y = t * 0.8;
     });
   },

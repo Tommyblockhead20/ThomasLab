@@ -136,7 +136,10 @@
   box-shadow: 0 0.1em 0.2em #1117;
   letter-spacing: 0.02em;
 }
+/* The part being made hangs under the name, so a busy machine's sign stays as narrow as an idle one's. */
+.tw-sign > .tw-part { display: block; margin: 0 auto; }
 .tw-sign.working {
+  z-index: 3;
   background: #ffe075;
   color: #202637;
 }
