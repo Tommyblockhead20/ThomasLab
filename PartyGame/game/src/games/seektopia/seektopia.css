@@ -21,7 +21,7 @@
 }
 .host.game-seektopia .stage-main { padding: 0 clamp(.5rem, 1.2vw, 1.35rem) .25rem; }
 .host.game-seektopia .stage-top { padding: .45rem clamp(.5rem, 1.2vw, 1.35rem); }
-.sk-tv { --sk-map-height: clamp(18rem, calc(100dvh - 220px), 78rem); width: min(100%, 2800px); margin: 0 auto; }
+.sk-tv { --sk-map-height: clamp(16rem, calc(100dvh - 318px), 78rem); width: min(100%, 2800px); margin: 0 auto; }
 .sk-tv-head, .sk-phone-head { display: flex; align-items: end; justify-content: space-between; gap: .75rem; margin-bottom: .95rem; padding: .26rem .12rem .68rem; border-bottom: 1px solid #81a39658; }
 .sk-tv-head { margin-bottom: .58rem; padding-block: .12rem .42rem; }
 .sk .sk-extra-time { margin-top: .25rem; min-height: 28px; padding-block: .18rem; }
@@ -89,9 +89,12 @@
 .sk-map { width: 100%; max-width: 100%; height: auto; display: block; margin: 0 auto; }
 /* Two search parties: a map each, one above the other. */
 .sk-boards { display: grid; gap: .6rem; min-width: 0; }
-.sk-two { --sk-map-height: clamp(11rem, calc((100dvh - 356px) / 2), 40rem); }
+.sk-two { --sk-map-height: clamp(9rem, calc((100dvh - 386px) / 2), 40rem); }
 .sk-two .sk-atlas-key { display: none; }
-.sk-two .sk-dispatch { max-height: calc(100dvh - 190px); }
+.sk-two .sk-dispatch { max-height: calc(100dvh - 270px); }
+.sk-tv .sk-time-block { display: grid; grid-template-columns: auto auto; justify-content: end; align-items: center; gap: 0 .7rem; }
+.sk-tv .sk-time-block small { grid-column: 1 / -1; }
+.sk-tv .sk-extra-time { order: -1; margin: 0; }
 .sk-parties { list-style: none; margin: 0 0 .5rem; padding: 0; display: grid; gap: .25rem; }
 .sk-parties li { display: flex; justify-content: space-between; gap: .8rem; padding: .3rem .6rem; border-radius: .4rem; background: #1f3f41; font-size: .85rem; }
 .sk-parties b { color: var(--sk-gold); }
@@ -316,3 +319,56 @@
   .phone.game-seektopia.stage-playing .phone-main { max-width: min(96vw, 120rem); }
   .sk-phone .sk-phone-board .sk-map { height: max(30rem, calc(100svh - 17rem)); }
 }
+
+/* ---------- the TV show: tour, banners, reveal ---------- */
+.sk-tv .sk-board { position: relative; }
+.sk-dots { display: inline-flex; gap: .4em; }
+.sk-dots i { width: .7em; height: .7em; border-radius: 50%; background: #ffffff33; transition: background .3s, transform .3s; }
+.sk-dots i.on { background: var(--sk-gold); transform: scale(1.2); }
+.sk-tour { --sk-map-height: calc(100dvh - 196px); }
+.host.game-seektopia:has(.sk-tour) .stage-top { display: none; }
+.sk-tour > header { display: grid; justify-items: center; gap: .35rem; padding: .9rem 0 .7rem; }
+.host.game-seektopia .sk-tour > header h1 { font: 600 clamp(2rem, 4.4vw, 4rem)/1 Georgia, serif; color: #ffe3b0; animation: sk-drop .5s cubic-bezier(.2,1.5,.5,1) both; }
+@keyframes sk-drop { from { opacity: 0; transform: translateY(-35%) scale(.85); } }
+.sk-tour-phone { display: grid; justify-items: center; align-content: center; gap: 14px; min-height: 48vh; text-align: center; }
+.sk-tour-phone h1 { font-size: 2.1rem; color: #ffe3b0; animation: sk-drop .5s cubic-bezier(.2,1.5,.5,1) both; }
+.sk-tour-phone p { font-size: 1.2rem; }
+
+.sk-banner { position: absolute; left: 50%; bottom: 3.4rem; z-index: 5; width: max-content; max-width: 84%; display: grid; gap: .2rem; padding: .8rem 1.8rem .9rem; border-radius: 1rem; text-align: center; color: #fff8e8; pointer-events: none;
+  background: linear-gradient(180deg, #16343af2, #0c2127f2); border: 3px solid var(--tone); box-shadow: 0 .8rem 2rem #0009; animation: sk-banner 5.2s both; }
+.sk-banner small { color: var(--tone); font-weight: 800; font-size: clamp(.85rem, 1.3vw, 1.2rem); letter-spacing: .02em; }
+.sk-banner b { font: 700 clamp(1.4rem, 2.7vw, 2.7rem)/1.15 Georgia, serif; text-wrap: balance; }
+.sk-banner.is-place { animation-duration: 3s; }
+.sk-banner.is-answer b { color: #ffe3a6; animation: sk-stamp .45s .25s cubic-bezier(.2,1.7,.5,1) both; }
+.sk-banner.is-curse { background: linear-gradient(180deg, #3b1d52f5, #1b0d2bf5); animation: sk-banner 5.2s both, sk-shake .5s .1s; }
+.sk-banner.is-tour { animation: sk-pop .5s cubic-bezier(.2,1.5,.5,1) both; }
+@keyframes sk-banner { 0% { opacity: 0; transform: translate(-50%, 60%) scale(.8); } 7% { opacity: 1; transform: translate(-50%, -6%) scale(1.03); } 11%, 92% { opacity: 1; transform: translate(-50%, 0); } 100% { opacity: 0; transform: translate(-50%, 30%); } }
+@keyframes sk-pop { from { opacity: 0; transform: translate(-50%, 40%) scale(.7); } to { transform: translate(-50%, 0); } }
+@keyframes sk-stamp { from { opacity: 0; transform: scale(1.7); } }
+@keyframes sk-shake { 20% { margin-left: -14px; } 40% { margin-left: 12px; } 60% { margin-left: -8px; } 80% { margin-left: 5px; } }
+
+/* the hider's cards, dealt over the map */
+.sk-fan { position: absolute; inset: 0; z-index: 5; display: grid; place-items: center; pointer-events: none; background: #0a1c22a0; animation: fadein .4s both; }
+.sk .sk-fan .sk-card { grid-area: 1 / 1; display: grid; place-content: center; justify-items: center; gap: .6rem; width: clamp(9rem, 15vw, 15rem); aspect-ratio: 5 / 7; border-radius: 1rem; border: 4px solid #fff1ce; box-shadow: 0 1rem 2rem #000a; color: #fff8e8; animation: sk-deal .7s calc(.35s + (var(--i) + 1) * .3s) cubic-bezier(.2,1.3,.4,1) both; transform: translateX(calc(var(--i) * 108%)) rotate(calc(var(--i) * 7deg)); }
+.sk-fan .sk-card span { font-size: clamp(3rem, 5.5vw, 5.5rem); line-height: 1; }
+.sk-fan .sk-card b { font: 700 clamp(1.2rem, 2vw, 2rem)/1 Georgia, serif; }
+.sk .sk-fan .sk-card-time { background: linear-gradient(160deg, #3f8f7a, #1d4c47); } .sk .sk-fan .sk-card-curse { background: linear-gradient(160deg, #7c4aa0, #341a4c); } .sk .sk-fan .sk-card-power { background: linear-gradient(160deg, #d79a3c, #7a4a16); }
+@keyframes sk-deal { from { opacity: 0; transform: translate(0, 90%) rotate(-30deg) scale(.5); } }
+
+/* the end of a round */
+.sk-end { display: grid; gap: .8rem; }
+.sk-end-hider { display: flex; align-items: center; gap: .9rem; }
+.sk-end-hider > div { min-width: 0; }
+.sk-end small { font-size: 1rem; font-weight: 700; color: var(--sk-gold); }
+.host.game-seektopia .sk-end h2 { font: 700 clamp(1.5rem, 2.4vw, 2.5rem)/1.05 Georgia, serif; }
+.sk-end-hider span { font-size: 1.1rem; color: var(--sk-surface-muted); }
+.sk-end-time, .sk-end-board { list-style: none; margin: 0; padding: 0; display: grid; gap: .3rem; }
+.sk-end-time li, .sk-end-board li { display: flex; justify-content: space-between; gap: 1rem; padding: .38rem .7rem; border-radius: .45rem; background: #ffffff12; font-size: clamp(1rem, 1.35vw, 1.35rem); animation: slidein .4s both; }
+.sk-end-time .sum { background: var(--sk-gold); color: #29352f; font-size: clamp(1.3rem, 1.9vw, 1.9rem); font-weight: 800; }
+.sk-end-board li { position: relative; overflow: hidden; }
+.sk-end-board li::before { content: ''; position: absolute; inset: 0; width: calc(var(--w) * 100%); background: var(--pc); opacity: .5; animation: sk-grow .9s both; }
+.sk-end-board li > * { position: relative; }
+@keyframes sk-grow { from { width: 0; } }
+:root.calm :is(.sk-banner, .sk-fan, .sk-fan *, .sk-end *, .sk-tour *) { animation: none !important; }
+.sk-end-board:has(li:nth-child(6)) { grid-template-columns: 1fr 1fr; } .sk-end-board:has(li:nth-child(6)) li { font-size: 1rem; }
+.sk-tv .sk-map-land { position: absolute; inset: 0; will-change: transform; } .sk-tv .sk-map-land + .sk-map { position: relative; will-change: transform; }

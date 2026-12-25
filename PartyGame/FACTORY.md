@@ -10,6 +10,12 @@ During setup, every station sits on an 8 × 6 grid (belts take three squares). T
 
 The pre-controller snapshot is `backups/Toy-Works-Staggered-Orders.zip`.
 
+## Next day: the night shop
+
+After each day a crew is paid gears (4, plus 1 for a day with no late orders and 1 for being behind) and spends them together on six cards, two from each shelf: Machines, Floor and Shop front. Anyone in the crew can buy or return a card until the night ends. Gears left over are kept. A crew where nobody touches the shop has its gears spent for it. Upgrades last for the rest of the match, build on each other, and stand on the workshop floor. The rules are in `game/shared/factory/upgrades.ts`, the models in `game/src/games/factory/decor.ts`, and `npx tsx extras/tools/factory-upgrades.ts` measures what each one is worth.
+
+The opening tour (`game/shared/factory/tour.ts`) acts out one order on the real floor while Rita explains it.
+
 ## Starting workshop
 
 | Setting | First shift | What changes |

@@ -163,6 +163,11 @@ export const NARRATORS: Record<NarratorId, Narrator> = {
     back: ['Margo Polo, back again! I was aiming for somewhere else.', 'Margo here! I found the way by accident.', 'Margo! I was heading for the moon, but this is nice too!', 'It’s Margo! Don’t get up! Actually, do. You’re on my map.'],
     asides: {
       start: ['Pack a sandwich. I always wish I had.', 'If you see my hat out there, it’s been missing since spring.', 'Off they go! In a direction! That’s the main thing!', 'If in doubt, follow a goose. They always look sure.', 'Good luck out there! I’ve never had any, but I hear it helps!'],
+      good: ['Ooh, that’s useful! I’d write it on my hand.', 'That narrows it down! I’ve never narrowed anything down.', 'Lovely clue! Don’t lose it like I would.'],
+      nobody: ['Never mind! Wrong turns are my favorite kind.', 'I’ve been wrong about more towns than that before lunch.', 'Close! Or far! I can’t really tell.'],
+      lose: ['I was cursed once. It wears off, mostly.', 'Oh dear. Somebody’s been at the cards.', 'That happened to me on a Tuesday.'],
+      talk: ['Wipe your feet!', 'If there’s a bakery, I’ll be in the bakery.', 'Look behind the church! I don’t know why. I just like churches.'],
+      last: ['Last one! I’d only just worked out north!'],
       search: ['Hold the map the right way up. That’s all I’ve learned.', 'Left is usually wrong. So is right.', 'Remember, moss grows on the north side. Of moss.', 'If you find a boat, it’s probably mine.', 'Ask somebody the way! I never do, and look at me!'],
       caught: ['Found! I’ve never found anything on purpose.', 'Excellent tracking! Now track down my luggage.', 'Oh, well spotted! I walked right past them. Twice. I waved.', 'There you are! That’s the best feeling. I’m told.'],
       escaped: ['Vanished! I do that too, mostly by mistake.', 'Not a trace. I’m asking for lessons.', 'Brilliant hiding! Now, are they coming back? Mine never do.', 'What a spot! I’d have moved in!'],

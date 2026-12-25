@@ -3,6 +3,8 @@ import { BIOME_NAMES, blockDistance, footOnlyPasses, hexDistance, isLand, type A
 import { isLocalPhoto, PHOTO_NAMES, photoShapes, photoCrops, validCrop, type Crop, type Photo, type Sketch } from '../../../shared/seektopia-clues';
 import type { Annotation, Exclusion, PublicCurse } from '../../../shared/seektopia-view';
 
+import type { PlayerInfo } from '../../../shared/types';
+import { Counter, Rings, Sky } from './Living';
 import { AtlasTerrain, Harbour, lineCount, PassMark, SettlementMark, Traffic } from './AtlasArt';
 import { curvePath, curvePosition, hexCorners, makeCartography, regionalXY, routeCurve, tileRadius, tileWidth, townGrid, townXY, type Cartography, type Point } from './atlas-geometry';
 import { TownBuildings, TownLandscape, TownRoads } from './TownArt';
@@ -52,8 +54,12 @@ interface Props {
   follow?: number;
   layer?: 'atlas' | 'transport' | 'elevation' | 'landmarks'; landmark?: string;
   traffic?: { pace: number; schedule: number };
+  /** The TV: players as characters, weather and the time of day (seconds into the round). */
+  living?: { players: PlayerInfo[]; sky?: number; asking?: boolean };
+  /** Where a followed map looks, when that isn't at the party. */
+  look?: Point | null;
   /** Extra drawing on top of the map, in map coordinates. */
-  children?: ReactNode;
+  children?: ReactNode | ((chart: Cartography | undefined, xy: (id: number) => Point) => ReactNode);
 }
 
 interface View { k: number; cx: number; cy: number }
@@ -142,7 +148,7 @@ function positionOn(route: Route | null | undefined, now: number, current: numbe
   return curvePosition(routeCurve(chart, route.mode, leg, xy), progress);
 }
 export function SeekMap({ atlas, town, position, route, now, people, others, selected, onSelect, notes = emptyNotes, curse, ruledOut = emptyIds,
-  inspected = emptyIds, chosen, reachable, measure, radius, routePreview, layer = 'atlas', landmark, traffic, paint, follow, near, children }: Props) {
+  inspected = emptyIds, chosen, reachable, measure, radius, routePreview, layer = 'atlas', landmark, traffic, paint, follow, near, living, look, children }: Props) {
   const id = useId();
   const chart = useMemo(() => town ? undefined : makeCartography(atlas), [atlas, town]);
   const [zoomStep, setZoomStep] = useState(1);
@@ -171,13 +177,23 @@ export function SeekMap({ atlas, town, position, route, now, people, others, sel
   }, [tracking, pan.svg]);
   const point = positionOn(route, now, position, xy, chart);
   useEffect(() => { if (near) pan.centre(point.x, point.y); }, []);
-  const trackedWidth = tracking ? Math.min(width / follow, height * aspect) : width;
-  const trackedHeight = trackedWidth / aspect;
-  const trackedView = [
-    Math.max(0, Math.min(width - trackedWidth, point.x - trackedWidth / 2)),
-    Math.max(0, Math.min(height - trackedHeight, point.y - trackedHeight / 2)),
-    trackedWidth, trackedHeight,
-  ].join(' ');
+  // The TV's camera glides: out to take in a whole trip while the party waits to leave, in again once it is moving.
+  const camera = useRef<{ x: number; y: number; w: number; at: number } | null>(null);
+  const trip = tracking && !look && route && !local && now < route.depart + 1.5 ? xy(route.to) : null;
+  const zoomed = tracking ? Math.min(width / follow, height * aspect) : width;
+  const wide = trip ? Math.min(width, height * aspect, Math.max(zoomed, Math.abs(trip.x - point.x) * 1.5, Math.abs(trip.y - point.y) * 1.6 * aspect)) : zoomed;
+  const aim = look ?? (trip ? { x: (trip.x + point.x) / 2, y: (trip.y + point.y) / 2 } : point);
+  const place = (x: number, y: number, w: number) => ({ x: Math.max(w / 2, Math.min(width - w / 2, x)), y: w / aspect >= height ? height / 2 : Math.max(w / aspect / 2, Math.min(height - w / aspect / 2, y)), w });
+  const goal = place(aim.x, aim.y, wide), clock = performance.now();
+  if (!camera.current || document.documentElement.classList.contains('calm')) camera.current = { ...goal, at: clock };
+  else {
+    const c = camera.current, k = 1 - Math.exp(-(clock - c.at) / 650);
+    // Settling exactly on the spot lets the still layer of the map stop redrawing.
+    const near = Math.abs(goal.x - c.x) + Math.abs(goal.y - c.y) + Math.abs(goal.w - c.w) < .6;
+    Object.assign(c, near ? { ...goal, at: clock } : { x: c.x + (goal.x - c.x) * k, y: c.y + (goal.y - c.y) * k, w: c.w + (goal.w - c.w) * k, at: clock });
+  }
+  const cam = place(camera.current.x, camera.current.y, camera.current.w);
+  const trackedView = [cam.x - cam.w / 2, cam.y - cam.w / aspect / 2, cam.w, cam.w / aspect].join(' ');
   const rideMode = route && !local && now >= route.depart && route.mode !== 'walk' ? route.mode : null;
   const rideIndex = rideMode && route ? route.legs.findIndex(l => l.end > now) : -1;
   const rideLeg = rideIndex >= 0 ? route!.legs[rideIndex] : undefined;
@@ -339,13 +355,17 @@ export function SeekMap({ atlas, town, position, route, now, people, others, sel
       <button onClick={pan.zoomOut} disabled={zoom <= 1} aria-label="Zoom out">−</button>
       {zoom > 1 && <button className="sk-zoom-fit" onClick={pan.fit}>Fit map</button>}
     </div>}
+    {/* On the TV the land is a layer of its own, so trains crossing it don't make all of it redraw. */}
+    {tracking && <svg className="sk-map sk-map-land" aria-hidden="true" viewBox={trackedView}><defs><pattern id={id + '-paper'} x="0" y="0" width="13" height="13" patternUnits="userSpaceOnUse"><path d="M1 5h1m6 6h1m4 -7h1" stroke="#4f593b" opacity=".13" /></pattern></defs>{drawing}</svg>}
     <svg ref={pan.svg} className="sk-map" role="img" aria-label={town ? town.name + ' street map' : atlas.name + ' regional atlas'}
       viewBox={tracking ? trackedView : pan.viewBox} {...(tracking ? {} : paint ? brush : pan.handlers)}>
-      <defs>
+      {!tracking && <defs>
         <pattern id={id + '-paper'} x="0" y="0" width="13" height="13" patternUnits="userSpaceOnUse"><path d="M1 5h1m6 6h1m4 -7h1" stroke="#4f593b" opacity=".13" /></pattern>
-      </defs>
-      {drawing}
+      </defs>}
+      {!tracking && drawing}
       {traffic && chart && <Traffic atlas={atlas} chart={chart} now={now} pace={traffic.pace} schedule={traffic.schedule} />}
+      {living?.sky !== undefined && !local && <Sky atlas={atlas} now={living.sky} width={width} height={height} id={id} />}
+      {living?.asking && <Rings at={point} now={now} />}
       <g pointerEvents="none">
         {[routePreview, route].map((journey, i) => journey && <g key={i}>
           <path d={itineraries[i]?.path} fill="none" stroke="#fff3d1" strokeWidth={i ? 8 : 6} strokeLinecap="round" opacity=".83" />
@@ -372,16 +392,18 @@ export function SeekMap({ atlas, town, position, route, now, people, others, sel
         })}
         {(people ? people : [{ id: 'group', name: 'Search party', color: '#a85138', avatar: '●' }]).map((p, i, all) => {
           const x = point.x + (i - (all.length - 1) / 2) * 16, y = point.y - (rideMode ? 24 : 10) - (i % 2) * 8;
+          const who = living?.players.find(q => q.id === p.id);
+          if (who) return <Counter key={p.id} p={who} x={point.x + (i - (all.length - 1) / 2) * 19} y={y - 2} hop={route && now >= route.depart && !rideMode ? Math.sin(now * 9 + i * 1.3) : 0} size={local ? 15 : 12} />;
           return <g key={p.id} className="sk-moving" style={{ transform: 'translate(' + x + 'px,' + y + 'px)' }}><circle cy="2" r="10.5" fill="#263c35" opacity=".48" /><circle r="9.3" fill={p.color} stroke="#fff1ce" strokeWidth="1.5" />
             <text className="sk-map-avatar" y="5">{p.avatar}</text><title>{p.name}</title></g>;
         })}
       </g>
-      {children}
-      <g transform={`translate(${width - 32} ${local ? 54 : 38})`} pointerEvents="none">
+      {typeof children === 'function' ? children(chart, xy) : children}
+      {!tracking && <g transform={`translate(${width - 32} ${local ? 54 : 38})`} pointerEvents="none">
         <circle r="16" fill="#efe5c5" stroke="#54726a" strokeWidth=".85" /><circle r="12.5" fill="none" stroke="#9e9779" strokeWidth=".6" />
         <path d="M0-13 4 0 0 12-4 0Z M-12 0-3-2 3-2 12 0 3 2-3 2Z" fill="#527568" opacity=".45" />
         <path d="M0-13 4 0 0-1-4 0Z" fill="#234844" /><text className="sk-map-elev" y="-20">N</text>
-      </g>
+      </g>}
     </svg>
   </div>;
 }

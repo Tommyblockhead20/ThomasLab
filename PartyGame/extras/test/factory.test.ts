@@ -266,13 +266,16 @@ test('two manual bots ship the opening sled and avoid recycling supply', () => {
   }
   assert(shipped >= 2, String(shipped));
 });
-test('station bots split parts of one order and ship on the live controller path', (t) => {
+test('station bots split parts of one order and ship on the live controller path', async (t) => {
   t.mock.timers.enable({ apis: ['Date', 'setTimeout'], now: 1000 });
   const room = new Room('TEST', { emitTo() {} }, false, 7);
   room.gameId = 'factory';
   for (let i = 0; i < 4; i++) room.addPlayer('Bot ' + i, null, true);
+  room.host('setGlobal', { rules: 'never' });
   room.start();
+  await Promise.resolve();
   const v = () => room.snapshot(null).view as FactoryView;
+  assert.equal(v().phase, 'layout', 'no tour when the rules are switched off');
   t.mock.timers.tick(18000);
   // The two parts of a cart can be worked in parallel at different tools.
   const f = floor(['a', 'b'], 1, 0, true);

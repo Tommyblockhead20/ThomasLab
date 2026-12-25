@@ -7,13 +7,16 @@ import type { Channel, Decision, HiderView, PublicCurse, PublicView, SeektopiaVi
 import type { GameViewProps } from '..';
 import { getNet } from '../../net';
 import { PhotoImage, PhotoPicker, SeekMap, SketchImage } from './Map';
+import { Found, Rumours, Trail } from './Living';
+import { townXY } from './atlas-geometry';
+import { Moments, Results, Tour, TourPhone } from './Show';
 
-const timestr = (seconds: number) => {
+export const timestr = (seconds: number) => {
   const n = Math.max(0, Math.ceil(seconds));
   return Math.floor(n / 60) + ':' + String(n % 60).padStart(2, '0');
 };
-const phaseTitle = { planning: 'Planning', hiding: 'Head start', regional: 'Regional search', local: 'Local search', reveal: 'Reveal' };
-const beforeSearch = (view: PublicView) => view.phase === 'planning' || view.phase === 'hiding';
+export const phaseTitle = { intro: 'How to play', planning: 'Planning', hiding: 'Head start', regional: 'Regional search', local: 'Local search', reveal: 'Reveal' };
+const beforeSearch = (view: PublicView) => view.phase === 'intro' || view.phase === 'planning' || view.phase === 'hiding';
 const channelTitle = { move: 'Travel', question: 'Questions', investigate: 'Objectives' };
 const allModes = Object.keys(MODES) as Mode[];
 type Act = (type: string, data?: unknown) => void;
@@ -23,7 +26,7 @@ const voteTo = (view: PublicView, text: string) => solo(view) ? text : 'Vote to 
 
 /** Game time at ~30 frames a second. Each server update is blended in over about a second instead of snapping,
  *  and small corrections never run the clock backwards, so moving pieces glide instead of jumping. */
-function useClock(view: PublicView, paused: boolean, fps = 30) {
+export function useClock(view: PublicView, paused: boolean, fps = 30) {
   const [time, setTime] = useState(view.now);
   const base = useRef({ at: performance.now(), now: view.now, rate: view.rate });
   const drift = useRef(0);
@@ -52,13 +55,13 @@ function useClock(view: PublicView, paused: boolean, fps = 30) {
 /** How often everything but the map refreshes: often enough for a countdown. */
 const PAGE_FPS = 4;
 /** The map keeps its own faster clock, so the page around it isn't redrawn with every step a train takes. */
-function LiveMap({ view, snap, fps = 24, ...props }: Omit<React.ComponentProps<typeof SeekMap>, 'now' | 'others' | 'atlas'> & { view: PublicView; snap: Snapshot; fps?: number }) {
+export function LiveMap({ view, snap, fps = 24, ...props }: Omit<React.ComponentProps<typeof SeekMap>, 'now' | 'others' | 'atlas'> & { view: PublicView; snap: Snapshot; fps?: number }) {
   const now = useClock(view, snap.paused, fps);
   const others = useMemo(() => view.others?.map(o => ({ ...o, people: snap.players.filter(p => o.seekers.includes(p.id)) })), [view.others, snap.players]);
   return <SeekMap {...props} atlas={view.atlas} others={others} now={now} />;
 }
-const PARTY_NAME = ['Lantern party', 'Compass party'];
-function spy(snap: Snapshot, view: PublicView) {
+export const PARTY_NAME = ['Lantern party', 'Compass party'];
+export function spy(snap: Snapshot, view: PublicView) {
   return snap.players.find(p => p.id === view.hider)?.name ?? 'The hider';
 }
 function party(snap: Snapshot, view: PublicView) { return snap.players.filter(p => view.seekers.includes(p.id)); }
@@ -253,7 +256,7 @@ function Questions({ view, now, act }: { view: PublicView; now: number; act?: Ac
   </section>;
 }
 
-const questionColor: Record<Category, string> = { Position: '#86b6bb', Terrain: '#acbc85', Routes: '#e9c488', Places: '#aa9fbf', Photos: '#c9b27a' };
+export const questionColor: Record<Category, string> = { Position: '#86b6bb', Terrain: '#acbc85', Routes: '#e9c488', Places: '#aa9fbf', Photos: '#c9b27a' };
 function QuestionWall({ view, now }: { view: PublicView; now: number }) {
   const current = view.pending?.question.id;
   const clue = view.clues.find(c => c.sketch);
@@ -304,24 +307,41 @@ function PartyBoard({ view, snap, now }: { view: PublicView; snap: Snapshot; now
   const destination = view.travel ? (view.town?.blocks ?? view.atlas.cells)[view.travel.to]?.name : undefined;
   const groupVotes = [...view.proposals.move, ...view.proposals.investigate].filter(p => p.voters.length > 0);
   const [overview, setOverview] = useState(false);
+  // The end of a round plays back the hider's journey before it goes into town.
+  const replay = view.result?.trail?.length ? (now - view.phaseStarted - .8) / 5.5 : 2, replaying = replay < 1.25;
+  const town = replaying ? undefined : view.town, hiding = view.phase === 'hiding' || view.phase === 'planning';
+  const spot = town && view.result ? townXY(town.blocks[view.result.spotId]) : null;
+  const hider = snap.players.find(p => p.id === view.hider);
   return <section className="sk-board">
         <div className="sk-board-foot">
-          <div className="sk-location"><small>{view.party !== undefined ? PARTY_NAME[view.party] + ' · ' + party(snap, view).map(p => p.name).join(', ') : view.travel ? 'Party en route' : 'Search party'}</small>
-            <b className="sk-public-stop">{view.travel ? place + ' → ' + destination : place}{view.party !== undefined && view.town ? ', ' + view.town.name : ''}</b>
+          <div className="sk-location"><small>{replaying ? 'The secret journey' : view.result ? 'Hiding spot' : view.party !== undefined ? PARTY_NAME[view.party] + ' · ' + party(snap, view).map(p => p.name).join(', ') : view.travel ? 'Party en route' : 'Search party'}</small>
+            <b className="sk-public-stop">{replaying ? 'Where did ' + spy(snap, view) + ' go?' : view.result ? view.result.spot + ', ' + view.result.settlement : view.travel ? place + ' → ' + destination : place}{view.party !== undefined && view.town ? ', ' + view.town.name : ''}</b>
             {view.travel && <small>{view.travel.name} · {now < view.travel.depart ? 'Leaves in ' + timestr(view.travel.depart - now) : 'Arrives in ' + timestr(view.travel.arrive - now)}</small>}
           </div>
           {!view.result && <button className="sk-map-mode" onClick={() => setOverview(!overview)}>{overview ? 'Follow party' : 'Map overview'}</button>}
         </div>
-        <LiveMap view={view} snap={snap} fps={30} town={view.town} position={view.position} route={view.travel} people={party(snap, view)}
-          notes={view.annotations} ruledOut={view.ruledOut} curse={mapCurse(view)} inspected={view.inspected} chosen={view.result?.spotId} traffic={{ pace: view.townSpeed, schedule: view.schedule }}
-          key={(view.town?.hexId ?? 'atlas') + (overview ? '/overview' : '/follow')} follow={view.result || overview ? undefined : view.town ? 1.25 : 1.85} layer={view.town ? 'transport' : 'atlas'} />
-        {view.town ? <StreetKey /> : <AtlasKey />}
+        <LiveMap view={view} snap={snap} fps={30} town={town} position={replaying ? view.atlas.start : view.position} route={view.travel} people={replaying ? [] : view.result ? view.result.found ? party(snap, view) : [] : party(snap, view)}
+          notes={view.result ? undefined : view.annotations} ruledOut={view.ruledOut} curse={mapCurse(view)} inspected={replaying ? undefined : view.inspected} chosen={town ? view.result?.spotId : undefined} traffic={{ pace: view.townSpeed, schedule: view.schedule }}
+          living={{ players: snap.players, sky: now - view.started, asking: !!view.pending && !view.pending.other }} look={spot}
+          key={town?.hexId ?? 'atlas'} follow={overview || replaying ? 1 : spot ? 2.1 : town ? 1.25 : hiding ? 1.35 : 1.85} layer={town ? 'transport' : 'atlas'}>
+          {(chart, xy) => <>
+            {view.phase === 'hiding' && <Rumours atlas={view.atlas} now={now} />}
+            {replaying && chart && <Trail trail={view.result!.trail} atlas={view.atlas} chart={chart} t={Math.max(0, Math.min(1, replay))} hider={hider} />}
+            {spot && hider && <Found p={hider} at={xy(view.result!.spotId)} since={now - view.phaseStarted - 7.6} />}
+          </>}
+        </LiveMap>
+        <Moments view={view} snap={snap} />
+        {town ? <StreetKey /> : <AtlasKey />}
         {!!groupVotes.length && <ul className="sk-public-votes">{groupVotes.map(p => <li key={p.key}><span>{p.label}</span><b>{p.voters.length}/{view.needed}</b></li>)}</ul>}
       </section>;
 }
 
 export function SeektopiaScreen({ snap, view: incoming }: GameViewProps) {
   const first = incoming as PublicView, boards = [first, ...first.split ?? []];
+  if (first.tour) return <Tour view={first} snap={snap} />;
+  return <Search first={first} boards={boards} snap={snap} />;
+}
+function Search({ first, boards, snap }: { first: PublicView; boards: PublicView[]; snap: Snapshot }) {
   // The side panel goes with whichever party is searching a town.
   const view = boards.find(v => v.town) ?? first;
   const now = useClock(first, snap.paused, PAGE_FPS);
@@ -330,7 +350,7 @@ export function SeektopiaScreen({ snap, view: incoming }: GameViewProps) {
     <header className="sk-tv-head">
       <div className="sk-title-line">
         <div className="sk-kicker">Round {view.round} of {view.rounds}<span>{phaseTitle[view.phase]}</span></div>
-        <h1>{boards.length === 1 && view.town?.name || view.atlas.name}</h1>
+        <h1>{boards.length === 1 && !(view.result && now - view.phaseStarted < 7.7) && view.town?.name || view.atlas.name}</h1>
       </div>
       <div className="sk-time-block">
         <small>{view.phase === 'planning' ? spy(snap, view) + ' is planning' : view.phase === 'hiding' ? spy(snap, view) + ' is hiding' : 'Round time'}</small>
@@ -341,7 +361,7 @@ export function SeektopiaScreen({ snap, view: incoming }: GameViewProps) {
     <div className="sk-tv-layout">
       <div className="sk-boards">{boards.map((v, i) => <PartyBoard key={i} view={v} snap={snap} now={now} />)}</div>
       <aside className="sk-dispatch">
-        {view.result ? <><Scores view={view} snap={snap} /><button onClick={() => void getNet().host('advance')}>{view.round === view.rounds ? 'Show final standings' : 'Start next round'}</button></> : <>
+        {view.result ? <><Results view={view} snap={snap} /><button onClick={() => void getNet().host('advance')}>{view.round === view.rounds ? 'Show final standings' : 'Start next round'}</button></> : <>
           {view.pending ? <div className="sk-live-clue" aria-live="polite"><small>Question in play</small><QuestionStatus view={view} now={now} /></div> :
             latest && <article className="sk-live-clue" aria-live="polite"><small>Latest answer</small><p>{latest.question}</p><strong>{answerText(latest)}</strong>
               <span>Asked at {latest.at}{latest.reference ? ' · ' + latest.reference : ''}</span>
@@ -844,6 +864,10 @@ type Tab = 'map' | 'questions' | 'desk' | 'hand';
 export function SeektopiaPhone({ snap, view: incoming }: GameViewProps) {
   const view = incoming as SeektopiaView;
   const hidden = view.private;
+  if (view.tour) return <TourPhone view={view} />;
+  return <Board snap={snap} view={view} hidden={hidden} />;
+}
+function Board({ snap, view, hidden }: { snap: Snapshot; view: SeektopiaView; hidden?: HiderView }) {
   const now = useClock(view, snap.paused, PAGE_FPS);
   const [tab, setTab] = useState<Tab>('map');
   const [error, setError] = useState('');

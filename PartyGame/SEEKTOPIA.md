@@ -19,6 +19,10 @@ The launcher installs the existing pack dependencies if needed and builds the ga
 
 To use a different port, set `PARTY_PORT` in CMD before launching. If Windows picks a VPN or the wrong network adapter, set `SEEKTOPIA_LAN_HOST` to the PC’s IPv4 address on the phone’s network and relaunch. You can also open the shared screen directly at that address.
 
+## Opening tour
+
+The first time the game is played in a session, Margo explains it over the match's own map: `game/shared/seektopia-tour.ts` has the steps and `game/src/games/seektopia/Show.tsx` plays them. The same file has the banners for questions, answers and curses, and the end of a round. `Living.tsx` has the sky, town lights and the playback of the hider's route.
+
 ## First game
 
 1. **Plan and hide.** You have 30 seconds to preview routes before the two-minute head start. Once travel opens, the hider takes a private route to a marked settlement and establishes a hiding zone.

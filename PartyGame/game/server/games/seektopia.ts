@@ -7,7 +7,9 @@ import { answer, answerOptions, LOCAL_QUESTIONS, makePhoto, makePool, makeRhymeO
 import { CARD_SPECS, cardFloor, cardValue, CHECK_IN, CLIMB, CURSES, DICE_STEP, WALK_ROLL_SPEEDS, type Card, type CardSpec, type CurseDef, type CurseEffect } from '../../shared/seektopia-cards';
 import { botDumb } from '../framework/bots';
 import { HiderBrain, SeekerBrain, type BotHost } from './seektopia-bots';
-import type { Annotation, Channel, Decision, HiderView, Phase, Proposal, PublicView, RecordClue, RoundResult, SeektopiaView } from '../../shared/seektopia-view';
+import { seektopiaTour, type TourStep } from '../../shared/seektopia-tour';
+import type { NarrationCue } from '../../shared/types';
+import type { Annotation, Channel, Decision, HiderView, Phase, Proposal, PublicView, RecordClue, RoundResult, SeektopiaView, TourView } from '../../shared/seektopia-view';
 
 const channels: Channel[] = ['move', 'question', 'investigate'];
 const modes = Object.keys(MODES) as Mode[];
@@ -47,6 +49,12 @@ interface Draw { cards: Card[]; keep: number; until: number; pausedAt?: number }
 interface Metrics {
   questions: Record<string, number>; transport: Record<string, number>; cards: Record<string, number>;
   curses: Record<string, number>; votingDelays: number[]; settlements: number;
+}
+
+/** The same journey on a different clock. */
+function squeeze(route: Route, start: number, seconds: number): Route {
+  const from = route.legs[0]?.start ?? route.depart, k = seconds / Math.max(.01, route.arrive - from), at = (t: number) => start + Math.max(0, t - from) * k;
+  return { ...route, depart: start, arrive: start + seconds, legs: route.legs.map(l => ({ ...l, start: at(l.start), end: at(l.end) })) };
 }
 
 export class Seektopia implements Game {
@@ -89,6 +97,7 @@ export class Seektopia implements Game {
   private hiddenAt: number;
   private hideArrival: Mode = 'walk';
   private hiddenReached: { id: number; mode: Mode }[] = [];
+  private trail: RoundResult['trail'] = [];
   private reachable: number[] = [];
   private reachChecked = 0;
   private hidingJourney: Journey | null = null;
@@ -174,7 +183,68 @@ export class Seektopia implements Game {
     this.atlas = makeAtlas(Number(ctx.settings.atlasSeed) || ctx.rng.int(2 ** 31), this.scale, this.topology, this.density);
     this.start = this.position = this.hiddenAt = this.atlas.start;
     this.begin();
+    this.tourSteps = seektopiaTour(this.atlas.name);
+    const seconds = ctx.introSeconds?.(this.tourSteps.reduce((a, s) => a + s.secs, 0)) ?? 0;
+    if (seconds) this.startTour(seconds);
+    else { this.open(); this.arm(); }
+  }
+
+  // ---------- the opening tour ----------
+  private tourSteps: TourStep[];
+  private tour: TourView | null = null;
+  private startTour(seconds: number) {
+    this.phase = 'intro';
+    this.timerEnd = null;
+    this.ctx.fixedTimer(seconds, () => this.endTour());
+    // The narrator waits for the game to exist.
+    queueMicrotask(() => this.tourStep(0));
+  }
+  private endTour() {
+    if (this.phase !== 'intro' || this.dead) return;
+    this.tour = null;
+    this.begin();
+    this.open();
     this.arm();
+    this.ctx.update();
+  }
+  private tourStep(k: number) {
+    if (this.phase !== 'intro' || this.dead) return;
+    const { say, at, title, secs } = this.tourSteps[k], now = this.time(), real = secs * this.rate;
+    const ride = at === 'hide' || at === 'seek' ? this.exampleRide(at === 'hide' ? 0 : 1, now, real) : null;
+    this.tour = { step: k, steps: this.tourSteps.length, at, title, say, route: ride, radius: 5 };
+    this.stageStart = now;
+    if (at === 'town') {
+      const cell = this.atlas.cells.filter(c => c.eligible).sort((a, b) => (a.settlement === 'large town' ? 0 : 1) - (b.settlement === 'large town' ? 0 : 1))[0];
+      const town = makeTown(this.atlas, cell), from = town.entrance;
+      const spots = town.blocks.filter(b => b.hiding).map(b => ({ b, route: townRoute(town, from, b.id, now, this.townSpeed) })).filter(x => x.route);
+      const pick = spots.sort((a, b) => Math.abs(a.route!.legs.length - 5) - Math.abs(b.route!.legs.length - 5))[0];
+      if (pick) this.tour = { ...this.tour, town, block: pick.b.id, route: squeeze(pick.route!, now + real * .15, real * .65) };
+    }
+    this.ctx.narrate(k ? say : 'Welcome to Seektopia. ' + say, k === 0);
+    this.ctx.update();
+    if (k + 1 < this.tourSteps.length) this.ctx.after(secs * 1000, () => this.tourStep(k + 1));
+  }
+  /** Somewhere a few stops away on a train, boat or coach, with the timetable hurried up to fit the telling. */
+  private exampleRide(nth: number, now: number, seconds: number): Route | null {
+    const rides = (['train', 'canal', 'coach', 'ferry'] as Mode[]).flatMap(mode => this.atlas.cells.filter(c => c.eligible)
+      .map(c => this.routes(this.start, mode)(c.id, now, this.schedule)).filter((r): r is Route => !!r && r.legs.length >= 3 && r.legs.length <= 9)
+      .sort((a, b) => b.legs.length - a.legs.length).slice(0, 1));
+    const ride = rides[nth] ?? rides[0];
+    return ride ? squeeze(ride, now + seconds * .12, seconds * .7) : null;
+  }
+
+  // ---------- commentary ----------
+  private quietUntil = 0;
+  private late = false;
+  private say(text: string, cue?: NarrationCue, quiet = 0) {
+    if (this.clock() < this.quietUntil) return;
+    this.ctx.narrate(text, false, cue);
+    this.quietUntil = this.clock() + quiet * 1000;
+  }
+  private open() {
+    this.late = false;
+    this.quietUntil = 0;
+    this.say(this.round ? `Round ${this.round + 1}! ${this.ctx.name(this.hider)}, it’s your turn to hide.` : `${this.ctx.name(this.hider)} hides first. Have a look at the map while you can!`, this.round && this.round + 1 === this.order.length ? 'last' : undefined);
   }
 
   private clock() { return this.ctx.now?.() ?? Date.now(); }
@@ -281,6 +351,7 @@ export class Seektopia implements Game {
     this.position = this.hiddenAt = this.start;
     this.seekArrival = this.hideArrival = 'walk';
     this.hiddenReached = [];
+    this.trail = [];
     this.previous = this.settlement = this.chosen = null;
     this.journey = this.hidingJourney = this.localJourney = null;
     this.town = this.visit = null;
@@ -421,6 +492,7 @@ export class Seektopia implements Game {
     }
     this.note('Entered ' + this.visit.name + ' at ' + this.visit.blocks[this.position].name + '.');
     this.ctx.sfx('open');
+    this.say(`They’re going into ${this.visit.name}. Is this the one?`, 'talk');
     if (this.inHidingTown && this.position === this.chosen) this.reveal(now, true);
   }
   private leaveTown(now: number) {
@@ -438,6 +510,7 @@ export class Seektopia implements Game {
     this.botVisited.clear();
     this.pool = this.regionalPool;
     this.note('Left town for the open map.');
+    this.say('Back out on the road.', undefined, 4);
   }
   private reveal(now: number, found: boolean) {
     this.freezeHider();
@@ -456,7 +529,7 @@ export class Seektopia implements Game {
     this.phaseSeq++;
     this.stageStart = now;
     this.cap = null;
-    this.timerEnd = now + 15;
+    this.timerEnd = now + 22;
     this.pending = null;
     // An unanswered question cannot confer a last-second reward. Already-earned draws can still be kept.
     this.finalizeReward(now);
@@ -467,7 +540,7 @@ export class Seektopia implements Game {
     const bonus = this.hand.filter(c => c.kind === 'time').map(c => c.seconds === undefined ? { ...c, seconds: DICE_STEP * (this.ctx.rng.int(6) + 1) } : c);
     const score = hiding + total + bonus.reduce((sum, c) => sum + c.seconds!, 0);
     this.result = { hider: this.hider, settlement: this.town!.name, spot: this.town!.blocks[this.chosen!].name, spotId: this.chosen!,
-      hiding, regional: total - local, local, total, bonus, score, found,
+      hiding, regional: total - local, local, total, bonus, score, found, trail: this.trail,
       ...(split && found ? { party, finders, finderBonus: FINDER_BONUS } : {}),
     };
     this.joinParties();
@@ -484,7 +557,10 @@ export class Seektopia implements Game {
     this.payFinders();
     this.ctx.sfx(found ? 'win' : 'lose');
     this.ctx.narrate(found ? 'Found! ' + this.ctx.name(this.hider) + ' was hiding at ' + this.result.spot + ', in ' + this.result.settlement + '.' :
-      'Nobody found ' + this.ctx.name(this.hider) + '! They were at ' + this.result.spot + ', in ' + this.result.settlement + '.', true, found ? 'caught' : 'escaped');
+      'Nobody found ' + this.ctx.name(this.hider) + '! So, where were they?', true, found ? 'caught' : undefined);
+    // The TV plays the hider's journey back first, so where it ends is not given away.
+    const seq = this.phaseSeq, there = `At ${this.result.spot}, in ${this.result.settlement}!`;
+    if (!found) this.ctx.after(7800 / Math.min(4, this.rate), () => { if (this.phase === 'reveal' && this.phaseSeq === seq && !this.dead) this.ctx.narrate(there, false, 'escaped'); });
     this.note(found ? 'Found at ' + this.result.spot + '!' : 'Time ran out. The hider slipped the net.');
   }
   /**
@@ -514,6 +590,7 @@ export class Seektopia implements Game {
     if (next >= 0) {
       this.round = next;
       this.begin();
+      this.open();
       return;
     }
     this.finishMatch();
@@ -637,6 +714,7 @@ export class Seektopia implements Game {
     if (!walking) this.startAnswer(now);
     else this.resumeDraw(now);
     this.ctx.sfx('select');
+    this.say(rerolled ? `Swapped! Now it’s: ${question.text}` : question.text);
     if (!walking) this.ctx.sfx('open', this.hider);
     if (question.rule === 'name-rhyme') {
       const candidates = this.atlas.cells.filter(cell => cell.eligible && cell.id !== this.start);
@@ -698,6 +776,9 @@ export class Seektopia implements Game {
       this.addClue(q, pending.origin, { ...clue, later: pending.later, reference: questionReference(q, this.sites, from, this.distance, later) });
     }
     if (!vetoed) this.draws.push(pending.reward);
+    const said = this.clues[0];
+    if (vetoed) this.say('Vetoed! No answer for you.', 'nobody');
+    else if (!message) this.say(said.photo ? 'There’s a photo in. Have a good look!' : said.rhymeWords ? `It rhymes with one of these: ${said.rhymeWords.join(', ')}.` : said.sketch ? 'A sketch, straight from the hider.' : said.text, 'good');
     this.pending = null;
     this.ctx.sfx(vetoed ? 'buzz' : 'correct');
     this.tentative.answer = this.tentative.crop = undefined;
@@ -909,6 +990,7 @@ export class Seektopia implements Game {
       if (!continuing) this.rollWalkSpeed(this.journey);
       count(this.metrics.transport, route.mode);
       this.logTrip(route, now, this.local ? 'local' : 'regional');
+      if (!this.local && !continuing) this.say(`Off to ${this.atlas.cells[d.to].name} by ${MODES[route.mode].name.toLowerCase()}.`.replace('by walk.', 'on foot.').replace('by horseback', 'on horseback'), undefined, 8);
     } else if (d.kind === 'stop' && d.at !== undefined) {
       const route = this.journey!.route;
       const i = this.local ? route.legs.findIndex(l => l.to === d.at && l.end > now) : this.laterStop(d.at, now);
@@ -937,6 +1019,7 @@ export class Seektopia implements Game {
         this.draws.push(reward);
         this.nextDraw(now);
         this.addClue(q, this.position, { rejected: true, text: 'The hider isn’t in ' + this.visit!.name + '.' });
+        this.say(`Wrong town! ${this.ctx.name(this.hider)} isn’t in ${this.visit!.name}.`, 'nobody');
         return;
       }
       this.startQuestion(q, this.position, now, reward);
@@ -1192,6 +1275,7 @@ export class Seektopia implements Game {
     if (!hit.includes(true)) return;
     count(this.metrics.curses, def.id + ':cast');
     this.note('Curse cast · ' + def.name + '.');
+    this.say(`A curse! ${def.name}. ${def.text}`, 'lose');
     this.ctx.sfx('sting');
   }
   private activateCurse(def: CurseDef, plan: ReturnType<Seektopia['cursePlan']>, now: number) {
@@ -1236,6 +1320,7 @@ export class Seektopia implements Game {
     this.ctx.sfx('open', this.hider);
   }
   private tick(now: number) {
+    if (this.phase === 'intro') return false;
     if (this.phase === 'planning') {
       if (now < this.timerEnd!) return false;
       this.startHiding(this.timerEnd!);
@@ -1250,6 +1335,7 @@ export class Seektopia implements Game {
       const left = Math.ceil(this.timerEnd! - now);
       if (left <= 5 && left > 0 && left !== this.counted) this.ctx.sfx(left <= 3 ? 'tock' : 'tick');
       this.counted = left;
+      if (left <= 30 && !this.late && this.hidingSeconds > 45) { this.late = true; this.say(`Thirty seconds, ${this.ctx.name(this.hider)}! Find a bed!`); }
     }
     const deal = this.deal;
     for (let i = 0; i < this.teams; i++) {
@@ -1261,6 +1347,7 @@ export class Seektopia implements Game {
       while (j.route.legs[j.next]?.end <= Math.min(now, this.timerEnd!)) {
         this.hiddenAt = j.route.legs[j.next++].to;
         const leg = j.route.legs[j.next - 1];
+        this.trail.push({ mode: j.route.mode, from: leg.from, to: leg.to, ...(leg.line ? { line: leg.line } : {}) });
         const stop = leg.stop ?? canDisembark(this.atlas.cells[this.hiddenAt], j.route.mode);
         if (stop && this.canHide(this.hiddenAt)) this.hiddenReached.push({ id: this.hiddenAt, mode: j.route.mode });
         privateChanged = true;
@@ -1441,6 +1528,7 @@ export class Seektopia implements Game {
   }
   action(id: string, type: string, data: any) {
     check(this.ctx.ids().includes(id) && !this.dead, 'The game is over.');
+    check(this.phase !== 'intro', 'Not yet. Watch the TV.');
     const now = this.time();
     if (this.tick(now)) this.ctx.update();
     check(!this.dead && this.phase !== 'reveal', 'The round is over.');
@@ -1465,7 +1553,7 @@ export class Seektopia implements Game {
     } else throw new GameError('That action belongs to the hider.');
   }
   private hiderAction(type: string, data: any, now: number) {
-    check(this.phase !== 'planning', 'Travel opens when the head start begins.');
+    check(this.phase !== 'planning' && this.phase !== 'intro', 'Travel opens when the head start begins.');
     if (type === 'hideReady') {
       // Settled in with time to spare: the search can start now.
       check(this.phase === 'hiding' && this.settlement !== null, 'Pick your hiding town first.');
@@ -1570,6 +1658,7 @@ export class Seektopia implements Game {
     const times = targetTimes[this.scale - 2];
     const now = this.time();
     return {
+      ...(this.tour ? { tour: this.tour } : {}),
       phase: this.phase, phaseSeq: this.phaseSeq, round: this.round + 1, rounds: this.order.length, hider: this.hider, seekers: this.seekers, needed: this.needed,
       ...(this.teams > 1 ? { party: this.at, others: this.otherParties() } : {}),
       atlas: this.atlas, ...(this.local && this.visit ? { town: this.visit } : {}), position: this.position, travel: this.journey?.route ?? null,
@@ -1619,7 +1708,8 @@ export class Seektopia implements Game {
   /** Host "Skip ahead": straight to whatever comes next. During a search that ends the round, with the hider safe. */
   advance() {
     const now = this.time();
-    if (this.phase === 'reveal') this.nextRound();
+    if (this.phase === 'intro') { this.ctx.clearTimer(); this.endTour(); }
+    else if (this.phase === 'reveal') this.nextRound();
     else if (this.phase === 'planning') this.startHiding(now);
     else if (this.phase === 'hiding') this.startRegional(now);
     else this.reveal(now, false);
@@ -1638,6 +1728,7 @@ export class Seektopia implements Game {
   dispose() { this.dead = true; this.tickCancel?.(); }
   onLeave(id: string) {
     if (this.dead) return;
+    if (this.phase === 'intro') { this.ctx.clearTimer(); this.endTour(); }
     if (this.ctx.ids().length < 2) this.finishMatch();
     else if (id === this.hider && this.phase !== 'reveal') {
       this.nextRound();
@@ -1665,7 +1756,7 @@ export class Seektopia implements Game {
   botAct(id: string) {
     if (botDumb(this.ctx.global)) { this.dumbBotAct(id); return; }
     const now = this.time();
-    if (this.phase === 'reveal' || this.phase === 'planning') return;
+    if (this.phase === 'reveal' || this.phase === 'planning' || this.phase === 'intro') return;
     if (id === this.hider) {
       try { this.as(this.pending?.party ?? this.nearest(), () => this.hiderBrain.act(now)); } catch (e) { if (!(e instanceof GameError)) throw e; }
       return;
@@ -1692,7 +1783,7 @@ export class Seektopia implements Game {
   private dumbBotAct(id: string) { this.as(id === this.hider ? 0 : this.partyOf(id), () => this.dumbBot(id)); }
   private dumbBot(id: string) {
     const now = this.time();
-    if (this.phase === 'planning') return;
+    if (this.phase === 'planning' || this.phase === 'intro') return;
     if (this.phase === 'hiding') {
       if (id === this.hider && this.settlement === null && !this.hidingJourney) {
         if (this.canHide(this.hiddenAt)) this.hiderAction('hideLock', null, now);

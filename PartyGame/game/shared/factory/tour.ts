@@ -4,7 +4,7 @@ export type TourSpot = 'orders' | 'timber' | 'saw' | 'belt' | 'dock' | 'crews' |
 export interface TourStep { at: TourSpot; title: string; say: string; secs: number; act?: string[][] }
 export function factoryTour(days: boolean): TourStep[] {
   return [
-    { at: 'orders', title: 'Take an order', secs: 7, say: 'Customers want toys. This one wants a sled, and the card shows every part it needs.' },
+    { at: 'orders', title: 'Take an order', secs: 13, say: 'Customers want toys. This one wants a sled, and the card shows every part it needs.' },
     { at: 'phones', title: 'Walk', secs: 5, say: 'Tap a place on your phone, and your worker walks there.', act: [['walk>Timber', 'pick>Timber']] },
     { at: 'saw', title: 'Make a part', secs: 8, say: 'Put the timber in the saw, and do the job on your phone. You can only carry one thing at a time.', act: [['walk>Saw', 'place', 'run>chassis', 'pick>chassis']] },
     { at: 'belt', title: 'Build the toy', secs: 9, say: 'Finished parts go on a belt. Once they’re all there, run it.', act: [['walk>Left belt', 'place', 'build'], ['walk>Left belt out']] },
