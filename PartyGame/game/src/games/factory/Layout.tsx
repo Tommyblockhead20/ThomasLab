@@ -1,9 +1,9 @@
 import { useRef, useState, type PointerEvent } from 'react';
 import type { FactoryView } from '../../../server/games/factory';
-import { direction, layoutKey, readLayout, machinesFor, name, perkInfo, recipes, type Floor, type Layout } from '../../../shared/factory/sim';
+import { direction, layoutKey, readLayout, machinesFor, name, type Layout } from '../../../shared/factory/sim';
 import { activePieces, cellsOf, layoutProblem, span, COLS, ROWS, type Piece } from '../../../shared/factory/travel';
 import { getNet } from '../../net';
-import { PerkIcon } from './Items';
+import { Shop } from './Shop';
 import { Tomorrow } from './Break';
 
 type Props = { v: FactoryView; names: Record<string, string>; time: string; lag?: number };
@@ -249,50 +249,6 @@ function MapView({
   );
 }
 
-/** Upgrades a crew already owns, as one short line. */
-function owned(f: Floor) {
-  return [...(f.line ? [recipes[f.line].label + ' line'] : []), ...f.perks.map((k) => perkInfo(k).title)].join(' · ');
-}
-/** Next day mode: tonight's three upgrade cards for one crew. Each player taps one; the most votes wins. */
-export function PerkCards({ v, f, n, host, lag }: { v: FactoryView; f: Floor; n: number; host: boolean; lag?: number }) {
-  const cards = v.perkOffers[n] ?? [];
-  const votes = v.perkVotes[n] ?? {};
-  const me = getNet().state.snap?.you?.id;
-  const colors = getNet().state.snap?.players;
-  const [error, setError] = useState('');
-  if (!cards.length) return null;
-  async function pick(key: string) {
-    setError('');
-    try {
-      if (lag) await new Promise((done) => setTimeout(done, lag));
-      await getNet().act('factory:perk', { match: v.match, key });
-    } catch (e) {
-      setError((e as Error).message);
-    }
-  }
-  return (
-    <div className="tw-perks">
-      <small>{owned(f) ? 'Already yours: ' + owned(f) : host ? 'Tomorrow’s upgrade' : ''}</small>
-      <div className="tw-perk-row">
-        {cards.map((key) => {
-          const info = perkInfo(key);
-          const voters = Object.keys(votes).filter((id) => votes[id] === key);
-          return (
-            <button key={key} disabled={host} aria-pressed={me ? votes[me] === key : false} onClick={() => void pick(key)}>
-              <PerkIcon perk={key} />
-              <b>{info.title}</b>
-              <span>{info.text}</span>
-              <div className="tw-votes" aria-label={`${voters.length} votes`}>
-                {voters.map((id) => <i key={id} style={{ background: colors?.find((p) => p.id === id)?.color ?? '#ffd05a' }} />)}
-              </div>
-            </button>
-          );
-        })}
-      </div>
-      {error && <small role="alert">{error}</small>}
-    </div>
-  );
-}
 /** Everyone taps this to end a planning phase early; the timer still runs for anyone who doesn't. */
 export function SkipVote({ v, lag }: { v: FactoryView; lag?: number }) {
   const me = getNet().state.snap?.you?.id;
@@ -359,9 +315,8 @@ export function WorkshopSetup({ v, names, time, lag }: Props) {
               </strong>
               {v.phase === 'break' && !host && (
                 <>
-                  <h3 className="tw-step">1. Vote for an upgrade</h3>
-                  <PerkCards v={v} f={f} n={n} host={host} lag={lag} />
-                  <h3 className="tw-step">2. Arrange tomorrow’s workshop</h3>
+                  <Shop v={v} f={f} n={n} host={host} lag={lag} />
+                  <h3 className="tw-step">Tomorrow’s workshop</h3>
                   <Tomorrow v={v} compact />
                 </>
               )}

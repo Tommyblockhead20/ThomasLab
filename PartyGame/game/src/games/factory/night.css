@@ -1,0 +1,84 @@
+/* The passing day, the night shop and the opening tour. `--sun` runs 0 to 1 from opening to closing time. */
+.host.game-factory.stage-playing:has(.tw-theatre) { transition: background 2s; }
+.host.game-factory.stage-playing:has(.phase-shift) { background: radial-gradient(ellipse at 50% 45%, #3b5a72, #14263a 80%); }
+.host.game-factory.stage-playing:has(.phase-break, .phase-vote) { background: radial-gradient(circle at 24% 3.4%, #fff6d6 0 1.2vw, #fff6d633 1.3vw 2.1vw, transparent 2.3vw), radial-gradient(1px 1px at 12% 5%, #fff, transparent), radial-gradient(2px 2px at 27% 2%, #fff, transparent), radial-gradient(1px 1px at 71% 4%, #fff, transparent), radial-gradient(2px 2px at 88% 6%, #fff, transparent), linear-gradient(#0a1130, #1b2750 70%); }
+.tw-theatre .tw-floor { position: relative; }
+.tw-theatre .tw-floor::before { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; background: linear-gradient(#ff8c42aa, #ff5f6d33 40%, transparent 65%); opacity: calc((var(--sun) - .62) * 2.2); transition: opacity 2s; }
+.tw-theatre .tw-floor.tw-closed { background: linear-gradient(#17274d, #101a33); }
+.tw-theatre .tw-floor.tw-closed::before { opacity: 0; }
+.tw-theatre .tw-floor.tw-closed .tw-sign { opacity: 0; }
+.tw-sign { transition: opacity .6s; }
+.tw-marquee em { font-style: normal; }
+.tw-gain.bad { background: #ff8e7a; }
+.tw-owned { position: absolute; z-index: 2; left: .3em; bottom: .2em; display: flex; gap: .25em; padding: .2em .4em; border-radius: .6em; background: #0e1b2ab0; }
+
+/* upgrade pictures: a machine with a badge, or one drawing */
+.tw-perk-icon { position: relative; display: inline-grid; place-items: center; width: 2.1em; height: 1.75em; flex: none; }
+.tw .tw-perk-icon svg { width: 100%; height: 100%; padding: 0; background: none; border-radius: 0; }
+.tw .tw-perk-icon .tw-machine-icon { width: 1.5em; height: 1.5em; padding: .12em; border-radius: 50%; background: #35506a; justify-self: start; align-self: end; }
+.tw .tw-perk-icon .tw-machine-icon + svg { position: absolute; right: -.1em; top: -.25em; width: 1.5em; height: 1.25em; }
+.tw-owned .tw-toy { width: 2.1em; height: 1.7em; }
+.tw-gear { width: 1.05em; height: 1.05em; vertical-align: -.16em; }
+
+/* the shop */
+.tw-shop { display: grid; gap: .4em; min-width: 0; }
+.tw-purse { display: flex; align-items: center; gap: .3em .8em; flex-wrap: wrap; }
+.tw-purse b { display: inline-flex; align-items: center; gap: .2em; font-size: 1.7em; line-height: 1; color: #ffe08a; animation: tw-purse .35s cubic-bezier(.2,1.7,.5,1); }
+@keyframes tw-purse { from { transform: scale(1.35); } }
+.tw-purse small { padding: .15em .6em; border-radius: 99px; background: #ffffff1c; font-weight: 700; }
+.tw-had { margin-left: auto; display: flex; gap: .3em; opacity: .9; }
+.tw-had .tw-toy { width: 2.1em; height: 1.75em; }
+.tw-shelves { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .5em; }
+.tw-shelf { --tone: #6fc3ff; display: grid; grid-auto-rows: 1fr; grid-template-rows: auto; gap: .4em; align-content: start; }
+.tw-shelf.shelf-crew { --tone: #8ce37a; } .tw-shelf.shelf-shop { --tone: #ff9ac2; }
+.tw-shelf h4 { margin: 0; padding-bottom: .15em; font-size: .92em; color: var(--tone); border-bottom: 3px solid var(--tone); text-align: left; }
+.tw .tw-shelf button { position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr); align-content: start; align-items: center; gap: .1em .45em; margin: 0; padding: .45em .55em; text-align: left; font: inherit; line-height: 1.2; color: #f4f8ff; border: 2px solid color-mix(in srgb, var(--tone) 55%, transparent); border-radius: .7em; background: linear-gradient(160deg, color-mix(in srgb, var(--tone) 20%, #14233c), #111c31); box-shadow: 0 .2em 0 #070d1b; animation: tb-rise .45s both; transition: opacity .3s, transform .2s, background .3s; }
+.tw-shelf:nth-child(2) button { animation-delay: .1s; } .tw-shelf:nth-child(3) button { animation-delay: .2s; }
+.tw-shelf button > b { padding-right: 2.2em; font-size: 1em; }
+.tw-shelf button > span:not(.tw-perk-icon) { grid-column: 1 / -1; font-size: .84em; color: #d3deee; }
+.tw-shelf button > .tw-toy { width: 2.1em; height: 1.75em; }
+.tw-cost { position: absolute; top: .35em; right: .5em; display: inline-flex; align-items: center; gap: .12em; font-style: normal; font-weight: 900; color: #ffe08a; }
+.tw .tw-shelf button.short { opacity: .5; filter: saturate(.5); }
+.tw .tw-shelf button[aria-pressed='true'] { opacity: 1; border-color: #ffd05a; background: linear-gradient(160deg, #5c4a17, #2a2416); }
+.tw-shelf button[aria-pressed='true'] .tw-cost { display: none; }
+.tw-shelf button em { position: absolute; right: .4em; top: .35em; padding: .1em .6em; border-radius: 99px; font-style: normal; font-weight: 900; font-size: .8em; color: #14202e; background: var(--by); animation: tb-stamp .35s cubic-bezier(.2,1.8,.5,1) both; }
+.is-tv .tw-shelf button:disabled, .tw-theatre .tw-shelf button:disabled:not(.short) { opacity: 1; }
+.tw-theatre .tw-shop { padding: .3em .2em .1em; font-size: .9em; }
+/* phone: one shelf under the other */
+.tw-design:not(.is-tv) .tw-shop { font-size: 16px; }
+.tw-design:not(.is-tv) .tw-purse { position: sticky; top: 0; z-index: 4; padding: 6px 0; background: #14233a; }
+.tw-design:not(.is-tv) .tw-shelves { grid-template-columns: 1fr; }
+.tw-design:not(.is-tv) .tw-shelf button { min-height: 72px; padding: 10px 12px; }
+
+/* closing time, over the darkened floors */
+.tb-closing { position: absolute; inset: 0 -1vw; z-index: 6; height: auto; padding: 0 3vw; background: #0a1430d0; animation: tb-closing 8.4s both; pointer-events: none; }
+@keyframes tb-closing { 0% { opacity: 0; } 5%, 92% { opacity: 1; } 100% { opacity: 0; } }
+/* a new day */
+.tb-day { overflow: hidden; background: linear-gradient(#ffb56bdd, #ff8f70cc 45%, #1b3350ee); inset: 0 -1vw; }
+.tb-day h1 { color: #fff; text-shadow: 0 .06em 0 #b4482f; z-index: 1; } .tb-day h2 { margin: 0; color: #fff6d6; z-index: 1; }
+.tb-sun { position: absolute; left: 50%; top: 46%; width: calc(var(--u) * 46); aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle, #fff3b8 0 46%, #ffe08a66 47% 60%, transparent 61%); animation: tb-sun 2.4s cubic-bezier(.2,.8,.3,1) both; }
+@keyframes tb-sun { from { transform: translate(-50%, 60%); } to { transform: translate(-50%, -62%); } }
+.tb-day section { --crew: #74e1bf; width: calc(var(--u) * 34); padding: .8em 1em; border-radius: 1em; border: 3px solid var(--crew); background: #142638f0; animation: tb-rise .5s .3s both; z-index: 1; }
+.tb-day section.crew1 { --crew: #ffab79; }
+.tb-day section > small { color: var(--crew); font-weight: 900; font-size: 1.1em; }
+.tb-day section p { all: unset; display: flex; align-items: center; gap: .7em; padding: .35em 0; animation: tb-rise .4s both; }
+.tb-day section p b { font-size: 1.2em; }
+.tb-day section :is(.tw-perk-icon, .tw-toy) { width: 2.7em; height: 2.2em; background: none; }
+
+/* the tour: what the host is talking about lights up */
+.tw-dots { display: inline-flex; gap: .4em; }
+.tw-dots i { width: .7em; height: .7em; border-radius: 50%; background: #ffffff33; transition: background .3s, transform .3s; }
+.tw-dots i.on { background: #ffd05a; transform: scale(1.2); }
+.phase-intro .tw-marquee b { font-size: 2em; animation: tb-drop .45s cubic-bezier(.2,1.5,.5,1) both; }
+.phase-intro .tw-sign { opacity: .25; }
+.phase-intro .tw-order { opacity: .45; transition: opacity .3s; }
+.tour-orders .tw-order, .tour-dock .tw-order { opacity: 1; animation: tw-point 1s ease-in-out infinite; }
+.tour-phones .tw-timber, .tour-saw .tw-saw, .tour-belt :is(.tw-bench-0, .tw-belt-in-0), .tour-dock :is(.tw-dock, .tw-belt-out-0) { opacity: 1; z-index: 4; background: #ffe075; color: #202637; animation: tw-point-sign 1s ease-in-out infinite; }
+.tour-crews .tw-score { animation: tw-point 1s ease-in-out infinite; }
+@keyframes tw-point { 50% { transform: scale(1.05); box-shadow: 0 0 0 .3em #ffd05a99, 0 0 1.6em #ffd05a; } }
+@keyframes tw-point-sign { 50% { transform: translate(-50%, -50%) scale(1.35); box-shadow: 0 0 0 .25em #ffd05a88, 0 0 1.4em #ffd05a; } }
+.tw-tour { display: grid; justify-items: center; align-content: center; gap: 14px; min-height: 46vh; text-align: center; }
+.tw-tour h1 { margin: 0; font-size: 2.2rem; color: #ffe08a; animation: tb-drop .45s cubic-bezier(.2,1.5,.5,1) both; }
+.tw-tour p { margin: 0; font-size: 1.25rem; line-height: 1.4; }
+:root.calm :is(.tw-theatre, .tw-shop, .tb-day, .tb-closing, .tw-tour) * { animation: none !important; }
+.tw-sign .tw-part { width: 1.5em; height: 1.2em; margin-left: .3em; }

@@ -32,6 +32,8 @@ export const NARRATORS: Record<NarratorId, Narrator> = {
     asides: {
       good: ['Beep! That was the happy beep!', 'I’m saving that one to my favorites!', 'You clever little bag of water!', 'Correct! I did a spin. You can’t see it. I did, though.'],
       nobody: ['That’s okay! I once thought a broom was my mother!', 'Wrong answers are just right answers to other questions!', 'I still think you’re wonderful. I checked twice.', 'Zero! That’s half of my favorite numbers!'],
+      start: ['I’ve warmed up all the machines! We’re friends now.', 'Mind your thumbs! I don’t know how to grow you new ones!', 'I believe in both crews! Equally! I flipped a coin about it!'],
+      build: ['Ooh, shopping! Buy something with lights on!', 'The feeder’s my cousin. No pressure.', 'Treat yourselves! You’ve earned it! Mostly!'],
       caught: ['Got them! Oh, but they look sad. Can we keep them?', 'Good teamwork! I clapped! It sounded like cutlery!'],
       escaped: ['They got away! I waved. Was I not supposed to wave?', 'I saw the whole thing! I thought it was a surprise party!'],
       vote: ['I’d vote for all of you. The form won’t let me.'],

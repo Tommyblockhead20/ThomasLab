@@ -2,7 +2,7 @@
   background: radial-gradient(ellipse at 50% 45%, #31475e, #101e31 80%);
   --tw-ui: min(1.48vw, 2.65vh);
 }
-.host.game-factory:has(.tw-theatre) :is(.presenter, .bd-layer, .stage-top) {
+.host.game-factory:has(.tw-theatre) :is(.bd-layer, .stage-top) {
   display: none;
 }
 .host.game-factory:has(.tw-theatre) .stage-main {

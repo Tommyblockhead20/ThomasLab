@@ -1,3 +1,6 @@
+import { buyPerk, refundPerk, stillReady, wages } from '../../shared/factory/upgrades';
+import { factoryTour, type TourStep } from '../../shared/factory/tour';
+import type { NarrationCue } from '../../shared/types';
 import { journey } from '../../shared/factory/travel';
 import { checkWork } from '../../shared/factory/work';
 import { randomUUID } from 'node:crypto';
@@ -26,8 +29,12 @@ import {
   readLayout,
   layoutPattern,
   applyLayout,
+  perkInfo,
   perkOffers,
-  applyPerk,
+  easyTools,
+  lateCost,
+  recipes,
+  type Product,
   type Floor,
 } from '../../shared/factory/sim';
 
@@ -36,10 +43,16 @@ export interface Plan {
   slot: number;
   revision: number;
   work?: string;
+  /** Night shop: false gives an upgrade back. */
+  on?: boolean;
   key: string;
 }
 const step = 6000;
 const reliefBot = 'factory-relief';
+
+/** How long the shop stays open overnight. Everyone tapping Ready ends it sooner. */
+const NIGHT = 50;
+const list = (xs: string[]) => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs.at(-1)}`);
 
 export class Factory extends BaseGame {
   private ids: string[];
@@ -68,31 +81,156 @@ export class Factory extends BaseGame {
   private votes = new Map<string, { key: string; revision: number }>();
   private results = new Map<Floor, { winner: string; tie: boolean }>();
   private floorSnap = new Map<Floor, { score: number; missed: number }>();
-  // Next day mode: tonight's upgrade cards per crew, each player's pick, and what each crew got last night.
-  private offers = new Map<Floor, string[]>();
-  private perkVotes = new Map<string, string>();
-  private chosen = new Map<Floor, { key: string; tie: boolean }>();
-  private dealPerks() {
-    this.offers.clear();
-    this.perkVotes.clear();
+  // Next day mode: tonight's shelves and pay per crew, and what each crew has bought so far tonight.
+  private shops = new Map<Floor, { cards: string[]; wages: ReturnType<typeof wages>; bought: { key: string; line?: Product; by: string }[] }>();
+  private shopped = new Set<string>();
+  private chosen = new Map<Floor, string[]>();
+  private openShops() {
+    this.shops.clear();
+    this.shopped.clear();
     this.chosen.clear();
-    const day = rotationFor(this.round + 1, this.ctx.settings.difficulty);
-    this.floors.forEach((f, i) => this.offers.set(f, perkOffers(f, day, this.seed + this.round * 977 + i * 131)));
+    const day = rotationFor(this.round + 1, this.ctx.settings.difficulty), top = Math.max(...this.floors.map((f) => f.score));
+    this.floors.forEach((f, i) => {
+      const pay = wages(!this.shift.get(f)?.missed, f.score < top);
+      f.gears += pay.reduce((a, w) => a + w.gears, 0);
+      this.shops.set(f, { cards: perkOffers(f, day, this.seed + this.round * 977 + i * 131), wages: pay, bought: [] });
+    });
+    for (const f of this.floors) if (f.ids.every((id) => this.isBot(id))) this.autoShop(f);
   }
-  private settlePerks() {
-    for (const f of this.floors) {
-      const cards = this.offers.get(f);
-      if (!cards?.length) continue;
-      const counts = cards.map((k) => f.ids.filter((id) => this.perkVotes.get(id) === k).length);
-      const best = Math.max(...counts);
-      const leaders = cards.filter((_, i) => counts[i] === best);
-      // Bots and absent players don't vote; with no votes at all the crew gets a random card.
-      const key = leaders.length === 1 ? leaders[0] : this.ctx.rng.pick(leaders);
-      applyPerk(f, key);
-      this.chosen.set(f, { key, tie: best > 0 && leaders.length > 1 });
+  /** Bots, and crews who left their phones alone, spend what they can. */
+  private autoShop(f: Floor) {
+    const shop = this.shops.get(f)!;
+    for (const key of this.ctx.rng.shuffle([...shop.cards])) {
+      const got = buyPerk(f, key);
+      if (got) shop.bought.push({ ...got, by: f.ids[0] });
     }
-    this.offers.clear();
-    this.perkVotes.clear();
+  }
+  private closeShops() {
+    for (const [f, shop] of this.shops) {
+      // Saving up is a choice, but only if somebody made it.
+      if (!shop.bought.length && !f.ids.some((id) => this.shopped.has(id) || this.ready.has(id))) this.autoShop(f);
+      this.chosen.set(f, shop.bought.map((x) => x.key));
+    }
+    this.shops.clear();
+  }
+  private shopAction(f: Floor, id: string, key: string, on: boolean) {
+    const shop = this.shops.get(f);
+    if (!shop?.cards.includes(key)) throw new GameError('The shop is closed.');
+    this.shopped.add(id);
+    const at = shop.bought.findIndex((x) => x.key === key);
+    // Two teammates tapping the same card at once both meant the same thing.
+    if (on === at >= 0) return;
+    if (on) {
+      const got = buyPerk(f, key);
+      if (!got) throw new GameError('Not enough gears.');
+      // A second toy line tonight replaces the first, which is given back.
+      const old = key.startsWith('line:') ? shop.bought.findIndex((x) => x.key.startsWith('line:')) : -1;
+      if (old >= 0) {
+        got.line = shop.bought[old].line;
+        f.gears += perkInfo(shop.bought[old].key).cost;
+        shop.bought.splice(old, 1);
+      }
+      shop.bought.push({ ...got, by: id });
+      return;
+    }
+    refundPerk(f, shop.bought.splice(at, 1)[0]);
+    for (let k = shop.bought.length - 1; k >= 0; k--) if (!stillReady(f, shop.bought[k].key)) refundPerk(f, shop.bought.splice(k, 1)[0]);
+  }
+
+  // ---------- the opening tour: both crews act out one order while the host explains ----------
+  private tour: TourStep[] = [];
+  private tourAt = -1;
+  private errands = new Map<string, string[]>();
+  private startTour() {
+    this.tour = factoryTour(this.days);
+    this.floors = this.teams(0).map((ids) => {
+      const f = floor(ids, 1, 0, true, 1000);
+      f.nextOrder = Infinity;
+      f.bays[0].loaded.push('skids');
+      return f;
+    });
+    this.match = randomUUID();
+    this.slot = 0;
+    this.start = this.now();
+    this.limit = 1000;
+    this.go('intro', this.tour.reduce((a, s) => a + s.secs, 0), () => this.open(), { fixed: true });
+    const seq = this.phaseSeq;
+    // (Rules nobody wanted to see have already moved on by the time this runs.)
+    queueMicrotask(() => {
+      if (this.phaseSeq !== seq) return;
+      this.tourStep(0, seq);
+      this.tourPulse(seq);
+    });
+  }
+  private tourStep(k: number, seq: number) {
+    if (this.phaseSeq !== seq) return;
+    const step = this.tour[k];
+    this.tourAt = k;
+    this.ctx.narrate?.(k ? step.say : 'Welcome to Toy Works. ' + step.say, k === 0);
+    for (const f of this.floors) step.act?.forEach((list, n) => this.errands.set(f.ids[n], [...(this.errands.get(f.ids[n]) ?? []), ...list]));
+    this.ctx.update();
+    if (k + 1 < this.tour.length) this.ctx.after(step.secs * 1000, () => this.tourStep(k + 1, seq));
+  }
+  private tourPulse(seq: number) {
+    if (this.phaseSeq !== seq) return;
+    let moved = false;
+    while (this.shiftTime() >= this.slot + 1) {
+      this.slot++;
+      for (const f of this.floors) arrive(f, this.slot);
+      moved = true;
+    }
+    const before = this.floors.map((f) => f.version);
+    this.settleWalks();
+    for (const f of this.floors)
+      for (const id of f.ids) {
+        const next = this.errands.get(id)?.[0];
+        if (!next || f.trips[id]) continue;
+        const [what, arg] = next.split('>');
+        if (what === 'walk') startWalk(f, id, arg, this.shiftTime());
+        else {
+          const job = localChoices(f, id, this.slot).find((j) => (what === 'build' ? j.key.startsWith('build') : j.op === what) && (!arg || j.part === arg || j.cargo === arg));
+          if (!job) continue;
+          performLocal(f, id, job, this.slot);
+        }
+        this.errands.get(id)!.shift();
+      }
+    if (moved || this.floors.some((f, i) => f.version !== before[i])) this.ctx.update();
+    this.ctx.after(250, () => this.tourPulse(seq));
+  }
+  private open() {
+    this.tourAt = -1;
+    this.errands.clear();
+    this.limit = this.ctx.settings.minutes * 10;
+    this.reset();
+  }
+
+  // ---------- commentary ----------
+  private crew = (f: Floor) => (this.floors.indexOf(f) ? 'Copper' : 'Mint');
+  private leader: Floor | null = null;
+  private sold = false;
+  private quietUntil = 0;
+  private say(text: string, cue?: NarrationCue, quiet = 14) {
+    this.ctx.narrate?.(text, false, cue);
+    this.quietUntil = this.now() + quiet * 1000;
+  }
+  private seen = new Map<Floor, { shipped: number; missed: number }>();
+  private commentate() {
+    if (!this.manual || this.phase !== 'shift' || this.slot < 0) return;
+    const news: (() => void)[] = [];
+    for (const f of this.floors) {
+      const was = this.seen.get(f) ?? { shipped: 0, missed: f.missed };
+      const sale = f.shipped.length > was.shipped ? f.shipped.at(-1)! : null;
+      if (sale && !this.sold) {
+        this.sold = true;
+        news.push(() => this.say(`First sale of the day! A ${recipes[sale.product].label.toLowerCase()} for ${this.crew(f)}.`, 'good'));
+      } else if (sale && sale.paid >= 10) news.push(() => this.say(`${this.crew(f)} sells a ${recipes[sale.product].label.toLowerCase()} for ${sale.paid}!`, 'good'));
+      if (f.missed > was.missed) news.push(() => this.say(`${this.crew(f)} lost a customer.${lateCost(f) ? ` That’s ${lateCost(f)} off.` : ''}`, 'nobody'));
+      this.seen.set(f, { shipped: f.shipped.length, missed: f.missed });
+    }
+    const [a, b] = this.floors, ahead = a.score === b.score ? null : a.score > b.score ? a : b;
+    if (ahead && this.leader && ahead !== this.leader) news.unshift(() => this.say(`${this.crew(ahead)} takes the lead, ${ahead.score} to ${Math.min(a.score, b.score)}!`));
+    if (ahead) this.leader = ahead;
+    if (this.now() >= this.quietUntil) news[0]?.();
   }
   private cleanShifts = new Map<string, number>();
   private bestShiftRev = new Map<string, number>();
@@ -162,8 +300,8 @@ export class Factory extends BaseGame {
     this.seed = ctx.rng.int(1000000);
     this.count = ctx.settings.matches;
     this.limit = ctx.settings.minutes * 10;
-    ctx.narrate?.('Two crews, two workshops. Ship the most toys!', true);
-    this.reset();
+    if (this.manual) this.startTour();
+    else this.reset();
   }
   private now() {
     return this.ctx.now!();
@@ -192,13 +330,26 @@ export class Factory extends BaseGame {
       this.start = this.now() + 18000;
       this.results.clear();
       this.timed('layout', 18, () => this.decide(() => this.begin()), 'Arrange workshop');
+      this.ctx.narrate?.(this.round ? 'A bigger workshop! Move things around if you like.' : 'Move your machines around on your phone, or leave them. This one works.');
     }
   }
   private begin() {
     this.start = this.now() + (this.manual ? 0 : step * 2);
     if (this.manual) this.slot = -1;
     this.go('shift');
+    this.seen.clear();
+    this.sold = false;
+    this.leader = null;
+    this.quietUntil = 0;
     if (this.manual) {
+      const buys = this.floors.map((f) => ({ f, got: this.chosen.get(f) ?? [] })).filter((x) => x.got.length);
+      this.say(
+        this.days && this.round
+          ? `Day ${this.round + 1}! ${buys.map(({ f, got }) => `${this.crew(f)} bought ${list(got.map((k) => perkInfo(k).title.toLowerCase()))}.`).join(' ')}`
+          : 'Doors open! Get building!',
+        this.round + 1 === this.count && this.count > 1 ? 'last' : 'start',
+        6,
+      );
       this.advanceDue();
       this.pulse();
     }
@@ -254,6 +405,7 @@ export class Factory extends BaseGame {
         }
       }
     }
+    this.commentate();
     if (this.floors.some((f, i) => f.version !== previous[i])) this.ctx.update();
     this.motion = this.ctx.after(350, () => this.pulse());
   }
@@ -285,6 +437,7 @@ export class Factory extends BaseGame {
           if (!this.manual && this.slot < this.limit) this.resolve(f, this.slot);
         }
       this.plans.delete(this.slot);
+      if (this.manual && this.slot === this.limit - 10) this.say('One minute left!', undefined, 8);
       if (this.slot === this.limit) {
         this.cancel?.();
         this.motion?.();
@@ -314,12 +467,17 @@ export class Factory extends BaseGame {
           else this.finish();
         };
         if (overnight) {
-          this.start = this.now() + 30000;
-          this.dealPerks();
+          this.start = this.now() + NIGHT * 1000;
+          this.openShops();
         }
-        this.timed('break', overnight ? 30 : 12, () => {
+        if (this.manual) {
+          const [a, b] = this.floors.map((f) => this.shift.get(f)!.gained);
+          const how = a === b ? `Both crews made ${a}.` : `${a > b ? 'Mint' : 'Copper'} made ${Math.max(a, b)}, and ${a > b ? 'Copper' : 'Mint'} made ${Math.min(a, b)}.`;
+          this.ctx.narrate?.(`Closing time! ${how}${overnight ? ' Now the shop is open. Spend your gears!' : ''}`, true, overnight ? 'build' : a === b ? 'tie' : 'win');
+        }
+        this.timed('break', overnight ? NIGHT : 12, () => {
           if (!overnight) return next();
-          this.settlePerks();
+          this.closeShops();
           this.decide(next);
         });
       }
@@ -375,6 +533,7 @@ export class Factory extends BaseGame {
   }
   action(id: string, type: string, data: Plan) {
     this.advanceDue();
+    if (this.phase === 'intro') throw new GameError('Not yet. Watch the TV.');
     const f = this.floors.find((t) => t.ids.includes(id));
     if (type === 'factory:skip') {
       if (!this.skipTo || data?.match !== this.match || this.isBot(id)) throw new GameError('Nothing to skip.');
@@ -387,11 +546,9 @@ export class Factory extends BaseGame {
       return;
     }
     if (type === 'factory:perk') {
-      const cards = f && this.offers.get(f);
-      if (!f || this.isBot(id) || this.phase !== 'break' || data?.match !== this.match || !cards?.includes(data.key))
-        throw new GameError('Upgrades are closed.');
-      this.perkVotes.set(id, data.key);
-      return;
+      if (!f || this.isBot(id) || this.phase !== 'break' || data?.match !== this.match || typeof data.key !== 'string')
+        throw new GameError('The shop is closed.');
+      return this.shopAction(f, id, data.key, data.on !== false);
     }
     if (type === 'factory:refit' || type === 'factory:vote') {
       const voting = type === 'factory:vote';
@@ -440,7 +597,7 @@ export class Factory extends BaseGame {
       if (type !== 'factory:interact') throw new GameError('Choose a station first.');
       const job = localChoices(f, id, this.slot).find((j) => j.key === data.key);
       if (!job) throw new GameError('That action is unavailable at this station.');
-      const result = checkWork(job.key, this.round + 1, data.work, f.set === 0);
+      const result = checkWork(job.key, this.round + 1, data.work, easyTools(f));
       if (result === 'invalid') throw new GameError('Complete the tool steps first.');
       if (result === 'mistake') {
         f.feedback[id] = 'Misfit · check the tool settings';
@@ -546,11 +703,12 @@ export class Factory extends BaseGame {
       crewIndex: id ? this.floors.indexOf(floors[0]) : undefined,
       points: this.points,
       ready: [...this.ready],
-      perkOffers: floors.map((f) => this.offers.get(f) ?? []),
-      perkVotes: floors.map((f) =>
-        Object.fromEntries(f.ids.flatMap((seat) => (this.perkVotes.has(seat) ? [[seat, this.perkVotes.get(seat)!]] : []))),
-      ),
-      perkChosen: floors.map((f) => this.chosen.get(f)),
+      shops: floors.map((f) => {
+        const s = this.shops.get(f);
+        return s && { cards: s.cards, wages: s.wages, bought: s.bought.map(({ key, by }) => ({ key, by })) };
+      }),
+      perkChosen: floors.map((f) => this.chosen.get(f) ?? []),
+      tour: this.phase === 'intro' && this.tour[this.tourAt] ? { step: this.tourAt, steps: this.tour.length, at: this.tour[this.tourAt].at, title: this.tour[this.tourAt].title, say: this.tour[this.tourAt].say } : undefined,
       readyNeed: this.humans().length,
       next,
       options,

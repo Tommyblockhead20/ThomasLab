@@ -1,5 +1,6 @@
 import { journey, spawn, spot, along, walk, speed, distance, defaultPlace, pieceCenter, fitLayout, PIECES, type Trip, type Point, type Piece, type Cell } from './travel';
 import { Rng } from '../rng';
+import { hasPerk, machineSpots } from './upgrades';
 
 export const parts = {
   hook: { source: 'Metal', machine: 'Bender', label: 'Hook', cycles: 1 },
@@ -131,7 +132,7 @@ export type Job = {
   bay?: number;
   sourceBay?: number;
 };
-type Bay = { product: Product | null; serial: number; loaded: Part[]; raw: Raw[]; ready: number | null };
+type Bay = { product: Product | null; serial: number; /** Who started the belt: a dock chute credits them with the sale. */ by?: string; loaded: Part[]; raw: Raw[]; ready: number | null };
 export type Ticket = { ticket: number; product: Product; born: number; due?: number };
 function empty(serial = 0): Bay {
   return { product: null, serial, loaded: [], raw: [], ready: null };
@@ -145,8 +146,9 @@ export type Floor = {
   reversed: [boolean, boolean];
   driver: number | null;
   featured?: Product;
-  /** Next day mode: upgrades this crew chose overnight (see perkInfo). */
+  /** Next day mode: what this crew has bought overnight (see upgrades.ts), and the gears it has left. */
   perks: string[];
+  gears: number;
   /** Next day mode: the toy line this crew specialises in. */
   line?: Product;
   bays: Bay[];
@@ -185,6 +187,8 @@ function ticketFor(seed: number, set: number, index: number, ticket: number, bor
   return { ticket, product: deck[index % deck.length], born };
 }
 export const lateFee = 2;
+/** What an expired order costs this crew. */
+export const lateCost = (f: Pick<Floor, 'perks'>) => (hasPerk(f, 'cover') ? 0 : lateFee);
 const orderGap = [12, 11, 9, 8, 7];
 function releaseOrder(f: Floor, slot: number) {
   const toys = sets[f.set].toys;
@@ -196,7 +200,7 @@ function releaseOrder(f: Floor, slot: number) {
   const deck = f.set === 0 && index < 2 ? toys : rng.shuffle([...pool]);
   const product = deck[index % deck.length];
   const lifetime =
-    [24, 23, 21, 20, 19][f.set] + (recipes[product].needs.length === 3 ? 4 : 0) + (hasPerk(f, 'patience') ? 5 : 0);
+    [24, 23, 21, 20, 19][f.set] + (recipes[product].needs.length === 3 ? 4 : 0) + (hasPerk(f, 'patience') ? 5 : 0) - (hasPerk(f, 'bell') ? 5 : 0);
   f.orders.push({ ticket: ++f.lastTicket, product, born: slot, due: slot + lifetime });
   f.nextOrder = slot + orderGap[f.set] + new Rng(f.seed + index * 37).int(3);
 }
@@ -218,6 +222,7 @@ export function floor(ids: string[], seed: number, set = 0, manual = false, limi
     orders: manual ? [] : [0, 1, 2, 3].map((i) => ticketFor(seed, set, i, i + 1, 0)),
     bays: [empty(), empty(), empty(), empty()],
     perks: [],
+    gears: 0,
     feedback: {},
     stock: [],
     rack: [],
@@ -282,43 +287,10 @@ export function award(floors: Floor[], points: Record<string, number>) {
   for (const f of floors) for (const id of f.ids) points[id] = (points[id] ?? 0) + (f.score === high ? value : 0);
 }
 export function price(f: Floor, p: Product) {
-  return recipes[p].value + (f.featured === p ? 1 : 0) + (f.line === p ? 2 : 0);
+  return recipes[p].value + (f.featured === p ? 1 : 0) + (f.line === p ? (hasPerk(f, 'brand') ? 6 : 3) : 0);
 }
-// ---------- Next day mode: overnight upgrades ----------
-// Each night every crew votes on one of three cards: a toy line (what to make), a machine upgrade, and a crew upgrade.
-// Choices stack over the days, so the two crews' workshops drift apart.
-export function perkInfo(key: string): { title: string; text: string } {
-  const [kind, arg] = key.split(':');
-  if (kind === 'line') return { title: recipes[arg as Product].label + ' line', text: 'Ordered twice as often and pays +2.' };
-  if (kind === 'turbo') return { title: 'Turbo ' + arg, text: 'Parts come out of the ' + arg + ' instantly.' };
-  return (
-    {
-      shoes: { title: 'Running shoes', text: 'Your crew walks 20% faster.' },
-      patience: { title: 'Loyal customers', text: 'Orders wait 30 seconds longer.' },
-      wrap: { title: 'Gift wrap', text: 'The ★ oldest order pays +2 more.' },
-      twin: { title: 'Second driver', text: 'Both belts assemble instantly.' },
-    } as Record<string, { title: string; text: string }>
-  )[kind] ?? { title: key, text: '' };
-}
-export const hasPerk = (f: Pick<Floor, 'perks'>, key: string) => f.perks?.includes(key) ?? false;
-/** Three different directions to grow in tomorrow. `day` is tomorrow's workshop rotation. */
-export function perkOffers(f: Floor, day: number, seed: number): string[] {
-  const rng = new Rng(seed);
-  const lines = sets[day].toys.filter((t) => t !== f.line).map((t) => 'line:' + t);
-  const turbos = machinesFor(day)
-    .filter((m) => !hasPerk(f, 'turbo:' + m))
-    .map((m) => 'turbo:' + m);
-  const crew = ['shoes', 'patience', 'wrap', 'twin'].filter((k) => !hasPerk(f, k));
-  const picks: string[] = [];
-  for (const pool of [lines, turbos, crew]) if (pool.length) picks.push(rng.pick(pool));
-  const rest = rng.shuffle([...lines, ...turbos, ...crew].filter((k) => !picks.includes(k)));
-  while (picks.length < 3 && rest.length) picks.push(rest.shift()!);
-  return picks;
-}
-export function applyPerk(f: Floor, key: string) {
-  if (key.startsWith('line:')) f.line = key.slice(5) as Product;
-  else if (!f.perks.includes(key)) f.perks.push(key);
-}
+// Next day mode's overnight upgrades live in upgrades.ts; these are the places where they change the rules.
+export { perkInfo, perkOffers, hasPerk, ownedPerks, machineSpots, easyTools } from './upgrades';
 export function nextDay(f: Floor, limit: number, day: number) {
   for (const job of Object.values(f.trips)) {
     job.start -= limit;
@@ -348,7 +320,8 @@ export function patience(t: Ticket, slot: number) {
 }
 export function payout(f: Floor, i: number, slot: number) {
   const t = f.orders[i];
-  return price(f, t.product) + (i === 0 ? (hasPerk(f, 'wrap') ? 3 : 1) : 0) + Math.ceil(patience(t, slot) * 2);
+  const left = patience(t, slot);
+  return price(f, t.product) + (i === 0 ? (hasPerk(f, 'wrap') ? 3 : 1) : 0) + Math.ceil(left * 2) + (hasPerk(f, 'bell') && left >= 0.6 ? 2 : 0);
 }
 /** Belts and counters are called Left/Right by where they stand (further left, or further back on a tie). */
 export function name(f: Pick<Layout, 'place'>, i: number) {
@@ -447,8 +420,6 @@ export function choices(f: Floor, slot: number): Job[] {
   }
   return jobs;
 }
-/** A machine holds this many things at once: material waiting, a part being made and finished parts all count. */
-export const MACHINE_SPOTS = 2;
 /** Belts and counters hold this many. */
 export const BENCH_SPOTS = 3;
 export const running = (f: Floor, m: string) => f.running.find((r) => parts[r.part].machine === m);
@@ -502,7 +473,7 @@ export function manualChoices(f: Floor, id: string, slot: number): Job[] {
     const input = f.inputs[machine];
     const outputs = f.stock.filter((p) => parts[p].machine === machine);
     // The second spot takes the next material while the first part is still being made or waiting to be collected.
-    if (held && !input && load(f, machine) < MACHINE_SPOTS) add('place', machine, 'Put in ' + machine, held);
+    if (held && !input && load(f, machine) < machineSpots(f)) add('place', machine, 'Put in ' + machine, held);
     if (held) continue;
     if (input && !userOf(f, id, machine)) {
       if (!running(f, machine))
@@ -551,8 +522,10 @@ function finishOperation(f: Floor, id: string, job: Job, slot: number, last: num
       return;
     }
     delete f.inputs[machine];
-    if (hasPerk(f, 'turbo:' + machine)) f.stock.push(part);
-    else f.running.push({ part, ready: slot + parts[part].cycles });
+    const made = hasPerk(f, 'double') ? Math.min(2, machineSpots(f) - load(f, machine)) : 1;
+    for (let n = 0; n < made; n++)
+      if (hasPerk(f, 'turbo:' + machine)) f.stock.push(part);
+      else f.running.push({ part, ready: slot + parts[part].cycles });
   } else {
     if (job.op === 'deliver') ship(f, id, item as Product, slot, last);
     delete f.held[id];
@@ -582,10 +555,10 @@ export function stationInfo(f: Floor, id: string, place: string, slot: number): 
     const spots = fill(
       [
         ...f.stock.filter((p) => parts[p].machine === m).map((item) => ({ item, state: 'ready' as const })),
-        ...(busy ? [{ item: busy.part, state: 'working' as const }] : []),
+        ...f.running.filter((r) => parts[r.part].machine === m).map((r) => ({ item: r.part, state: 'working' as const })),
         ...(input ? [{ item: input, state: 'waiting' as const }] : []),
       ],
-      MACHINE_SPOTS,
+      machineSpots(f),
     );
     const full = spots.every(Boolean);
     const user = userOf(f, id, place);
@@ -727,16 +700,22 @@ export function performLocal(f: Floor, id: string, job: Job, slot: number) {
   else {
     const b = f.bays[job.bay!];
     b.product = b.raw.length ? null : combine(b.loaded);
+    b.by = id;
     if (b.product) b.ready = slot + (f.driver === job.bay || hasPerk(f, 'twin') ? 0 : 1);
     else f.feedback[id] = 'Parts don’t fit';
   }
+  automate(f, slot);
   f.version++;
 }
 
 function ship(f: Floor, id: string, product: Product, slot: number, last: number) {
   const k = f.orders.findIndex((t) => t.ticket <= last && t.product === product);
   if (k < 0) {
-    f.feedback[id] = 'No order · +0';
+    // A shop window sells what nobody ordered.
+    const paid = hasPerk(f, 'window') ? recipes[product].needs.length : 0;
+    f.score += paid;
+    if (paid) f.shipped.push({ product, paid, by: id });
+    f.feedback[id] = paid ? 'Sold in the window +' + paid : 'No order · +0';
     return;
   }
   const reward = payout(f, k, slot);
@@ -747,6 +726,20 @@ function ship(f: Floor, id: string, product: Product, slot: number, last: number
   // A crew that clears the board gets the next order now instead of waiting for the schedule.
   else if (!f.orders.length) releaseOrder(f, slot);
   f.feedback[id] = 'Shipped +' + reward;
+}
+
+/** What the workshop does by itself: feeders load machines, and a dock chute ships finished toys that have an order. */
+export function automate(f: Floor, slot: number) {
+  for (const m of machinesFor(f.set))
+    if (hasPerk(f, 'feed:' + m) && !f.inputs[m] && load(f, m) < machineSpots(f) && !Object.values(f.using).includes(m))
+      f.inputs[m] = Object.values(parts).find((p) => p.machine === m)!.source as Raw;
+  if (!hasPerk(f, 'chute')) return;
+  for (const i of [0, 1]) {
+    const b = f.bays[i];
+    if (!b.product || b.ready === null || b.ready > slot || !f.orders.some((t) => t.product === b.product)) continue;
+    ship(f, b.by && f.ids.includes(b.by) ? b.by : f.ids[0], b.product, slot, f.lastTicket);
+    f.bays[i] = empty(b.serial + 1);
+  }
 }
 
 export function depart(f: Floor, slot: number, plans: Record<string, string>) {
@@ -777,7 +770,7 @@ function expireOrders(f: Floor, keep: (ticket: Ticket) => boolean) {
   const missed = f.orders.length - live.length;
   f.orders = live;
   f.missed += missed;
-  f.score -= lateFee * missed;
+  f.score -= lateCost(f) * missed;
 }
 
 /** End of shift: orders still inside their timer just leave. Only tickets that ran out during the shift cost a fee. */
@@ -822,6 +815,7 @@ export function arrive(f: Floor, slot: number) {
   }
   for (const r of f.running) if (r.ready <= slot) f.stock.push(r.part);
   f.running = f.running.filter((r) => r.ready > slot);
+  if (f.manual) automate(f, slot);
   // Scheduled orders stop near closing, but a crew with nothing to do always gets one.
   if (f.manual && ((slot >= f.nextOrder && slot <= f.limit - 13) || !f.orders.length)) releaseOrder(f, slot);
 }

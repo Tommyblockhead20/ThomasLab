@@ -18,9 +18,9 @@ import { FloorView, Toy, PartIcon, MachineIcon } from './FloorView';
 import { blueprint } from '../../../shared/factory/work';
 import { Tool } from './Tasks';
 import { WorkshopSetup, SkipVote } from './Layout';
-import { BreakScreen, DayCard } from './Break';
+import { BreakScreen, DayCard, Closing } from './Break';
 import { AtWork, ItemIcon } from './Items';
-import { perkInfo, stationInfo, machines, rawStock, type Item, type Job } from '../../../shared/factory/sim';
+import { easyTools, perkInfo, stationInfo, machines, rawStock, type Item, type Job } from '../../../shared/factory/sim';
 
 type Props = Omit<GameViewProps, 'view'> & { view: FactoryView };
 const glyph = {
@@ -74,6 +74,10 @@ function Layout(p: Props & { lag?: number }) {
       names={Object.fromEntries(p.snap.players.map((t) => [t.id, t.name]))}
     />
   );
+}
+/** The opening tour on a phone: the step the TV is acting out. */
+function TourPhone({ v }: { v: Props['view'] }) {
+  return v.tour ? <section className="tw tw-tour" key={v.tour.step}><i className="tw-dots">{Array.from({ length: v.tour.steps }, (_, n) => <i key={n} className={n <= v.tour!.step ? 'on' : ''} />)}</i><h1>{v.tour.title}</h1><p>{v.tour.say}</p></section> : null;
 }
 /** The phone between shifts, when there is nothing to plan: your own crew's result. */
 function Summary(p: Props & { lag: number }) {
@@ -178,12 +182,14 @@ export function FactoryScreen(props: GameViewProps) {
     v = p.view;
   const elapsed = useElapsed(String(p.snap.serverNow), p.snap.paused);
   if (v.phase === 'vote') return <Layout {...p} />;
-  if (v.phase === 'break') return <BreakScreen v={v} players={p.snap.players} time={clock(v.layoutMs - elapsed)} />;
+  const night = v.phase === 'break' && v.days && v.round < v.count;
+  if (v.phase === 'break' && !night) return <BreakScreen v={v} players={p.snap.players} />;
   const left = v.remaining - elapsed;
-  const time = v.phase === 'layout' ? 'Arrange · ' + clock(v.layoutMs - elapsed) : clock(left);
+  const time = night ? clock(v.layoutMs - elapsed) : v.phase === 'layout' ? 'Arrange · ' + clock(v.layoutMs - elapsed) : clock(left);
   return (
     <>
-    {v.days && v.round > 1 && v.phase === 'shift' && v.slot < 1 && v.perkChosen.some(Boolean) && <DayCard key={v.match} v={v} />}
+    {v.days && v.round > 1 && v.phase === 'shift' && v.slot < 1 && <DayCard key={'day' + v.match} v={v} />}
+    {night && v.layoutMs - elapsed > 41000 && <Closing key={'close' + v.match} v={v} players={p.snap.players} />}
     <FloorView
       key={v.match}
       view={v}
@@ -318,7 +324,7 @@ function Controller(p: Props & { lag: number }) {
             )}
           </div>
         )}
-        {v.days && v.round > 1 && v.slot < 1 && v.perkChosen[0] && <p className="tw-note">New today: {perkInfo(v.perkChosen[0].key).title}. {perkInfo(v.perkChosen[0].key).text}</p>}
+        {v.days && v.round > 1 && v.slot < 1 && v.perkChosen[0].length > 0 && <p className="tw-note">New today: {v.perkChosen[0].map((k) => perkInfo(k).title).join(', ')}</p>}
         {pending?.type === 'interact' && <p role="status">Sending action…</p>}
         {(error || (!waiting && f.feedback[id])) && <p role="status">{error || f.feedback[id]}</p>}
         {!waiting && tool ? (
@@ -326,7 +332,7 @@ function Controller(p: Props & { lag: number }) {
             key={tool.key}
             job={tool}
             round={v.round}
-            starter={f.set === 0}
+            starter={easyTools(f)}
             open
             onClose={() => open('')}
             onCommit={(work) => void send('interact', tool.key, work)}
@@ -344,7 +350,7 @@ function Controller(p: Props & { lag: number }) {
                     key={j.key}
                     data-op={j.op ?? 'build'}
                     onClick={() => {
-                      if (blueprint(j.key, v.round, f.set === 0)) open(j.key);
+                      if (blueprint(j.key, v.round, easyTools(f))) open(j.key);
                       else void send('interact', j.key);
                     }}
                   >
@@ -407,7 +413,9 @@ export function FactoryPhone(props: GameViewProps) {
   return (
     <>
       {snapshot?.view.match === props.view.match ? (
-        snapshot!.view.phase === 'layout' ||
+        snapshot!.view.phase === 'intro' ? (
+          <TourPhone v={snapshot!.view} />
+        ) : snapshot!.view.phase === 'layout' ||
         snapshot!.view.phase === 'vote' ||
         (snapshot!.view.phase === 'break' && snapshot!.view.days && snapshot!.view.round < snapshot!.view.count) ? (
           <Layout {...snapshot!} lag={lag} />

@@ -243,8 +243,8 @@ function clear(g: Grid, a: Point, b: Point) {
 }
 // Walking speed in floor units per second (was 2.65, now 30% faster).
 export const pace = 2.65 * 1.3;
-/** Walking speed for a crew; Running shoes (next day mode) add 20%. */
-export const speed = (f: Pick<Floor, 'perks'>) => pace * (f.perks?.includes('shoes') ? 1.2 : 1);
+/** Walking speed for a crew; footwear (next day mode) adds to it. */
+export const speed = (f: Pick<Floor, 'perks'>) => pace * (f.perks?.includes('skates') ? 1.45 : f.perks?.includes('shoes') ? 1.2 : 1);
 const length = (a: Point, b: Point) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 export function distance(path: Point[]) {
   return path.slice(1).reduce((d, p, i) => d + length(path[i], p), 0);

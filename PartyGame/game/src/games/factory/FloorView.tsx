@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { FactoryView } from '../../../server/games/factory';
+import { Owned, Shop, lateText } from './Shop';
 import {
   parts,
   recipes,
@@ -294,13 +295,13 @@ function Panel({ view: v, names, i }: { view: FactoryView; names: Record<string,
       return;
     }
     if (missed > 0 || diff > 0) {
-      setGain(missed > 0 ? 'Expired −' + missed * lateFee : 'Shipped +' + diff);
+      setGain(missed > 0 ? lateText(f, missed, lateFee) : 'Shipped +' + diff);
       const t = setTimeout(() => setGain(''), 2700);
       return () => clearTimeout(t);
     }
   }, [f.score, f.missed, v.match]);
   return (
-    <section className={'tw-floor tw-team-' + i}>
+    <section className={'tw-floor tw-team-' + i + (v.phase === 'break' ? ' tw-closed' : '')}>
       <div className="tw-crew">
         <b>{i ? '◆ Copper' : '● Mint'}</b>
         <div className="tw-people">
@@ -339,7 +340,7 @@ function Panel({ view: v, names, i }: { view: FactoryView; names: Record<string,
           return (
             <div key={m} className={'tw-sign tw-' + m.toLowerCase() + (running ? ' working' : '')}>
               {m}
-              {running ? ' · Making ' + parts[running.part].label : stock.length ? ' · ' + parts[stock[0]].label + ' ready' : null}
+              {running ? <PartIcon part={running.part} /> : stock.length ? <><PartIcon part={stock[0]} />✓</> : null}
             </div>
           );
         })}
@@ -374,9 +375,10 @@ function Panel({ view: v, names, i }: { view: FactoryView; names: Record<string,
             {v.seats.indexOf(id) + 1}
           </div>
         ))}
-        {gain && <div className="tw-gain">{gain}</div>}
+        {gain && <div className={'tw-gain' + (gain.startsWith('S') ? '' : ' bad')} key={gain + f.score}>{gain}</div>}
+        {v.phase === 'shift' && <Owned f={f} />}
       </div>
-      <div className="tw-orders">
+      {v.phase === 'break' ? <Shop v={v} f={f} n={i} host /> : <div className="tw-orders">
         {!f.orders.length && <span>Waiting for orders</span>}
         {f.orders.map((t, i) => (
           <div key={t.ticket} className={'tw-order' + (!i ? ' tw-first' : '')}>
@@ -409,7 +411,7 @@ function Panel({ view: v, names, i }: { view: FactoryView; names: Record<string,
             </div>
           </div>
         ))}
-      </div>
+      </div>}
     </section>
   );
 }
@@ -445,11 +447,15 @@ export function FloorView({ view, paused, stamp, names, time, fallback }: Props)
   }, [failed]);
   if (failed) return fallback;
   return (
-    <div ref={shell} className={'tw tw-theatre' + (failed ? ' schematic' : '')}>
+    <div ref={shell} className={'tw tw-theatre phase-' + view.phase + (view.tour ? ' tour-' + view.tour.at : '')} style={{ '--sun': view.phase === 'shift' ? Math.max(0, Math.min(1, view.slot / view.limit)) : view.phase === 'break' ? 1 : 0.1 } as React.CSSProperties}>
       <div className="tw-marquee">
-        {view.days ? 'Day' : 'Match'} {view.round} / {view.count} <b>{time}</b>
+        <em>{view.tour ? 'How to play' : <>{view.days ? 'Day' : 'Match'} {view.round} / {view.count}</>}</em> <b>{view.tour ? view.tour.title : time}</b>
         <span>
-          {view.phase === 'layout'
+          {view.tour
+            ? <i className="tw-dots">{Array.from({ length: view.tour.steps }, (_, n) => <i key={n} className={n <= view.tour!.step ? 'on' : ''} />)}</i>
+            : view.phase === 'break'
+            ? 'Night shop'
+            : view.phase === 'layout'
             ? sets[view.floors[0].set].name
             : view.floors[0].featured
               ? recipes[view.floors[0].featured].label + ' bonus +1'

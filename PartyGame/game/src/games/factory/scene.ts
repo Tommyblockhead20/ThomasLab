@@ -1,8 +1,9 @@
 import * as T from 'three';
 import type { FactoryView } from '../../../server/games/factory';
-import { direction, parts, machinesFor, layoutKey, name, type Floor } from '../../../shared/factory/sim';
+import { direction, parts, machinesFor, layoutKey, name, ownedPerks, type Floor } from '../../../shared/factory/sim';
 import { group, kit, item, person, helmets, pi, type Kit } from './models';
 import { shell, stations, local, BELT, DOCK } from './workshop';
+import { decorate, footwear, type Decor } from './decor';
 import {
   activePieces,
   distance,
@@ -50,14 +51,56 @@ function board(k: Kit, index: number, v0: FactoryView) {
   sun.shadow.bias = -0.00045;
   sun.shadow.normalBias = 0.038;
   sun.shadow.intensity = 0.55;
-  scene.add(sun, new T.HemisphereLight(0xfffaff, 0xffd4b6, 1.55));
+  const sky = new T.HemisphereLight(0xfffaff, 0xffd4b6, 1.55);
+  scene.add(sun, sky);
+  // Lamps for the evening. They light the floor in warm pools once the sun has gone.
+  const lamps = [-4.5, 4.5].map((x) => {
+    const l = new T.PointLight(0xffc06a, 0, 15, 1.3);
+    l.position.set(x, 4.4, 0.6);
+    scene.add(l);
+    return l;
+  });
+  let night = -1;
+  /** `t`: 0 opening time to 1 closing time; `dark`: 0 day to 1 the middle of the night. */
+  function daylight(t: number, dark: number, ease: boolean) {
+    night = night < 0 || !ease ? dark : night + (dark - night) * 0.03;
+    const low = Math.pow(Math.abs(t - 0.45) / 0.55, 2);
+    sun.color.setHex(0xfff3d3).lerp(warm.setHex(t < 0.45 ? 0xffd9a0 : 0xff9d5c), Math.min(1, low * 0.9)).lerp(warm.setHex(0x7f9cff), night);
+    sun.position.set(-9 + t * 18, 12 - low * 4, 4);
+    sun.intensity = 2.15 * (1 - night * 0.86);
+    sky.color.setHex(0xfffaff).lerp(warm.setHex(0x6d83d8), night * 0.8);
+    sky.intensity = 1.55 * (1 - night * 0.66);
+    const on = Math.max(night, t > 0.8 ? (t - 0.8) * 2.2 : 0);
+    lamps.forEach((l) => (l.intensity = on * 48));
+  }
+  const warm = new T.Color();
   shell(k, scene, index);
   // Stations are rebuilt whenever the crew moves something (or a new tool arrives).
   const equipment = group(scene);
   let built = '';
   let rig = stations(k, equipment, index, floor, machinesFor(floor.set));
+  // Everything the crew has bought stands on its floor; the pieces it has just bought bounce in.
+  const extras = group(scene);
+  let decor: Decor | undefined, dressed: string | null = null, had: string[] = [];
+  const shoes = new Map<T.Object3D[], T.Object3D[]>();
+  function dress(f: Floor) {
+    const owned = ownedPerks(f), key = owned.join() + layoutKey(f) + f.set;
+    if (key === dressed) return;
+    const first = dressed === null;
+    dressed = key;
+    decor?.dispose();
+    extras.clear();
+    decor = decorate(k, extras, index, f, (parent, kind) => item(k, parent, kind), (p) => !first && !had.includes(p));
+    had = owned;
+    const pair = owned.includes('skates') ? 'skates' : owned.includes('shoes') ? 'shoes' : null;
+    for (const w of workers) {
+      shoes.get(w.feet)?.forEach((s) => s.removeFromParent());
+      shoes.delete(w.feet);
+      if (pair) shoes.set(w.feet, footwear(k, w.feet, pair));
+    }
+  }
   function rebuild(f: Floor) {
-    const key = layoutKey(f) + f.set;
+    const key = layoutKey(f) + f.set + f.perks.includes('twin');
     if (key === built) return;
     built = key;
     equipment.clear();
@@ -98,8 +141,11 @@ function board(k: Kit, index: number, v0: FactoryView) {
     return b.finish();
   });
   let serial = '',
-    lastScore = 0;
+    lastSold = 0;
   const outgoing: string[] = [];
+  /** Sold toys ride off the end of the dock, whichever way they got there. */
+  const leaving: { mesh: T.Object3D; from: number; at: T.Vector3 }[] = [];
+  const parade = group(scene);
   const beltOf = (i: number) => ('belt' + i) as Piece;
   /** Where a part waits to be collected at a station (the tray at its front, or on top). */
   function tray(f: Floor, place: string, side = 0): T.Vector3 {
@@ -123,12 +169,6 @@ function board(k: Kit, index: number, v0: FactoryView) {
     toys.length = 0;
     pickups.length = dispatched.length = animations.length = 0;
     const dock = local(f, 'Dock', 0, 0.9 / DOCK, -1.2);
-    if (!first && f.score > lastScore)
-      outgoing.forEach((kind, n) => {
-        dispatched.push(load(display, kind, dock.clone().setZ(dock.z - n * 1.3), 1.1));
-      });
-    lastScore = f.score;
-    outgoing.length = 0;
     const tools = machinesFor(f.set);
     const bins: Record<string, number> = Object.fromEntries(tools.map((m) => [m, 0]));
     for (const machine of tools) {
@@ -236,6 +276,26 @@ function board(k: Kit, index: number, v0: FactoryView) {
   function draw(v: FactoryView, progress: number, time: number, reduced: boolean, panel: HTMLElement) {
     const f = v.floors[index];
     refresh(f, v);
+    dress(f);
+    decor?.update(time, reduced);
+    if (v.phase === 'shift' || v.phase === 'intro') {
+      if (f.shipped.length > lastSold && lastSold >= 0)
+        f.shipped.slice(lastSold).forEach((s, n) => {
+          const at = local(f, 'Dock', 0, 0.9 / DOCK, -0.4);
+          leaving.push({ mesh: load(parade, s.product, at, 1.15), from: time + n * 0.35, at });
+        });
+      lastSold = f.shipped.length;
+    }
+    for (let n = leaving.length - 1; n >= 0; n--) {
+      const { mesh, from, at } = leaving[n], t = (time - from) / 1.6;
+      if (t > 1) { mesh.removeFromParent(); leaving.splice(n, 1); continue; }
+      const u = Math.max(0, t);
+      mesh.position.set(at.x, at.y + (reduced ? 0 : Math.abs(Math.sin(u * pi * 2)) * 0.5 * (1 - u)), at.z + u * u * 6);
+      mesh.rotation.y = reduced ? 0 : u * pi * 2;
+      mesh.scale.setScalar(1.15 * Math.min(1, (1 - u) * 5));
+    }
+    const closed = v.phase === 'break' || v.phase === 'vote';
+    daylight(v.phase === 'shift' ? Math.max(0, Math.min(1, (v.slot + progress) / v.limit)) : v.phase === 'intro' ? 0.45 : closed ? 1 : 0.1, closed ? 1 : 0, !reduced);
     const tools = machinesFor(f.set);
     const { wheel, ram, spindle, arm } = rig;
     const cutting = f.running.some((r) => parts[r.part].machine === 'Saw');
@@ -348,7 +408,7 @@ function board(k: Kit, index: number, v0: FactoryView) {
       }
     });
   }
-  return { scene, camera, draw, dispose: () => sun.shadow.dispose() };
+  return { scene, camera, draw, dispose: () => { sun.shadow.dispose(); decor?.dispose(); } };
 }
 
 export function startScene(
@@ -401,8 +461,10 @@ export function startScene(
       const c = b.camera;
       c.left = -width / 2;
       c.right = width / 2;
-      c.top = height / 2;
-      c.bottom = -height / 2;
+      // Room above the back wall for whatever stands on it.
+      const f = v.floors[i], up = f.line || f.perks.some((k) => k === 'window' || k === 'bell' || k === 'jigs') ? Math.max(0, Math.min(1.5, 8.2 - height / 2)) : 0;
+      c.top = height / 2 + up;
+      c.bottom = -height / 2 + up;
       c.updateProjectionMatrix();
       c.updateMatrixWorld();
       b.draw(v, progress, now / 1000, calm(), panels[i]);

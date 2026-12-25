@@ -51,7 +51,7 @@ export type Line = { arrows: T.Object3D; belt: T.Object3D; amber: T.Object3D; gr
  * Every station on the floor, each built facing the camera and placed on its square. Rebuilt whenever the crew
  * changes the layout; returns the moving parts the scene animates.
  */
-export function stations(k: Kit, parent: T.Object3D, i: number, f: Layout, tools: readonly string[]) {
+export function stations(k: Kit, parent: T.Object3D, i: number, f: Layout & { perks?: string[] }, tools: readonly string[]) {
   const main = paint[i],
     dark = trim[i];
   const pieces = activePieces(tools);
@@ -211,7 +211,7 @@ export function stations(k: Kit, parent: T.Object3D, i: number, f: Layout, tools
       arrows.rotation.y = direction(f, bay) > 0 ? 0 : pi;
       lines[bay] = { arrows, belt: belt.finish(), amber: lamp(0xffac14), green: lamp(0x68ff7b) };
       k.shadow(g, 0, 0.08, 8, 3.9);
-      if (f.driver === bay) {
+      if (f.driver === bay || f.perks?.includes('twin')) {
         // The fast belt carries a power driver on its hood.
         cyl(ink, 0.62, 2.95, 0, 0.12, 0.84);
         box(0xffbb25, 0.4, 3.35, 0, 0.74, 0.36, 0.4);

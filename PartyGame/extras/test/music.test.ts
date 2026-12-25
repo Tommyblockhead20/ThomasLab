@@ -61,11 +61,11 @@ test('narrator: captions are tidied up for the voice', () => {
 });
 
 test('hosts: every game that asks for a word gets one from its own host', () => {
-  const files: Partial<Record<GameId, string>> = { whoknew: 'whoknew', kingskill: 'kingskill', chain: 'chain', sketchyalibi: 'sketchyalibi', silentwitness: 'silentwitness', barelydrawn: 'barelydrawn', sayless: 'sayless', plothand: 'plothand', seektopia: 'seektopia', botched: 'botched' };
+  const files: Partial<Record<GameId, string>> = { whoknew: 'whoknew', kingskill: 'kingskill', chain: 'chain', sketchyalibi: 'sketchyalibi', silentwitness: 'silentwitness', barelydrawn: 'barelydrawn', sayless: 'sayless', plothand: 'plothand', seektopia: 'seektopia', factory: 'factory', botched: 'botched' };
   const cues = ['start', 'build', 'search', 'talk', 'vote', 'tie', 'last', 'good', 'nobody', 'win', 'lose', 'caught', 'escaped', 'usurped', 'fall', 'greed'];
   for (const [game, file] of Object.entries(files)) {
     const code = readFileSync(new URL(`../../game/server/games/${file}.ts`, import.meta.url), 'utf8'), host = NARRATORS[GAME_HOST[game as GameId]!];
-    const used = new Set(code.split(/(?=ctx\.narrate\()/).slice(1).flatMap((c) => [...c.split(/\);/)[0].matchAll(/(?<!== )'([a-z]+)'/g)].map((m) => m[1]).filter((w) => cues.includes(w))));
+    const used = new Set(code.split(/(?=ctx\.narrate(?:\?\.)?\(|this\.say\()/).slice(1).flatMap((c) => [...c.split(/\);/)[0].matchAll(/(?<!== )'([a-z]+)'/g)].map((m) => m[1]).filter((w) => cues.includes(w))));
     assert.ok(used.size, game);
     for (const cue of [...used, 'over']) assert.ok(host.asides[cue as NarrationCue]?.length, `${host.name} has nothing for "${cue}"`);
   }

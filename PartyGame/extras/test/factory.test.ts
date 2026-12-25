@@ -28,6 +28,8 @@ import {
   performLocal,
   stationInfo,
   nextDay,
+  perkInfo,
+  type Floor,
 } from '../../game/shared/factory/sim';
 import { center, defaultPlace, type Cell } from '../../game/shared/factory/travel';
 import { registerLab } from '../../game/shared/factory/lab';
@@ -326,14 +328,25 @@ test('manual pickup, loading and tool operation are individually resolved', () =
   take(slot, 'deliver', 'Dock', 'cart');
   assert(f.score > 0);
 });
-test('the normal registry starts five and six with two complete manual crews', (t) => {
+test('the normal registry starts five and six with two complete manual crews', async (t) => {
   t.mock.timers.enable({ apis: ['Date', 'setTimeout'], now: 1000 });
   for (const n of [5, 6]) {
     const room = new Room('TEST', { emitTo() {} }, false, 456);
     room.gameId = 'factory';
     const people = Array.from({ length: n }, (_, i) => room.addPlayer(String(i), 'Player ' + i, false));
     room.start();
-    const v = room.snapshot(null).view as FactoryView;
+    // The tour acts out one order from start to finish: by its last steps a sled has been made and sold.
+    let v = room.snapshot(null).view as FactoryView, sold = 0;
+    assert.equal(v.phase, 'intro');
+    await Promise.resolve();
+    for (let s = 0; s < 200 && v.phase === 'intro'; s++) {
+      t.mock.timers.tick(500);
+      v = room.snapshot(null).view as FactoryView;
+      if (v.phase === 'intro') sold = Math.max(sold, v.floors[1].shipped.length);
+    }
+    assert.equal(sold, 1);
+    assert.equal(v.phase, 'layout');
+    assert(v.floors.every((f) => !f.score && !f.shipped.length), 'and none of it counts');
     assert.deepEqual(
       v.floors.map((f) => f.ids.length),
       [3, 3],
@@ -718,8 +731,19 @@ test('next day carries production, refits and revenue, without leaking old comma
   assert.equal(view().phase, 'break');
   refit(0, K({ swap: true, driver: 1 }));
   refit(1, K({ driver: 1 }));
-  assert.equal(view().perkOffers[0].length, 3);
-  t.mock.timers.tick(30000);
+  // The shop: six cards for each crew, bought together with the crew's gears, and returned without loss.
+  const shop = () => view().shops[0]!;
+  assert.equal(shop().cards.length, 6);
+  const purse = view().floors[0].gears, card = [...shop().cards].sort((a, b) => perkInfo(a).cost - perkInfo(b).cost)[0];
+  const tap = (i: number, on: boolean, key = card) => room.action(players[i], 'factory:perk', { match, key, on });
+  tap(0, true);
+  tap(1, true);
+  assert.equal(shop().bought.length, 1, 'two taps at once are one purchase');
+  assert.equal(view().floors[0].gears, purse - perkInfo(card).cost);
+  tap(1, false);
+  assert.equal(view().floors[0].gears, purse);
+  assert.throws(() => tap(0, true, 'nonsense'));
+  t.mock.timers.tick(50000);
   assert.equal(view().phase, 'vote');
   room.action(players[1], 'factory:vote', { match, key: K({ swap: true, driver: 1 }), revision: 1 });
   t.mock.timers.tick(10000);
@@ -739,7 +763,7 @@ test('next day carries production, refits and revenue, without leaking old comma
   t.mock.timers.tick(18000);
   assert.deepEqual(view().floors[0].stock, ['boiler']);
   t.mock.timers.tick(174000);
-  t.mock.timers.tick(30000);
+  t.mock.timers.tick(50000);
   t.mock.timers.tick(192000);
   t.mock.timers.tick(12000);
   assert.equal(room.stage, 'results');
@@ -765,15 +789,17 @@ test('the powered bench completes on delivery and the featured product pays an e
   assert.equal(f.score, 7);
 });
 test('next day upgrades: three different directions, and each one changes the workshop', async () => {
-  const { perkOffers, applyPerk, payout: pay, price: cost } = await import('../../game/shared/factory/sim');
+  const { perkOffers, payout: pay, price: cost } = await import('../../game/shared/factory/sim');
+  const { buyPerk, refundPerk, stillReady } = await import('../../game/shared/factory/upgrades');
   const { journey: trip } = await import('../../game/shared/factory/travel');
   const f = floor(['a', 'b'], 7, 2, true);
   const cards = perkOffers(f, 2, 99);
-  assert.equal(cards.length, 3);
-  assert.equal(new Set(cards.map((k) => k.split(':')[0] === 'line' ? 'line' : k.startsWith('turbo') ? 'turbo' : 'crew')).size, 3);
+  assert.deepEqual(cards.map((k) => perkInfo(k).shelf), ['tools', 'tools', 'crew', 'crew', 'shop', 'shop']);
+  assert.equal(buyPerk(f, 'line:boat'), null, 'nothing is free');
+  const applyPerk = (x: Floor, key: string) => { x.gears = 9; return assert.ok(buyPerk(x, key), key); };
   const before = cost(f, 'boat');
   applyPerk(f, 'line:boat');
-  assert.equal(cost(f, 'boat'), before + 2);
+  assert.equal(cost(f, 'boat'), before + 3);
   assert(!perkOffers(f, 2, 99).includes('line:boat'));
   const slow = floor(['a', 'b'], 7, 2, true);
   const fast = floor(['a', 'b'], 7, 2, true);
@@ -784,6 +810,32 @@ test('next day upgrades: three different directions, and each one changes the wo
   slow.orders.push({ ticket: 1, product: 'cart', born: 0, due: 20 });
   applyPerk(fast, 'wrap');
   assert.equal(pay(fast, 0, 0), pay(slow, 0, 0) + 2);
+  // Second steps wait for the first, and go back with it.
+  fast.gears = 9;
+  assert.equal(buyPerk(fast, 'chute'), null);
+  const twin = buyPerk(fast, 'twin')!;
+  assert(buyPerk(fast, 'chute'));
+  refundPerk(fast, twin);
+  assert(!stillReady(fast, 'chute'));
+});
+
+test('night shop machines: feeders load themselves, twin tooling doubles up, and a chute ships what was ordered', () => {
+  const f = floor(seats.slice(0, 2), 1, 1, true);
+  f.perks = ['feed:Saw', 'turbo:Saw', 'double', 'twin', 'chute', 'window'];
+  arrive(f, 0);
+  assert.equal(f.inputs.Saw, 'Timber');
+  performLocal(f, 'a', manualChoices(f, 'a', 0).find((j) => j.op === 'run' && j.part === 'chassis')!, 0);
+  assert.deepEqual(f.stock, ['chassis', 'chassis'], 'one job, two parts, straight away');
+  assert.equal(f.inputs.Saw, undefined, 'and no room for more until one is taken');
+  f.orders = [{ ticket: 9, product: 'sled', born: 0, due: 99 }];
+  f.bays[0].loaded = ['chassis', 'skids'];
+  performLocal(f, 'b', manualChoices(f, 'b', 0).find((j) => j.key.startsWith('build:0'))!, 0);
+  assert.equal(f.shipped[0].by, 'b');
+  assert.equal(f.bays[0].product, null);
+  const before = f.score;
+  f.held.a = 'rocket';
+  performLocal(f, 'a', manualChoices(f, 'a', 0).find((j) => j.op === 'deliver')!, 0);
+  assert.equal(f.score, before + 2, 'nobody ordered it, but it still sells');
 });
 
 test('a machine has two spots: load the next material while the first part is made, then it is full', () => {

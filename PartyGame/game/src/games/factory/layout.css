@@ -85,7 +85,7 @@
   grid-template-columns: minmax(0, 1fr);
 }
 
-.host.game-factory:has(.tw-design.is-tv) :is(.stage-top, .presenter, .bd-layer) {
+.host.game-factory:has(.tw-design.is-tv) :is(.stage-top, .bd-layer) {
   display: none;
 }
 .host.game-factory:has(.tw-design.is-tv) .stage-main {
@@ -158,44 +158,4 @@
   color: #132538;
 }
 /* Next day mode: overnight upgrade cards. */
-.tw-perks {
-  display: grid;
-  gap: 4px;
-  margin-bottom: 6px;
-}
-.tw-perk-row {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 5px;
-}
-.tw .tw-perk-row button {
-  display: grid;
-  align-content: start;
-  gap: 2px;
-  padding: 6px 5px;
-  border: 2px solid #4f6f85;
-  border-radius: 8px;
-  background: #1b3547;
-  color: #eef6ff;
-  font: inherit;
-  text-align: left;
-}
-.tw .tw-perk-row button[aria-pressed='true'] {
-  border-color: #ffd05a;
-  background: #2f4a3a;
-}
-.tw-perk-row b {
-  font-size: 13px;
-}
-.tw-perk-row span {
-  font-size: 11px;
-  color: #c8d9e4;
-}
-.tw-perk-row em {
-  color: #ffd05a;
-  font-style: normal;
-  font-size: 11px;
-}
-.tw-perk-row button:disabled {
-  opacity: 1;
-}
+

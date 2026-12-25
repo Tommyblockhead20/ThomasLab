@@ -47,38 +47,46 @@ export function ItemIcon({ item }: { item: Item }) {
   return <RawIcon raw={item} />;
 }
 
-/** Picture for an overnight upgrade card (keys are explained by perkInfo). */
+/** Picture for a night-shop upgrade (keys are explained by perkInfo). */
 export function PerkIcon({ perk }: { perk: string }) {
   const [kind, arg] = perk.split(':');
   if (kind === 'line') return <Toy kind={arg as Product} />;
-  if (kind === 'turbo') return <MachineIcon machine={arg as Machine} />;
+  const machine = kind === 'turbo' || kind === 'feed';
   return (
-    <svg className="tw-raw" viewBox="0 0 34 28" aria-hidden="true" stroke="#242e41" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round">
-      {kind === 'shoes' ? (
-        <>
-          <path d="M8 6H16L20 14L30 17V22H8Z" fill="#ef6245" />
-          <path d="M8 22H30V25H8Z" fill="#fff6da" />
-          <path d="M1 10H5M2 15H5" stroke="#ffd05a" />
-        </>
-      ) : kind === 'patience' ? (
-        <>
-          <circle cx="17" cy="15" r="11" fill="#fff6da" />
-          <path d="M17 8V15L22 18" stroke="#ef6245" fill="none" strokeWidth="3" />
-        </>
-      ) : kind === 'wrap' ? (
-        <>
-          <path d="M5 11H29V25H5Z" fill="#74e1bf" />
-          <path d="M3 7H31V12H3Z" fill="#a4f1da" />
-          <path d="M17 7V25" stroke="#ef6245" strokeWidth="4" />
-          <path d="M17 7Q9 -1 9 5Q10 7 17 7Q25 -1 25 5Q24 7 17 7" fill="#ef6245" />
-        </>
-      ) : (
-        <>
-          <path d="M2 5H32V12H2ZM2 17H32V24H2Z" fill="#31475e" />
-          <path d="M8 8.5H20M17 5.5L21 8.5L17 11.5M8 20.5H20M17 17.5L21 20.5L17 23.5" stroke="#ffca52" fill="none" />
-        </>
-      )}
-    </svg>
+    <span className={'tw-perk-icon perk-' + kind}>
+      {machine && <MachineIcon machine={arg as Machine} />}
+      <svg className="tw-raw" viewBox={machine ? '16 0 18 15' : '0 0 34 28'} aria-hidden="true" stroke="#242e41" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round">
+        {kind === 'turbo' ? (
+          <path d="M27 2Q33 9 28 14Q25 17 22 13Q19 9 24 7Q24 11 26 10Q28 7 27 2" fill="#ff7a2e" />
+        ) : kind === 'feed' ? (
+          <path d="M17 1H33L28 8V13H22V8Z" fill="#ffc93c" />
+        ) : kind === 'double' ? (
+          <><rect x="3" y="7" width="13" height="13" rx="3" fill="#ffc93c" /><rect x="18" y="7" width="13" height="13" rx="3" fill="#ef6245" /><path d="M9.5 24H24.5" /></>
+        ) : kind === 'hopper' ? (
+          <><path d="M3 9H31L28 24H6Z" fill="#ffc93c" /><path d="M9 9V4H15V9M19 9V2H26V9" fill="#e6994c" /></>
+        ) : kind === 'shoes' || kind === 'skates' ? (
+          <><path d="M8 4H16L20 12L30 15V20H8Z" fill="#ef6245" /><path d="M8 20H30V22H8Z" fill="#fff6da" />{kind === 'skates' ? [12, 19, 26].map((x) => <circle key={x} cx={x} cy="25" r="2" fill="#ffc93c" />) : <path d="M1 9H5M2 14H5" stroke="#ffd05a" />}</>
+        ) : kind === 'chute' ? (
+          <><path d="M3 4H12Q15 18 31 19V25Q9 25 3 4" fill="#ffc93c" /><path d="M9 4Q13 21 31 22" fill="none" stroke="#ef6245" /></>
+        ) : kind === 'jigs' ? (
+          <><path d="M4 22L18 8M15 5L21 11" stroke="#a7bdce" strokeWidth="5" /><path d="M22 24V12M18 12H26" stroke="#ef6245" strokeWidth="4" /></>
+        ) : kind === 'patience' ? (
+          <><circle cx="17" cy="15" r="11" fill="#fff6da" /><path d="M17 8V15L22 18" stroke="#ef6245" fill="none" strokeWidth="3" /></>
+        ) : kind === 'wrap' ? (
+          <><path d="M5 11H29V25H5Z" fill="#74e1bf" /><path d="M3 7H31V12H3Z" fill="#a4f1da" /><path d="M17 7V25" stroke="#ef6245" strokeWidth="4" /><path d="M17 7Q9 -1 9 5Q10 7 17 7Q25 -1 25 5Q24 7 17 7" fill="#ef6245" /></>
+        ) : kind === 'brand' ? (
+          <><rect x="3" y="5" width="28" height="17" rx="5" fill="#2b1840" stroke="#ff4fa3" strokeWidth="3" /><path d="M17 8L19 12.5L24 13L20.5 16L21.5 20L17 17.5L12.5 20L13.5 16L10 13L15 12.5Z" fill="#ffe58a" stroke="none" /></>
+        ) : kind === 'bell' ? (
+          <><path d="M17 3Q8 5 8 19H26Q26 5 17 3" fill="#ffc93c" /><path d="M5 20H29" strokeWidth="4" /><circle cx="17" cy="24" r="2.5" fill="#ef6245" /></>
+        ) : kind === 'cover' ? (
+          <><path d="M3 15Q5 3 17 3Q29 3 31 15Q26 12 22 15Q17 12 12 15Q8 12 3 15" fill="#ef6245" /><path d="M17 14V23Q17 26 13 25" fill="none" /></>
+        ) : kind === 'window' ? (
+          <><rect x="4" y="8" width="26" height="17" fill="#9fe4f5" /><path d="M2 3H32V9Q28 12 24.5 9Q21 12 17 9Q13 12 9.5 9Q6 12 2 9Z" fill="#ef6245" /></>
+        ) : (
+          <><path d="M2 5H32V12H2ZM2 17H32V24H2Z" fill="#31475e" /><path d="M8 8.5H20M17 5.5L21 8.5L17 11.5M8 20.5H20M17 17.5L21 20.5L17 23.5" stroke="#ffca52" fill="none" /></>
+        )}
+      </svg>
+    </span>
   );
 }
 

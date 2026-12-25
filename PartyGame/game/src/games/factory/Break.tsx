@@ -1,13 +1,12 @@
 // Between shifts on the TV: how each crew did, then either the series or the overnight upgrade.
 import type { FactoryView } from '../../../server/games/factory';
-import { featuredToy, lateFee, machinesFor, perkInfo, recipes, sets, type Floor, type Product } from '../../../shared/factory/sim';
+import { featuredToy, lateCost, machinesFor, perkInfo, recipes, sets, type Floor, type Product } from '../../../shared/factory/sim';
 import type { PlayerInfo } from '../../../shared/types';
 import { Character } from '../../ui/character';
 import { useEffect, useState } from 'react';
 import { CountUp } from '../../ui/fx';
 import { MachineIcon, Toy } from './FloorView';
 import { PerkIcon } from './Items';
-import { PerkCards } from './Layout';
 
 /** Counts up from zero as the card lands. */
 function Rise({ to }: { to: number }) {
@@ -39,7 +38,7 @@ export function Tomorrow({ v, compact }: { v: FactoryView; compact?: boolean }) 
   );
 }
 
-function CrewCard({ v, f, n, who, name, best }: { v: FactoryView; f: Floor; n: number; who: (id: string) => PlayerInfo | undefined; name: (id: string) => string; best: boolean }) {
+export function CrewCard({ v, f, n, who, name, best }: { v: FactoryView; f: Floor; n: number; who: (id: string) => PlayerInfo | undefined; name: (id: string) => string; best: boolean }) {
   const shift = v.shift[n];
   const sold = new Map<Product, number>();
   for (const s of f.shipped) sold.set(s.product, (sold.get(s.product) ?? 0) + 1);
@@ -54,7 +53,7 @@ function CrewCard({ v, f, n, who, name, best }: { v: FactoryView; f: Floor; n: n
       <div className="tb-people">
         {f.ids.map((id) => (
           <div key={id}>
-            {who(id) ? <Character p={who(id)} size={v.days && v.tomorrow !== undefined ? 74 : 118} mood={best ? 'cheer' : 'idle'} /> : <span className="tb-relief">🤖</span>}
+            {who(id) ? <Character p={who(id)} size={v.days && v.tomorrow !== undefined ? 92 : 118} mood={best ? 'cheer' : 'idle'} /> : <span className="tb-relief">🤖</span>}
             <small>{name(id)}</small>
           </div>
         ))}
@@ -71,44 +70,35 @@ function CrewCard({ v, f, n, who, name, best }: { v: FactoryView; f: Floor; n: n
       </div>
       <footer>
         <span>{f.shipped.length} shipped</span>
-        <span className={late ? 'bad' : 'good'}>{late ? `${late} late, −${late * lateFee}` : 'None late'}</span>
+        <span className={late ? 'bad' : 'good'}>{late ? `${late} late${lateCost(f) ? `, −${late * lateCost(f)}` : ''}` : 'None late'}</span>
         {by[0]?.n > 0 && <span>Most deliveries: {name(by[0].id)}{by[1]?.n === by[0].n ? ' (tied)' : ''}</span>}
       </footer>
     </article>
   );
 }
 
-export function BreakScreen({ v, players, time }: { v: FactoryView; players: PlayerInfo[]; time: string }) {
+export function BreakScreen({ v, players }: { v: FactoryView; players: PlayerInfo[] }) {
   const who = (id: string) => players.find((p) => p.id === id);
   const name = (id: string) => who(id)?.name ?? 'Relief bot';
   const gained = v.floors.map((f, n) => v.shift[n]?.gained ?? f.score);
   const top = Math.max(...gained);
   const tie = gained.filter((g) => g === top).length > 1;
-  const more = v.round < v.count;
   const series = v.floors.flatMap((f) => f.ids).filter(who).sort((a, b) => (v.points[b] ?? 0) - (v.points[a] ?? 0));
   const most = Math.max(1, ...series.map((id) => v.points[id] ?? 0));
   return (
-    <section className={`tw tb${v.tomorrow !== undefined && v.days ? ' tb-night' : ''}`}>
+    <section className="tw tb">
       <div className="tb-head">
         <small>{v.days ? 'Day' : 'Match'} {v.round} of {v.count}</small>
-        <h1>{v.days && more ? 'Closing time!' : 'Shift complete!'}</h1>
-        {v.days && more && <span className="tb-clock">{time}</span>}
+        <h1>Shift complete!</h1>
       </div>
       <div className="tb-crews">
         {v.floors.map((f, n) => (
           <div key={f.ids[0]}>
             <CrewCard v={v} f={f} n={n} who={who} name={name} best={!tie && gained[n] === top} />
-            {v.days && more && <PerkCards v={v} f={f} n={n} host />}
           </div>
         ))}
       </div>
-      {v.days && more ? (
-        <>
-          <Tomorrow v={v} />
-          <p className="tb-note">Vote for an upgrade and rearrange your workshop on your phone.{v.ready.length > 0 && ` ${v.ready.length} of ${v.readyNeed} ready.`}</p>
-        </>
-      ) : (
-        !v.days && (
+      {!v.days && (
           <div className="tb-series">
             <h3>Series points</h3>
             {series.map((id, i) => (
@@ -120,30 +110,37 @@ export function BreakScreen({ v, players, time }: { v: FactoryView; players: Pla
             ))}
             {v.nextTeams.length > 0 && <p className="tb-note">Next: {v.nextTeams.map((ids) => ids.map(name).join(' + ')).join('  vs  ')}</p>}
           </div>
-        )
       )}
     </section>
   );
 }
 
-/** The opening seconds of a new day: what each crew voted in. */
+/** The first seconds of the night: how the day went, over the darkened workshops. */
+export function Closing({ v, players }: { v: FactoryView; players: PlayerInfo[] }) {
+  const who = (id: string) => players.find((p) => p.id === id), name = (id: string) => who(id)?.name ?? 'Relief bot';
+  const gained = v.floors.map((f, n) => v.shift[n]?.gained ?? f.score), top = Math.max(...gained), tie = gained.filter((g) => g === top).length > 1;
+  return (
+    <section className="tw tb tb-closing">
+      <div className="tb-head"><small>Day {v.round} of {v.count}</small><h1>Closing time!</h1></div>
+      <div className="tb-crews">{v.floors.map((f, n) => <div key={f.ids[0]}><CrewCard v={v} f={f} n={n} who={who} name={name} best={!tie && gained[n] === top} /></div>)}</div>
+    </section>
+  );
+}
+/** The opening seconds of a new day: what each crew bought. */
 export function DayCard({ v }: { v: FactoryView }) {
   return (
     <div className="tb-day" role="status">
+      <span className="tb-sun" aria-hidden />
       <h1>Day {v.round}</h1>
+      {v.round === v.count && <h2>The last one!</h2>}
       <div>
-        {v.floors.map((f, n) => {
-          const got = v.perkChosen[n];
-          return got ? (
-            <p key={n} className={`crew${n}`}>
-              <small>{crewName(n)}</small>
-              <PerkIcon perk={got.key} />
-              <b>{perkInfo(got.key).title}</b>
-              <span>{perkInfo(got.key).text}</span>
-              {got.tie && <small>Won a tie-break</small>}
-            </p>
-          ) : null;
-        })}
+        {v.floors.map((f, n) => (
+          <section key={f.ids[0]} className={`crew${n}`}>
+            <small>{crewName(n)}</small>
+            {v.perkChosen[n].map((key, i) => <p key={key} style={{ animationDelay: `${0.5 + i * 0.2}s` }}><PerkIcon perk={key} /><b>{perkInfo(key).title}</b></p>)}
+            {!v.perkChosen[n].length && <p><b>Saving up: {f.gears} gears</b></p>}
+          </section>
+        ))}
       </div>
     </div>
   );

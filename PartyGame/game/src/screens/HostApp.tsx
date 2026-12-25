@@ -548,7 +548,7 @@ function HostBar({ snap }: { snap: Snapshot }) {
   return (
     <>
       <footer className="hostbar">
-        <Presenter tip={tip} who={hostOf(snap.gameId)} grand={opening || robbed} bare={snap.gameId === 'kingskill' && !opening} />
+        <Presenter tip={tip} who={hostOf(snap.gameId)} grand={(opening && snap.gameId !== 'factory') || robbed} bare={snap.gameId === 'kingskill' && !opening} />
         {snap.stage === 'results' && (
           <>
             <button className="go" onClick={() => void getNet().host('restart')}>Play again</button>
