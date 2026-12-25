@@ -1,6 +1,6 @@
 import type { Rng } from '../../shared/rng';
 import type { EarnedAchievement } from '../../shared/achievements';
-import type { Award, ResultsRecap, StatRow, GameId, GlobalSettings, SfxName } from '../../shared/types';
+import type { Award, ResultsRecap, StatRow, GameId, GlobalSettings, NarrationCue, SfxName } from '../../shared/types';
 import type { Pads } from './pads';
 import type { PlaytestContext } from './playtest';
 
@@ -49,7 +49,8 @@ export interface GameContext {
   /** Session time in milliseconds, excluding host pauses. */
   now?(): number;
   update(playerId?: string): void;
-  narrate(text: string, interrupt?: boolean): void;
+  /** `cue`: what just happened, for the host's own remark after the line. */
+  narrate(text: string, interrupt?: boolean, cue?: NarrationCue): void;
   sfx(name: SfxName, to?: string): void;
   pads: Pads;
   finish(info: FinishInfo): void;

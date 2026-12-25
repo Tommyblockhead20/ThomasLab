@@ -229,7 +229,7 @@ export class SilentWitness extends BaseGame {
     this.botStrokes.clear();
     const ink = Number(this.s().ink) || 60;
     for (const id of this.ctx.ids()) this.cur.pads.set(id, this.ctx.pads.create(id, { inkMax: ink }));
-    this.ctx.narrate(`Everybody sketch: the ${this.villain}'s ${CATS[cat].label.toLowerCase()}. No words.`, true);
+    this.ctx.narrate(`Everybody sketch: the ${this.villain}'s ${CATS[cat].label.toLowerCase()}. No words.`, true, 'start');
     this.ctx.sfx('start');
     this.go('sketch', Number(this.s().drawTime) || 40, () => this.endSketch());
   }
@@ -266,7 +266,7 @@ export class SilentWitness extends BaseGame {
     if (this.pairs.length) {
       const [a, b] = this.pairs[0];
       this.ctx.narrate(`Questioning time. ${this.ctx.name(a)}, ask ${this.ctx.name(b)} which witness they trust and why. Then the next pair.`, true);
-    } else this.ctx.narrate('Talk it over. Which witness do you believe?', true);
+    } else this.ctx.narrate('Talk it over. Which witness do you believe?', true, 'talk');
     this.go('discuss', this.scaled(Number(this.s().discussTime) || 60, 5), () => this.startTrust());
   }
 
@@ -295,7 +295,7 @@ export class SilentWitness extends BaseGame {
 
   private startAccuse() {
     this.accuseVotes.clear();
-    this.ctx.narrate(`Final accusation, in secret. Who is the ${this.villain}? A tie means nobody is arrested.`, true);
+    this.ctx.narrate(`Final accusation, in secret. Who is the ${this.villain}? A tie means nobody is arrested.`, true, 'vote');
     this.go('accuse', this.scaled(ACCUSE_TIME, 3), () => this.endAccuse());
   }
 
@@ -343,6 +343,7 @@ export class SilentWitness extends BaseGame {
           ? `${m} was caught, but found the true witness, ${this.ctx.name(this.trueW)}. The ${this.villain}'s side wins!`
           : `${m} was caught, and the true witness, ${this.ctx.name(this.trueW)}, stayed hidden. Justice!`,
       true,
+      this.outcome === 'solved' ? 'caught' : 'escaped',
     );
     this.ctx.sfx(this.outcome === 'solved' ? 'win' : 'lose');
     this.go('verdict', 16, () => this.end(), { fixed: true });

@@ -6,7 +6,9 @@ import QRCode from 'qrcode';
 import { currentPace, GAMES, GAME_BY_ID, timeLabel, roundsLabel } from '../../shared/games';
 import type { Snapshot } from '../../shared/types';
 import { clearHost, getNet, loadHost, saveHost, serverNow, useNet } from '../net';
-import { NARRATOR_NAME, audioPrefs, narrate, onCaption, onVoices, playSfx, setScene, skipNarration, unlockAudio, voiceList } from '../audio';
+import { audioPrefs, hostOf, narrate, onCaption, onVoices, playSfx, setNarratorScene, setScene, skipNarration, unlockAudio, voiceList } from '../audio';
+import { NARRATORS, NARRATOR_IDS } from '../narrators';
+import { NarratorFace } from '../ui/NarratorFace';
 import { energyOf } from '../music';
 import { Character } from '../ui/character';
 import { Avatar, BOARD_SETTLE, Modal, Presenter, ResultsView, Timer } from '../ui/common';
@@ -72,6 +74,13 @@ export function HostApp() {
   }, [hasSnap]);
   curGame.current = !snap || snap.stage === 'lobby' ? 'lobby' : snap.gameId;
   useMusic(snap);
+  useWinnerCall(snap);
+  useEffect(() => setNarratorScene(!snap || snap.stage === 'lobby' ? null : snap.gameId, () => {
+    const s = getNet().state.snap;
+    return s?.stage === 'playing' && s.timer?.fixed ? s.timer.endsAt - serverNow() : Infinity;
+  }), [snap?.stage, snap?.gameId]);
+  // Back in the lobby, whoever was hosting is done talking.
+  useEffect(() => { if (snap?.stage === 'lobby') skipNarration(); }, [snap?.stage]);
 
   useEffect(() => {
     const net = getNet();
@@ -85,7 +94,7 @@ export function HostApp() {
         skipTimer = window.setTimeout(() => void getNet().host('skipNarration').catch(() => {}), 150);
         return;
       }
-      narrate(e.text, e.interrupt, e.hello);
+      narrate(e.text, e.interrupt, e.hello, e.cue, e.game);
     };
     net.onSfx = (n) => {
       playSfx(n);
@@ -169,14 +178,14 @@ function Curtain({ snap }: { snap: Snapshot }) {
     if (old === null || old === game) return;
     if (!game || document.documentElement.classList.contains('calm')) return setAt(null);
     setAt('shut');
-    const open = setTimeout(() => setAt('open'), 900), gone = setTimeout(() => setAt(null), 1800);
+    const open = setTimeout(() => setAt('open'), 1300), gone = setTimeout(() => setAt(null), 2200);
     return () => { clearTimeout(open); clearTimeout(gone); };
   }, [game]);
   if (!at) return null;
   return (
     <div className={`curtain ${at}`} aria-hidden>
       <i /><i />
-      <div className="curtain-sign"><span>{meta.icon}</span><b>{meta.title}</b></div>
+      <div className="curtain-sign"><span>{meta.icon}</span><b>{meta.title}</b><div className="curtain-host"><NarratorFace who={hostOf(snap.gameId)} />with {NARRATORS[hostOf(snap.gameId)].name}</div></div>
     </div>
   );
 }
@@ -185,6 +194,25 @@ function Finished({ snap }: { snap: Snapshot }) {
   const wrap = useRef<HTMLDivElement>(null);
   useFit(wrap, `results${snap.results!.gameId}`);
   return <div className="results-wrap" ref={wrap}><ResultsView snap={snap} results={snap.results!} /></div>;
+}
+
+/** Once the podium is up, the host names the winner and signs off. */
+function useWinnerCall(snap: Snapshot | null) {
+  const stage = snap?.stage ?? null, was = useRef<string | null>(null), latest = useRef(snap);
+  latest.current = snap;
+  useEffect(() => {
+    const old = was.current;
+    was.current = stage;
+    // Not when the TV is reloaded on the results.
+    if (stage !== 'results' || old !== 'playing') return;
+    const t = setTimeout(() => {
+      const s = latest.current;
+      if (!s?.results) return;
+      const top = s.results.standings.filter((x) => x.rank === 1).flatMap((x) => s.players.find((p) => p.id === x.id)?.name ?? []);
+      narrate(!top.length || top.length > 3 ? 'That’s the game!' : `${top.join(' and ')} ${top.length > 1 ? 'win' : 'wins'}!`, false, false, 'over');
+    }, 3600);
+    return () => clearTimeout(t);
+  }, [stage]);
 }
 
 /** Tells the band what is going on: which game, how busy the moment is, and whether the clock is nearly out. */
@@ -379,6 +407,7 @@ function Lobby({ snap }: { snap: Snapshot }) {
           )}
           {err && <p className="error">{err}</p>}
         </div>
+        <figure className="spot-host"><NarratorFace who={hostOf(meta.id)} /><figcaption>{NARRATORS[hostOf(meta.id)].name}</figcaption></figure>
       </section>
 
       <nav
@@ -504,7 +533,8 @@ function Stage({ snap }: { snap: Snapshot }) {
 
 /** The strip along the bottom: the narrator, and the way into the menu. */
 function HostBar({ snap }: { snap: Snapshot }) {
-  const playing = snap.stage === 'playing', tip = usePhaseTip(snap);
+  const playing = snap.stage === 'playing', tip = usePhaseTip(snap), opening = playing && snap.view?.phase === 'intro', robbed = useRobbed(snap);
+  useAudioPrefs();
   const host = (cmd: 'pause' | 'resume') => void getNet().host(cmd).catch(() => {});
   useEffect(() => {
     if (!playing) return;
@@ -515,7 +545,7 @@ function HostBar({ snap }: { snap: Snapshot }) {
   return (
     <>
       <footer className="hostbar">
-        <Presenter tip={tip} />
+        <Presenter tip={tip} who={hostOf(snap.gameId)} grand={opening || robbed} bare={snap.gameId === 'kingskill' && !opening} />
         {snap.stage === 'results' && (
           <>
             <button className="go" onClick={() => void getNet().host('restart')}>Play again</button>
@@ -686,7 +716,7 @@ function VoicePicker() {
     <>
       {voices.length > 1 && (
         <select value={prefs.voiceName} onChange={(e) => prefs.setVoiceName(e.target.value)} aria-label="Pick a voice">
-          <option value="">Pick for me</option>
+          <option value="">Everyone’s own voice</option>
           {natural.length > 0 && <optgroup label="Natural">{list(natural)}</optgroup>}
           {rest.length > 0 && <optgroup label={natural.length ? 'Classic' : 'Voices'}>{list(rest)}</optgroup>}
         </select>
@@ -774,11 +804,14 @@ function SettingsModal({ snap, onClose }: { snap: Snapshot; onClose: () => void 
               {(['both', 'voice', 'captions', 'skip'] as const).map((m) => <option key={m} value={m}>{NARRATOR_LABEL[m]}</option>)}
             </select>
           </label>
-          <div className="setting" role="radiogroup" aria-label="Narrator voice">
-            <span>Voice</span>
+          <div className="setting" role="radiogroup" aria-label="Host">
+            <span>Host{prefs.host && `: ${NARRATORS[prefs.host].name}`}</span>
             <div className="set-row">
-              {(['rita', 'bob'] as const).map((w) => (
-                <button key={w} role="radio" aria-checked={!prefs.voiceName && prefs.who === w} className={`mode-chip ${!prefs.voiceName && prefs.who === w ? 'on' : ''}`} onClick={() => prefs.setWho(w)}>{NARRATOR_NAME[w]}</button>
+              <button role="radio" aria-checked={!prefs.host} className={`mode-chip ${prefs.host ? '' : 'on'}`} onClick={() => prefs.setHost(null)}>Each game’s own</button>
+            </div>
+            <div className="nar-pick">
+              {NARRATOR_IDS.map((id) => (
+                <button key={id} role="radio" aria-checked={prefs.host === id} aria-label={NARRATORS[id].name} title={NARRATORS[id].name} className={prefs.host === id ? 'on' : ''} onClick={() => prefs.setHost(id)}><NarratorFace who={id} /></button>
               ))}
             </div>
             <VoicePicker />
@@ -857,6 +890,13 @@ function SettingsModal({ snap, onClose }: { snap: Snapshot; onClose: () => void 
       {err && <p className="error">{err}</p>}
     </Modal>
   );
+}
+
+/** King of the Skill: the host stays up front while the first player walks off with his crown. */
+function useRobbed(snap: Snapshot) {
+  const phase = snap.view?.phase, was = useRef({ phase, robbed: false });
+  if (was.current.phase !== phase) was.current = { phase, robbed: snap.gameId === 'kingskill' && was.current.phase === 'intro' && phase === 'handoff' };
+  return was.current.robbed;
 }
 
 /** The first time a phase with a tip comes up in a game, show the tip for a while. Later times stay quiet. */

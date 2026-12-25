@@ -150,8 +150,10 @@ export class KingSkill extends BaseGame {
     this.isDon = false;
     this.jackpotChoice = null;
     this.ctx.sfx('sting');
-    this.ctx.narrate(this.why);
-    this.go('handoff', 5, () => this.startPick(), { fixed: true });
+    // The first of the game takes the crown off the host himself, who has something to say about it.
+    const first = this.round === 1 && this.order.length === 1;
+    this.ctx.narrate(this.why, false, first ? 'usurped' : undefined);
+    this.go('handoff', first ? 9 : 5, () => this.startPick(), { fixed: true });
   }
 
   private startPick() {
@@ -351,7 +353,7 @@ export class KingSkill extends BaseGame {
         this.redrawn.add(LADDER[this.step]);
         this.outcome = { kind: 'redraw', text: 'Nobody got it! Redraw at the same level.' };
         this.ctx.sfx('whoosh');
-        this.ctx.narrate('Nobody got that one. New question, same level.');
+        this.ctx.narrate('Nobody got that one. New question, same level.', false, 'nobody');
         return this.go('reveal', 6, () => this.ask(LADDER[this.step]), { fixed: true });
       }
       // Mob points.
@@ -407,7 +409,7 @@ export class KingSkill extends BaseGame {
         if (firstMob) this.stats.get(firstMob)!.dethrones++;
         return this.dethrone(nextFrom);
       }
-      this.ctx.narrate(this.outcome.text);
+      this.ctx.narrate(this.outcome.text, false, 'win');
       return this.go('reveal', 8, () => this.nextSolo(nextFrom), { fixed: true });
     }
     if (!survived) {
@@ -417,12 +419,12 @@ export class KingSkill extends BaseGame {
     }
     this.outcome = { kind: 'survived', text: `${nm(solo)} survives! ${this.step + 1} in a row.${graceSaved ? ` Saved by the mob's +${grace / 1000} s.` : ''}` };
     this.ctx.sfx('correct');
-    this.ctx.narrate(this.outcome.text);
+    this.ctx.narrate(this.outcome.text, false, 'good');
     this.go('reveal', 7, () => {
       this.step++;
       if (this.step < LADDER.length) return this.ask(LADDER[this.step]);
       this.nextFromJackpot = nextFrom;
-      this.ctx.narrate(`Five in a row! ${nm(solo)}, take the jackpot of ${this.streakPts}, or go double or nothing?`);
+      this.ctx.narrate(`Five in a row! ${nm(solo)}, take the jackpot of ${this.streakPts}, or go double or nothing?`, false, 'greed');
       this.go('jackpot', 15, () => this.jackpot('bank'), { label: 'Decide' });
     }, { fixed: true });
   }
@@ -433,7 +435,7 @@ export class KingSkill extends BaseGame {
     this.go('dethrone', DETHRONE_TIME, () => this.go('reveal', 8, () => this.nextSolo(nextFrom), { fixed: true }), { fixed: true });
     // Named out loud with the title, not before the hit.
     const seq = this.phaseSeq;
-    this.ctx.after(2300, () => this.phaseSeq === seq && this.ctx.narrate(this.outcome!.text));
+    this.ctx.after(2300, () => this.phaseSeq === seq && this.ctx.narrate(this.outcome!.text, false, 'fall'));
   }
 
   private jackpot(choice: 'bank' | 'double') {
@@ -443,7 +445,7 @@ export class KingSkill extends BaseGame {
       this.ctx.addScore(solo, this.streakPts);
       this.outcome = { kind: 'retired', text: `${this.ctx.name(solo)} retires on the throne. +${this.streakPts}` };
       this.ctx.sfx('win');
-      this.ctx.narrate(this.outcome.text);
+      this.ctx.narrate(this.outcome.text, false, 'win');
       return this.go('retired', 7, () => this.nextSolo(this.nextFromJackpot), { fixed: true });
     }
     this.isDon = true;

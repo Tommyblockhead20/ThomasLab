@@ -339,7 +339,7 @@ export class Seektopia implements Game {
     this.reachChecked = now;
     this.note('The head start has begun.');
     this.ctx.sfx('whoosh');
-    this.ctx.narrate(this.ctx.name(this.hider) + ' is off! The head start has begun.', true);
+    this.ctx.narrate(this.ctx.name(this.hider) + ' is off! The head start has begun.', true, 'start');
   }
 
   private canHide(id: number) { return id !== this.start && !!this.atlas.cells[id]?.eligible; }
@@ -364,7 +364,7 @@ export class Seektopia implements Game {
     this.cap = this.roundLimit ? now + this.roundLimit : null;
     this.note('The search is on. The dispatch desk is open.');
     this.ctx.sfx('start');
-    this.ctx.narrate('The search is on!', true);
+    this.ctx.narrate('The search is on!', true, 'search');
     this.each(() => this.checkVotes(now));
   }
   private freezeHider() {
@@ -484,7 +484,7 @@ export class Seektopia implements Game {
     this.payFinders();
     this.ctx.sfx(found ? 'win' : 'lose');
     this.ctx.narrate(found ? 'Found! ' + this.ctx.name(this.hider) + ' was hiding at ' + this.result.spot + ', in ' + this.result.settlement + '.' :
-      'Nobody found ' + this.ctx.name(this.hider) + '! They were at ' + this.result.spot + ', in ' + this.result.settlement + '.', true);
+      'Nobody found ' + this.ctx.name(this.hider) + '! They were at ' + this.result.spot + ', in ' + this.result.settlement + '.', true, found ? 'caught' : 'escaped');
     this.note(found ? 'Found at ' + this.result.spot + '!' : 'Time ran out. The hider slipped the net.');
   }
   /**

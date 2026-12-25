@@ -209,7 +209,7 @@ export class Botched extends BaseGame {
       );
     }
     this.overclock();
-    this.ctx.narrate(`Competition ${this.round}. The candidates are ${this.candidates.map((c) => c.name).join(', ')}. Remove as many parts as you like, and add or upgrade one.`);
+    this.ctx.narrate(`Competition ${this.round}. The candidates are ${this.candidates.map((c) => c.name).join(', ')}. Remove as many parts as you like, and add or upgrade one.`, false, 'build');
     this.go('modify', MODIFY_TIME, () => this.applyChanges(), { label: 'Tinker' });
   }
 
@@ -222,7 +222,7 @@ export class Botched extends BaseGame {
     this.candidates = this.crown!.courses;
     for (const l of this.leads()) this.hands.set(l, dealTinkerHand(this.ctx.rng, TINKER_HANDS(3), this.robots.get(l)!, this.hands.get(l) ?? [], partsOf(this.robots.get(l) ?? {}), 1));
     this.ctx.sfx('reveal');
-    this.ctx.narrate(`It’s ${this.candidates.map((c) => c.name).join(', then ')}. One last change, and your robot has to get through all three.`, true);
+    this.ctx.narrate(`It’s ${this.candidates.map((c) => c.name).join(', then ')}. One last change, and your robot has to get through all three.`, true, 'last');
     this.go('modify', MODIFY_TIME, () => this.applyChanges(), { label: 'Last tinker' });
   }
   private nextCourse() {
@@ -642,7 +642,7 @@ export class Botched extends BaseGame {
     this.ctx.sfx('win');
     const names = winners.map(({ id }) => this.teamName(id)).join(' and ');
     const eventName = EVENT_BY_ID[s.event].name;
-    this.ctx.narrate(`${tiedEveryone ? `All robots tied in the ${eventName}.` : winners.length > 1 ? `${names} tie for first in the ${eventName}.` : `${names} wins the ${eventName}.`} ${this.notes[0] ?? ''}`);
+    this.ctx.narrate(`${tiedEveryone ? `All robots tied in the ${eventName}.` : winners.length > 1 ? `${names} tie for first in the ${eventName}.` : `${names} wins the ${eventName}.`} ${this.notes[0] ?? ''}`, false, 'win');
     this.go('results', RESULTS_TIME, () => (this.round >= this.total || this.done.size >= PLAYED.length ? this.finishGame() : this.startRound()), { fixed: true });
   }
 

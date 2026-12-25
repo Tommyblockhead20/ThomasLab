@@ -200,13 +200,24 @@ export interface Reply<T = Record<string, unknown>> {
   data?: T;
 }
 
+/** Moments the hosts have something to say about (their lines are in src/narrators.ts). */
+export type NarrationCue =
+  | 'start' | 'build' | 'search' | 'talk' | 'vote' | 'tie' | 'last' | 'over'
+  | 'good' | 'nobody' | 'win' | 'lose' | 'caught' | 'escaped'
+  // King of the Skill: its host loses his crown to the first player, others fall later, and the jackpot tempts.
+  | 'usurped' | 'fall' | 'greed';
+
 export interface NarrationEvent {
   id: number;
+  /** Whose host is talking. A game's first line gets to the TV before its first screen does. */
+  game: GameId;
   text: string;
   /** Interrupt anything currently being read. */
   interrupt?: boolean;
   /** The first line of a game: the narrator says who they are if they haven't yet. */
   hello?: boolean;
+  /** What just happened, so the host can add a word of their own afterwards. */
+  cue?: NarrationCue;
   /** Host or VIP asked the TV to stop talking now. */
   skip?: boolean;
 }

@@ -376,12 +376,12 @@ export class PlotHand extends BaseGame {
   startWrite() {
     if (this.mode === 'teams') {
       for (const s of this.stories) this.startTeamTurn(s, s.turn!, FIRST_TURN_BONUS);
-      this.ctx.narrate(`Start writing! Up to ${this.cardCount()} a turn, and as many small words as you like.`);
+      this.ctx.narrate(`Start writing! Up to ${this.cardCount()} a turn, and as many small words as you like.`, false, 'start');
       this.go('write', TEAM_LENGTH[this.length] * 60, () => this.endWrite(), { label: 'Writing' });
     } else {
       this.turn = 0;
       this.turns = TURNS[this.pace];
-      this.ctx.narrate(`Start writing! Add up to ${this.cardCount()} to the story in front of you, and as many small words as you like.`);
+      this.ctx.narrate(`Start writing! Add up to ${this.cardCount()} to the story in front of you, and as many small words as you like.`, false, 'start');
       this.startTurn();
     }
   }
@@ -554,7 +554,7 @@ export class PlotHand extends BaseGame {
       this.ctx.sfx('drum');
       return this.go('results', RESULTS_TIME, () => this.afterResults());
     }
-    this.ctx.narrate(this.voteKind() === 'stars' ? "Rate the other team's story." : this.mode === 'teams' ? "Pick your favorite of the other teams' stories!" : this.voteKind() === 'sentences' ? 'Pick your favorite story, and up to two of the funniest lines.' : 'Vote for your favorite!');
+    this.ctx.narrate(this.voteKind() === 'stars' ? "Rate the other team's story." : this.mode === 'teams' ? "Pick your favorite of the other teams' stories!" : this.voteKind() === 'sentences' ? 'Pick your favorite story, and up to two of the funniest lines.' : 'Vote for your favorite!', false, 'vote');
     this.go('vote', this.scaled(VOTE_TIME, 4), () => this.endVote());
   }
 

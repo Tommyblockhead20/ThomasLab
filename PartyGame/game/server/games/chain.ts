@@ -333,6 +333,7 @@ export class ChainOfCustody extends BaseGame {
     this.ctx.narrate(
       first ? 'Draw your clue. No letters or numbers!' : kind === 'draw' ? 'Draw what you were handed.' : 'Describe the drawing in a few words.',
       true,
+      first ? 'start' : undefined,
     );
     this.ctx.sfx('start');
     this.go('link', kind === 'draw' ? Number(this.ctx.settings.drawTime) || 45 : WRITE_TIME, () => this.endStage());
@@ -405,7 +406,7 @@ export class ChainOfCustody extends BaseGame {
 
   private startAccuse() {
     this.accuseVotes.clear();
-    this.ctx.narrate(`Here is the evidence, and here are the suspects. In total silence, pick the ${this.villain}.`, true);
+    this.ctx.narrate(`Here is the evidence, and here are the suspects. In total silence, pick the ${this.villain}.`, true, 'vote');
     this.ctx.sfx('reveal');
     this.go('accuse', this.scaled(ACCUSE_TIME, 5), () => this.endAccuse());
   }
@@ -424,7 +425,7 @@ export class ChainOfCustody extends BaseGame {
     this.ctx.after(FOUND_MS, () => {
       if (this.phase !== 'accuseReveal') return;
       this.ctx.sfx(this.goodWonAccuse ? 'win' : 'buzz');
-      this.ctx.narrate(this.goodWonAccuse ? `Most of the good team picked ${name}, and that's right! Case closed.` : `The ${this.villain} was ${name}. Not enough of the good team saw it.${this.ctx.settings.secondChance === false ? '' : ' Someone bent the evidence. Time to find out who.'}`);
+      this.ctx.narrate(this.goodWonAccuse ? `Most of the good team picked ${name}, and that's right! Case closed.` : `The ${this.villain} was ${name}. Not enough of the good team saw it.${this.ctx.settings.secondChance === false ? '' : ' Someone bent the evidence. Time to find out who.'}`, false, this.goodWonAccuse ? 'caught' : 'escaped');
     });
     this.go('accuseReveal', 10, () => this.afterAccuse(), { fixed: true });
   }
@@ -455,7 +456,7 @@ export class ChainOfCustody extends BaseGame {
 
   private startDebate() {
     if (this.ctx.settings.discussion === false) return this.startHunt();
-    this.ctx.narrate(`Talk it over. There are ${this.evil.length} evil players. Who bent the evidence?`, true);
+    this.ctx.narrate(`Talk it over. There are ${this.evil.length} evil players. Who bent the evidence?`, true, 'talk');
     this.go('debate', this.scaled(60, 5), () => this.startHunt());
   }
 
@@ -491,7 +492,7 @@ export class ChainOfCustody extends BaseGame {
     this.scoreBallots(this.huntVotes, 250, 300);
     this.runoff = this.hunt.tied.length ? { tied: this.hunt.tied, slots: this.hunt.slots } : null;
     this.accused = this.hunt.accused;
-    this.ctx.narrate(this.runoff ? `It's a tie. ${this.runoff.tied.length} players are tied for ${this.runoff.slots} ${this.runoff.slots === 1 ? 'spot' : 'spots'}. Runoff!` : 'The votes are in.', true);
+    this.ctx.narrate(this.runoff ? `It's a tie. ${this.runoff.tied.length} players are tied for ${this.runoff.slots} ${this.runoff.slots === 1 ? 'spot' : 'spots'}. Runoff!` : 'The votes are in.', true, this.runoff ? 'tie' : undefined);
     this.go('huntReveal', 8, () => (this.runoff ? this.startRunoff() : this.judgeHunt()), { fixed: true });
   }
 
@@ -547,6 +548,7 @@ export class ChainOfCustody extends BaseGame {
     this.ctx.narrate(
       winner === 'good' ? `Case closed! The ${this.villain} was ${this.ctx.name(murderer)}.` : `The evil team gets away with it! ${this.ctx.name(murderer)} was the ${this.villain} all along.`,
       true,
+      winner === 'good' ? 'win' : 'lose',
     );
     this.ctx.sfx(winner === 'good' ? 'win' : 'lose');
     this.go('verdict', 12, () => this.end(), { fixed: true });

@@ -1,4 +1,6 @@
 // Reusable UI pieces for the presentation screen and phones.
+import { NARRATORS, type NarratorId } from '../narrators';
+import { NarratorFace } from './NarratorFace';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { PlayerInfo, Results, ResultsRecap, Snapshot, TimerView } from '../../shared/types';
 import { ACHIEVEMENT_BY_ID } from '../../shared/achievements';
@@ -496,38 +498,23 @@ function RecapScroll({ recap, name }: { recap: ResultsRecap; name: (id: string) 
   );
 }
 
-/** The presenter: an original animated microphone character. */
-function Mic({ talking }: { talking: boolean }) {
-  return (
-    <svg className={`mic ${talking ? 'talking' : ''}`} viewBox="8 2 64 72" aria-hidden>
-      <rect x="34" y="62" width="12" height="34" rx="5" fill="#2d2d3a" />
-      <g className="mic-head">
-        <rect x="14" y="6" width="52" height="62" rx="26" fill="#ff7a59" />
-        <path d="M20 30 h40 M18 40 h44 M20 50 h40" stroke="#ffb199" strokeWidth="3" strokeLinecap="round" />
-        <circle cx="30" cy="30" r="6" fill="#fff" />
-        <circle cx="50" cy="30" r="6" fill="#fff" />
-        <circle className="pupil" cx="31" cy="31" r="3" fill="#222" />
-        <circle className="pupil" cx="51" cy="31" r="3" fill="#222" />
-        <ellipse className="mouth" cx="40" cy="50" rx="9" ry="3" fill="#5a1a1a" />
-      </g>
-    </svg>
-  );
-}
-
 /**
- * The presenter and what they are saying, at the left of the bottom bar: the one part of the TV no game draws on, so captions
- * never cover anything. A tip waits here for a gap in the talking.
+ * The host and what they are saying, at the left of the bottom bar: the one part of the TV no game draws on, so captions
+ * never cover anything. A tip waits here for a gap in the talking. `grand`: the opening, where the host stands up tall.
  */
-export function Presenter({ tip }: { tip?: string | null }) {
+export function Presenter({ tip, who, bare, grand }: { tip?: string | null; who: NarratorId; bare?: boolean; grand?: boolean }) {
   const [said, setSaid] = useState<{ line: string | null; talking: boolean }>({ line: null, talking: false });
   useEffect(() => {
     const off = onCaption((line, talking) => setSaid({ line, talking }));
     return () => void off();
   }, []);
-  const text = said.line ?? tip;
+  const text = said.line ?? tip, me = NARRATORS[who];
   return (
     <div className="presenter">
-      <Mic talking={said.talking} />
+      <span className={`nar-card${grand ? ' grand' : ''}${said.talking ? ' talking' : ''}`} title={bare && me.later ? me.later : me.name}>
+        <NarratorFace who={who} talking={said.talking} bare={bare} />
+        {grand && <b>{(bare && me.later) || me.name}</b>}
+      </span>
       {text && (
         <p key={text} className="caption" aria-live="polite">
           {!said.line && <b>Tip </b>}

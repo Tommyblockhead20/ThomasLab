@@ -1,5 +1,6 @@
 // Original synthesized sound effects (WebAudio) and browser text-to-speech narration with captions.
-import type { GameId, SfxName } from '../shared/types';
+import type { GameId, NarrationCue, SfxName } from '../shared/types';
+import { GAME_HOST, NARRATORS, type NarratorId } from './narrators';
 import { Band, VOICES, type Energy, type Voice } from './music';
 
 let ctx: AudioContext | null = null;
@@ -18,15 +19,16 @@ let narrator: NarratorMode = (NARRATOR_MODES as string[]).includes(localStorageG
     : 'both';
 const voiceOn = () => narrator === 'both' || narrator === 'voice';
 const captionsOn = () => narrator === 'both' || narrator === 'captions';
-/** The two narrators. Whichever voice actually speaks says its own name. */
-export type NarratorWho = 'rita' | 'bob';
-export const NARRATOR_NAME: Record<NarratorWho, string> = { rita: 'Robo Rita', bob: 'Byte Bob' };
-let who: NarratorWho = localStorageGet('rumpus:who') === 'bob' ? 'bob' : 'rita';
+/** One host picked in Settings to do every game, or null: each game has its own. */
+let onlyHost: NarratorId | null = ((id) => (id && Object.hasOwn(NARRATORS, id) ? (id as NarratorId) : null))(localStorageGet('pp:host'));
+/** The game on the TV, or null in the lobby. */
+let onAir: GameId | null = null;
+export const hostOf = (game: GameId | null): NarratorId => onlyHost ?? (game && GAME_HOST[game]) ?? 'rita';
 /** Who has said hello since this page opened. */
-const greeted = new Set<NarratorWho>();
+const greeted = new Set<NarratorId>();
 /** 0 off, 0.5 soft, 1 full. Before there was real music it was off unless asked for, so an old "off" was nobody's choice. */
 let musicLevel = Number(localStorageGet('pp:music') ?? '0.5') || 0;
-/** The exact voice picked in Settings, by name. Empty: the best one for the chosen narrator. */
+/** The exact voice picked in Settings, by name. Empty: everyone has their own. */
 let voiceName = localStorageGet('pp:voice') ?? '';
 let calm = localStorageGet('rumpus:calm') === '1';
 /** Master volume 0..1 for effects, music and the narrator voice. */
@@ -59,16 +61,14 @@ export const audioPrefs = {
   get narrator() {
     return narrator;
   },
-  get who() {
-    return who;
+  get host() {
+    return onlyHost;
   },
-  setWho(w: NarratorWho) {
-    who = w;
-    voiceName = '';
-    localStorageSet('pp:voice', '');
-    localStorageSet('rumpus:who', w);
-    stopSpeech();
-    narrate(helloLine(), true);
+  /** One host for every game, or null for each game's own. They say hello either way. */
+  setHost(id: NarratorId | null) {
+    onlyHost = id;
+    localStorageSet('pp:host', id ?? '');
+    sayHello();
     listeners.forEach((l) => l());
   },
   get music() {
@@ -81,8 +81,7 @@ export const audioPrefs = {
   setVoiceName(name: string) {
     voiceName = name;
     localStorageSet('pp:voice', name);
-    stopSpeech();
-    narrate(helloLine(), true);
+    sayHello();
     listeners.forEach((l) => l());
   },
   /** Calm = fewer animations. Defaults off (full motion) regardless of the OS setting. */
@@ -264,13 +263,21 @@ function duck() {
 /** `line`: the piece of the caption to show now, or null. `talking`: the narrator is mid-line, captioned or not. */
 type OnCaption = (line: string | null, talking: boolean) => void;
 const captionListeners = new Set<OnCaption>();
-let queue: string[] = [];
+let queue: { text: string; aside?: boolean }[] = [];
+/** How long until the screen moves on, so an aside is never cut off halfway. Endless while people are answering. */
+let timeLeft: () => number = () => Infinity;
+export function setNarratorScene(game: GameId | null, left: () => number) {
+  onAir = game;
+  timeLeft = left;
+}
 let speaking = false;
 let captionTimer: number | null = null;
 let pieceTimers: number[] = [];
 
 export function onCaption(l: OnCaption) {
   captionListeners.add(l);
+  // A game's first line is already under way when its first screen turns up.
+  if (speaking) l(line, true);
   return () => captionListeners.delete(l);
 }
 let line: string | null = null;
@@ -322,10 +329,11 @@ function runCaption(text: string, msPerLetter: number) {
 
 /** First names of the male voices that Windows, Edge, macOS and Chrome ship. Anything else counts as a woman's voice. */
 const MALE = /\b(male|david|mark|james|george|richard|ravi|sean|guy|andrew|brian|christopher|eric|roger|steffan|ryan|thomas|william|liam|connor|mitchell|prabhat|luke|wayne|sam|abeo|chilemba|elimu|daniel|alex|fred|aaron|arthur|gordon|rishi|oliver|tom|albert|ralph|junior|reed|rocko|eddy|grandpa)\b/i;
-const whoOf = (v: SpeechSynthesisVoice): NarratorWho => (MALE.test(v.name) ? 'bob' : 'rita');
 /** Natural voices (Edge has them) sound far better than the old desktop ones, which matters most over a call. Chrome's own come next. */
 const quality = (v: SpeechSynthesisVoice) => (/natural|neural|online|premium|enhanced|siri/i.test(v.name) ? 10 : /google/i.test(v.name) ? 6 : 0);
 const voicesHere = () => (typeof speechSynthesis !== 'undefined' ? speechSynthesis.getVoices().filter((v) => v.lang.startsWith('en')) : []);
+// Browsers only start fetching voices once somebody asks, and the first line of the night needs them.
+voicesHere();
 /** Every English voice this browser has, best first, for the picker in Settings. */
 export function voiceList() {
   return voicesHere().sort((a, b) => quality(b) - quality(a) || +/en[-_]US/i.test(b.lang) - +/en[-_]US/i.test(a.lang) || a.name.localeCompare(b.name))
@@ -337,13 +345,17 @@ export function onVoices(f: () => void) {
   speechSynthesis.addEventListener?.('voiceschanged', f);
   return () => speechSynthesis.removeEventListener?.('voiceschanged', f);
 }
-/** The voice picked by name, or the best English voice for the chosen narrator; the other narrator steps in if this device has only one. */
+const talker = () => hostOf(onAir);
+/** The voice picked by name, or this host's own: the first of theirs this browser has, or else the best of the right kind. */
 function pickVoice(): SpeechSynthesisVoice | null {
   const voices = voicesHere(), exact = voices.find((v) => v.name === voiceName);
   if (exact) return exact;
-  // Aria and Guy are the liveliest of the natural ones.
-  const rank = (v: SpeechSynthesisVoice) =>
-    (whoOf(v) === who ? 100 : 0) + quality(v) + (/\b(aria|guy|jenny|andrew)\b/i.test(v.name) ? 3 : 0) + (/en[-_]US/i.test(v.lang) ? 2 : 0) + (v.localService ? 1 : 0);
+  const me = NARRATORS[talker()];
+  const cast = (v: SpeechSynthesisVoice) => {
+    const i = quality(v) < 10 ? -1 : me.voices.findIndex((n) => new RegExp(`\\b${n}\\b`, 'i').test(v.name));
+    return i < 0 ? 0 : 200 - i * 20;
+  };
+  const rank = (v: SpeechSynthesisVoice) => cast(v) + (MALE.test(v.name) === me.male ? 100 : 0) + quality(v) + (/en[-_]US/i.test(v.lang) ? 2 : 0) + (v.localService ? 1 : 0);
   return voices.sort((a, b) => rank(b) - rank(a))[0] ?? null;
 }
 /** What the voice is given to say: the caption without the marks it would stumble over or read out loud. */
@@ -364,20 +376,39 @@ export function sayable(text: string) {
     .replace(/[\p{Extended_Pictographic}\u{FE0F}\u{200D}]/gu, '')
     .replace(/\s+([,.!?])/g, '$1').replace(/,\s*([.!?])/g, '$1').replace(/^[\s,]+/, '').replace(/\s{2,}/g, ' ').trim();
 }
-function helloLine() {
-  const v = pickVoice();
-  const me = v ? whoOf(v) : who;
-  greeted.add(me);
-  return `Hi, I'm ${NARRATOR_NAME[me]}.`;
+/** One of these, never the same one twice running. */
+const lastPick = new Map<string[], number>();
+function oneOf(lines: string[]) {
+  let i = Math.floor(Math.random() * lines.length);
+  if (i === lastPick.get(lines) && lines.length > 1) i = (i + 1) % lines.length;
+  lastPick.set(lines, i);
+  return lines[i];
 }
-function needsHello() {
-  const v = pickVoice();
-  return !greeted.has(v ? whoOf(v) : who);
+function entrance() {
+  const id = talker(), me = NARRATORS[id];
+  if (greeted.has(id)) return oneOf(me.back);
+  greeted.add(id);
+  return me.hello;
 }
+/** Settings: hear the host, or the new voice. */
+function sayHello() {
+  stopSpeech();
+  narrate(NARRATORS[talker()].hello, true);
+}
+/** These come round all the time, so they often pass without comment. */
+const OFTEN = new Set<NarrationCue>(['good', 'nobody', 'start', 'build', 'win']);
 
+/** Which line we are on, so one that was cut off can't end the one that replaced it. */
+let turn = 0;
+/** An urgent line is waiting for the last one to be cut off, and mustn't be replaced by whatever follows it. */
+let cutting = false;
 function next() {
+  const mine = ++turn;
+  cutting = false;
   queueMicrotask(duck);
-  const text = queue.shift();
+  // An aside only goes ahead if there is time to finish it.
+  if (queue[0]?.aside && timeLeft() < 900 + queue[0].text.length * 75) queue.shift();
+  const text = queue.shift()?.text;
   pieceTimers.forEach(clearTimeout);
   if (text == null) {
     speaking = false;
@@ -388,7 +419,7 @@ function next() {
   speaking = true;
   if (captionTimer) clearTimeout(captionTimer);
   const silent = Math.min(9000, 1200 + text.length * 55);
-  const fallback = () => (runCaption(text, silent / text.length), window.setTimeout(next, silent));
+  const fallback = () => (runCaption(text, silent / text.length), window.setTimeout(() => mine === turn && next(), silent));
   if (isMuted() || !voiceOn() || typeof speechSynthesis === 'undefined') return void fallback();
   try {
     const said = sayable(text), u = new SpeechSynthesisUtterance(said);
@@ -397,15 +428,11 @@ function next() {
     u.volume = level();
     // The older Windows voices get buzzy when they are bent, and call software makes that worse, so only natural ones get any:
     // a short shout goes quicker, and a long explanation takes its time.
-    const lively = v && quality(v) >= 10;
-    u.rate = !lively ? 1 : said.length < 60 && /!/.test(said) ? 1.08 : said.length > 180 ? 0.98 : 1.03;
-    u.pitch = lively && said.length < 60 && /!$/.test(said) ? 1.06 : 1;
-    let done = false;
-    const finish = () => {
-      if (done) return;
-      done = true;
-      next();
-    };
+    // On top of that, everyone has a pace and pitch of their own, unless one voice was picked for the lot of them.
+    const lively = v && quality(v) >= 10, me = voiceName ? { rate: 1.03, pitch: 1 } : NARRATORS[talker()];
+    u.rate = !lively ? 1 : me.rate * (said.length < 60 && /!/.test(said) ? 1.05 : said.length > 180 ? 0.96 : 1);
+    u.pitch = lively ? me.pitch * (said.length < 60 && /!$/.test(said) ? 1.05 : 1) : 1;
+    const finish = () => { if (mine === turn) next(); };
     const follow = runCaption(text, 68);
     u.onboundary = (e) => follow(Math.round((e.charIndex * text.length) / Math.max(1, said.length)));
     u.onend = finish;
@@ -418,17 +445,23 @@ function next() {
   }
 }
 
-export function narrate(text: string, interrupt = false, hello = false) {
+export function narrate(text: string, interrupt = false, hello = false, cue?: NarrationCue, game?: GameId) {
   if (narrator === 'skip') return;
-  if (hello && needsHello()) text = `${helloLine()} ${text}`;
-  if (interrupt) {
-    queue = [];
-    stopSpeech();
-  }
+  if (game) onAir = game;
+  // A host introduces themselves, which makes "Welcome to…" one welcome too many.
+  if (hello) text = `${entrance()} ${text.replace(/^Welcome to [^.!?]+[.!?]\s*/, '')}`.trim();
+  const asides = cue && NARRATORS[talker()].asides[cue];
   // Only the newest pending line is kept: lines are tied to phases, and a backlog would leave the
   // captions describing a phase that already ended. The line being spoken finishes first.
-  queue = [text];
-  if (!speaking) next();
+  queue = cutting && !interrupt ? [queue[0], { text }] : [{ text }];
+  if (asides && (!OFTEN.has(cue!) || Math.random() < 0.55)) queue.push({ text: oneOf(asides), aside: true });
+  if (!speaking) return next();
+  if (!interrupt) return;
+  cutting = true;
+  // The browser gets a moment to drop the old line before it is handed the new one.
+  const mine = ++turn;
+  stopSpeech();
+  window.setTimeout(() => mine === turn && next(), 60);
 }
 
 export function stopSpeech() {
@@ -442,6 +475,8 @@ export function stopSpeech() {
 /** Host "skip narration". */
 export function skipNarration() {
   queue = [];
+  turn++;
+  cutting = false;
   stopSpeech();
   speaking = false;
   duck();

@@ -2,7 +2,10 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { energyOf, notesOf, pitch, THEMES, VOICES } from '../../game/src/music';
 import { sayable } from '../../game/src/audio';
+import { readFileSync } from 'node:fs';
 import { GAMES } from '../../game/shared/games';
+import type { GameId, NarrationCue } from '../../game/shared/types';
+import { GAME_HOST, NARRATORS } from '../../game/src/narrators';
 
 test('music: every game has a theme whose bars add up', () => {
   assert.deepEqual(Object.keys(THEMES).filter((k) => k !== 'lobby').sort(), GAMES.map((g) => g.id).sort());
@@ -49,4 +52,19 @@ test('narrator: captions are tidied up for the voice', () => {
   assert.equal(sayable('“Let’s go” … 3× points vs. the TRUE witness'), 'Let’s go, 3 times points versus the True witness');
   assert.equal(sayable('🎉 Rock & roll · #1'), 'Rock and roll, number 1');
   assert.equal(sayable('The TV is on.'), 'The TV is on.');
+});
+
+test('hosts: every game that asks for a word gets one from its own host', () => {
+  const files: Partial<Record<GameId, string>> = { whoknew: 'whoknew', kingskill: 'kingskill', chain: 'chain', sketchyalibi: 'sketchyalibi', silentwitness: 'silentwitness', barelydrawn: 'barelydrawn', sayless: 'sayless', plothand: 'plothand', seektopia: 'seektopia', botched: 'botched' };
+  const cues = ['start', 'build', 'search', 'talk', 'vote', 'tie', 'last', 'good', 'nobody', 'win', 'lose', 'caught', 'escaped', 'usurped', 'fall', 'greed'];
+  for (const [game, file] of Object.entries(files)) {
+    const code = readFileSync(new URL(`../../game/server/games/${file}.ts`, import.meta.url), 'utf8'), host = NARRATORS[GAME_HOST[game as GameId]!];
+    const used = new Set(code.split(/(?=ctx\.narrate\()/).slice(1).flatMap((c) => [...c.split(/\);/)[0].matchAll(/(?<!== )'([a-z]+)'/g)].map((m) => m[1]).filter((w) => cues.includes(w))));
+    assert.ok(used.size, game);
+    for (const cue of [...used, 'over']) assert.ok(host.asides[cue as NarrationCue]?.length, `${host.name} has nothing for "${cue}"`);
+  }
+  // No two share a first-choice voice, and nobody rambles.
+  const all = Object.values(NARRATORS);
+  assert.equal(new Set(all.map((n) => n.voices[0])).size, all.length);
+  for (const n of all) for (const l of Object.values(n.asides).flat()) assert.ok(l!.length <= 90, l);
 });

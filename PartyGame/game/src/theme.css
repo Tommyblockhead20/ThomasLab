@@ -90,10 +90,41 @@ body { overflow-x: hidden; text-rendering: optimizeLegibility; -webkit-font-smoo
 .stage-icon { display: inline-block; animation: av-idle 3s ease-in-out infinite; }
 .stage-code { border: 1px solid var(--glass-edge); backdrop-filter: blur(6px); }
 
-/* presenter: blinks, and leans in when talking */
-.presenter .mic { transition: transform .3s var(--ease-pop); }
-.presenter .mic.talking { transform: rotate(-4deg) scale(1.06); }
-.presenter .pupil { animation: blink 4.5s infinite; transform-box: fill-box; transform-origin: center; }
+/* the host: sways, blinks and talks */
+.nar-face { display: block; width: 100%; height: 100%; }
+.nar-face .sway { transform-origin: 50px 90px; animation: nar-sway 5s ease-in-out infinite; }
+.nar-face .lids { animation: blink 4.5s infinite; transform-box: fill-box; transform-origin: center; }
+.nar-face .mouth { transform-box: fill-box; transform-origin: center; transform: scale(.9, .4); }
+.nar-face.talking .mouth { animation: nar-talk .34s linear infinite; }
+.nar-face.talking .sway { animation-duration: 1.7s; }
+.nar-face.talking .glow { animation: nar-glow .5s infinite alternate; }
+@keyframes nar-sway { 0%, 100% { transform: rotate(-1.6deg); } 50% { transform: rotate(1.6deg) translateY(-1px); } }
+@keyframes nar-talk { 0%, 100% { transform: scale(1, .5); } 30% { transform: scale(.85, 1.9); } 60% { transform: scale(1.1, .8); } 80% { transform: scale(.95, 1.5); } }
+/* The crown goes, once. */
+.nar-face .crown-gone { transform-origin: 50px 15px; animation: crown-gone 1.5s cubic-bezier(.4,-.3,.7,1) forwards; }
+@keyframes crown-gone { 25% { transform: translateY(-5px) rotate(-10deg); } 45% { transform: translateY(-3px) rotate(9deg); opacity: 1; } 100% { transform: translate(34px, -60px) rotate(75deg); opacity: 0; } }
+@keyframes nar-glow { to { fill: #fff; } }
+.nar-card { position: relative; flex: none; align-self: flex-end; width: 54px; height: 54px; margin-bottom: 1px; transition: width .45s var(--ease-pop), height .45s var(--ease-pop); }
+.nar-card .nar-face { border-radius: 14px; box-shadow: 0 0 0 2px rgba(255,255,255,.25); transition: box-shadow .3s; }
+.nar-card.talking .nar-face { box-shadow: 0 0 0 3px var(--accent, #ffd166); }
+/* The opening: stands up tall in the corner, nameplate and all, then settles into the bar. The caption moves over to make room. */
+.nar-card.grand { width: 170px; height: 170px; margin-bottom: 8px; animation: nar-enter .6s 1.6s var(--ease-pop) backwards; }
+.nar-card.grand .nar-face { border-radius: 26px; }
+.nar-card b { position: absolute; left: 50%; bottom: -5px; transform: translateX(-50%); white-space: nowrap; padding: 3px 12px; border-radius: 99px; background: #ffd166; color: #1b1b2f; font: 800 .85rem var(--display); box-shadow: 0 3px 8px rgba(0,0,0,.4); }
+@keyframes nar-enter { from { transform: translateY(120%) rotate(-12deg); } }
+.curtain-host { display: flex; align-items: center; gap: 14px; font: 800 clamp(1.1rem, 2.2vw, 1.9rem) var(--display); padding: 8px 24px 8px 8px; border-radius: 26px; background: color-mix(in srgb, var(--bg) 82%, transparent); animation: popin .5s .22s var(--ease-pop) both; }
+.curtain-host .nar-face { width: clamp(84px, 11vw, 150px); height: auto; border-radius: 20px; }
+/* in the lobby, beside the game they look after */
+.lobby2 > .spotlight:has(.spot-host) { grid-template-columns: minmax(100px, 22%) minmax(0, 1fr) auto; }
+.spot-host { position: relative; z-index: 1; margin: 0 26px 0 0; display: grid; justify-items: center; gap: 8px; font-weight: 800; text-align: center; animation: scene-rise .5s .2s var(--ease-out) both; }
+.spot-host .nar-face { width: clamp(88px, 10vw, 132px); height: auto; border-radius: 24px; box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 70%, transparent), 0 12px 24px rgba(0,0,0,.4); }
+.spot-host figcaption { max-width: 150px; line-height: 1.15; }
+@media (max-width: 760px) { .spot-host { display: none; } }
+/* in Settings: tap one to hear them */
+.nar-pick { display: grid; grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: 6px; }
+.nar-pick button { padding: 0; border: 3px solid transparent; border-radius: 12px; background: none; aspect-ratio: 1; overflow: hidden; }
+.nar-pick button.on { border-color: #ffd166; }
+.nar-pick button:hover { filter: brightness(1.12); }
 @keyframes blink { 0%, 46%, 50%, 100% { transform: scaleY(1); } 48% { transform: scaleY(.1); } }
 
 /* scoreboard */

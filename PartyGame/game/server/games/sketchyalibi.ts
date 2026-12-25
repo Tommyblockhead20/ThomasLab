@@ -175,7 +175,7 @@ export class SketchyAlibi extends BaseGame {
     const pads = round === 1 ? this.cur.pads1 : this.cur.pads2;
     for (const id of this.ctx.ids()) pads.set(id, this.ctx.pads.create(id, { inkMax: null }));
     const dt = Number(this.s().drawTime) || 45;
-    this.ctx.narrate(round === 1 ? 'Draw what you were doing when the lights went out.' : `One more drawing. ${this.cur.prompt2}`, true);
+    this.ctx.narrate(round === 1 ? 'Draw what you were doing when the lights went out.' : `One more drawing. ${this.cur.prompt2}`, true, round === 1 ? 'start' : undefined);
     this.ctx.sfx('start');
     this.go(round === 1 ? 'draw1' : 'draw2', round === 1 ? dt : Math.max(30, dt - 15), () => this.endDraw());
   }
@@ -185,7 +185,7 @@ export class SketchyAlibi extends BaseGame {
     if (!round) return;
     for (const pad of (round === 1 ? this.cur.pads1 : this.cur.pads2).values()) this.ctx.pads.lock(pad);
     if (round === 1) {
-      this.ctx.narrate(`The lights went out, and ${this.mature ? 'someone was murdered' : 'something was stolen'}. One of you doesn't know where we all were. Explain your drawings, but don't name the place: at the end, the ${this.villain} gets one guess at it.`, true);
+      this.ctx.narrate(`The lights went out, and ${this.mature ? 'someone was murdered' : 'something was stolen'}. One of you doesn't know where we all were. Explain your drawings, but don't name the place: at the end, the ${this.villain} gets one guess at it.`, true, 'talk');
       this.ctx.sfx('sting');
       this.go('reveal', REVEAL_TIME, () => this.nextDefense(), { fixed: true });
     } else {
@@ -248,7 +248,7 @@ export class SketchyAlibi extends BaseGame {
 
   private startVote() {
     this.cur.votes.clear();
-    this.ctx.narrate(`Time to vote, in secret. Who is the ${this.villain}?`, true);
+    this.ctx.narrate(`Time to vote, in secret. Who is the ${this.villain}?`, true, 'vote');
     this.go('vote', this.scaled(VOTE_TIME, 2), () => this.endVote());
   }
 
@@ -273,7 +273,7 @@ export class SketchyAlibi extends BaseGame {
 
   private startRunoff() {
     this.cur.runoffVotes.clear();
-    this.ctx.narrate('Runoff vote. Pick one of the tied players. Tie again, and nobody is arrested.', true);
+    this.ctx.narrate('Runoff vote. Pick one of the tied players. Tie again, and nobody is arrested.', true, 'tie');
     this.go('runoff', this.scaled(RUNOFF_TIME, 2), () => this.endRunoff());
   }
 
@@ -326,6 +326,7 @@ export class SketchyAlibi extends BaseGame {
           ? `${where} ${c.how}`
           : `${where} ${c.how} The real ${this.villain} was ${this.ctx.name(c.murderer)}, and they got away with it${right ? ', and even guessed the place' : ''}.`,
       true,
+      c.caught ? 'caught' : 'escaped',
     );
     this.ctx.sfx(c.caught ? 'win' : 'lose');
     this.go('caseVerdict', 14, () => this.afterCase(), { fixed: true });

@@ -304,7 +304,7 @@ export class SayLess extends BaseGame {
     }
     this.go('reveal', 8, () => this.nextTurn(), { fixed: true });
     this.ctx.sfx(solvers.length ? 'reveal' : 'lose');
-    this.ctx.narrate(this.firstWins && solvers[0] ? `${this.ctx.name(solvers[0])} got it! ${t.secret!.name}.` : `It was ${t.secret!.name}.`, true);
+    this.ctx.narrate(this.firstWins && solvers[0] ? `${this.ctx.name(solvers[0])} got it! ${t.secret!.name}.` : `It was ${t.secret!.name}.`, true, solvers.length ? 'good' : 'nobody');
   }
 
   // ---------- the Hot Seat ----------
@@ -325,7 +325,7 @@ export class SayLess extends BaseGame {
     }
     this.go('hotwrite', HOT_WRITE_SECS, () => this.runHot(), { label: 'Opening lines' });
     this.ctx.sfx('sting');
-    this.ctx.narrate(`The Hot Seat! ${seats.map((id) => this.ctx.name(id)).join(' and ')}, everyone has a secret for you. Get as many as you can.`, true);
+    this.ctx.narrate(`The Hot Seat! ${seats.map((id) => this.ctx.name(id)).join(' and ')}, everyone has a secret for you. Get as many as you can.`, true, 'last');
   }
   private runHot() {
     if (this.phase !== 'hotwrite') return;
@@ -347,7 +347,7 @@ export class SayLess extends BaseGame {
     const got = [...this.hot!.desks.values()].filter((d) => d.solved).length, of = this.hot!.desks.size;
     this.go('hotreveal', 11, () => this.end(), { fixed: true });
     this.ctx.sfx(got ? 'win' : 'lose');
-    this.ctx.narrate(got === of ? `All ${of}! A perfect Hot Seat.` : `${got} out of ${of}. Here is what got away.`, true);
+    this.ctx.narrate(got === of ? `All ${of}! A perfect Hot Seat.` : `${got} out of ${of}. Here is what got away.`, true, got === of ? 'win' : undefined);
   }
   private hotGuess(id: string, text: string) {
     const h = this.hot!;

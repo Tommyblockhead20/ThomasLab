@@ -3,7 +3,7 @@ import { randomBytes, timingSafeEqual } from 'node:crypto';
 import { applyPace, AVATARS, COLORS, defaultSettings, estMinutes, GAME_BY_ID, GAMES, sanitizeSettings } from '../../shared/games';
 import { Rng } from '../../shared/rng';
 import { cleanName } from '../../shared/text';
-import type { GameId, GlobalSettings, HostCommand, PlayerInfo, Results, SfxName, Snapshot, UnlockedAchievement } from '../../shared/types';
+import type { GameId, GlobalSettings, HostCommand, NarrationCue, PlayerInfo, Results, SfxName, Snapshot, UnlockedAchievement } from '../../shared/types';
 import { GameError, type Game, type GameContext, type FinishInfo } from './game';
 import { Pads } from './pads';
 import { Scheduler } from './scheduler';
@@ -339,7 +339,7 @@ export class Room {
       after: (ms, fn) => room.scheduler.after(ms, fn),
       now: () => (room.pauseAt || Date.now()) - room.pausedMs,
       update: (id) => id === undefined ? room.publish() : room.publishPlayer(id),
-      narrate: (text, interrupt) => room.narrate(text, interrupt),
+      narrate: (text, interrupt, cue) => room.narrate(text, interrupt, cue),
       sfx: (name, to) => room.sfx(name, to),
       pads: this.pads,
       finish: (info) => room.finish(info),
@@ -637,7 +637,7 @@ export class Room {
         break;
       }
       case 'skipNarration': {
-        for (const s of this.screens) this.io.emitTo(s, 'narrate', { id: ++this.narrationSeq, text: '', skip: true });
+        for (const s of this.screens) this.io.emitTo(s, 'narrate', { id: ++this.narrationSeq, game: this.gameId, text: '', skip: true });
         // An intro is only the narrator talking, so cutting the talk also moves on.
         const ph = (this.game as { phase?: string } | null)?.phase;
         if (this.stage === 'playing' && !this.scheduler.paused && ph === 'intro') this.scheduler.firePhase();
@@ -727,8 +727,8 @@ export class Room {
   }
 
   // ---------- output ----------
-  narrate(text: string, interrupt = false) {
-    const ev = { id: ++this.narrationSeq, text, interrupt, hello: this.helloNext || undefined };
+  narrate(text: string, interrupt = false, cue?: NarrationCue) {
+    const ev = { id: ++this.narrationSeq, game: this.gameId, text, interrupt, cue, hello: this.helloNext || undefined };
     this.helloNext = false;
     for (const s of this.screens) this.io.emitTo(s, 'narrate', ev);
   }

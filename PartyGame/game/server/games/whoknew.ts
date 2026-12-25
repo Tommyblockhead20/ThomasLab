@@ -1226,7 +1226,7 @@ export class WhoKnew extends BaseGame {
     if (this.round >= ROUNDS) {
       // With no finale to come, a last scoreboard would only give the podium away.
       if (!this.willFinish() || this.ctx.ids().length < 3) return this.end();
-      this.ctx.narrate('That’s the last question. But there’s still the finale!');
+      this.ctx.narrate('That’s the last question. But there’s still the finale!', false, 'last');
       return this.go('scores', 8, () => this.startFinale(), { fixed: true });
     }
     this.ctx.narrate(`That's round ${this.round}. Let’s check the scores.`);
@@ -1531,7 +1531,8 @@ export class WhoKnew extends BaseGame {
     this.ctx.sfx('reveal');
     const teamLine = team && q.category !== 'opinion' ? (team.both ? ` Both right! +${team.gain} for the team.` : team.gain > 0 ? ` +${team.gain} for the team.` : ' No team points.') : '';
     const line = revealLine(q, this.outcome, (id) => this.ctx.name(id)) + teamLine;
-    this.ctx.narrate(line, true);
+    const got = [...this.answers.keys()].filter((id) => (points[id] ?? 0) > 0).length;
+    this.ctx.narrate(line, true, q.category === 'opinion' || !this.answers.size ? undefined : !got ? 'nobody' : got * 2 >= this.answers.size ? 'good' : undefined);
     // Long reveals: stay until the voice has finished (about 14 characters a second, plus a breath).
     this.go('reveal', Math.max(q.map ? 10 : q.category === 'fibs' ? 9 : 8, Math.ceil(2 + line.length / 14)), () => this.next(), { fixed: true });
   }

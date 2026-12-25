@@ -231,7 +231,7 @@ export class BarelyDrawn extends BaseGame {
     this.drawDone.clear();
     this.botStrokes.clear();
     for (const id of this.ctx.ids()) this.pads.set(id, this.ctx.pads.create(id, { inkMax: this.tank(id), colorCost: !!this.ctx.settings.colorCost, mono: !this.ctx.settings.colors, ...(this.twist === 'oneline' ? { maxStrokes: 1 } : {}) }));
-    this.ctx.narrate(this.twist === 'oneline' ? 'One line! Once your finger lifts, that’s your drawing.' : this.twist === 'blind' ? 'Draw! You can’t see your lines, and nobody can until the end.' : this.round === 1 ? "Draw! Erasing is free, but it won't give ink back." : 'Draw!');
+    this.ctx.narrate(this.twist === 'oneline' ? 'One line! Once your finger lifts, that’s your drawing.' : this.twist === 'blind' ? 'Draw! You can’t see your lines, and nobody can until the end.' : this.round === 1 ? "Draw! Erasing is free, but it won't give ink back." : 'Draw!', false, 'start');
     this.ctx.sfx('start');
     this.go('draw', this.drawTime, () => this.endDraw());
   }
@@ -409,8 +409,8 @@ export class BarelyDrawn extends BaseGame {
     const said = open.map((e) => `${e.prompt.text}${open.length > 1 ? ` (${e.correct.size} of ${e.eligible.length})` : ''}`).join(' and ');
     const e = open[0];
     const hits = open.reduce((a, x) => a + x.correct.size, 0);
-    if (open.length > 1) this.ctx.narrate(`They were ${said}!`, true);
-    else this.ctx.narrate(`It was ${e.prompt.text}! ${e.correct.size ? `${e.correct.size} of ${e.eligible.length} got it.` : 'Nobody got it.'}`, true);
+    if (open.length > 1) this.ctx.narrate(`They were ${said}!`, true, hits ? 'good' : 'nobody');
+    else this.ctx.narrate(`It was ${e.prompt.text}! ${e.correct.size ? `${e.correct.size} of ${e.eligible.length} got it.` : 'Nobody got it.'}`, true, !hits ? 'nobody' : e.correct.size * 2 >= e.eligible.length ? 'good' : undefined);
     this.ctx.sfx(hits ? 'reveal' : 'buzz');
     this.go('reveal', 7, () => (this.mode === 'live' ? this.nextTurn() : this.nextDrawing()), { fixed: true });
   }
