@@ -14,6 +14,7 @@ export function SketchyAlibiScreen({ snap, view }: GameViewProps) {
   const cast: string[] = v.cast ?? [];
   const caseLabel = v.cases > 1 ? `Mystery ${v.caseNo} of ${v.cases}` : 'The mystery';
   let body;
+  const cols = cast.length <= 4 ? 2 : cast.length <= 6 ? 3 : 4;
   switch (v.phase) {
     case 'intro':
       body = (
@@ -121,7 +122,7 @@ export function SketchyAlibiScreen({ snap, view }: GameViewProps) {
           <div className="sa-head">
             <span className="sa-chip">{v.phase === 'vote' ? `Secret vote: who is the ${v.villain}?` : 'Talk it over'}</span>
           </div>
-          <div className="sa-gallery" style={{ '--cols': cast.length <= 4 ? 2 : cast.length <= 6 ? 3 : 4 } as React.CSSProperties}>
+          <div className="sa-gallery" style={{ '--cols': cols, '--rows': Math.ceil(cast.length / cols) } as React.CSSProperties}>
             {cast.map((id) => (
               <div key={id} className="sa-card">
                 <div className="sa-card-head">

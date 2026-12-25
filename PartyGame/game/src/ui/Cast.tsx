@@ -40,8 +40,9 @@ export function Cast({ snap, main }: { snap: Snapshot; main: React.RefObject<HTM
       setThere(up);
       if (up) return setClear(false);
       let hits = 0;
-      for (let i = 0; i < 9; i++) for (const v of [0.22, 0.55, 0.85]) if (busy(r.left + ((i + 0.5) / 9) * r.width, r.top + v * r.height, m)) hits++;
-      setClear(hits < 2);
+      // Fine enough to notice one name plate or the last row of a list: big groups fill the screen right down to here.
+      for (let i = 0; i < 24 && !hits; i++) for (const v of [0.03, 0.2, 0.4, 0.6, 0.8]) if (busy(r.left + ((i + 0.5) / 24) * r.width, r.top + v * r.height, m)) hits++;
+      setClear(!hits);
     };
     const t = setInterval(look, 500);
     return () => clearInterval(t);
@@ -53,7 +54,7 @@ export function Cast({ snap, main }: { snap: Snapshot; main: React.RefObject<HTM
     return m !== 'idle' ? m : !done ? 'idle' : done.includes(p.id) ? 'clap' : 'think';
   };
   return (
-    <div ref={ref} className={`cast ${clear ? '' : 'away'}`} aria-hidden>
+    <div ref={ref} className={`cast ${clear ? '' : 'away'}`} style={{ '--n': players.length } as React.CSSProperties} aria-hidden>
       {!there && <PartyStage mode="cast" flat={null} guests={players.map((p) => ({ p, mood: moodOf(p) }))}
         label={(p) => <div className={`avatar-name ${done?.includes(p.id) ? 'done' : ''}`} style={{ '--pc': p.color } as React.CSSProperties}>{p.name}</div>} />}
     </div>

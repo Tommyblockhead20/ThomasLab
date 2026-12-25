@@ -115,7 +115,7 @@ function Question({ v, get, footer }: { v: any; get: Get; footer: React.ReactNod
       {q.sub && <p className="wk-sub">You were asked: “{q.sub}”</p>}
       <h1 className="wk-qtext">{q.text}</h1>
       {(q.input === 'pick' || q.input === 'multi') && (
-        <div className={`wk-opts ${q.options.length <= 2 ? 'duo' : ''} ${q.category === 'fibs' || q.category === 'facts' ? 'stack' : ''}`}>
+        <div className={`wk-opts ${q.options.length <= 2 ? 'duo' : ''} ${(q.category === 'fibs' || q.category === 'facts') && q.options.length <= 6 ? 'stack' : ''}`}>
           {q.options.map((o: any) => (
             <div key={o.value} className="wk-opt">
               {o.player ? <Avatar p={get(o.player)} size={q.options.length <= 2 ? 'lg' : 'md'} /> : <b>{o.label}</b>}
@@ -212,7 +212,7 @@ function Reveal({ v, get, studio }: { v: any; get: Get; /** The points are on th
   if (q.input === 'pick' || q.input === 'multi') {
     const right: string[] = correct ?? [];
     main = (
-      <div className={`wk-opts ${q.options.length <= 2 ? 'duo' : ''} ${q.category === 'fibs' || q.category === 'facts' ? 'stack' : ''}`}>
+      <div className={`wk-opts ${q.options.length <= 2 ? 'duo' : ''} ${(q.category === 'fibs' || q.category === 'facts') && q.options.length <= 6 ? 'stack' : ''}`}>
         {q.options.map((o: any) => {
           const voters = Object.keys(answers).filter((id) => (q.input === 'multi' ? answers[id]?.includes(o.value) : answers[id] === o.value));
           return (

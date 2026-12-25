@@ -39,6 +39,8 @@ export class Party {
   /** Half of what the camera can see across, in metres. */
   private half = 8;
 
+  /** How far out from the middle the podium and its first neighbours reach. */
+  private span = 5;
   constructor(private host: HTMLElement, private mode: 'lobby' | 'podium' | 'cast', private accent: string) {
     host.prepend(renderer().domElement);
     const sun = new T.DirectionalLight('#fff1dc', 2.5), rim = new T.DirectionalLight('#9ec5ff', 1.3);
@@ -116,6 +118,8 @@ export class Party {
       });
     top.forEach((id, i) => { const a = this.actors.get(id)!, s = this.steps[i]; if (s) { a.tx = a.x = s.x; a.tz = a.z = 0; a.step = i + 1; } });
     const out = this.steps.reduce((m, s) => Math.max(m, Math.abs(s.x)), 0) + 1.6;
+    // Ties make for a longer podium: step back again if this one doesn't fit.
+    if (out + 1.1 > this.span) { this.span = out + 1.1; this.w = 0; }
     rest.forEach((id, i) => { const a = this.actors.get(id)!, k = Math.floor(i / 2); a.tx = (i % 2 ? 1 : -1) * (out + k * 1.25); a.tz = 0.5 - (k % 2) * 0.7; });
     // Anyone who would be cut off by the edge of a narrow stage sits this one out.
     for (const id of rest) { const a = this.actors.get(id)!; a.root.visible = Math.abs(a.tx) < this.half - 0.55; }
@@ -142,7 +146,7 @@ export class Party {
       const tall = this.mode === 'podium' ? 5.5 : 3.6, d = tall / 2 / Math.tan((this.cam.fov * Math.PI) / 360);
       this.half = (tall / 2) * this.cam.aspect;
       // A narrow page: step back until the podium and its neighbours fit.
-      const need = this.mode === 'podium' ? 5 : 0, far = Math.max(1, need / this.half);
+      const need = this.mode === 'podium' ? this.span : 0, far = Math.max(1, need / this.half);
       this.half *= far;
       this.cam.position.set(0, tall * 0.62 * far, d * far);
       this.cam.lookAt(0, tall * (this.mode === 'podium' ? 0.39 : 0.215), 0);

@@ -45,7 +45,8 @@ export function TourPhone({ view }: { view: PublicView }) {
 
 interface Moment { key: string; kind: 'ask' | 'answer' | 'curse' | 'place'; head: string; body: string; tone: string }
 /** One big banner at a time over the map: a question going out, its answer coming back, a curse landing, a town being entered. */
-export function Moments({ view, snap }: { view: PublicView; snap: Snapshot }) {
+/** `shared`: with two parties, answers belong to both, so only the first map shows them. */
+export function Moments({ view, snap, shared }: { view: PublicView; snap: Snapshot; shared: boolean }) {
   const [shown, setShown] = useState<Moment | null>(null), seen = useRef<{ ask: string; clue: number; curses: string[]; town?: number; phase: string } | null>(null);
   const ask = view.pending && !view.pending.other ? view.pending.question.id + '@' + view.pending.at : '', clue = view.clues[0], curses = view.curses.map(c => c.name);
   useEffect(() => {
@@ -55,7 +56,7 @@ export function Moments({ view, snap }: { view: PublicView; snap: Snapshot }) {
     const cursed = view.curses.find(c => !was.curses.includes(c.name));
     let next: Moment | null = null;
     if (cursed) { next = { key: 'curse' + cursed.name, kind: 'curse', head: cursed.name, body: cursed.text, tone: '#c58ae0' }; flash('#6a2f8f', 700); }
-    else if (clue && clue.id > was.clue) next = { key: 'clue' + clue.id, kind: 'answer', head: clue.question, body: clue.rhymeWords?.join(' · ') ?? clue.text, tone: clue.rejected ? '#e07a5f' : '#8fd18a' };
+    else if (shared && clue && clue.id > was.clue) next = { key: 'clue' + clue.id, kind: 'answer', head: clue.question, body: clue.rhymeWords?.join(' · ') ?? clue.text, tone: clue.rejected ? '#e07a5f' : '#8fd18a' };
     else if (ask && ask !== was.ask) next = { key: ask, kind: 'ask', head: 'Question', body: view.pending!.question.text, tone: questionColor[view.pending!.question.category] };
     else if (view.town && view.town.hexId !== was.town) next = { key: 'town' + view.town.hexId, kind: 'place', head: 'Entering', body: view.town.name, tone: '#edbd75' };
     else if (was.phase !== view.phase && view.phase === 'hiding') next = { key: 'hide', kind: 'place', head: 'Head start', body: spy(snap, view) + ' is off!', tone: '#edbd75' };

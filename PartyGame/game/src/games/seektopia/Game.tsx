@@ -330,7 +330,7 @@ function PartyBoard({ view, snap, now }: { view: PublicView; snap: Snapshot; now
             {spot && hider && <Found p={hider} at={xy(view.result!.spotId)} since={now - view.phaseStarted - 7.6} />}
           </>}
         </LiveMap>
-        <Moments view={view} snap={snap} />
+        <Moments view={view} snap={snap} shared={!view.party} />
         {town ? <StreetKey /> : <AtlasKey />}
         {!!groupVotes.length && <ul className="sk-public-votes">{groupVotes.map(p => <li key={p.key}><span>{p.label}</span><b>{p.voters.length}/{view.needed}</b></li>)}</ul>}
       </section>;
@@ -346,6 +346,21 @@ function Search({ first, boards, snap }: { first: PublicView; boards: PublicView
   const view = boards.find(v => v.town) ?? first;
   const now = useClock(first, snap.paused, PAGE_FPS);
   const latest = view.clues[0];
+  // Nobody can scroll the TV, so the question list shrinks until all of it shows.
+  const side = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const fit = () => {
+      const el = side.current, wall = el?.querySelector<HTMLElement>('.sk-question-wall, .sk-end');
+      if (!el || !wall) return;
+      let size = 1;
+      wall.style.zoom = '1';
+      while (el.scrollHeight > el.clientHeight + 2 && size > .46) wall.style.zoom = String(size -= .04);
+    };
+    fit();
+    const t = setInterval(fit, 1500);
+    window.addEventListener('resize', fit);
+    return () => { clearInterval(t); window.removeEventListener('resize', fit); };
+  }, [latest?.id, !!view.pending, view.curses.length, view.phase, boards.length]);
   return <div className={'sk sk-tv' + (boards.length > 1 ? ' sk-two' : '')}>
     <header className="sk-tv-head">
       <div className="sk-title-line">
@@ -360,7 +375,7 @@ function Search({ first, boards, snap }: { first: PublicView; boards: PublicView
     </header>
     <div className="sk-tv-layout">
       <div className="sk-boards">{boards.map((v, i) => <PartyBoard key={i} view={v} snap={snap} now={now} />)}</div>
-      <aside className="sk-dispatch">
+      <aside className="sk-dispatch" ref={side}>
         {view.result ? <><Results view={view} snap={snap} /><button onClick={() => void getNet().host('advance')}>{view.round === view.rounds ? 'Show final standings' : 'Start next round'}</button></> : <>
           {view.pending ? <div className="sk-live-clue" aria-live="polite"><small>Question in play</small><QuestionStatus view={view} now={now} /></div> :
             latest && <article className="sk-live-clue" aria-live="polite"><small>Latest answer</small><p>{latest.question}</p><strong>{answerText(latest)}</strong>

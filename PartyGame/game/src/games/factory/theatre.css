@@ -335,10 +335,12 @@
 }
 
 .tw-color-4 {
+  --cap: #8ce368;
   --worker: #8ce368;
   color: #8ce368;
 }
 .tw-color-5 {
+  --cap: #ff9164;
   --worker: #ff9164;
   color: #ff9164;
 }
@@ -374,3 +376,6 @@
   padding: 0.05em 0.35em;
   opacity: 0.9;
 }
+
+/* Five and six players: the number stays dark on their colour, like everyone else’s. */
+.tw-tag:is(.tw-color-4, .tw-color-5), .tw-trip em:is(.tw-color-4, .tw-color-5), .tw-pad em:is(.tw-color-4, .tw-color-5) { color: #202338; }

@@ -192,7 +192,7 @@ export class GameShow extends StageSet<Show> {
   protected place() {
     const s = this.show;
     if (!s) return;
-    const n = s.players.length, side = Math.ceil(n / 2), near = 4, gap = clamp((this.half * 0.94 - 0.95 - near) / Math.max(1, side - 1), 0.62, 1.75);
+    const n = s.players.length, side = Math.ceil(n / 2), near = side > 5 && this.half < 11 ? 3.2 : 4, gap = clamp((this.half * 0.94 - 0.95 - near) / Math.max(1, side - 1), 0.4, 1.75);
     s.players.forEach((p, i) => {
       // Left half first, so the order on stage is the order of the list.
       const left = i < side, k = left ? side - 1 - i : i - side, d = this.desks.get(p.id)!, sx = left ? -1 : 1;

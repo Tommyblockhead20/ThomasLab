@@ -37,7 +37,7 @@
 .sk-board { overflow: hidden; background: #173b3e; border-color: #678c803d; }
 .sk-board-foot { padding: .39rem .7rem; color: #f4e0b7; display: flex; align-items: center; justify-content: space-between; gap: .6rem; }
 .sk-location { min-width: 0; display: grid; gap: .08rem; }
-.sk-location > small:first-child { text-transform: uppercase; letter-spacing: .1em; font-size: .62rem; font-weight: 700; color: #b8c9be; }
+.sk-location > small:first-child { text-transform: uppercase; letter-spacing: .06em; font-size: .8rem; font-weight: 700; color: #b8c9be; }
 .sk .sk-map-mode, .sk-map-tools > summary { min-height: 36px; background: #274f50; border: 1px solid #89aaa05a; padding: .39rem .63rem; color: #f5efdb; border-radius: .42rem; font-size: .78rem; font-weight: 700; }
 .sk-atlas-key { display: flex; flex-wrap: wrap; gap: .35rem .85rem; margin: 0; padding: .38rem .66rem .48rem; list-style: none; color: #d9decc; border-top: 1px solid #435e56; font-size: .75rem; }
 .sk-atlas-key li { display: inline-flex; gap: .3rem; align-items: center; white-space: nowrap; }
@@ -73,7 +73,7 @@
 .sk-question-grid small { display: block; margin-top: .2rem; color: #b9d4bb; line-height: 1.2; }
 .sk-question-grid b { color: #e7be83; font-size: .78em; align-self: center; }
 .sk-live-clue { display: grid; gap: .23rem; padding: .68rem .74rem .63rem; margin-bottom: .39rem; background: #2b4c48; border-left: 3px solid #dcb67d; border-radius: .25rem; }
-.sk-live-clue > small { color: #ebbf84; text-transform: uppercase; letter-spacing: .09em; font-size: .66rem; font-weight: 800; }
+.sk-live-clue > small { color: #ebbf84; text-transform: uppercase; letter-spacing: .06em; font-size: .82rem; font-weight: 800; }
 .sk-live-clue p { margin: 0; line-height: 1.25; }
 .sk-live-clue strong { font: 700 clamp(1.1rem, 1.7vw, 1.5rem)/1.15 Georgia, serif; color: #f4d7a1; }
 .sk-live-clue > span { font-size: .77rem; color: var(--sk-surface-muted); }
@@ -209,7 +209,7 @@
 .sk-map-action span { margin-left: .28rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .sk-quick-votes { display: flex; gap: .3rem; flex-wrap: wrap; margin: -.22rem 0 .52rem; }
 .sk-quick-votes button { display: inline-flex; align-items: center; gap: .42rem; max-width: 100%; min-height: 37px; padding: .28rem .42rem; font-size: .77rem; }
-.sk-quick-votes button span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sk-quick-votes button span { min-width: 0; text-align: left; }
 .sk-quick-votes button b { color: var(--sk-gold); white-space: nowrap; }
 .sk-destination { background: var(--sk-surface); color: var(--sk-surface-ink); border: 1px solid #56756b; padding: .58rem .68rem; gap: .22rem; }
 .sk-destination header { display: flex; align-items: center; justify-content: space-between; gap: .50rem; }

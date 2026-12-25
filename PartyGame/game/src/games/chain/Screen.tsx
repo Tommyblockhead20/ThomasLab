@@ -111,7 +111,7 @@ export function ChainScreen({ snap, view }: GameViewProps) {
           <div className="cc-head">
             <span className="cc-chip">{v.phase === 'debate' ? 'Talk it out' : `Pick exactly ${v.evilCount}`}</span>
             <span className="hint">
-              {v.phase === 'debate' && `${v.evilCount} evil players. `}The {v.villain} was {v.suspect.name}.
+              {v.phase === 'debate' && `${v.evilCount} evil player${v.evilCount === 1 ? '' : 's'}. `}The {v.villain} was {v.suspect.name}.
             </span>
           </div>
           <div className="cc-mini-chains">
