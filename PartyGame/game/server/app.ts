@@ -39,6 +39,8 @@ export interface ServerOptions {
   seed?: number;
   staticDir?: string | null;
   localAtlas?: boolean;
+  /** Started as the Super Pack: rooms open like any other, not on Seektopia. */
+  wholePack?: boolean;
   lanHost?: string;
   quiet?: boolean;
 }
@@ -199,9 +201,9 @@ export function createPartyServer(opts: ServerOptions) {
         room.gameId = opts.initialGame;
         room.maxPlayers = GAME_BY_ID[room.gameId].players[1];
       }
-      if (opts.localAtlas) {
+      if (opts.localAtlas && !opts.wholePack) {
         room.gameId = 'seektopia';
-        room.maxPlayers = 6;
+        room.maxPlayers = GAME_BY_ID.seektopia.players[1];
       }
       room.allowBots = !!opts.allowBots;
       rooms.set(code, room);

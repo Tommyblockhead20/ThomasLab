@@ -306,6 +306,8 @@ export class SeekerBrain {
       if (this.surveyTo === null || this.surveyTo === g.position) { this.surveyTo = this.surveyPlan(g.pending.question, now)?.to ?? null; this.surveyTrips++; }
       const pick = this.surveyTo === null || this.surveyTrips > 3 ? null : this.soonest([this.surveyTo], now, g.local ? ['walk'] : MODE_LIST);
       if (!pick) { this.surveyTo = null; this.surveyTrips = 0; return { kind: 'cancel' }; }
+      // This trip is for the survey: an older destination that has since been ruled out is no reason to get off.
+      this.target = null;
       return { kind: 'travel', to: pick.to, mode: pick.mode };
     }
     this.surveyTo = null;
@@ -318,6 +320,7 @@ export class SeekerBrain {
     const objective = curse && g.objectiveGate === 'question' ? curse.targets.filter(c => !curse.completed.has(c)) : [];
     if (objective.length) {
       const pick = this.soonest(objective, now, g.local ? ['walk'] : MODE_LIST);
+      this.target = null;
       return pick ? { kind: 'travel', to: pick.to, mode: pick.mode } : this.wait('no route to the curse objective');
     }
     if (g.phase === 'regional') {

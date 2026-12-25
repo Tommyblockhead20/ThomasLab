@@ -40,13 +40,30 @@ class Net {
   /** Called after reconnecting so the app can resume its seat. */
   onReconnect: () => void = () => {};
 
+  /** In our seat: connected, and the room has sent us something since. */
+  private seated = false;
+  private waiting = new Set<() => void>();
+  /** Resolves once we are back in our seat, or rejects after `ms`. */
+  private back(ms: number) {
+    if (this.seated) return Promise.resolve();
+    return new Promise<void>((resolve, reject) => {
+      const done = () => { clearTimeout(t); this.waiting.delete(done); resolve(); };
+      const t = setTimeout(() => { this.waiting.delete(done); reject(new TemporaryNetworkError('Not connected. Reconnecting…')); }, ms);
+      this.waiting.add(done);
+    });
+  }
+
   constructor() {
     this.socket = io(serverUrl(), { transports: ['websocket', 'polling'], reconnectionDelay: 500, reconnectionDelayMax: 3000 });
     this.socket.on('connect', () => {
       this.set({ connected: true, error: null });
       this.onReconnect();
     });
-    this.socket.on('disconnect', () => this.set({ connected: false }));
+    this.socket.on('disconnect', () => { this.seated = false; this.set({ connected: false }); });
+    // A phone waking up shouldn't sit out the rest of the retry delay.
+    const wake = () => { if (document.visibilityState === 'visible' && !this.socket.connected && !this.state.kicked) this.socket.connect(); };
+    document.addEventListener('visibilitychange', wake);
+    window.addEventListener('online', wake);
     this.socket.on('connect_error', () => this.set({ connected: false, error: 'Cannot reach the game server.' }));
     this.socket.on('snapshot', (incoming: Snapshot) => {
       const snap = this.decodeSnapshot(incoming);
@@ -58,6 +75,8 @@ class Net {
         if (location.search.includes('room=')) history.replaceState(null, '', location.href.replace(/room=[A-Z]+/, `room=${snap.code}`));
       }
       this.set({ snap, skew: snap.serverNow - Date.now() });
+      this.seated = true;
+      for (const go of [...this.waiting]) go();
     });
     this.socket.on('narrate', (e: NarrationEvent) => this.onNarrate(e));
     this.socket.on('sfx', (e: { name: SfxName }) => this.onSfx(e.name));
@@ -92,8 +111,17 @@ class Net {
     });
   }
 
-  act<T = any>(type: string, data?: unknown) {
-    return this.request<T>('act', { type, data });
+  /** Something a player did. Tapped during a dropout, it waits for the connection and goes out then, instead of being lost. */
+  async act<T = any>(type: string, data?: unknown): Promise<T> {
+    if (!this.seated) await this.back(8000);
+    try {
+      return await this.request<T>('act', { type, data });
+    } catch (e) {
+      // Only when it certainly never reached the game: a repeat could undo a tap that did.
+      if (!(e instanceof TemporaryNetworkError) || !/^(Not connected|Join a room first)/.test(e.message)) throw e;
+      await this.back(8000);
+      return this.request<T>('act', { type, data });
+    }
   }
 
   host(cmd: string, data?: unknown) {

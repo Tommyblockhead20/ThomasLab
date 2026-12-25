@@ -148,6 +148,8 @@ export class KingSkill extends BaseGame {
   private startPick() {
     const id = this.solo!;
     const want = this.round === 1 ? 10 : 7;
+    // Nine players with three turns each need more categories than there are: once they run low, they all come back.
+    if (CATEGORIES.length - this.usedCats.size < 3) this.usedCats.clear();
     const free = CATEGORIES.filter((c) => !this.usedCats.has(c));
     const seen = this.seenOffers.get(id) ?? new Set<string>();
     const fresh = this.ctx.rng.shuffle(free.filter((c) => !seen.has(c)));

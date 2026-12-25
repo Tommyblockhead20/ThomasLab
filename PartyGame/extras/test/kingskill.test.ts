@@ -194,3 +194,8 @@ test('whoever takes the hill on the last turn of a round starts the next one', (
   assert.equal(g.solo, 'b');
   assert.match(g.why, /Round 2: b got it first/);
 });
+
+test('more turns than categories: they come round again instead of running out', () => {
+  const r = runGame({ game: 'kingskill', players: 10, seed: 24, settings: { rounds: 3 }, maxSteps: 9000 });
+  assert.deepEqual(r.errors, []);
+});

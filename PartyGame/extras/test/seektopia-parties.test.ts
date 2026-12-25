@@ -147,3 +147,8 @@ for (const [players, hiders, settings] of [[2, 0, {}], [4, 1, {}], [5, 2, { part
     for (const r of m.rounds) assert.ok(r.result.score > 0);
     if (hiders) assert.ok(m.rounds.every(r => !r.result.found || typeof r.result.seekerPoints === 'number'));
   });
+
+test('Seektopia: bots finish a distance survey instead of turning back forever', () => {
+  assert.ok(match(5, 44, { atlasSeed: 27, easy: 0, pool: 12, curseStrength: 0.65, hiderCount: 1 }).finish);
+  assert.ok(match(5, 44, { atlasSeed: 27, easy: 0, pool: 12, curseStrength: 0.65, searchCap: 0 }).finish);
+});

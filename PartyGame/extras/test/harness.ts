@@ -5,6 +5,7 @@
 // "advance" — exactly what the host button does when a timer is cut short.
 import { GameError } from '../../game/server/framework/game';
 import { Room, type PlayerRec } from '../../game/server/framework/room';
+import { Rng } from '../../game/shared/rng';
 import type { GameId, Snapshot } from '../../game/shared/types';
 
 export interface RunOptions {
@@ -20,6 +21,8 @@ export interface RunOptions {
   /** Probability a bot acts in a given step (lets timers expire on some players). */
   actRate?: number;
   maxSteps?: number;
+  /** Rounds of bot moves a phase gets before the host moves it on. 0: at once, unless the bots end it themselves. */
+  patience?: number;
   /** Bot ids or names (Bot1, Bot2…) that never act at all (simulates idle players). */
   idle?: string[];
   /** Phones drop and come back: each step a player may lose connection (then sits out 3–30 steps and resumes), and one late joiner arrives mid-game. */
@@ -63,11 +66,12 @@ export function runGame(o: RunOptions): RunResult {
   o.setup?.(room, players);
   room.start();
   const phases: string[] = [];
+  const shuffle = new Rng((o.seed ?? 1) + 99);
   const rate = o.actRate ?? 1;
   const idle = new Set(o.idle ?? []);
   const max = o.maxSteps ?? 3000;
   let step = 0;
-  let stuck = 0;
+  let stuck = 0, waited = 0;
   const away = new Map<string, number>(); // player id -> step they come back
   let lateJoined = false;
   console.error = (...a: unknown[]) => errors.push(a.map(String).join(' '));
@@ -98,8 +102,9 @@ export function runGame(o: RunOptions): RunResult {
           players.push(room.addPlayer('Latecomer', null, true));
         }
       }
-      for (const p of players) {
-        if (away.has(p.id)) continue;
+      // In a new order each time: always starting with the same seat would hand it every race.
+      for (const p of shuffle.shuffle(players)) {
+        if (away.has(p.id) || !room.players.has(p.id)) continue;
         if (!p.inGame || idle.has(p.id) || idle.has(p.name) || room.rng.next() > rate) continue;
         try {
           game.botAct?.(p.id);
@@ -114,6 +119,8 @@ export function runGame(o: RunOptions): RunResult {
       const views = new Map(players.map((p) => [p.id, room.snapshot(p)]));
       for (const s of [screen, ...views.values()]) if (s.view?.phase === 'error') errors.push(`view error in phase ${game.phase}`);
       o.inspect?.({ step, room, phase: (room.game as any)?.phase, screen, players: views });
+      if ((room.game as any)?.phaseSeq === seq && room.stage === 'playing' && ++waited <= (o.patience ?? 0)) continue;
+      waited = 0;
       if ((room.game as any)?.phaseSeq === seq && room.stage === 'playing') {
         room.host('advance', {});
         room.scheduler.runPending();

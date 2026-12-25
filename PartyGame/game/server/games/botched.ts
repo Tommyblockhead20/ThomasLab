@@ -101,7 +101,8 @@ export class Botched extends BaseGame {
     // Everyone builds their own robot (the stadium fits twelve). Pairs only when the host picks it;
     // an odd player out joins the last pair. Old saved 'auto' settings mean solo.
     const ids = ctx.ids();
-    const teams = String(ctx.settings.teamBuild ?? 'solo') === 'pairs';
+    // Two or three players would make a single robot with nobody to beat, so pairs need four.
+    const teams = String(ctx.settings.teamBuild ?? 'solo') === 'pairs' && ctx.ids().length >= 4;
     const order = teams ? ctx.rng.shuffle(ids.slice()) : ids;
     for (let i = 0; i < order.length; i++) {
       const lead = teams ? order[i - (i % 2)] : order[i];

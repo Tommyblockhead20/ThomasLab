@@ -295,7 +295,7 @@ export const GAMES: GameMeta[] = [
       { key: 'buildTime', label: 'Build time', options: [{ value: 60, label: '60 s' }, { value: 90, label: '90 s' }, { value: 120, label: '120 s' }], default: 90 },
       { key: 'lobbyTime', label: 'Negotiation time', options: [{ value: 8, label: '8 s' }, { value: 10, label: '10 s' }, { value: 18, label: '18 s' }], default: 10, advanced: true },
       { key: 'chaos', label: 'Chaos', options: [{ value: 0, label: 'Pure engineering' }, { value: 1, label: 'A little luck' }, { value: 2, label: 'Mayhem' }], default: 1, advanced: true },
-      { key: 'teamBuild', label: 'Robot builders', options: [{ value: 'solo', label: 'One robot each' }, { value: 'pairs', label: 'Pairs share a robot' }], default: 'solo', advanced: true },
+      { key: 'teamBuild', label: 'Robot builders', options: [{ value: 'solo', label: 'One robot each' }, { value: 'pairs', label: 'Pairs share a robot (4+ players)' }], default: 'solo', advanced: true },
       { key: 'heats', label: '9+ robots', options: [{ value: 'auto', label: 'Two heats + a final' }, { value: 'off', label: 'Everyone races at once' }], default: 'auto', advanced: true },
     ],
   },
@@ -404,7 +404,7 @@ export function roundsLabel(g: GameMeta, n: number, settings: Record<string, unk
     case 'plothand': return s.mode !== 'free' && p >= 3 && (s.mode === 'teams' || (s.mode === 'auto' && p >= 6)) && s.length === 'long' ? '1 story' : pl(num('rounds') || 1, 'story').replace('storys', 'stories');
     case 'zoning': return pl(num('rounds') || (p <= 4 ? 6 : p <= 8 ? 5 : 4), 'round');
     case 'botched': {
-      const robots = s.teamBuild === 'pairs' ? Math.floor(p / 2) : p;
+      const robots = s.teamBuild === 'pairs' && p >= 4 ? Math.floor(p / 2) : p;
       return robots >= 9 && s.heats !== 'off' ? `${pl(Math.max(3, num('events') - 2), 'event')} (heats + final)` : pl(num('events'), 'event');
     }
     case 'kingskill': { const t = num('rounds') || (p <= 5 ? 3 : p <= 8 ? 2 : 1); return `${pl(t, 'turn')} each (${t * p} total)`; }

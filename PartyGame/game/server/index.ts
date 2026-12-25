@@ -46,6 +46,7 @@ const server = createPartyServer({
   seed: process.env.MATCH_SEED ? num(process.env.MATCH_SEED, 1) : undefined,
   staticDir: localAtlas ? resolve('build/seektopia') : defaultStaticDir(),
   localAtlas,
+  wholePack: process.env.SUPERPACK === '1',
   lanHost,
   tls,
   accountsFile: accountsFile && accountsFile !== 'off' ? resolve(accountsFile) : undefined,

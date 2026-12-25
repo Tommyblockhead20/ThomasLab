@@ -240,7 +240,8 @@ export class Zoning extends BaseGame {
 
   private dealHand(id: string, safe: BuildingDef[], likely: BuildingDef[]) {
     const r = this.ctx.rng;
-    const first = r.pick(safe);
+    // With every plot built on, any card will do: it can only be turned down.
+    const first = r.pick(safe.length ? safe : DECK);
     const rest = r.sample(likely.filter((b) => b !== first), HAND_SIZE - 1).map((b) => b.id);
     // Sometimes swap in the card for one of your own buildings so you can upgrade it (always playable: it's yours).
     const mine = [...new Set(this.board.cells.filter((c) => c.kind === 'building' && c.owner === id && BUILDING_BY_ID[c.card!]?.upgrade).map((c) => c.card!))];

@@ -7,6 +7,7 @@ rem   SuperPack.bat edge     opens the TV screen in Microsoft Edge, which has na
 setlocal
 cd /d "%~dp0"
 set "SEEKTOPIA_LOCAL=1"
+set "SUPERPACK=1"
 set "VITE_SEEKTOPIA_LOCAL=1"
 set "ALLOW_DEV_TOOLS=0"
 rem Bots: the host screen can add them from Settings.
