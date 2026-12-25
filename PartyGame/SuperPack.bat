@@ -3,7 +3,7 @@ rem Thomas's Complete Super Pack: every game, joinable from your wifi AND from a
 rem   SuperPack.bat          wifi + online link (installs Cloudflare's tunnel tool the first time)
 rem   SuperPack.bat local    wifi only
 rem   SuperPack.bat dev      also turns on the developer tools
-rem   SuperPack.bat edge     opens the TV screen in Microsoft Edge, which has natural narrator voices
+rem   SuperPack.bat browser  opens the TV screen in your usual browser instead of Microsoft Edge (Edge has the natural narrator voices)
 setlocal
 cd /d "%~dp0"
 set "SEEKTOPIA_LOCAL=1"
@@ -16,7 +16,7 @@ set "ONLINE=1"
 for %%A in (%*) do (
   if /i "%%~A"=="dev" set "ALLOW_DEV_TOOLS=1"
   if /i "%%~A"=="local" set "ONLINE=0"
-  if /i "%%~A"=="edge" set "SUPERPACK_EDGE=1"
+  if /i "%%~A"=="browser" set "SUPERPACK_EDGE=0"
 )
 if not defined PARTY_PORT set "PARTY_PORT=3002"
 set "SAVE_ROOMS=off"

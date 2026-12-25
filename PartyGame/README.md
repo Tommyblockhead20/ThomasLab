@@ -123,7 +123,7 @@ Choices made without asking, so they are easy to find and change. Most numbers l
 
 - **Botched balance:** a hammer-and-wedge brawler can dominate both Sumo and Battle Royale. The visuals are simple SVG side and top views. On a busy 8+ player drag race the lanes are cramped.
 - **Hosting:** one server process, no horizontal scaling. A restart keeps rooms and players but ends any game in progress (back to the lobby).
-- **Voice:** narration uses the browser's built-in speech voices. Firefox and Chrome on Windows only have the old robotic ones; Microsoft Edge has natural ones. Settings lists every voice, and `SuperPack.bat edge` opens the TV screen in Edge. Edge's natural voices are made online, so what the narrator says (names included) goes to Microsoft.
+- **Voice:** narration uses the browser's built-in speech voices. Firefox and Chrome on Windows only have the old robotic ones; Microsoft Edge has natural ones. `SuperPack.bat` opens the TV screen in Edge when it is installed (`SuperPack.bat browser` uses your usual browser), and Settings lists every voice. Edge's natural voices are made online, so what the narrator says (names included) goes to Microsoft.
 - **Music:** every game has its own theme in `game/src/music.ts`, played live by the browser (nothing to download). It fills in for titles and scores, thins out while people think or talk, speeds up in the last ten seconds and dips under the narrator. Settings: Off, Soft or Full.
 - **Devices:** drawing games are best on touch screens.
 - **Accessibility:** colour is backed by names and icons almost everywhere, but no game has had a full screen-reader pass.

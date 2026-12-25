@@ -104,6 +104,7 @@ if (publicUrl) {
   console.log('==============================================================\n');
   if (!reachable) console.log('(The link is still warming up. If it won\'t load, wait a minute and refresh.)\n');
   // Edge has natural narrator voices; other browsers on Windows only get the old robotic ones.
-  const page = process.env.SUPERPACK_EDGE === '1' ? 'microsoft-edge:' + tv : tv;
+  const hasEdge = [process.env['ProgramFiles(x86)'], process.env.ProgramFiles].some(d => d && existsSync(join(d, 'Microsoft', 'Edge', 'Application', 'msedge.exe')));
+  const page = hasEdge && process.env.SUPERPACK_EDGE !== '0' ? 'microsoft-edge:' + tv : tv;
   if (process.env.SUPERPACK_NO_OPEN !== '1') spawn('cmd', ['/c', 'start', '', page], { stdio: 'ignore', detached: true }).unref();
 }
