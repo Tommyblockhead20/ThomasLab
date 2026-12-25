@@ -15,6 +15,8 @@ const doneIn = (view: any): string[] | null => [view?.done, view?.answered, view
 function busy(x: number, y: number, main: Element) {
   let el = document.elementFromPoint(x, y);
   if (!el || !main.contains(el)) return false;
+  // The row of little portraits says what the cast says: it gives way to them (see .cast in styles.css), not the other way round.
+  if (el.closest('.player-row')) return false;
   if (/^(IMG|SVG|CANVAS|BUTTON|INPUT|VIDEO|PATH)$/i.test(el.tagName)) return true;
   for (; el && el !== main; el = el.parentElement) {
     if ([...el.childNodes].some((n) => n.nodeType === 3 && n.textContent!.trim())) return true;

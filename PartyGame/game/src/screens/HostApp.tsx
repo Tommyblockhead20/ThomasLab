@@ -1,4 +1,5 @@
 // The presentation screen: lobby, game stage, results and host controls.
+import { useFit } from '../ui/fit';
 import { TRIALS } from '../../shared/trials';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import QRCode from 'qrcode';
@@ -143,17 +144,7 @@ export function HostApp() {
       {snap.stage === 'lobby' && <Lobby snap={snap} />}
       {snap.stage === 'playing' && <Stage snap={snap} />}
       {snap.stage === 'results' && snap.results && (
-        <div className="results-wrap">
-          <ResultsView snap={snap} results={snap.results} />
-          <div className="row center gap">
-            <button className="btn big" onClick={() => getNet().host('restart')}>
-              Play again
-            </button>
-            <button className="btn big alt" onClick={() => getNet().host('lobby')}>
-              Pick another game
-            </button>
-          </div>
-        </div>
+        <Finished snap={snap} />
       )}
       {snap.stage !== 'lobby' && <HostBar snap={snap} />}
       {/* During a game it is in the pause menu. */}
@@ -161,6 +152,12 @@ export function HostApp() {
       {snap.dev && <DevPanel snap={snap} />}
     </div>
   );
+}
+
+function Finished({ snap }: { snap: Snapshot }) {
+  const wrap = useRef<HTMLDivElement>(null);
+  useFit(wrap, `results${snap.results!.gameId}`);
+  return <div className="results-wrap" ref={wrap}><ResultsView snap={snap} results={snap.results!} /></div>;
 }
 
 function Logo({ big = false }: { big?: boolean }) {
@@ -435,6 +432,8 @@ function Stage({ snap }: { snap: Snapshot }) {
   const meta = GAME_BY_ID[snap.gameId];
   const main = useRef<HTMLElement>(null);
   useSceneChange(phaseKey(snap.view), main, true);
+  // These two size themselves, and one has a map to tap.
+  useFit(main, phaseKey(snap.view), 56, snap.gameId === 'factory' || snap.gameId === 'seektopia');
   useStandingsCallouts(snap);
   return (
     <div className="stage">
@@ -468,6 +467,12 @@ function HostBar({ snap }: { snap: Snapshot }) {
     <>
       <footer className="hostbar">
         <Presenter tip={tip} />
+        {snap.stage === 'results' && (
+          <>
+            <button className="go" onClick={() => void getNet().host('restart')}>Play again</button>
+            <button onClick={() => void getNet().host('lobby')}>Pick another game</button>
+          </>
+        )}
         {playing && <button onClick={() => host('pause')} title="Pause, skip ahead, restart, settings">Menu <kbd>Esc</kbd></button>}
       </footer>
       {playing && snap.paused && <PauseMenu snap={snap} />}

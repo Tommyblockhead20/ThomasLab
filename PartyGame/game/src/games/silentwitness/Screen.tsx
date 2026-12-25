@@ -214,7 +214,7 @@ export function SilentWitnessScreen({ snap, view }: GameViewProps) {
           )}
           {v.outcome !== 'escaped' && !r.guess && <p className="screen-sub">No last-chance guess was made.</p>}
           {v.rounds > 1 && <StandingsLine snap={snap} round={v.round} rounds={v.rounds} deltas={v.deltas} unit="case" />}
-          <Scoreboard snap={snap} deltas={v.deltas} limit={3} />
+          <Scoreboard snap={snap} deltas={v.deltas} />
         </div>
       );
       break;

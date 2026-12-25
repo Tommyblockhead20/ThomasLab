@@ -1,18 +1,21 @@
-# Rumpus Room
+# Thomas's Complete Super Pack
 
-An original party pack for one shared screen (TV, laptop or projector) and everybody's phones. 3–12 players, no accounts, no app install, no paid APIs or AI. Published at `thomaslab.me/party/`; the game server runs separately (see [DEPLOYMENT.md](extras/DEPLOYMENT.md)).
+An original party pack for one shared screen (TV, laptop or projector) and everybody's phones. 2–16 players, no accounts, no app install, no paid APIs or AI. Published at `thomaslab.me/party/`; the game server runs separately (see [DEPLOYMENT.md](extras/DEPLOYMENT.md)).
 
 | Game | Players | One line |
 | --- | --- | --- |
-| Who Knew? | 3–12 | Trivia where the answers are the people in the room. |
-| Barely Drawn | 3–12 | Draw a prompt with a tiny ink budget. |
-| Chain of Custody | 5–12 | Murder clues degrade as they pass between drawers and describers. |
-| Sketchy Alibi | 4–12 | Hidden-role drawing and bluffing. |
-| Silent Witness | 5–12 | Social deduction; the witness can only hint. |
-| Plotpourri | 3–12 | Teams build a story from a hand of cards. |
-| Zoning Out | 3–12 | Build a shared city; neighbours help or hurt each other's income. |
-| Botched | 3–12 | Bolt parts on a robot, then vote on which event it has to survive. |
+| Botched | 2–12 | Build a robot from parts, then watch it compete. |
+| Barely Drawn | 2–16 | Draw the prompt using as little ink as you can. |
+| King of the Skill | 2–10 | Pick your best category and defend it against the whole room. |
+| Say Less | 3–10 | Describe a secret with fill-in sentences. |
 | [Seektopia](SEEKTOPIA.md) | 2–6 | Follow clues and vote your way to a hider in a fictional atlas. |
+| Who Knew? | 2–16 | Trivia about the people in the room. |
+| Chain of Custody | 4–12 | A drawing-telephone mystery with a saboteur in the chain. |
+| Sketchy Alibi | 4–12 | Everyone draws an alibi. Find the one that doesn't fit. |
+| Plotpourri | 2–16 | Write silly stories from a hand of word cards. |
+| [Toy Works](FACTORY.md) | 4–6 | Two crews, two workshops. Ship the most toys. |
+
+Silent Witness (5–12) and Zoning Out (paused) are off the lobby shelf until Settings > Extra games is on. `game/shared/games.ts` has the real numbers.
 
 ## Running it locally
 
@@ -97,6 +100,7 @@ Choices made without asking, so they are easy to find and change. Most numbers l
 - Oil, spikes and the slipstream sail act on other robots in races through `gadgets()`; what happened is logged in `extra.gadgets` for the TV to draw. A mystery box is a real part for one event: `openBox` before the vote, `closeBox` at the next round (`robot.box` marks the spot).
 - The TV draws events in 3D (`game/src/games/botched/three/`): `Stadium.tsx` still works out what is happening and draws names, scores and commentary on a flat canvas on top. Without WebGL, or with Settings > Screen > Graphics on Classic 2D, it draws the old flat stadium. Slow machines lose resolution first, then shadows.
 - After an event the TV replays the best moment in slow motion (`highlight()` in `Stadium.tsx`); the server leaves `REPLAY` seconds for it.
+- Nobody can scroll a TV, so a screen taller than the room above the bottom bar shrinks until it fits (`useFit` in `ui/fit.ts`), down to 60%. If a screen needs that much shrinking, lay it out better instead.
 - The bottom bar of the TV (56px) is kept clear by every game. Captions and first-time tips show there (`Presenter` in `ui/common.tsx`), so never float text over a game instead. Esc or Menu pauses and shows the host's controls (`PauseMenu` in `screens/HostApp.tsx`).
 - Players' characters across the pack: `ui/PartyStage.tsx` (lobby, podium, and the cast at the foot of the TV via `ui/Cast.tsx`), `Star` and `Avatar` in `ui/common.tsx`. `ui/moods.ts` works out who cheers or sulks from score changes, so games need no code of their own.
 - The mystery games share a 3D police lineup (`ui/LineupStage.tsx`, `ui/three/lineup.ts`). Every suspect detail is modelled in `ui/three/suspects.ts`: **a new Chain of Custody option or Silent Witness trait needs a model there**, or the suspect simply goes without it.

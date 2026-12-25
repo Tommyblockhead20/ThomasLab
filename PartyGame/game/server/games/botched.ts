@@ -10,7 +10,8 @@ import { Rng } from '../../shared/rng';
 import { ACHIEVEMENT_TARGETS, type EarnedAchievement } from '../../shared/achievements';
 import { BaseGame, GameError, clampInt, placementPoints, type GameContext, type GameModule } from '../framework/game';
 
-const MODIFY_TIME = 30;
+/** 30 s ran out in 10 of 16 rounds people really played. It ends as soon as everyone is ready. */
+const MODIFY_TIME = 40;
 /** Courses in a Triple Crown. */
 const CROWN = 3;
 const VOTE_TIME = 20;
@@ -221,7 +222,7 @@ export class Botched extends BaseGame {
     for (const l of this.leads()) this.hands.set(l, dealTinkerHand(this.ctx.rng, TINKER_HANDS(3), this.robots.get(l)!, this.hands.get(l) ?? [], partsOf(this.robots.get(l) ?? {}), 1));
     this.ctx.sfx('reveal');
     this.ctx.narrate(`It’s ${this.candidates.map((c) => c.name).join(', then ')}. One last change, and your robot has to get through all three.`, true);
-    this.go('modify', MODIFY_TIME + 10, () => this.applyChanges(), { label: 'Last tinker' });
+    this.go('modify', MODIFY_TIME, () => this.applyChanges(), { label: 'Last tinker' });
   }
   private nextCourse() {
     this.round++;

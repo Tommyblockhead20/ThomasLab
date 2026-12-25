@@ -182,7 +182,7 @@ export function PlotHandScreen({ snap, view }: GameViewProps) {
             </>
           )}
           {v.rounds > 1 && <StandingsLine snap={snap} round={v.round} rounds={v.rounds} deltas={v.deltas} />}
-          <Scoreboard snap={snap} deltas={v.deltas} limit={8} />
+          <Scoreboard snap={snap} deltas={v.deltas} />
         </div>
       );
     }

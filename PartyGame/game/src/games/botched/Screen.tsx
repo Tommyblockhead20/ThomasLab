@@ -143,7 +143,7 @@ export function BotchedScreen({ snap, view }: GameViewProps) {
               {v.results.map((r: any) => (
                 <li key={r.id}>
                   <b>{r.place}.</b> <Avatar p={get(r.id)} size="sm" showName={false} /> <span>{get(r.id)?.name}</span>
-                  <Robot3D robot={v.robots[r.id]} color={get(r.id)?.color ?? '#888'} size={90} />
+                  <Robot3D robot={v.robots[r.id]} color={get(r.id)?.color ?? '#888'} size={v.results.length > 6 ? 62 : 90} />
                   <small>{r.label}</small>
                   <span className="bt-pts">+{Math.round(r.points)}{!!r.sponsor && <small>sponsor +{r.sponsor}</small>}</span>
                 </li>
@@ -152,13 +152,13 @@ export function BotchedScreen({ snap, view }: GameViewProps) {
             <div>
               <PartyStage mode="podium" className="bt-podium" flat={null} guests={v.results.flatMap((r: any) => { const p = get(r.id); return p ? [{ p, rank: r.place }] : []; })}
                 label={(p) => <div className="avatar-name" style={{ ['--pc' as any]: p.color }}>{p.name}</div>} />
-              {v.notes.map((n: string) => (
+              {v.notes.slice(0, v.results.length > 8 ? 3 : 5).map((n: string) => (
                 <p key={n} className="bt-note">
                   {n}
                 </p>
               ))}
               <StandingsLine snap={snap} round={Math.max(1, v.round)} rounds={v.total} unit="event" />
-              <Scoreboard snap={snap} limit={6} />
+              <Scoreboard snap={snap} />
             </div>
           </div>
         </div>

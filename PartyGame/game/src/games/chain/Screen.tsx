@@ -181,7 +181,7 @@ export function ChainScreen({ snap, view }: GameViewProps) {
             ))}
           </div>} />
           {v.cases > 1 && <StandingsLine snap={snap} round={v.caseNo} rounds={v.cases} deltas={v.deltas} unit="case" />}
-          <Scoreboard snap={snap} deltas={v.deltas} limit={6} />
+          <Scoreboard snap={snap} deltas={v.deltas} />
         </div>
       );
       break;

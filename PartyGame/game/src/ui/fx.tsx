@@ -323,10 +323,11 @@ export function useFlip(ref: React.RefObject<HTMLElement | null>, dep: unknown) 
     const el = ref.current;
     if (!el) return;
     const items = Array.from(el.querySelectorAll<HTMLElement>('[data-flip]'));
-    const next = new Map<string, DOMRect>();
+    // Measured from the list itself, so the page resizing around it doesn't send every row sliding.
+    const next = new Map<string, DOMRect>(), from = el.getBoundingClientRect();
     for (const it of items) {
       const k = it.dataset.flip!;
-      const r = it.getBoundingClientRect();
+      const at = it.getBoundingClientRect(), r = new DOMRect(at.x - from.x, at.y - from.y, at.width, at.height);
       next.set(k, r);
       const prev = last.current.get(k);
       if (prev && !reduced()) {

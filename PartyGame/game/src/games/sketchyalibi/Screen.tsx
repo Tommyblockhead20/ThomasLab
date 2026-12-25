@@ -128,7 +128,7 @@ export function SketchyAlibiScreen({ snap, view }: GameViewProps) {
           <div className="sa-head">
             <span className="sa-chip">{v.phase === 'vote' ? `Secret vote: who is the ${v.villain}?` : 'Talk it over'}</span>
           </div>
-          <div className="sa-gallery">
+          <div className="sa-gallery" style={{ '--cols': cast.length <= 4 ? 2 : cast.length <= 6 ? 3 : 4 } as React.CSSProperties}>
             {cast.map((id) => (
               <div key={id} className="sa-card">
                 <div className="sa-card-head">
@@ -218,7 +218,7 @@ export function SketchyAlibiScreen({ snap, view }: GameViewProps) {
             </div>
           </div>
           {v.cases > 1 && <StandingsLine snap={snap} round={v.caseNo} rounds={v.cases} deltas={v.deltas} unit="case" />}
-          <Scoreboard snap={snap} deltas={v.deltas} limit={3} />
+          <Scoreboard snap={snap} deltas={v.deltas} />
         </div>
       );
       break;

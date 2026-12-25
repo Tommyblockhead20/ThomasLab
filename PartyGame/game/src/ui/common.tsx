@@ -320,15 +320,15 @@ export function TextEntry({ onSubmit, placeholder, max = 60, busy, label = 'Send
   );
 }
 
-export function Scoreboard({ snap, deltas, limit }: { snap: Snapshot; deltas?: Record<string, number>; limit?: number }) {
+export function Scoreboard({ snap, deltas }: { snap: Snapshot; deltas?: Record<string, number> }) {
   const ps = snap.players.filter((p) => p.inGame).slice().sort((a, b) => b.score - a.score);
   const ref = useRef<HTMLOListElement>(null);
   useFlip(ref, ps.map((p) => p.id).join());
   return (
-    <ol className="scoreboard" ref={ref}>
-      {ps.slice(0, limit ?? ps.length).map((p, i) => (
-        <li key={p.id} data-flip={p.id} className={i === 0 && p.score > 0 ? 'lead' : ''} style={{ animationDelay: `${i * 60}ms` }}>
-          <span className="sb-rank">{i + 1}</span>
+    <ol className={`scoreboard ${ps.length > 5 ? 'two' : ''}`} ref={ref} style={{ '--rows': Math.ceil(ps.length / 2) } as React.CSSProperties}>
+      {ps.map((p, i) => (
+        <li key={p.id} data-flip={p.id} className={p.score === ps[0].score && p.score > 0 ? 'lead' : ''} style={{ animationDelay: `${i * 60}ms` }}>
+          <span className="sb-rank">{1 + ps.filter((o) => o.score > p.score).length}</span>
           <Avatar p={p} size="sm" showName={false} />
           <span className="sb-name">{p.name}</span>
           {deltas?.[p.id] ? <span className="sb-delta">+{Math.round(deltas[p.id])}</span> : null}
@@ -345,7 +345,8 @@ export function ResultsView({ snap, results }: { snap: Snapshot; results: Result
   const get = usePlayers(snap);
   const meta = GAME_BY_ID[results.gameId];
   const ranked = results.standings.filter((s) => s.rank > 0);
-  const podium = ranked.slice(0, 3);
+  // Ties can put more than three people on it.
+  const podium = ranked.filter((s) => s.rank <= 3).slice(0, 5), below = ranked.filter((s) => !podium.includes(s) && (s.rank > 3 || ranked.length > 5));
   const flatPodium = (
     <div className="podium">
     {podium.map((s, i) => (
@@ -373,9 +374,9 @@ export function ResultsView({ snap, results }: { snap: Snapshot; results: Result
           return <><div className="avatar-name" style={{ '--pc': p.color } as React.CSSProperties}>{p.name}</div>{s.rank <= 3 && <div className="podium-score"><CountUp value={s.score} ms={1800} /></div>}</>;
         }} />
       )}
-      {ranked.length > 3 && (
-        <ol className="rest" start={4}>
-          {ranked.slice(3).map((s) => (
+      {below.length > 0 && (
+        <ol className="rest">
+          {below.map((s) => (
             <li key={s.id}>
               <b>{s.rank}.</b> {get(s.id)?.name}: {s.score.toLocaleString()}
             </li>

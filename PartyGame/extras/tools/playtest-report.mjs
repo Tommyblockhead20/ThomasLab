@@ -16,6 +16,8 @@ let drawings = 0;
 let guessed = 0;
 let eligible = 0;
 let skippedRows = 0;
+/** game/phase -> how long it was given and how often everyone needed all of it. Games with two or more people only. */
+const phases = new Map();
 
 for (const file of files) {
   const rows = [];
@@ -37,6 +39,20 @@ for (const file of files) {
   } else if (end?.event === 'interrupted') total.interrupted++;
   else total.partial++;
 
+  if (start.players.filter(player => !player.bot).length >= 2) {
+    const steps = rows.filter(row => row?.event === 'phase' || row?.event === 'finish').map(row => row.data);
+    for (let i = 0; i + 1 < steps.length; i++) {
+      const given = steps[i].scheduledSecondsLeft, took = steps[i + 1].elapsedSeconds - steps[i].elapsedSeconds;
+      if (!given || !(took >= 0)) continue;
+      const key = `${start.game} ${steps[i].phase}`, item = phases.get(key) ?? { phase: key, times: 0, given: 0, took: 0, ranOut: 0 };
+      phases.set(key, item);
+      item.times++;
+      item.given += given;
+      item.took += took;
+      if (took >= given * 0.97) item.ranOut++;
+    }
+  }
+
   for (const row of rows) {
     if (row?.event === 'hiding-round') {
       hidingRounds++;
@@ -45,8 +61,9 @@ for (const file of files) {
       const item = events.get(row.data.event) ?? { event: row.data.event, runs: 0, robots: 0, incidents: 0 };
       events.set(row.data.event, item);
       item.runs++;
-      item.robots += row.data.robots.length;
-      item.incidents += row.data.incidents.length;
+      // Events driven by phone log final values instead of robot builds and incidents.
+      item.robots += (row.data.robots ?? row.data.values ?? []).length;
+      item.incidents += (row.data.incidents ?? []).length;
     } else if (row?.event === 'drawing-result') {
       drawings++;
       guessed += row.data.correct;
@@ -63,3 +80,6 @@ if (hidingRounds) console.log(`Seektopia: seekers found the hider in ${found} of
 if (drawings) console.log(`Barely Drawn: ${guessed} correct out of ${eligible} guessing opportunities across ${drawings} drawings.`);
 if (events.size) console.table([...events.values()]);
 if (skippedRows) console.warn(`Skipped ${skippedRows} unreadable journal rows.`);
+// Reveals and scores always run their full time; what to look for is a step people act in that keeps running out.
+const slow = [...phases.values()].filter(item => item.times > 1).sort((a, b) => a.phase.localeCompare(b.phase));
+if (slow.length) console.table(slow.map(item => ({ phase: item.phase, times: item.times, given: (item.given / item.times).toFixed(0), took: (item.took / item.times).toFixed(0), ranOut: item.ranOut })));

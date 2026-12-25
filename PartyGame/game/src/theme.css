@@ -555,7 +555,7 @@ body { overflow-x: hidden; text-rendering: optimizeLegibility; -webkit-font-smoo
 .phone-spot { position: relative; overflow: hidden; display: flex; flex-direction: column; gap: 6px; padding: 18px 16px 16px; border-radius: 24px; background: radial-gradient(ellipse at 100% 0%, color-mix(in srgb, var(--accent) 40%, transparent), transparent 60%), linear-gradient(150deg, var(--bg), var(--bg2)); color: var(--ink); box-shadow: 0 0 0 2px rgba(255,255,255,.2), 0 16px 34px rgba(0,0,0,.45); animation: spot-in .45s var(--ease-pop) both; text-align: left; }
 .phone-spot-icon { position: absolute; right: -6px; top: -10px; font-size: 6rem; opacity: .9; transform: rotate(12deg); animation: spot-bob 3s ease-in-out infinite; filter: drop-shadow(0 10px 12px rgba(0,0,0,.4)); pointer-events: none; }
 .phone-spot .spot-title { font-size: 2rem; margin: 0; padding-right: 80px; }
-.phone-spot .spot-tagline { font-size: 1.05rem; padding-right: 40px; }
+.phone-spot .spot-tagline { font-size: 1.05rem; padding-right: 72px; }
 .phone-spot .spot-blurb { font-size: .95rem; margin: 0; }
 .phone-spot .spot-chips { margin: 4px 0 6px; }
 .phone-spot .btn.huge, .phone-spot .btn.big { background: var(--accent); color: #1b1b2f; }

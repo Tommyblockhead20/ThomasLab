@@ -131,7 +131,7 @@ export function PhoneRoom({ snap, connected }: { snap: Snapshot; connected: bool
           </button>
         )}
         <span className="phone-score">
-          <CountUp value={you.score} /> pts
+          <CountUp value={you.score} />{snap.stage !== 'playing' && ' pts'}
         </span>
         {snap.canHost && snap.stage !== 'lobby' && (
           <button className="menu-btn" onClick={() => setMenu(!menu)} aria-label="Host menu">
