@@ -320,8 +320,11 @@ export interface TurnCheck {
   words: number;
 }
 
-/** A turn adds 1..maxContent content words (hand cards and/or your plot word), plus any free words and punctuation. */
-export function checkTurn(text: string, hand: HandCard[], custom: string | null, maxContent = 1): TurnCheck {
+/**
+ * `maxContent` has no default on purpose: the phone once left it out, fell back to 1, and refused every two-card turn.
+ * A turn adds 1..maxContent content words (hand cards and/or your plot word), plus any free words and punctuation.
+ */
+export function checkTurn(text: string, hand: HandCard[], custom: string | null, maxContent: number): TurnCheck {
   const tokens = tokenize(text, hand, custom);
   const words = tokens.filter((t) => t.kind !== 'punct').length;
   const res: TurnCheck = { ok: false, tokens, card: null, cards: [], usedCustom: false, words };
@@ -332,7 +335,7 @@ export function checkTurn(text: string, hand: HandCard[], custom: string | null,
   const bad = tokens.filter((t) => t.kind === 'bad');
   if (bad.length) return { ...res, error: `Not in your hand: ${bad.map((t) => t.text).join(', ')}` };
   const content = [...new Set(tokens.filter((t) => t.kind === 'card' || t.kind === 'custom').map((t) => `${t.kind}:${t.card}`))];
-  if (content.length === 0) return { ...res, error: 'Use one of your word cards or your plot word.' };
+  if (content.length === 0) return { ...res, error: 'Small words need a card to go with them. Add one of your words.' };
   if (content.length > maxContent) return { ...res, error: maxContent === 1 ? 'Only one card per turn.' : `Up to ${maxContent} cards per turn.` };
   const cards = content.filter((c) => c.startsWith('card:')).map((c) => c.slice(5));
   return { ...res, ok: true, card: cards[0] ?? null, cards, usedCustom: content.some((c) => c.startsWith('custom:')) };

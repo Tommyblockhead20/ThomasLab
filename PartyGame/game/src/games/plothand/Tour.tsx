@@ -2,13 +2,17 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import type { TourSpot, TourStep } from '../../../shared/plothand-tour';
 import type { Snapshot } from '../../../shared/types';
+import { serverNow } from '../../net';
 import { PlotHandPhone } from './Phone';
 
 const WIDTH = 390,
   HEIGHT = 780;
 /** What each step points at, in the phone's own markup. */
-const FIND: Record<TourSpot, string> = { story: '.ph-story', cards: '.ph-tiles', free: '.ph-free', plot: '.ph-tiles .custom', line: '.ph-line', puzzles: '.ph-mini', vote: '.phone-task' };
+const FIND: Record<TourSpot, string> = { story: '.ph-story', cards: '.ph-tiles', free: '.ph-free', plot: '.ph-tiles .custom', line: '.ph-line', turn: '.ph-clock', puzzles: '.ph-mini', vote: '.phone-task' };
 const MODE_LABEL: Record<string, string> = { teams: 'Team stories', rotate: 'Pass-along stories', owners: 'Secret owners' };
+
+/** Steps where the sample line has been written. */
+const LATER: TourSpot[] = ['line', 'plot', 'turn', 'puzzles'];
 
 function sample(at: TourSpot, mode: string, plotUses: number, turnCards: number) {
   const hand = [['spoon', 'n'], ['thunder', 'n'], ['steal', 'v'], ['wobble', 'v'], ['juggle', 'v'], ['pirate', 'n'], ['sticky', 'a'], ['enormous', 'a'], ['gently', 'r'], ['lighthouse', 'n']].map(([word, pos]) => ({ word, pos }));
@@ -17,7 +21,7 @@ function sample(at: TourSpot, mode: string, plotUses: number, turnCards: number)
     return mode === 'free'
       ? { phase: 'read', reading: true, title, text: 'The keeper packed a basket of soup. Then the gulls gently stole the enormous spoon.' }
       : { phase: 'vote', kind: 'sentences', stories: [{ id: 'a', title }, { id: 'b', title: 'Grandma Goes to Space' }, { id: 'c', title: 'Who Ate the Trophy?' }], sentences: [{ id: '1', text: 'Then the gulls gently stole the enormous spoon.' }, { id: '2', text: 'Grandma juggled the moon.' }] };
-  const later = at === 'line' || at === 'puzzles';
+  const later = LATER.includes(at);
   return {
     phase: 'write',
     mode: mode === 'teams' ? 'teams' : 'rotate',
@@ -26,6 +30,8 @@ function sample(at: TourSpot, mode: string, plotUses: number, turnCards: number)
     turns: 8,
     turnCards,
     myTurn: at !== 'puzzles',
+    turnEnds: serverNow() + 24_000,
+    turnMs: 30_000,
     submitted: at === 'puzzles' && mode !== 'teams',
     text: 'The keeper packed a basket of soup. Then the gulls',
     previous: 'The keeper packed a basket of soup.',
@@ -77,7 +83,7 @@ export function Tour({ snap, v }: { snap: Snapshot; v: { mode: string; free: boo
       <div className="ph-device" style={{ width: WIDTH * zoom, height: HEIGHT * zoom }} aria-hidden>
         <div className="ph-device-page phone game-plothand" ref={page} style={{ width: WIDTH, transform: `scale(${zoom}) translateY(${-(ring?.shift ?? 0)}px)` }}>
           <main className="phone-main">
-            <PlotHandPhone key={at === 'line' || at === 'puzzles' ? 'late' : at === 'vote' ? 'vote' : 'early'} snap={fake} view={sample(at, v.free ? 'free' : v.mode, v.plotUses, v.turnCards)} />
+            <PlotHandPhone key={LATER.includes(at) ? 'late' : at === 'vote' ? 'vote' : 'early'} snap={fake} view={sample(at, v.free ? 'free' : v.mode, v.plotUses, v.turnCards)} />
           </main>
           {ring && <i className="ph-ring" style={{ left: ring.x, top: ring.y, width: ring.w, height: ring.h }} />}
         </div>

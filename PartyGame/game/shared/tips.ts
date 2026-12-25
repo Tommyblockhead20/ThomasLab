@@ -34,9 +34,9 @@ export const TIPS: Partial<Record<GameId, Record<string, string>>> = {
     modify: 'Tinker: add or upgrade one part, and remove any you like.',
   },
   plothand: {
-    custom: 'Your plot card can be any word of your own (2+ letters), usable a few times per story.',
-    write: 'Small words like "the" and "was" are free. Waiting for your turn? Play puzzles to win cards.',
-    vote: 'Score = words written × share of votes, so a long story that wins votes scores most.',
+    custom: 'Your plot card can be any word at all. You’ll use it a few times, so pick something that fits anywhere.',
+    write: 'Use lots of small words, like “the”, “was” and “with”. They’re free. Not your turn? Puzzles win you cards.',
+    vote: 'Vote for whatever made you laugh the most.',
   },
   whoknew: {
     ask: 'Your answers become the questions everyone guesses at. Skip any you would rather not share.',

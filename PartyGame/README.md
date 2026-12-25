@@ -82,7 +82,7 @@ Choices made without asking, so they are easy to find and change. Most numbers l
 - More tailored questions: who is closest in height to a famous person in the room's height range, who was born in the biggest city / smallest town, who lives farthest from their birthplace, whose farthest trip went farthest, and nostalgia polls (toys, shows, old internet, stores) shown only to the generation they belong to.
 
 **Plotpourri**
-- Turn time rotates through 20/30/45 s per round rather than staying fixed.
+- A turn is up to two cards (setting) plus any free words. In teams it passes on after 30 s (setting), with 15 s extra for the first one; phones and the TV count down to it. Pass-along turns are set by the pace.
 - With exactly 2 teams, the audience gives a star rating instead of picking a winner.
 
 **Zoning Out** (`game/shared/zoning-rules.ts`)

@@ -2,8 +2,10 @@
 // Previous typed-input version: backups/2026-12-15-playtest/plothand-Phone.tsx
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { checkTurn, tokenize, forms, isFree, FUNCTION_WORDS, POS_LABEL, MAX_TURN_WORDS } from '../../../shared/plothand-words';
+import { serverNow } from '../../net';
 import { ErrorText, LookAtTV, Waiting, useNow, usePlayers, useSend } from '../../ui/common';
 import type { GameViewProps } from '../index';
+import { HURRY_MS, TurnClock } from './TurnClock';
 import { HistoryList, loadHistory, saveHistory, type HistEntry } from '../../ui/GameStats';
 
 type Send = (t: string, d?: unknown) => Promise<boolean>;
@@ -45,7 +47,7 @@ export function PlotHandPhone({ snap, view }: GameViewProps) {
             <Minigames v={v} send={send} busy={busy} />
           </div>
         );
-      return <Write v={v} send={send} busy={busy} error={error} get={get} />;
+      return <Write v={{ ...v, me: snap.you?.id }} send={send} busy={busy} error={error} get={get} />;
     case 'vote':
       if (v.voted)
         return (
@@ -233,15 +235,40 @@ function Write({ v, send, busy, error, get }: { v: any; send: Send; busy: boolea
   const canAdd = teams ? v.myTurn : !v.submitted;
   const plot = v.customLeft === 0 ? null : v.custom;
   const text = build(toks);
-  const check = useMemo(() => (text.trim() ? checkTurn(text.trim(), v.hand ?? [], plot, v.turnCards ?? 1) : null), [text, v.hand, plot, v.turnCards]);
+  const check = useMemo(() => (text.trim() ? checkTurn(text.trim(), v.hand ?? [], plot, v.turnCards) : null), [text, v.hand, plot, v.turnCards]);
   useEffect(() => {
     if (!teams) setToks(v.demo ?? []);
   }, [v.turn, teams]);
 
   const add = (w: string) => setToks((t) => (t.length >= MAX_TURN_WORDS + 8 ? t : [...t, w]));
   const kindOf = (t: string) => (/[A-Za-z]/.test(t) ? tokenize(t, v.hand ?? [], plot)[0]?.kind ?? 'bad' : 'punct');
-  const submit = async () => {
-    if (await send('play', { text: text.trim() })) setToks([]);
+  // Which cards the line uses so far. Once that's all of them, the rest of the hand waits for next turn.
+  const used = new Set(tokenize(text, v.hand ?? [], plot).flatMap((t) => (t.kind === 'custom' ? ['plot'] : t.kind === 'card' ? [`card:${t.card}`] : [])));
+  const full = used.size >= v.turnCards;
+  const mark = (key: string) => (used.has(key) ? ' picked' : full ? ' waiting' : '');
+  // A turn that ran out, rather than one you finished: say so, and that the draft is still there.
+  const [ranOut, setRanOut] = useState(false);
+  const mine = useRef(!!v.myTurn), ended = useRef(false);
+  useEffect(() => {
+    if (!teams) return;
+    if (mine.current && !v.myTurn) setRanOut(!ended.current);
+    if (v.myTurn) setRanOut(false);
+    mine.current = !!v.myTurn;
+    ended.current = false;
+  }, [v.myTurn, teams]);
+  // A buzz as the last seconds start.
+  useEffect(() => {
+    if (!v.myTurn || !v.turnEnds) return;
+    const wait = v.turnEnds - serverNow() - HURRY_MS;
+    if (wait <= 0) return;
+    const t = setTimeout(() => navigator.vibrate?.([60, 60, 60]), wait);
+    return () => clearTimeout(t);
+  }, [v.myTurn, v.turnEnds]);
+  const finish = async (type: 'play' | 'pass') => {
+    ended.current = true;
+    if (await send(type, type === 'play' ? { text: text.trim() } : undefined)) {
+      if (type === 'play') setToks([]);
+    } else ended.current = false;
   };
   // The type box doubles as a search: one word so far filters the free words like a folder ("an" → an, and,
   // another…); once a second word starts, the full list comes back. Typed words that can't be played turn red.
@@ -269,6 +296,10 @@ function Write({ v, send, busy, error, get }: { v: any; send: Send; busy: boolea
         {v.title}
         {!teams && <span className="hint"> · turn {v.turn}/{v.turns}</span>}
       </p>
+      {teams && (
+        <TurnClock key={v.turnEnds} className={v.myTurn ? 'mine' : ''} ends={v.turnEnds} total={v.turnMs}
+          label={v.myTurn ? 'Your turn' : `${get(v.turnPlayer)?.name ?? 'A teammate'} is writing${v.next === v.me ? '. You’re next!' : ''}`} />
+      )}
       <div className="ph-story">
         {teams ? (
           <span>{v.text || <i className="hint">Nothing yet. Start it off!</i>}</span>
@@ -284,23 +315,23 @@ function Write({ v, send, busy, error, get }: { v: any; send: Send; busy: boolea
       </div>
       {canWrite ? (
         <>
-          {teams && !v.myTurn && (
-            <p className="ph-note">
-              <b>{get(v.turnPlayer)?.name ?? 'A teammate'}</b> is writing. Draft your next bit or win words meanwhile!
-            </p>
-          )}
+          {teams && !v.myTurn && <p className="ph-note">{ranOut ? <><b>Time ran out.</b> Your draft is saved for your next turn.</> : 'Draft your next line, or win words below.'}</p>}
           {/* the line being built: tap a tile in it to remove it */}
           <div className="ph-line" aria-live="polite">
-            {toks.length === 0 && <i className="hint">Tap words below. {(v.turnCards ?? 1) > 1 ? `Up to ${v.turnCards} cards (your plot word counts as one)` : 'One card or your plot word'}, plus any small words.</i>}
+            {toks.length === 0 && <i className="hint">Tap a card, then small words to join it up.</i>}
             {toks.map((t, i) => (
               <button key={i} type="button" className={`ph-tok ${kindOf(t)}`} onClick={() => setToks((x) => x.filter((_, j) => j !== i))}>
                 {t}
               </button>
             ))}
           </div>
+          <p className="ph-pips">
+            {Array.from({ length: v.turnCards }, (_, i) => <i key={i} className={i < used.size ? 'on' : ''} />)}
+            {used.size} of {v.turnCards} card{v.turnCards === 1 ? '' : 's'} <span className="hint">· small words are free</span>
+          </p>
           {check && !check.ok && <p className="hint ph-why">{check.error}</p>}
           <div className="row ph-actions">
-            <button className="btn" disabled={busy || !check?.ok || !canAdd} onClick={submit}>
+            <button className="btn" disabled={busy || !check?.ok || !canAdd} onClick={() => void finish('play')}>
               {canAdd ? 'Add to story' : 'Wait for your turn'}
             </button>
             <button className="btn ghost small" disabled={!toks.length} onClick={() => setToks((x) => x.slice(0, -1))} aria-label="Remove last word">
@@ -323,14 +354,14 @@ function Write({ v, send, busy, error, get }: { v: any; send: Send; busy: boolea
             {v.custom && (
               <Tile
                 word={`${v.custom} ${v.customLeft == null ? '∞' : `×${v.customLeft}`}`}
-                className={`ph-card custom${plot ? '' : ' used'}`}
-                disabled={!plot}
+                className={`ph-card custom${plot ? mark('plot') : ' used'}`}
+                disabled={!plot || (full && !used.has('plot'))}
                 onTap={() => add(v.custom)}
                 onLong={() => setFormsOf({ word: v.custom, pos: 'any' })}
               />
             )}
             {(v.hand ?? []).map((c: any, i: number) => (
-              <Tile key={c.word + i} word={c.word} className={`ph-card pos-${c.pos}`} onTap={() => add(c.word)} onLong={() => setFormsOf(c)} />
+              <Tile key={c.word + i} word={c.word} className={`ph-card pos-${c.pos}${mark(`card:${c.word}`)}`} disabled={full && !used.has(`card:${c.word}`)} onTap={() => add(c.word)} onLong={() => setFormsOf(c)} />
             ))}
           </div>
           {formsOf && (
@@ -405,7 +436,7 @@ function Write({ v, send, busy, error, get }: { v: any; send: Send; busy: boolea
           </div>
 
           {canAdd && (
-            <button className="btn ghost small" onClick={() => send('pass')} disabled={busy}>
+            <button className="btn ghost small" onClick={() => void finish('pass')} disabled={busy}>
               Pass this turn
             </button>
           )}

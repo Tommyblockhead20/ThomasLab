@@ -3,7 +3,7 @@
 // Each writing round:
 //  1. Everyone is dealt 10 content-word cards and names one plot card (a custom word) they can use a limited number of times (setting).
 //     Function words ("the", "was", "with"…), punctuation and inflections ("ran", "raccoons") are free.
-//  2. Writing. A turn adds exactly ONE content word (a hand card, which is spent, or the custom word)
+//  2. Writing. A turn adds up to `turnCards` (2) content words (hand cards, which are spent, or the custom word)
 //     plus any free words. Waiting players earn more cards from 3–10 second minigames.
 //     - Team stories (6+ players only): always at least 3 teams of 2–4 that share a prompt and a writing
 //       clock; teammates alternate turns. A turn passes on after idleSkip seconds (default 30); the stalled
@@ -55,6 +55,8 @@ export const TURN_SECONDS: Record<string, number> = { fast: 25, normal: 40, slow
 // Raised 10/14/16 -> 12/18/22: a 3-player, 2-story game ended near 20 words a story.
 export const TURNS: Record<string, number> = { fast: 12, normal: 18, slow: 22 };
 const FIRST_TURN_BONUS = 15;
+/** Team turns: the writer's phone ticks when this many seconds are left. */
+const TURN_WARNING = 10;
 /** Team stories need at least this many teams (so voting is a real choice) and so this many players. */
 const MIN_TEAMS = 3;
 const MIN_TEAM_PLAYERS = 6;
@@ -85,6 +87,9 @@ interface Story {
   /** Team mode: whose turn it is, and since when. */
   turn?: string;
   turnToken?: number;
+  /** Session time (ms) when this turn passes on by itself, and how long it lasts. */
+  turnEnds?: number;
+  turnMs?: number;
 }
 interface Offer {
   slot: number;
@@ -211,7 +216,7 @@ export class PlotHand extends BaseGame {
     const uses = Number(ctx.settings.plotUses ?? 5);
     this.plotUses = Number.isFinite(uses) && uses > 0 ? Math.floor(uses) : 0;
     this.pool = cardPool(adultOk(ctx.global.rating));
-    this.tour = plotTour({ mode: this.mode, free: this.free, plotUses: this.plotUses, turnCards: this.turnCards });
+    this.tour = plotTour({ mode: this.mode, free: this.free, plotUses: this.plotUses, turnCards: this.turnCards, turnSecs: Math.round(this.idleSecs() * (ctx.global.timerScale || 1)) });
     this.go('intro', 3 + this.tour.reduce((a, s) => a + stepSeconds(s), 0), () => this.startRound(), { fixed: true });
     // The narrator reads each step as the TV lights it up. (Skipped rules have already moved on by the time this runs.)
     const seq = this.phaseSeq;
@@ -370,39 +375,54 @@ export class PlotHand extends BaseGame {
 
   startWrite() {
     if (this.mode === 'teams') {
-      for (const s of this.stories) this.startTeamTurn(s, s.turn!);
-      this.ctx.narrate('Start writing! Waiting for your turn? Win more cards with the puzzles.');
+      for (const s of this.stories) this.startTeamTurn(s, s.turn!, FIRST_TURN_BONUS);
+      this.ctx.narrate(`Start writing! Up to ${this.cardCount()} a turn, and as many small words as you like.`);
       this.go('write', TEAM_LENGTH[this.length] * 60, () => this.endWrite(), { label: 'Writing' });
     } else {
       this.turn = 0;
       this.turns = TURNS[this.pace];
-      this.ctx.narrate('Start writing! Add one card to the story in front of you.');
+      this.ctx.narrate(`Start writing! Add up to ${this.cardCount()} to the story in front of you, and as many small words as you like.`);
       this.startTurn();
     }
   }
 
   // Team turns
-  private startTeamTurn(s: Story, who: string) {
-    s.turn = who;
-    const token = (s.turnToken = ++this.token);
-    const idle = Number(this.ctx.settings.idleSkip ?? 30);
-    if (idle > 0)
-      this.ctx.after(idle * 1000 * this.ctx.global.timerScale, () => {
-        if (this.phase === 'write' && s.turnToken === token) this.nextTeamTurn(s, true);
-      });
+  private cardCount() {
+    return this.turnCards === 1 ? 'one card' : `${this.turnCards === 2 ? 'two' : this.turnCards} cards`;
   }
-  private nextTeamTurn(s: Story, idle = false) {
-    const team = s.team!;
-    const active = new Set(this.ctx.activeIds());
-    const i = team.indexOf(s.turn!);
-    let next = s.turn!;
+  /** Seconds before a team turn passes on by itself. 0 = never. */
+  private idleSecs() {
+    return Number(this.ctx.settings.idleSkip ?? 30) || 0;
+  }
+  private now() {
+    return this.ctx.now?.() ?? Date.now();
+  }
+  private startTeamTurn(s: Story, who: string, extra = 0) {
+    s.turn = who;
+    const token = (s.turnToken = ++this.token), idle = this.idleSecs();
+    s.turnEnds = s.turnMs = undefined;
+    if (!idle) return;
+    const mine = () => this.phase === 'write' && s.turnToken === token;
+    s.turnMs = (idle + extra) * 1000 * this.ctx.global.timerScale;
+    s.turnEnds = this.now() + s.turnMs;
+    this.ctx.after(s.turnMs, () => mine() && this.nextTeamTurn(s, true));
+    if (s.turnMs > TURN_WARNING * 1500) this.ctx.after(s.turnMs - TURN_WARNING * 1000, () => mine() && this.ctx.sfx('tock', s.turn));
+  }
+  /** Who writes after `s.turn`: the next teammate who is still here. */
+  private nextWriter(s: Story): string {
+    const team = s.team!, active = new Set(this.ctx.activeIds()), i = team.indexOf(s.turn!);
     for (let k = 1; k <= team.length; k++) {
       const cand = team[(i + k) % team.length];
-      if (active.has(cand)) {
-        next = cand;
-        break;
-      }
+      if (active.has(cand)) return cand;
     }
+    return s.turn!;
+  }
+  /** For the countdowns: when the turn ends by the clock on the wall, which is what screens go by. */
+  private turnClock(s: Story) {
+    return s.turnEnds === undefined ? {} : { turnEnds: Math.round(s.turnEnds - this.now() + Date.now()), turnMs: s.turnMs };
+  }
+  private nextTeamTurn(s: Story, idle = false) {
+    const next = this.nextWriter(s);
     if (idle) this.ctx.sfx('tick', s.turn);
     this.startTeamTurn(s, next);
     this.ctx.sfx('pop', next);
@@ -893,9 +913,9 @@ export class PlotHand extends BaseGame {
         if (this.mode === 'teams')
           return {
             ...base,
-            teams: this.stories.map((s) => ({ ...this.storyCard(s), turn: s.turn, last: s.lines.at(-1)?.chunk.trim() ?? '' })),
+            teams: this.stories.map((s) => ({ ...this.storyCard(s), turn: s.turn, ...this.turnClock(s), last: s.lines.at(-1)?.chunk.trim() ?? '' })),
           };
-        return { ...base, turn: this.turn + 1, turns: this.turns, done: [...this.submitted], writers: this.writers(), stories: this.stories.map((s) => this.storyCard(s)) };
+        return { ...base, turnCards: this.turnCards, turn: this.turn + 1, turns: this.turns, done: [...this.submitted], writers: this.writers(), stories: this.stories.map((s) => this.storyCard(s)) };
       case 'read': {
         const list = this.readable();
         const s = list[this.readIdx];
@@ -967,7 +987,7 @@ export class PlotHand extends BaseGame {
           return { ...base, ...kit(), offTurn: true, turn: this.turn + 1, turns: this.turns, nextIn };
         }
         if (this.mode === 'teams')
-          return { ...base, ...kit(), title: story.title, text: story.text, myTurn: story.turn === id, turnPlayer: story.turn, team: story.team };
+          return { ...base, ...kit(), title: story.title, text: story.text, myTurn: story.turn === id, turnPlayer: story.turn, next: this.nextWriter(story), ...this.turnClock(story), team: story.team };
         const sens = splitForView(story.text);
         const own = this.mode === 'owners' && story.owner === id;
         return {

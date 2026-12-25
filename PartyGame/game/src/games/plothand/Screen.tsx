@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import type { GameViewProps } from '../index';
 import { StoryShelf, StoryTime, useShelf, useStorybook, useWritingRoom, WritingRoom } from './Storybook';
 import { Tour } from './Tour';
+import { TurnClock } from './TurnClock';
 
 const MODE_LABEL: Record<string, string> = { teams: 'Team stories', rotate: 'Pass-along stories', owners: 'Secret owners' };
 
@@ -53,6 +54,7 @@ export function PlotHandScreen({ snap, view }: GameViewProps) {
                     ))}
                   </div>}
                   <div className="ph-count">{t.words} words</div>
+                  <TurnClock key={t.turnEnds} ends={t.turnEnds} total={t.turnMs} label={get(t.turn)?.name} />
                   <p className="ph-last">{t.last ? `…${t.last}` : 'Just getting started'}</p>
                 </div>
               ))}
@@ -66,7 +68,7 @@ export function PlotHandScreen({ snap, view }: GameViewProps) {
           <h1 className="screen-title">
             Turn {v.turn} of {v.turns}
           </h1>
-          <p className="screen-sub">Writers add one word card, then the stories move on. Everyone else: win words on your phone.</p>
+          <p className="screen-sub">Writers add up to {v.turnCards === 1 ? 'one card' : `${v.turnCards} cards`} and any small words, then the stories move on. Everyone else: win words on your phone.</p>
           <div className="ph-mini-stories">
             {(v.stories ?? []).map((s: any) => (
               <div key={s.id} className="ph-mini-story">
