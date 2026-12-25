@@ -16,6 +16,7 @@ export function answerStyle(q: { type: string; kind?: string }): { cls: string; 
   if (q.type === 'choice') return { cls: 'choice', text: 'Multiple choice' };
   if (q.type === 'typed') return { cls: 'typed', text: 'Type it' };
   if (q.kind === 'location') return { cls: 'closest', text: 'Closest pin' };
+  if (q.kind === 'hilo') return { cls: 'hilo', text: 'Higher or lower' };
   if (q.kind === 'order') return { cls: 'closest', text: 'Put in order' };
   return { cls: 'closest', text: 'Closest number' };
 }
@@ -112,6 +113,7 @@ function KingBody({ snap, view: v, throne }: { snap: GameViewProps['snap']; view
               ))}
             </ol>
           )}
+          {v.question.run && <RunCards q={v.question} />}
           {v.question.items && <p className="ks-order">{v.question.items.map((x: any) => x.label).join(' · ')}</p>}
           {v.question.type !== 'closest' && (v.question.graceMs ? <p className="ks-lock">Everyone go! Mob times +{v.question.graceMs / 1000} s</p> : <MobLock readMs={v.question.readMs} seq={v.question.seq} />)}
           {!throne && <div className="zo-done">
@@ -148,7 +150,7 @@ function KingBody({ snap, view: v, throne }: { snap: GameViewProps['snap']; view
           {(o?.kind === 'retired' || o?.kind === 'don-win') && <div className="ks-confetti">Retired on top</div>}
           <KsCallout v={v} name={get(v.solo)?.name} />
           <h1 className="ks-q small">{v.question?.q}</h1>
-          <h2 className="ks-answer ks-answer-in">✔ {v.answer}</h2>
+          {v.question?.run ? <RunCards q={v.question} open /> : <h2 className="ks-answer ks-answer-in">✔ {v.answer}</h2>}
           <h2 className={bad ? 'ks-bad' : 'ks-good'}>{o?.text}</h2>
           {/* Map and results sit side by side so the whole reveal fits on one screen. */}
           <div className={v.answerPt ? 'ks-revealgrid' : undefined}>
@@ -160,7 +162,7 @@ function KingBody({ snap, view: v, throne }: { snap: GameViewProps['snap']; view
                   <td>
                     <Avatar p={get(r.id)} size="sm" />
                   </td>
-                  <td><span className={`ks-mark ${r.void ? 'void' : r.correct === true ? 'yes' : r.correct === false ? 'no' : ''}`}>{r.void ? '–' : r.correct === true ? '✓' : r.correct === false ? '✗' : ''}</span> {r.text}</td>
+                  {r.marks ? <td className="ks-run-marks">{v.question.run.slice(1).map((_: any, k: number) => <span key={k} className={`ks-mark ${r.marks[k] === true ? 'yes' : r.marks[k] === false ? 'no' : 'void'}`}>{r.marks[k] === true ? '✓' : r.marks[k] === false ? '✗' : '–'}</span>)}</td> : <td><span className={`ks-mark ${r.void ? 'void' : r.correct === true ? 'yes' : r.correct === false ? 'no' : ''}`}>{r.void ? '–' : r.correct === true ? '✓' : r.correct === false ? '✗' : ''}</span> {r.text}</td>}
                   <td>
                     {r.miss}
                     {r.miss && r.ms != null ? ' · ' : ''}
@@ -188,6 +190,22 @@ function KingBody({ snap, view: v, throne }: { snap: GameViewProps['snap']; view
     default:
       return null;
   }
+}
+
+/** A higher-or-lower run, left to right: only the first number until the reveal, then the rest turn over in order. */
+function RunCards({ q, open }: { q: any; open?: boolean }) {
+  return (
+    <div className={`ks-run ${open ? 'open' : ''}`}>
+      {q.run.map((x: any, k: number) => (
+        <div key={k} className={`ks-run-card ${k ? '' : 'first'}`} style={{ animationDelay: `${150 + k * 130}ms` }}>
+          <span className="ks-run-name">{x.name}</span>
+          {open && k > 0 ? (
+            <b className="ks-run-val" style={{ animationDelay: `${300 + k * 350}ms` }}><small>{x.higher ? q.up : q.down}</small>{x.text}</b>
+          ) : <b>{x.text ?? '?'}</b>}
+        </div>
+      ))}
+    </div>
+  );
 }
 
 /** A reveal time. With a penalty it plays out: the real time, "+3 s" pops in, then the official time. */

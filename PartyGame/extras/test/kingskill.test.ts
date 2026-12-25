@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { BANK, CATEGORIES, typedMatches } from '../../game/shared/kingskill-rules';
+import { BANK, CATEGORIES, hiloTruth, typedMatches } from '../../game/shared/kingskill-rules';
+import { STEPS, TOPICS, deal, fits, topicsFor, type Level } from '../../game/shared/king-of-the-skill/runs';
 import { KingSkill } from '../../game/server/games/kingskill';
 import { Rng } from '../../game/shared/rng';
 import { runGame } from './harness';
@@ -198,4 +199,77 @@ test('whoever takes the hill on the last turn of a round starts the next one', (
 test('more turns than categories: they come round again instead of running out', () => {
   const r = runGame({ game: 'kingskill', players: 10, seed: 24, settings: { rounds: 3 }, maxSteps: 9000 });
   assert.deepEqual(r.errors, []);
+});
+
+// ---------- higher or lower ----------
+const LEVELS: Level[] = ['easy', 'medium', 'hard'];
+test('higher or lower: every category has a topic on every level, and every chain dealt is a fair one', () => {
+  for (const c of CATEGORIES) for (const l of LEVELS) assert.ok(topicsFor(c, l).length >= 2, `${c} ${l}`);
+  assert.equal(new Set(TOPICS.map((t) => t.id)).size, TOPICS.length, 'topic ids');
+  for (const t of TOPICS) {
+    assert.equal(new Set(t.items.map((x) => x[0])).size, t.items.length, `${t.id}: listed twice`);
+    for (const [name, v] of t.items) assert.ok(name && Number.isFinite(v) && !/NaN|undefined/.test(t.show(v)), `${t.id}: ${name}`);
+    for (const l of LEVELS.filter((x) => t.gaps[x])) {
+      const r = new Rng(7), seen = new Set<string>();
+      let up = 0, n = 0;
+      for (let i = 0; i < 70; i++) {
+        const run = deal(t, l, r);
+        assert.ok(run, `${t.id} ${l}: no chain`);
+        assert.equal(run.items.length, STEPS[l] + 1);
+        assert.equal(new Set(run.items).size, run.items.length);
+        for (let k = 1; k < run.items.length; k++) {
+          const [a, b] = [run.items[k - 1][1], run.items[k][1]];
+          assert.ok(fits(t, l, a, b), `${t.id} ${l}: ${run.items[k - 1][0]} next to ${run.items[k][0]}`);
+          assert.notEqual(t.show(a), t.show(b));
+          n++;
+          if (b > a) up++;
+        }
+        seen.add(run.items.map((x) => x[0]).join());
+      }
+      assert.ok(seen.size > 30, `${t.id} ${l}: only ${seen.size} different chains`);
+      assert.ok(up / n > 0.25 && up / n < 0.75, `${t.id} ${l}: always the same button (${up}/${n})`);
+    }
+  }
+});
+
+const runQ = { id: 'run-t', type: 'closest', kind: 'hilo', difficulty: 'medium', q: 'More?', up: 'More', down: 'Fewer', items: [10, 20, 5, 40].map((value, k) => ({ name: `N${k}`, value, text: `T${value}` })) };
+function askRun(g: any) {
+  g.draw = () => runQ;
+  g.ask('medium');
+}
+const step = (g: any, id: string, k: number, up: boolean, ms: number) => g.action(id, 'step', { seq: g.qSeq, k, up, ms });
+const guess = (g: any, id: string, ups: boolean[], ms: number) => ups.forEach((up, k) => step(g, id, k, up, ms - (ups.length - 1 - k) * 1000));
+
+test('higher or lower: each number shows only on the phone that guessed at it', () => {
+  const g = stubGame();
+  askRun(g);
+  assert.deepEqual(hiloTruth(runQ as any), [true, false, true]);
+  assert.ok(!/T20|T5|T40/.test(JSON.stringify([g.screenView(), ...['k', 'a', 'b'].map((id) => g.playerView(id))])));
+  step(g, 'a', 0, true, 2000);
+  assert.match(JSON.stringify(g.playerView('a')), /T20/);
+  assert.deepEqual(g.playerView('a').question.marks, [true]);
+  assert.ok(!/T5|T40/.test(JSON.stringify(g.playerView('a'))));
+  assert.ok(!/T20/.test(JSON.stringify([g.screenView(), g.playerView('k'), g.playerView('b')])));
+  assert.throws(() => step(g, 'a', 0, false, 2500), /already/);
+  assert.throws(() => g.action('a', 'answer', { seq: g.qSeq, ms: 3000, value: [true, true, true] }), /answered/);
+  assert.equal(g.answers.size, 0);
+});
+
+test('higher or lower: the longest right run wins, speed breaks a tie, and an unfinished run keeps what it got', () => {
+  const play = (runs: Record<string, [boolean[], number]>) => {
+    const g = stubGame();
+    askRun(g);
+    for (const [id, [ups, ms]] of Object.entries(runs)) guess(g, id, ups, ms);
+    if (g.phase === 'question') g.advance();
+    return g;
+  };
+  const all = [true, false, true], two = [true, false, false];
+  assert.equal(play({ k: [all, 9000], a: [two, 5000], b: [two, 5000] }).outcome.kind, 'survived');
+  assert.equal(play({ k: [two, 5000], a: [all, 15000], b: [two, 5000] }).outcome.by, 'a');
+  assert.equal(play({ k: [all, 9000], a: [all, 7000], b: [two, 5000] }).outcome.kind, 'survived', 'the mob needs to be 3 s faster');
+  assert.equal(play({ k: [all, 9000], a: [all, 5000], b: [two, 5000] }).outcome.by, 'a');
+  const g = play({ k: [two, 9000], a: [[true, false], 4000] });
+  assert.equal(g.outcome.kind, 'survived', 'the same score goes to the king');
+  assert.deepEqual(g.results.find((r: any) => r.id === 'a').miss, '2 of 3');
+  assert.match(JSON.stringify(g.screenView().question.run), /T40/);
 });

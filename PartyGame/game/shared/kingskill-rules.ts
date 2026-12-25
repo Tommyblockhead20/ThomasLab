@@ -26,16 +26,20 @@ import transportation from './king-of-the-skill/bank/transportation.json';
 import trends from './king-of-the-skill/bank/trends-2020s.json';
 import tv from './king-of-the-skill/bank/tv.json';
 import uspolitics from './king-of-the-skill/bank/us-politics.json';
+import { deal, topicsFor, type Run } from './king-of-the-skill/runs';
 
 export type Difficulty = 'easy' | 'medium' | 'hard';
-export type ClosestKind = 'number' | 'year' | 'percent' | 'duration' | 'location' | 'order';
+export type ClosestKind = 'number' | 'year' | 'percent' | 'duration' | 'location' | 'order' | 'hilo';
 interface QBase { id: string; difficulty: Difficulty; q: string }
 export type KQuestion =
   | (QBase & { type: 'choice'; options: string[]; answer: number })
   | (QBase & { type: 'typed'; answers: string[]; exact?: boolean })
-  | (QBase & { type: 'closest'; kind: Exclude<ClosestKind, 'location' | 'order'>; answer: number; min: number; max: number; unit?: string })
+  | (QBase & { type: 'closest'; kind: Exclude<ClosestKind, 'location' | 'order' | 'hilo'>; answer: number; min: number; max: number; unit?: string })
   | (QBase & { type: 'closest'; kind: 'location'; answer: { lat: number; lng: number }; label?: string })
-  | (QBase & { type: 'closest'; kind: 'order'; items: string[] });
+  | (QBase & { type: 'closest'; kind: 'order'; items: string[] })
+  | HiLo;
+/** A run of higher or lower: the first thing's number is shown, and each next one is a guess against the one before. */
+export type HiLo = QBase & { type: 'closest'; kind: 'hilo'; items: { name: string; value: number; text: string }[]; up: string; down: string };
 
 const FILES = [movies, tv, music, books, trends, games, childhood, food, art, culture, business, uspolitics, geography, ancient, medieval, modern, science, space, body, animals, plants, sports, language, math, transportation, tech] as unknown as { category: string; questions: KQuestion[] }[];
 
@@ -43,6 +47,18 @@ export { CATEGORY_NAMES } from './kingskill-names';
 
 export const BANK: Record<string, KQuestion[]> = Object.fromEntries(FILES.map((f) => [f.category, f.questions]));
 export const CATEGORIES = Object.keys(BANK);
+
+// ---------- higher or lower ----------
+export { topicsFor };
+export function hiloQuestion(run: Run, difficulty: Difficulty): HiLo {
+  const t = run.topic;
+  return { id: `run-${t.id}`, difficulty, type: 'closest', kind: 'hilo', q: t.q, up: t.up, down: t.down, items: run.items.map(([name, value]) => ({ name, value, text: t.show(value) })) };
+}
+export const dealRun = deal;
+/** What each step's answer is: true for the bigger-number button. */
+export const hiloTruth = (q: HiLo) => q.items.slice(1).map((x, k) => x.value > q.items[k].value);
+/** Right or wrong for each step taken so far. */
+export const hiloMarks = (q: HiLo, picks: boolean[]) => { const t = hiloTruth(q); return picks.map((up, k) => up === t[k]); };
 
 // ---------- typed answers ----------
 export function normalize(s: string) {
@@ -91,6 +107,8 @@ export function km(a: { lat: number; lng: number }, b: { lat: number; lng: numbe
 }
 /** Error as a 0..1+ fraction ("how wrong"), comparable across kinds. 0 is exact. */
 export function closestError(q: Extract<KQuestion, { type: 'closest' }>, guess: any): number {
+  // Share of the run that was wrong. Steps never reached count as wrong.
+  if (q.kind === 'hilo') return 1 - hiloMarks(q, guess).filter(Boolean).length / (q.items.length - 1);
   if (q.kind === 'location') return km(q.answer, guess) / 4000;
   if (q.kind === 'order') {
     // Fraction of item pairs in the wrong order (Kendall distance).
@@ -108,6 +126,7 @@ export function closestError(q: Extract<KQuestion, { type: 'closest' }>, guess: 
 }
 /** Readable distance for the reveal. */
 export function describeMiss(q: Extract<KQuestion, { type: 'closest' }>, guess: any): string {
+  if (q.kind === 'hilo') return `${hiloMarks(q, guess).filter(Boolean).length} of ${q.items.length - 1}`;
   if (q.kind === 'location') return `${Math.round(km(q.answer, guess)).toLocaleString()} km off`;
   if (q.kind === 'order') {
     const e = closestError(q, guess);
@@ -121,5 +140,6 @@ export function answerText(q: KQuestion): string {
   if (q.type === 'typed') return q.answers[0];
   if (q.kind === 'location') return q.label ?? `${q.answer.lat.toFixed(1)}, ${q.answer.lng.toFixed(1)}`;
   if (q.kind === 'order') return q.items.join(' → ');
+  if (q.kind === 'hilo') return q.items.map((x) => `${x.name} (${x.text})`).join(' → ');
   return `${q.answer}${q.kind === 'percent' ? '%' : q.unit ? ' ' + q.unit : ''}`;
 }

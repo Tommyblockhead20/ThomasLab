@@ -30,6 +30,7 @@ export function KingPhone({ snap, view }: GameViewProps) {
         </div>
       );
     case 'question':
+      if (v.answered && v.question.run) return <div className="phone-task"><RunMarks q={v.question} /><ol className="ks-run-list">{v.question.run.map((x: any, k: number) => <li key={k}><span>{x.name}</span><b>{x.text}</b></li>)}</ol><Waiting text={`${v.question.marks.filter(Boolean).length} of ${v.question.marks.length} right`} sub={v.isSolo ? 'Hold the hill…' : undefined} /></div>;
       if (v.answered) return <Waiting text={`Locked in: ${v.mine}`} sub={v.isSolo ? 'Hold the hill…' : undefined} />;
       return <Question key={v.question.seq} v={v} send={send} busy={busy} error={error} />;
     case 'jackpot':
@@ -50,7 +51,7 @@ export function KingPhone({ snap, view }: GameViewProps) {
     case 'retired': {
       const r = v.mineResult;
       const top = r ? (r.void ? (r.correct ? 'Right, but frozen' : 'Frozen out') : r.correct === true ? 'Right' : r.correct === false ? 'Wrong' : r.miss ?? '') : 'No answer';
-      return <LookAtTV text={`${top}${r?.points ? ` · +${r.points}` : ''}`} sub={`Answer: ${v.answer}`} />;
+      return <LookAtTV text={`${top}${r?.points ? ` · +${r.points}` : ''}`} sub={v.answer ? `Answer: ${v.answer}` : undefined} />;
     }
     default:
       return <LookAtTV />;
@@ -93,6 +94,7 @@ function Question({ v, send, busy, error }: { v: any; send: ReturnType<typeof us
     );
   else if (q.type === 'typed') input = lockLeft > 100 ? null : <TextEntry max={20} busy={blocked} onSubmit={(t) => void go(t)} label="Buzz in" />;
   else if (q.kind === 'location') input = <PinInput onSubmit={go} busy={busy} />;
+  else if (q.run) input = <RunInput q={q} t0={t0.current} send={send} busy={busy} />;
   else if (q.kind === 'order') input = <OrderInput items={q.items} onSubmit={go} busy={busy} />;
   else input = <NumberEntry min={q.min} max={q.max} unit={q.unit} step={q.kind === 'year' || q.kind === 'percent' ? 1 : 0.01} busy={busy} onSubmit={go} />;
   return (
@@ -101,6 +103,52 @@ function Question({ v, send, busy, error }: { v: any; send: ReturnType<typeof us
       {input}
       <ErrorText error={error} />
     </div>
+  );
+}
+
+/** One dot per guess: right, wrong, or still to come. */
+function RunMarks({ q }: { q: any }) {
+  return (
+    <div className="ks-run-marks">
+      {q.run.slice(1).map((_: any, k: number) => {
+        const m = q.marks[k];
+        return <span key={k} className={`ks-mark ${m === true ? 'yes' : m === false ? 'no' : 'void'}`}>{m === true ? '✓' : m === false ? '✗' : ''}</span>;
+      })}
+    </div>
+  );
+}
+
+/** Higher or lower. The clock stops from each tap until the server has shown the number, so a slow connection costs nothing. */
+function RunInput({ q, t0, send, busy }: { q: any; t0: number; send: ReturnType<typeof useSend>['send']; busy: boolean }) {
+  const k: number = q.marks.length, waited = useRef(0), tapped = useRef<number | null>(null);
+  const resume = () => {
+    if (tapped.current != null) waited.current += performance.now() - tapped.current;
+    tapped.current = null;
+  };
+  useEffect(resume, [k]);
+  const from = q.run[k], next = q.run[k + 1];
+  const go = (up: boolean) => {
+    if (tapped.current != null) return;
+    const at = performance.now();
+    tapped.current = at;
+    void send('step', { seq: q.seq, k, up, ms: Math.max(150, Math.round(at - t0 - waited.current)) }, true).then((ok) => { if (!ok) resume(); });
+  };
+  if (!next) return null;
+  return (
+    <>
+      <RunMarks q={q} />
+      <div className="ks-run-pair" key={k}>
+        <div className={`ks-run-from ${k ? (q.marks[k - 1] ? 'yes' : 'no') : ''}`}>
+          <span>{from.name}</span>
+          <b>{from.text}</b>
+        </div>
+        <div className="ks-run-next">{next.name}</div>
+      </div>
+      <div className="ks-run-btns">
+        <button className="btn big" disabled={busy} onClick={() => go(false)}>{q.down}</button>
+        <button className="btn big" disabled={busy} onClick={() => go(true)}>{q.up}</button>
+      </div>
+    </>
   );
 }
 

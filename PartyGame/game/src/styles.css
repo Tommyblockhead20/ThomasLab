@@ -1043,6 +1043,28 @@ button.zo-card:active { transform: translateY(3px); box-shadow: 0 2px 0 #13315c;
 .ks-style-choice { background: #4cc9f0; color: #111; }
 .ks-style-typed { background: #ffc93c; color: #111; }
 .ks-style-closest { background: #b388ff; color: #111; }
+.ks-style-hilo { background: #06d6a0; color: #111; }
+.ks-run { display: flex; justify-content: center; gap: 1rem; width: min(1700px, 94vw); margin: .4rem auto; }
+.ks-run-card { flex: 1 1 0; max-width: 25rem; min-width: 0; display: flex; flex-direction: column; justify-content: space-between; gap: .7rem; padding: 1.4rem 1rem; border-radius: 18px; background: rgba(255,255,255,.1); border: 3px solid rgba(255,255,255,.16); font-size: 1.75rem; font-weight: 700; line-height: 1.2; animation: rise-in .4s ease-out both; }
+.ks-run-card.first { border-color: #ffc93c; }
+.ks-run-card b { font-size: 2.3rem; color: #ffc93c; }
+.ks-run-card b small { display: block; font-size: 1.05rem; color: #06d6a0; }
+.ks-run-val { animation: ks-pop .5s cubic-bezier(.3,1.6,.6,1) both; }
+.ks-run.open .ks-run-card { animation: none; padding: .7rem .8rem; font-size: 1.2rem; }
+.ks-run.open .ks-run-card b { font-size: 1.5rem; }
+.ks-run-marks { display: flex; gap: .4rem; justify-content: center; align-items: center; }
+.phone-task .ks-run-marks { font-size: 1.15rem; }
+.ks-results td.ks-run-marks { justify-content: flex-start; min-width: 8rem; }
+.ks-run-pair { display: grid; gap: 10px; text-align: center; animation: rise-in .28s ease-out both; }
+.ks-run-from, .ks-run-next { display: flex; flex-direction: column; justify-content: center; align-items: center; min-height: 5.6rem; padding: .7rem 1rem; border-radius: 18px; background: rgba(255,255,255,.1); border: 3px solid rgba(255,255,255,.16); font-weight: 700; line-height: 1.25; }
+.ks-run-from.yes { border-color: #23c26b; } .ks-run-from.no { border-color: #e5484d; }
+.ks-run-from b { font-size: 1.35rem; color: #ffc93c; }
+.ks-run-next { font-size: 1.35rem; background: rgba(255,255,255,.2); }
+.ks-run-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.ks-run-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.ks-run-list li { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 8px 12px; border-radius: 12px; background: rgba(255,255,255,.1); font-weight: 700; }
+.ks-run-list b { color: #ffc93c; text-align: right; flex: none; max-width: 55%; }
+:root.calm .ks-run-card, :root.calm .ks-run-pair, :root.calm .ks-run-val { animation: none; }
 .screen-center .ks-style { font-size: 1.5rem; }
 .ks-revealgrid { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 1.2rem; align-items: start; width: min(1500px, 96vw); margin: 0 auto; }
 .ks-revealgrid .ks-mapwrap { max-width: none; width: 100%; margin: 0; }
