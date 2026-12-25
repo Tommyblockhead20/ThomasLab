@@ -1,7 +1,8 @@
 // Original synthesized sound effects (WebAudio) and browser text-to-speech narration with captions.
-import type { GameId, NarrationCue, SfxName } from '../shared/types';
+import type { GameId, NarrationCue, Rating, SfxName } from '../shared/types';
 import { GAME_HOST, NARRATORS, type NarratorId } from './narrators';
 import { STORIES } from './narrator-stories';
+import { AFTER_DARK, rated } from './narrators-rated';
 import { Band, VOICES, type Energy, type Voice } from './music';
 
 let ctx: AudioContext | null = null;
@@ -33,6 +34,9 @@ export function setStories(h: Record<string, number>, tell: typeof onHeard) {
   for (const [id, n] of Object.entries(h)) heard[id] = Math.max(n, heard[id] ?? 0);
   onHeard = tell;
 }
+/** The room's content setting, which the hosts mind too. */
+let rating: Rating = 'mature';
+export const setNarratorRating = (r: Rating) => void (rating = r);
 /** The chapter each host has opened since this page did, so cutting a game short doesn't mean hearing the same opening again. */
 const opened = new Map<NarratorId, number>();
 /** 0 off, 0.5 soft, 1 full. Before there was real music it was off unless asked for, so an old "off" was nobody's choice. */
@@ -387,25 +391,25 @@ export function sayable(text: string) {
     .replace(/[\p{Extended_Pictographic}\u{FE0F}\u{200D}]/gu, '')
     .replace(/\s+([,.!?])/g, '$1').replace(/,\s*([.!?])/g, '$1').replace(/^[\s,]+/, '').replace(/\s{2,}/g, ' ').trim();
 }
-/** One of these, never the same one twice running. */
-const lastPick = new Map<string[], number>();
+/** One of these, and not one from the last few if it can be helped. */
+let recent: string[] = [];
 function oneOf(lines: string[]) {
-  let i = Math.floor(Math.random() * lines.length);
-  if (i === lastPick.get(lines) && lines.length > 1) i = (i + 1) % lines.length;
-  lastPick.set(lines, i);
-  return lines[i];
+  const fresh = lines.filter((l) => !recent.includes(l)), from = fresh.length ? fresh : lines.filter((l) => l !== recent[0] || lines.length === 1);
+  const pick = from[Math.floor(Math.random() * from.length)];
+  recent = [pick, ...recent].slice(0, 12);
+  return pick;
 }
 function entrance() {
   const id = talker(), at = heard[id] ?? 0, chapter = STORIES[id][at];
-  if (!chapter || opened.get(id) === at) return oneOf(NARRATORS[id].back);
+  if (!chapter || opened.get(id) === at) return oneOf(rated(NARRATORS[id].back, AFTER_DARK[id]?.back, rating));
   opened.set(id, at);
   return at ? chapter.open : NARRATORS[id].hello;
 }
 /** The last word of a game: the next chapter of the host's story, or when that's all told, a goodbye. */
 function goodbye(): Line | null {
   const id = talker(), at = heard[id] ?? 0, chapter = STORIES[id][at], over = NARRATORS[id].asides.over;
-  if (chapter) return { text: chapter.close, aside: true, after: () => { heard[id] = at + 1; onHeard(id, at + 1); } };
-  return over ? { text: oneOf(over), aside: true } : null;
+  if (chapter) return { text: (rating === 'adult' && AFTER_DARK[id]?.story?.[at + 1]) || chapter.close, aside: true, after: () => { heard[id] = at + 1; onHeard(id, at + 1); } };
+  return over ? { text: oneOf(rated(over, AFTER_DARK[id]?.asides.over, rating)), aside: true } : null;
 }
 /** Settings: hear the host, or the new voice. */
 function sayHello() {
@@ -471,7 +475,7 @@ export function narrate(text: string, interrupt = false, hello = false, cue?: Na
   // A host introduces themselves, which makes "Welcome to…" one welcome too many.
   if (hello) text = `${entrance()} ${text.replace(/^Welcome to [^.!?]+[.!?]\s*/, '')}`.trim();
   const asides = cue && NARRATORS[talker()].asides[cue];
-  const extra: Line | null = cue === 'over' ? goodbye() : asides && (!OFTEN.has(cue!) || Math.random() < 0.6) ? { text: oneOf(asides), aside: true } : null;
+  const extra: Line | null = cue === 'over' ? goodbye() : asides && (!OFTEN.has(cue!) || Math.random() < 0.6) ? { text: oneOf(rated(asides, AFTER_DARK[talker()]?.asides[cue!], rating)), aside: true } : null;
   // Only the newest pending line is kept: lines are tied to phases, and a backlog would leave the
   // captions describing a phase that already ended. The line being spoken finishes first.
   queue = cutting && !interrupt ? [queue[0], { text }] : [{ text }];

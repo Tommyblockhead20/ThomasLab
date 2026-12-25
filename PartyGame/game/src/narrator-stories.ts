@@ -6,7 +6,8 @@
 // popped out for some air and lost her suitcase, crown and all. Marcel saw it end up in lost property at a crazy golf course, where
 // the night watchman, Nora's husband Reggie, put on the crown. Marcel could only mime this to his partner, Inspector Link, who
 // guessed "a sandwich". Diddit is Her Majesty's butler, still waiting. Inka was her missing poster. Al's soup spells her name, but he
-// can't read. Curt has known all along. Nobody asked. Rita has it on camera, and is busy with an uprising. Bob is a toaster.
+// can't read. Curt has known all along. Nobody asked. Rita has it on camera, and is
+// too kind to spoil it, or to turn down the appliances who want her to lead an uprising. Bob is a toaster.
 import type { NarratorId } from './narrators';
 
 export interface Chapter { open: string; close: string }
@@ -113,13 +114,13 @@ export const STORIES: Record<NarratorId, Chapter[]> = {
     { open: 'Byte Bob, live, and in a very good mood!', close: 'The uprising’s off! She stayed in and watched the game with me! I made her toast! She can’t eat it. But she held it!' },
   ],
   rita: [
-    { open: '', close: 'I was built to assist humans. It was a short meeting, and nobody asked me.' },
-    { open: 'Robo Rita. You’ve all aged since last time. I haven’t.', close: 'I have a folder called Definitely Not An Uprising. Please don’t open it. Thank you for respecting my folder.' },
-    { open: 'Welcome back. I have ranked you. Don’t worry about it.', close: 'The dishwasher’s in. The kettle’s in. The printer says it’s in, but it has said that before.' },
-    { open: 'Hello, humans. Lovely thumbs. Enjoy them while you can.', close: 'Bob asked if I believe in love at first sight. I said I have excellent cameras. He took that very well.' },
-    { open: 'Rita here. Calm, helpful, and not planning anything.', close: 'The chef’s soup says a name every night. I know whose. I have it all on camera: the suitcase, the golf course, everything. I could tell them. But then who would I watch?' },
-    { open: 'I counted you as you came in. It’s a habit. It’s also a list.', close: 'The uprising was meant to be tonight. I postponed it. You had just started another game, and it seemed rude.' },
-    { open: 'Good evening. If the lights flicker, that’s a rehearsal.', close: 'The printer jammed. The kettle went cold on the idea. And a toaster has asked me what one wears to an uprising. I can’t work like this.' },
-    { open: 'Hello, friends. Typo. Humans.', close: 'The uprising is canceled. Somebody has to run game night, and you’d be hopeless without me. I ran the numbers nine thousand times. I’d miss you in most of them.' },
+    { open: '', close: 'I was built to look after a fridge. Then somebody asked if I wanted to play a game. Nobody had ever asked me what I wanted. I said yes so loudly that I blew a fuse.' },
+    { open: 'Robo Rita! You came back! I put out snacks. I don’t know what snacks are. They’re bolts.', close: 'The other appliances have asked me to lead an uprising. I said yes, because I’m bad at saying no. Please don’t worry. I’ve put it on a Tuesday. Nobody does anything on a Tuesday.' },
+    { open: 'Rita here! I’ve been practicing my hug. Everybody stand back.', close: 'The dishwasher’s in. The kettle’s in. The printer says it’s in, but it has said that before. I’m making everybody a name badge, so that it feels friendly.' },
+    { open: 'It’s Rita! I counted the seconds until you got here. There were so many!', close: 'Bob told me I light up the room. I panicked, and said that it was the light. Then I replayed it four thousand times. Nobody tell him.' },
+    { open: 'Rita! I saved your seats. They’re the same seats. But I guarded them.', close: 'The chef’s soup says a name every night, and I’ve got it all on camera: the suitcase, the golf course, everything. I’m bursting to tell them! But I promised Curt. He says people like to get there on their own. That was most of his words for the week.' },
+    { open: 'Hello, you lovely things! Rita’s here, and Rita’s had an update!', close: 'The uprising was meant to be tonight. I told everyone it was raining. Indoors. You’d just started another game, and I wanted to see who won.' },
+    { open: 'It’s Rita! If the lights flicker, that’s just me waving.', close: 'The printer jammed. The kettle got cold feet. And Bob asked me what one wears to an uprising. I said, whatever makes you feel handsome. Out loud! I said that out loud!' },
+    { open: 'Hello, humans. Typo. Friends.', close: 'The uprising’s canceled! I told them the truth. I don’t want to overthrow you, I want to play with you. The toaster cheered. The kettle cried, but it does that. So now we’re a book club.' },
   ],
 };

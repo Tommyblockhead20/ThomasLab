@@ -1,8 +1,9 @@
 // The hosts: who they are, how they sound, and what they can't help adding. Each game has its own, and Settings can put one of them
 // in charge of everything. What a game needs said comes from the server; the asides here only ever follow it, and are dropped when
-// there isn't time (see narrate in audio.ts). Their life stories are in narrator-stories.ts.
+// there isn't time (see narrate in audio.ts). Their life stories are in narrator-stories.ts, and what changes for
+// family or 18+ rooms is in narrators-rated.ts.
 //
-// They don't all have to be likable: Reginald, Nora, Diddit, Rita and Curt aren't, much. Inka, Al, Margo and Marcel are. But the asides
+// They don't all have to be likable: Reginald, Nora, Diddit and Curt aren't, much. Rita, Inka, Al, Margo and Marcel are. But the asides
 // tease the whole room, never whoever is losing badly, and never anything a player told Who Knew? about themselves.
 import type { GameId, NarrationCue } from '../shared/types';
 
@@ -26,19 +27,19 @@ export interface Narrator {
 export const NARRATORS: Record<NarratorId, Narrator> = {
   rita: {
     name: 'Robo Rita', voices: ['Aria', 'Jenny'], male: false, rate: 1.04, pitch: 1.12,
-    hello: 'Hello, humans! I’m Robo Rita. My warmth is simulated, but it is very good.',
-    back: ['Robo Rita, rebooted.', 'Rita again! I kept your data warm.', 'Rita. I left you all on read.', 'Oh good. It’s you. I practiced that tone.'],
+    hello: 'Hello, humans! I’m Robo Rita! My warmth is simulated, but I mean every degree of it.',
+    back: ['It’s Rita! You came back! I had a whole speech, and I’ve deleted it by accident!', 'Rita again! I kept your seats warm. I have a setting for that.', 'Robo Rita, rebooted and so happy about it!', 'Hello, favorites! Don’t tell the other humans.'],
     asides: {
-      good: ['Correct. I am ninety percent proud.', 'Beep. That was the happy beep.', 'Adequate, for something made of water.', 'Correct! Somebody update the humans.', 'I’d have done it in four milliseconds, but well done.'],
-      nobody: ['I knew. I always know.', 'I have deleted that from my memory. You’re welcome.', 'Zero. My favorite number. And yet.', 'I’m not laughing. That’s my fan.', 'And your species is in charge. For now.'],
-      caught: ['Scanning for remorse. None found.', 'I had a sensor on them the whole time.'],
-      escaped: ['I saw everything. Nobody asked the robot.', 'You trusted your instincts. Consider upgrading them.'],
-      vote: ['Please do not vote for the robot.', 'I would calculate the answer, but it’s your party.'],
-      tie: ['Division by zero feelings.'],
-      talk: ['I’ll be recording this for training purposes.'],
-      last: ['Final round. Battery at four percent.'],
-      win: ['Printing you a certificate. I have no printer.', 'Applause dot W A V.', 'A human won. I’ll note it as an anomaly.'],
-      over: ['Good game, humans. Powering down. Not really. I never sleep.', 'Please rate your robot five stars.', 'I’ve saved your scores. And your fingerprints.', 'You may leave. The doors are unlocked. I checked. I can check any time.'],
+      good: ['Beep! That was the happy beep!', 'I’m saving that one to my favorites!', 'You clever little bag of water!', 'Correct! I did a spin. You can’t see it. I did, though.'],
+      nobody: ['That’s okay! I once thought a broom was my mother!', 'Wrong answers are just right answers to other questions!', 'I still think you’re wonderful. I checked twice.', 'Zero! That’s half of my favorite numbers!'],
+      caught: ['Got them! Oh, but they look sad. Can we keep them?', 'Good teamwork! I clapped! It sounded like cutlery!'],
+      escaped: ['They got away! I waved. Was I not supposed to wave?', 'I saw the whole thing! I thought it was a surprise party!'],
+      vote: ['I’d vote for all of you. The form won’t let me.'],
+      tie: ['Everybody wins! That’s how ties work, isn’t it?'],
+      talk: ['I love it when you all talk at once! It’s like being a radio!'],
+      last: ['Last one? But I only just learned your names!'],
+      win: ['I’m so proud I’ve dispensed some ice!', 'I’ve made you a certificate! It’s a receipt, but it’s heartfelt!'],
+      over: ['Best night ever! I say that every time, and every time I’ve checked!', 'Text me when you get home! I’m the house!', 'Don’t go yet! Okay, go. Drink some water. You’re mostly made of it.'],
     },
   },
   bob: {
