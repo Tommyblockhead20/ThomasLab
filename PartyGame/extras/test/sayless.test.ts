@@ -114,7 +114,7 @@ for (const [n, settings, turns] of [[5, { talkers: 'teams' }, 6], [8, { talkers:
   test(`plays through with ${n} players and ${JSON.stringify(settings)}`, () => {
     let seq = -1, count = 0, most = 0, uneven = false;
     const res = runGame({
-      game: 'sayless', players: n, seed: 70 + n, settings,
+      game: 'sayless', players: n, seed: 70 + n, settings, patience: 10,
       inspect: ({ room, phase }) => {
         const g = room.game as any;
         if (phase === 'talk' && g.phaseSeq !== seq) { seq = g.phaseSeq; count++; if (g.sides.length) assert.deepEqual(new Set(g.t.talkers.map((id: string) => g.sideOf(id))), new Set([0, 1])); }
