@@ -147,14 +147,15 @@ export function Waiting({ text = 'Got it! Waiting for everyone else…', sub }: 
 export function useSend() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const send = async (type: string, data?: unknown) => {
+  /** `quiet`: a small step on the way to something, so no sparkle. */
+  const send = async (type: string, data?: unknown, quiet = false) => {
     if (busy) return false;
     setBusy(true);
     setError(null);
     try {
       await getNet().act(type, data);
       if (navigator.vibrate) navigator.vibrate(15);
-      burst('sparkle', { x: 0.5, y: 0.85, n: 14 });
+      if (!quiet) burst('sparkle', { x: 0.5, y: 0.85, n: 14 });
       return true;
     } catch (e) {
       setError((e as Error).message);
@@ -454,40 +455,64 @@ function RecapScroll({ recap, name }: { recap: ResultsRecap; name: (id: string) 
   );
 }
 
-/** The presenter: an original animated microphone character with captions. */
-export function Presenter({ compact = false }: { compact?: boolean }) {
-  const [text, setText] = useState<string | null>(null);
-  useEffect(() => {
-    const off = onCaption(setText);
-    return () => {
-      off();
-    };
-  }, []);
+/** The presenter: an original animated microphone character. */
+function Mic({ talking }: { talking: boolean }) {
   return (
-    <div className={`presenter ${text ? 'talking' : ''} ${compact ? 'compact' : ''}`}>
-      <svg className="mic" viewBox="0 0 80 110" aria-hidden>
-        <rect x="34" y="62" width="12" height="34" rx="5" fill="#2d2d3a" />
-        <ellipse cx="40" cy="100" rx="22" ry="7" fill="#2d2d3a" />
-        <g className="mic-head">
-          <rect x="14" y="6" width="52" height="62" rx="26" fill="#ff7a59" />
-          <path d="M20 30 h40 M18 40 h44 M20 50 h40" stroke="#ffb199" strokeWidth="3" strokeLinecap="round" />
-          <circle cx="30" cy="30" r="6" fill="#fff" />
-          <circle cx="50" cy="30" r="6" fill="#fff" />
-          <circle className="pupil" cx="31" cy="31" r="3" fill="#222" />
-          <circle className="pupil" cx="51" cy="31" r="3" fill="#222" />
-          <ellipse className="mouth" cx="40" cy="50" rx="9" ry="3" fill="#5a1a1a" />
-        </g>
-      </svg>
+    <svg className={`mic ${talking ? 'talking' : ''}`} viewBox="8 2 64 72" aria-hidden>
+      <rect x="34" y="62" width="12" height="34" rx="5" fill="#2d2d3a" />
+      <g className="mic-head">
+        <rect x="14" y="6" width="52" height="62" rx="26" fill="#ff7a59" />
+        <path d="M20 30 h40 M18 40 h44 M20 50 h40" stroke="#ffb199" strokeWidth="3" strokeLinecap="round" />
+        <circle cx="30" cy="30" r="6" fill="#fff" />
+        <circle cx="50" cy="30" r="6" fill="#fff" />
+        <circle className="pupil" cx="31" cy="31" r="3" fill="#222" />
+        <circle className="pupil" cx="51" cy="31" r="3" fill="#222" />
+        <ellipse className="mouth" cx="40" cy="50" rx="9" ry="3" fill="#5a1a1a" />
+      </g>
+    </svg>
+  );
+}
+
+/**
+ * The presenter and what they are saying, at the left of the bottom bar: the one part of the TV no game draws on, so captions
+ * never cover anything. A tip waits here for a gap in the talking.
+ */
+export function Presenter({ tip }: { tip?: string | null }) {
+  const [said, setSaid] = useState<{ line: string | null; talking: boolean }>({ line: null, talking: false });
+  useEffect(() => {
+    const off = onCaption((line, talking) => setSaid({ line, talking }));
+    return () => void off();
+  }, []);
+  const text = said.line ?? tip;
+  return (
+    <div className="presenter">
+      <Mic talking={said.talking} />
       {text && (
-        <div className="caption" aria-live="polite">
+        <p key={text} className="caption" aria-live="polite">
+          {!said.line && <b>Tip </b>}
           {text}
-        </div>
+        </p>
       )}
     </div>
   );
 }
 
+/** Open pop-ups, oldest first: Esc closes only the newest. */
+const modals: object[] = [];
 export function Modal({ children, onClose, wide }: { children: ReactNode; onClose: () => void; wide?: boolean }) {
+  const close = useRef(onClose);
+  close.current = onClose;
+  useEffect(() => {
+    const me = {};
+    modals.push(me);
+    const key = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape' || modals.at(-1) !== me) return;
+      e.stopImmediatePropagation();
+      close.current();
+    };
+    window.addEventListener('keydown', key, true);
+    return () => { window.removeEventListener('keydown', key, true); modals.splice(modals.indexOf(me), 1); };
+  }, []);
   return (
     <div className="modal-back" onClick={onClose}>
       <div className={`modal${wide ? ' modal-wide' : ''}`} onClick={(e) => e.stopPropagation()} role="dialog">

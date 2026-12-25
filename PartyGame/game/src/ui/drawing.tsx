@@ -51,12 +51,10 @@ function floodFill(ctx: CanvasRenderingContext2D, x0: number, y0: number, hex: s
   ctx.putImageData(img, 0, 0);
 }
 
-export function paint(ctx: CanvasRenderingContext2D, strokes: Stroke[], scale: number, upTo?: number) {
+export function paint(ctx: CanvasRenderingContext2D, strokes: Stroke[], scale: number) {
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
-  const n = upTo ?? strokes.length;
-  for (let i = 0; i < n && i < strokes.length; i++) {
-    const s = strokes[i];
+  for (const s of strokes) {
     if (s.f) {
       floodFill(ctx, s.p[0] * scale, s.p[1] * scale, strokeColor(s.c));
       continue;
@@ -178,33 +176,71 @@ export function useDrawing(id: string | null | undefined, live = false): Drawing
   return id ? (cache.get(id) ?? null) : null;
 }
 
+/** `replay`: a pencil draws it again, line by line, at the speed of the lines. */
 export function DrawingView({ id, live = false, replay = false, className = '', label, strokes: given }: { id?: string | null; live?: boolean; replay?: boolean; className?: string; label?: string; strokes?: Stroke[] }) {
   const d = useDrawing(given ? null : id, live);
   const strokes = given ?? (live || d?.done ? d?.strokes : undefined);
-  const ref = useRef<HTMLCanvasElement>(null);
-  const [shown, setShown] = useState(replay ? 0 : Infinity);
+  const ref = useRef<HTMLCanvasElement>(null), pencil = useRef<HTMLSpanElement>(null), playing = useRef(false);
   useEffect(() => {
-    if (!replay || !strokes) return;
-    setShown(0);
-    let i = 0;
-    const t = window.setInterval(() => {
-      i++;
-      setShown(i);
-      if (i >= strokes.length) clearInterval(t);
-    }, Math.max(40, Math.min(220, 4000 / Math.max(1, strokes.length))));
-    return () => clearInterval(t);
+    const c = ref.current;
+    if (!c || !strokes || !replay || document.documentElement.classList.contains('calm')) return;
+    const g = c.getContext('2d')!, scale = c.width / CANVAS_W, tip = pencil.current!;
+    // Every line's length, plus a moment to move the pencil across to it.
+    const HOP = 60, long = strokes.map((s) => { let n = HOP; for (let k = 2; k + 1 < s.p.length; k += 2) n += Math.hypot(s.p[k] - s.p[k - 2], s.p[k + 1] - s.p[k - 1]); return n; }), all = long.reduce((a, b) => a + b, 0);
+    const ms = Math.max(1200, Math.min(3400, 900 + all * 0.7));
+    g.fillStyle = PAPER;
+    g.fillRect(0, 0, c.width, c.height);
+    let at = 0, before = 0, raf = 0;
+    const t0 = performance.now();
+    playing.current = true;
+    tip.style.opacity = '1';
+    const tick = (now: number) => {
+      const u = Math.min(1, (now - t0) / ms), reach = (1 - (1 - u) ** 1.6) * all;
+      // Whole lines the pencil has passed, then as much of this one as it has got to.
+      while (at < strokes.length && before + long[at] <= reach) { paint(g, [strokes[at]], scale); before += long[at++]; }
+      const s = strokes[at];
+      if (s && u < 1) {
+        let left = reach - before - HOP, x = s.p[0], y = s.p[1];
+        const p = [x, y];
+        for (let k = 2; k + 1 < s.p.length && left > 0; k += 2) {
+          const dx = s.p[k] - x, dy = s.p[k + 1] - y, n = Math.hypot(dx, dy), f = n > left ? left / n : 1;
+          p.push((x += dx * f), (y += dy * f));
+          left -= n;
+        }
+        if (reach - before > HOP && !s.f) paint(g, [{ ...s, p }], scale);
+        // Measured each time: the page may still be settling into place.
+        tip.style.left = `${c.offsetLeft + c.clientLeft + (x / CANVAS_W) * c.clientWidth}px`;
+        tip.style.top = `${c.offsetTop + c.clientTop + (y / CANVAS_H) * c.clientHeight}px`;
+      }
+      if (u < 1) raf = requestAnimationFrame(tick);
+      else {
+        // Clean finish, in case anything was missed.
+        playing.current = false;
+        g.fillStyle = PAPER;
+        g.fillRect(0, 0, c.width, c.height);
+        paint(g, strokes, scale);
+        tip.style.opacity = '0';
+      }
+    };
+    raf = requestAnimationFrame(tick);
+    return () => { cancelAnimationFrame(raf); playing.current = false; };
   }, [replay, strokes?.length, id]);
   useEffect(() => {
     const c = ref.current;
-    if (!c) return;
+    if (!c || playing.current) return;
     const g = c.getContext('2d')!;
     g.fillStyle = PAPER;
     g.fillRect(0, 0, c.width, c.height);
-    if (strokes) paint(g, strokes, c.width / CANVAS_W, replay && Number.isFinite(shown) ? shown : undefined);
-  }, [strokes, d?.v, replay, shown]);
+    if (strokes) paint(g, strokes, c.width / CANVAS_W);
+  }, [strokes, d?.v, replay]);
   return (
-    <figure className={`drawing ${className}`}>
+    <figure className={`drawing ${replay ? 'replay' : ''} ${className}`}>
       <canvas ref={ref} width={CANVAS_W / 2} height={CANVAS_H / 2} aria-label={label ?? 'Drawing'} />
+      {replay && (
+        <span className="drawing-pencil" ref={pencil} aria-hidden>
+          <svg viewBox="0 0 60 60"><path d="M2 58 L8 40 L20 52 Z" fill="#f3d3a2" /><path d="M2 58 L5 49 L11 55 Z" fill="#33323a" /><path d="M8 40 L42 6 L54 18 L20 52 Z" fill="#ffc93c" /><path d="M14 46 L48 12 L54 18 L20 52 Z" fill="#e5a51d" /><path d="M42 6 L47 1 Q50 -1 53 2 L58 7 Q61 10 59 13 L54 18 Z" fill="#ef7d8e" /></svg>
+        </span>
+      )}
       {!strokes && <div className="drawing-loading">…</div>}
       {label && <figcaption>{label}</figcaption>}
     </figure>

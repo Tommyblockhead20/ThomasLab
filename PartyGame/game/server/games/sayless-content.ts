@@ -11,7 +11,7 @@ export type Slot = 'a' | 'n' | 'p' | 'v' | 'f' | 'w' | 't' | 'r';
 /** Template blanks: a word slot, or g = a guess on the board, s = another secret to compare with,
  *  k = how many words the answer is, l = its first letter. */
 export type TplSlot = Slot | 'g' | 's' | 'k' | 'l' | 'c';
-export type TplKind = 'say' | 'compare' | 'guess' | 'finish';
+export type TplKind = 'open' | 'say' | 'compare' | 'guess' | 'finish';
 export interface Secret {
   key: string;
   cat: Cat;
@@ -30,6 +30,17 @@ export const CAT_ICONS: Record<Cat, string> = { thing: '📦', place: '📍', pe
 
 const IT: Cat[] = ['thing', 'place', 'story', 'afterdark'];
 export const TEMPLATES: Template[] = [
+  // Every secret starts with one of these: long, so the first sentence already says a lot.
+  { id: 'o-thing', text: "It's a {a} {n} you might find {p}.", cats: ['thing'] },
+  { id: 'o-thing2', text: "It's {a} and {a}, and it's good for {v}.", cats: ['thing'] },
+  { id: 'o-place', text: "It's a {a} place {p}, known for {v}.", cats: ['place'] },
+  { id: 'o-place2', text: "It's {a}, it's full of {n}, and {w} love it.", cats: ['place'] },
+  { id: 'o-person', text: "They're {r}: {a}, {a} and famous for {v}.", cats: ['person'] },
+  { id: 'o-person2', text: "They're {a}, they're linked to {n}, and {w} love them.", cats: ['person'] },
+  { id: 'o-story', text: "It's a {a} story about {v}, and it happens {p}.", cats: ['story'] },
+  { id: 'o-story2', text: "There's a {a} {n} in it, and it leaves you feeling {f}.", cats: ['story'] },
+  { id: 'o-ad', text: "It's {a} and {a}, and there's {n} involved.", cats: ['afterdark'] },
+  { id: 'o-ad2', text: "It's all about {v}, and it leaves you feeling {f}.", cats: ['afterdark'] },
   { id: 'it-aa', text: "It's {a} and {a}.", cats: IT },
   { id: 'it-n', text: "It's a kind of {n}.", cats: ['thing', 'afterdark'] },
   { id: 'it-p', text: "You'd find it {p}.", cats: ['thing', 'afterdark'] },
@@ -63,6 +74,7 @@ export const TEMPLATES: Template[] = [
   { id: 'warm', text: "You're warm! Think more {a}.", cats: [...IT, 'person'] },
   { id: 'cold', text: "Way off. It's not {n}.", cats: [...IT, 'person'] },
   // About a guess on the board.
+  { id: 'g-yes', text: 'Yes! {g} is so close.', cats: [...IT, 'person'] },
   { id: 'g-like', text: "It's like {g}.", cats: IT },
   { id: 'g-opp', text: "It's the opposite of {g}.", cats: IT },
   { id: 'g-close', text: '{g} is close, but more {a}.', cats: [...IT, 'person'] },
@@ -98,6 +110,7 @@ export const TEMPLATES: Template[] = [
 /** Templates that need a guess on the board first. */
 export const usesGuess = (t: Template) => t.text.includes('{g}');
 export function tplKind(t: Template): TplKind {
+  if (t.id.startsWith('o-')) return 'open';
   if (usesGuess(t)) return 'guess';
   if (t.text.includes('{s}')) return 'compare';
   if (/\{[klc]\}/.test(t.text)) return 'finish';

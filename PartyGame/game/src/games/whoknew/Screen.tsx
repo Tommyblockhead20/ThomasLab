@@ -4,8 +4,10 @@ import { GAME_BY_ID } from '../../../shared/games';
 import { Avatar, PlayerRow, Scoreboard, usePlayers, useScoresTitle } from '../../ui/common';
 import { callout } from '../../ui/fx';
 import type { GameViewProps } from '../index';
+import { BetTable } from './Bets';
 import { GameShowStage, useStudio } from './GameShow';
 import { MapView } from './MapView';
+import { SpecialScreen, wholePage } from './Specials';
 
 const CATEGORY: Record<string, string> = {
   head2head: 'Head to head',
@@ -32,7 +34,8 @@ export function WhoKnewScreen({ snap, view }: GameViewProps) {
   const v = view ?? {}, studio = useStudio();
 
   let body;
-  switch (v.phase) {
+  if (v.special) body = <SpecialScreen snap={snap} v={v} get={get} studio={studio} />;
+  else switch (v.phase) {
     case 'intro':
       body = (
         <div className="screen-center">
@@ -74,12 +77,17 @@ export function WhoKnewScreen({ snap, view }: GameViewProps) {
         </div>
       );
       break;
+    case 'betGuess':
+    case 'betPlace':
+    case 'betReveal':
+      body = <BetTable v={v} get={get} studio={studio} />;
+      break;
     default:
       body = <div className="screen-center" />;
   }
   return (
     <div className={`game wk ${studio ? 'studio' : ''}`}>
-      {studio && v.phase && <GameShowStage snap={snap} v={v} category={CATEGORY} />}
+      {studio && v.phase && !wholePage(v) && <GameShowStage snap={snap} v={v} category={CATEGORY} />}
       {body}
     </div>
   );

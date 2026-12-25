@@ -4,7 +4,7 @@ import QRCode from 'qrcode';
 import { currentPace, GAMES, GAME_BY_ID, timeLabel, roundsLabel } from '../../shared/games';
 import type { Snapshot } from '../../shared/types';
 import { clearHost, getNet, loadHost, saveHost, useNet } from '../net';
-import { NARRATOR_NAME, audioPrefs, narrate, playSfx, skipNarration, unlockAudio } from '../audio';
+import { NARRATOR_NAME, audioPrefs, narrate, onCaption, playSfx, skipNarration, unlockAudio } from '../audio';
 import { Character } from '../ui/character';
 import { Avatar, Modal, Presenter, ResultsView, Timer } from '../ui/common';
 import { CLIENT_GAMES } from '../games';
@@ -154,9 +154,9 @@ export function HostApp() {
           </div>
         </div>
       )}
-      <Presenter compact={snap.stage === 'playing'} />
-      {snap.stage === 'playing' && <HostBar snap={snap} />}
-      <SettingsFab snap={snap} />
+      {snap.stage !== 'lobby' && <HostBar snap={snap} />}
+      {/* During a game it is in the pause menu. */}
+      {snap.stage !== 'playing' && <SettingsFab snap={snap} />}
       {snap.dev && <DevPanel snap={snap} />}
     </div>
   );
@@ -410,8 +410,8 @@ function useStandingsCallouts(snap: Snapshot) {
     const sorted = [...ps].sort((a, b) => b.score - a.score);
     const top = sorted[0];
     const tie = sorted[1].score === top.score && top.score > 0;
-    // The dethroning is its own full-screen scene. Say it on the reveal that follows instead of over the top of it.
-    if (snap.view?.phase === 'dethrone') return;
+    // These build up to something of their own. Say it on the screen that follows instead of over the top of them.
+    if (['dethrone', 'lineupReveal', 'hot', 'betReveal'].includes(snap.view?.phase)) return;
     const now = { scores: new Map(ps.map((p) => [p.id, p.score])), leader: tie ? null : top.id, tie };
     const was = prev.current;
     prev.current = now;
@@ -447,51 +447,62 @@ function Stage({ snap }: { snap: Snapshot }) {
         {snap.introReady && snap.introReady.need > 0 && <div className="stage-ready">Read it? Tap Got it · {snap.introReady.count}/{snap.introReady.need}</div>}
         <Timer timer={snap.timer} big tick />
       </header>
-      <PhaseTip snap={snap} />
       <Cast snap={snap} main={main} />
       <main className={`stage-main scene phase-${snap.view?.phase ?? 'none'}`} ref={main}>{snap.view?.phase === 'error' ? <p>This screen broke. The game is fine; the next screen will load.</p> : <G.Screen snap={snap} view={snap.view} />}</main>
-      {snap.paused && (
-        <div className="paused">
-          <h1>Paused</h1>
-          <button className="btn big" onClick={() => getNet().host('resume')}>
-            Resume
-          </button>
-        </div>
-      )}
     </div>
   );
 }
 
+/** The strip along the bottom: the narrator, and the way into the menu. */
 function HostBar({ snap }: { snap: Snapshot }) {
-  const [confirm, setConfirm] = useState<null | 'lobby' | 'restart'>(null);
-  const h = (cmd: string, data?: unknown) => () => getNet().host(cmd, data).catch(() => {});
-  const playing = snap.stage === 'playing';
+  const playing = snap.stage === 'playing', tip = usePhaseTip(snap);
+  const host = (cmd: 'pause' | 'resume') => void getNet().host(cmd).catch(() => {});
+  useEffect(() => {
+    if (!playing) return;
+    const key = (e: KeyboardEvent) => { if (e.key === 'Escape' && !e.repeat) host(snap.paused ? 'resume' : 'pause'); };
+    window.addEventListener('keydown', key);
+    return () => window.removeEventListener('keydown', key);
+  }, [playing, snap.paused]);
   return (
-    <nav className="hostbar" aria-label="Host controls">
-      {playing && (
-        <>
-          {snap.paused ? <button onClick={h('resume')}>Resume</button> : <button onClick={h('pause')}>Pause</button>}
-          <button onClick={h('advance')} title="End this phase now, even if someone hasn't answered (dead phone, AFK)">Skip ahead</button>
-          <button onClick={() => setConfirm('restart')}>Restart</button>
-          <button onClick={() => setConfirm('lobby')}>Lobby</button>
-        </>
-      )}
+    <>
+      <footer className="hostbar">
+        <Presenter tip={tip} />
+        {playing && <button onClick={() => host('pause')} title="Pause, skip ahead, restart, settings">Menu <kbd>Esc</kbd></button>}
+      </footer>
+      {playing && snap.paused && <PauseMenu snap={snap} />}
+    </>
+  );
+}
+
+/** Pausing (here, with Esc, or from a phone) brings up everything the host can do. Each choice sets the game going again. */
+function PauseMenu({ snap }: { snap: Snapshot }) {
+  const [confirm, setConfirm] = useState<null | 'lobby' | 'restart'>(null), [settings, setSettings] = useState(false);
+  const go = async (cmd?: 'advance' | 'extend', data?: unknown) => {
+    try {
+      await getNet().host('resume');
+      if (cmd) await getNet().host(cmd, data);
+    } catch { /* the phase ended first */ }
+  };
+  return (
+    <div className="paused" role="dialog" aria-label="Paused">
+      <h1>Paused</h1>
+      <div className="pause-menu">
+        <button className="btn big" autoFocus onClick={() => void go()}>Resume</button>
+        <button className="btn" onClick={() => void go('advance')} title="End this step now, even if someone hasn't answered (dead phone, AFK)">Skip ahead</button>
+        {snap.timer && !snap.timer.fixed && <button className="btn" onClick={() => void go('extend', { seconds: 10 })}>+10 seconds</button>}
+        <button className="btn" onClick={() => setSettings(true)}>Settings</button>
+        <button className="btn" onClick={() => setConfirm('restart')}>Restart game</button>
+        <button className="btn" onClick={() => setConfirm('lobby')}>Quit to lobby</button>
+      </div>
+      {settings && <SettingsModal snap={snap} onClose={() => setSettings(false)} />}
       {confirm && (
         <Modal onClose={() => setConfirm(null)}>
           <h2>{confirm === 'lobby' ? 'Quit to the lobby?' : 'Restart this game?'}</h2>
           <p>Scores from this game will be lost.</p>
-          <button
-            className="btn big"
-            onClick={() => {
-              void getNet().host(confirm);
-              setConfirm(null);
-            }}
-          >
-            Yes
-          </button>
+          <button className="btn big" onClick={() => void getNet().host(confirm)}>Yes</button>
         </Modal>
       )}
-    </nav>
+    </div>
   );
 }
 
@@ -619,6 +630,12 @@ function SettingsFab({ snap }: { snap: Snapshot }) {
   );
 }
 
+/** In full screen a browser takes Esc for itself, so ask for it back: a tap opens the menu, holding it leaves full screen. */
+async function toggleFullscreen() {
+  if (document.fullscreenElement) return document.exitFullscreen();
+  await document.documentElement.requestFullscreen?.();
+  await (navigator as { keyboard?: { lock?: (keys: string[]) => Promise<void> } }).keyboard?.lock?.(['Escape']).catch(() => {});
+}
 /** Everything that isn't specific to one game, in columns by theme so it all fits on one screen. */
 function SettingsModal({ snap, onClose }: { snap: Snapshot; onClose: () => void }) {
   const prefs = useAudioPrefs();
@@ -739,7 +756,7 @@ function SettingsModal({ snap, onClose }: { snap: Snapshot; onClose: () => void 
           <div className="setting">
             <span>Window</span>
             <div className="set-row">
-              <button className={`mode-chip ${full ? 'on' : ''}`} onClick={() => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.())}>
+              <button className={`mode-chip ${full ? 'on' : ''}`} onClick={() => void toggleFullscreen()}>
                 {full ? 'Exit fullscreen' : 'Fullscreen'}
               </button>
             </div>
@@ -837,23 +854,23 @@ export function ModeSwitch({ meta, settings }: { meta: (typeof GAMES)[number]; s
 }
 
 /** The first time a phase with a tip comes up in a game, show the tip for a while. Later times stay quiet. */
-function PhaseTip({ snap }: { snap: Snapshot }) {
+function usePhaseTip(snap: Snapshot): string | null {
   const seen = useRef({ seq: -1, phases: new Set<string>() });
-  const [tip, setTip] = useState<string | null>(null);
-  const phase: string | undefined = snap.view?.phase;
+  const [tip, setTip] = useState<string | null>(null), [talking, setTalking] = useState(false);
+  const phase: string | undefined = snap.stage === 'playing' ? snap.view?.phase : undefined;
+  // It waits while the narrator is captioned, and only counts as seen once it has been up.
+  useEffect(() => { const off = onCaption((line) => setTalking(!!line)); return () => void off(); }, []);
   useEffect(() => {
     if (seen.current.seq !== snap.gameSeq) seen.current = { seq: snap.gameSeq, phases: new Set() };
     const villain: string | undefined = snap.view?.villain;
-    const text = phase && TIPS[snap.gameId]?.[phase]?.replace(/murderer/g, villain ?? 'murderer');
-    if (!text || seen.current.phases.has(phase)) return;
-    seen.current.phases.add(phase);
-    setTip(text);
+    const text = phase && !seen.current.phases.has(phase) && TIPS[snap.gameId]?.[phase]?.replace(/murderer/g, villain ?? 'murderer');
+    setTip(text || null);
   }, [snap.gameSeq, snap.gameId, phase]);
   useEffect(() => {
-    if (!tip) return;
+    if (!tip || talking || !phase) return;
+    seen.current.phases.add(phase);
     const t = window.setTimeout(() => setTip(null), 10000);
     return () => window.clearTimeout(t);
-  }, [tip]);
-  if (!tip) return null;
-  return <div className="phase-tip" role="status"><b>Tip</b> {tip}</div>;
+  }, [tip, talking]);
+  return tip;
 }

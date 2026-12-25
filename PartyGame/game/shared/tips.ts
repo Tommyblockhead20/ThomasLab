@@ -42,6 +42,7 @@ export const TIPS: Partial<Record<GameId, Record<string, string>>> = {
     ask: 'Your answers become the questions everyone guesses at. Skip any you would rather not share.',
   },
   sayless: {
-    talk: 'Talkers: tap a close guess to mark it warm, so everyone knows to build on it.',
+    talk: 'Talkers: every extra sentence shrinks the pot. Tap a guess to answer it, or warm it up.',
+    hotwrite: 'Whoever is furthest behind takes the Hot Seat, with a big chance to catch up.',
   },
 };

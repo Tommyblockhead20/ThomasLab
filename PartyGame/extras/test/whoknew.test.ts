@@ -4,6 +4,9 @@ import { Rng } from '../../game/shared/rng';
 import { allPlaces } from '../../game/server/places';
 import { cleanProfile } from '../../game/server/games/whoknew-profile';
 import { numberCredit, questionTopic, rankCredit } from '../../game/server/games/whoknew';
+import { MAX_SLOTS, makeSlots, settle, stakeLimit, winningSlot } from '../../game/shared/whoknew-bets';
+import { cleanDay, hourAt, whereAt } from '../../game/shared/whoknew-day';
+import { layout, lightPays, makeSpecial } from '../../game/server/games/whoknew-specials';
 import { findKey, runGame } from './harness';
 
 function randomProfile(r: Rng, fill: number) {
@@ -124,4 +127,155 @@ test('Who Knew? spreads questions across different facts', () => {
     for (const t of seen.values()) counts.set(t, (counts.get(t) ?? 0) + 1);
     for (const [t, n] of counts) assert.ok(n <= 2, `seed ${seed}: topic "${t}" used ${n} times (${[...seen.keys()].join(' ')})`);
   }
+});
+
+test('final bets: slots, odds and who gets paid', () => {
+  const slots = makeSlots([['a', 100], ['b', 200], ['c', 300], ['d', 300]]);
+  assert.deepEqual(slots.map((s) => [s.value, s.pays]), [[null, 4], [100, 3], [200, 2], [300, 3]]);
+  assert.deepEqual(slots[3].by, ['c', 'd']);
+  assert.equal(slots[winningSlot(slots, 299)].value, 200, 'closest that is not too high');
+  assert.equal(slots[winningSlot(slots, 300)].value, 300);
+  assert.equal(winningSlot(slots, 50), 0, 'everyone went over');
+  const { deltas } = settle(slots, 250, new Map([['a', { free: 2, own: 2, stake: 400 }], ['c', { free: 1, own: 3, stake: 200 }], ['d', { free: null, own: null, stake: 0 }]]), 100);
+  assert.deepEqual(deltas, { a: 100 * 2 + 400, c: -200, d: 0, b: 100 });
+  const crowd = makeSlots(Array.from({ length: 16 }, (_, i) => [`p${i}`, 10 + i * i]));
+  assert.equal(crowd.length, MAX_SLOTS + 1);
+  assert.equal(crowd.flatMap((s) => s.by).length, 16, 'nobody is lost when slots are shared');
+  assert.ok(crowd.every((s) => s.pays >= 2 && s.pays <= 4));
+  assert.equal(stakeLimit(1239, 0.5), 610);
+});
+
+for (const [n, bets] of [[2, false], [5, true], [16, true]] as const) {
+  test(`final bets: ${bets ? 'played' : 'skipped'} with ${n} players, nothing given away early`, () => {
+    const early: string[] = [], seen = new Set<string>();
+    const res = runGame({
+      game: 'whoknew', players: n, seed: 40 + n,
+      setup: (room, ps) => { const r = new Rng(9); for (const p of ps) room.profiles.set(p.id, randomProfile(r, 1)); },
+      inspect: ({ phase, screen, players }) => {
+        if (!String(phase).startsWith('bet')) return;
+        seen.add(phase!);
+        if (phase !== 'betReveal') for (const s of [screen, ...players.values()] as any[]) { for (const k of ['correct', 'fact', 'chart', 'win']) if (findKey(s.view, k)) early.push(k); if (s.view.bet.slots.some((x: any) => x.chips.length)) early.push('chips'); }
+      },
+    });
+    assert.deepEqual(res.errors, []);
+    assert.deepEqual(early, []);
+    assert.equal(seen.has('betReveal'), bets);
+  });
+}
+
+for (const [id, n] of [['dollhouse', 3], ['dollhouse', 12], ['map', 4], ['map', 16], ['forgery', 3], ['forgery', 14]] as const) {
+  test(`special round ${id} with ${n} players: plays, pays and keeps its secrets`, () => {
+    const seen: string[] = [], leaks: string[] = [], paid: number[] = [];
+    const res = runGame({
+      game: 'whoknew', players: n, seed: 90 + n, settings: { special: id }, actRate: n <= 4 || id === 'forgery' ? 1 : 0.6,
+      setup: (room, ps) => { const r = new Rng(9); for (const p of ps) room.profiles.set(p.id, randomProfile(r, 1)); },
+      inspect: ({ room, phase, screen, players }) => {
+        const g = room.game as any;
+        if (!g.special) return;
+        if (seen.at(-1) !== phase) seen.push(phase!);
+        assert.equal(g.special.id, id);
+        for (const x of Object.values(g.special.gains) as number[]) paid.push(x);
+        const views = [screen, ...players.values()] as any[];
+        // Who is who, what is real and who said what stay hidden until the reveal.
+        if (phase === 'dayWatch') for (const s of views) if (s.view.special.shadows.some((x: any) => 'who' in x)) leaks.push('shadow');
+        if (phase === 'mapAsk') for (const s of views) if (['right', 'picks', 'rates', 'ties'].some((k) => findKey(s.view, k)) || s.view.special.spots.some((x: any) => x.letter === s.view.special.ask.letter && x.who)) leaks.push('map');
+        if (phase === 'forgeVote') for (const s of views) if (s.view.special.card.options.some((o: any) => 'real' in o || 'by' in o)) leaks.push('forgery');
+      },
+    });
+    assert.deepEqual(res.errors, []);
+    assert.deepEqual(leaks, []);
+    assert.ok(seen.length >= 3, `played: ${seen}`);
+    if (id === 'map' || id === 'forgery') assert.ok(paid.some((x) => x > 0));
+  });
+}
+
+test('Dollhouse: where a day puts you, and an early right name pays more', () => {
+  const day = { wake: 7, bed: 23, morning: 'coffee', work: 'office', from: 9, to: 17, fun: ['tv', 'gym'] };
+  const at = (h: number) => whereAt(day, h).what;
+  assert.deepEqual([4, 7.5, 12, 18.75, 22.75, 23.5, 28].map(at), ['sleep', 'coffee', 'office', 'dinner', 'teeth', 'sleep', 'sleep']);
+  assert.equal(whereAt({ ...day, wake: 15, bed: 7, from: 22, to: 6 }, 2).what, 'office', 'night shifts run past midnight');
+  assert.equal(cleanDay({ ...day, fun: [] }), null);
+  assert.equal(cleanDay({ ...day, morning: 'nope' }), null);
+  assert.deepEqual([hourAt(0), hourAt(1)], [5, 25]);
+  for (let i = 0; i < 20; i++) assert.ok(hourAt((i + 1) / 20) > hourAt(i / 20));
+  let clock = 0, phase = '';
+  const ids = ['a', 'b', 'c'], paid: Record<string, number> = {}, special = makeSpecial('dollhouse', {
+    ctx: { rng: new Rng(3), ids: () => ids, name: (x: string) => x, narrate() {}, sfx() {}, after: () => () => {}, used: () => new Set(), global: {} } as any,
+    people: () => [], now: () => clock, phase: () => phase, go: (p) => { phase = p; }, allIn: () => false, pay: (id, n) => { paid[id] = n; }, stop() {}, bank: () => [],
+  });
+  special.start();
+  for (const id of ids) special.act(id, 'day', day);
+  special.advance();
+  const who = (id: string) => (special.mine(id) as any).letter as string;
+  special.act('a', 'tag', { letter: who('b'), id: 'b' });
+  special.act('a', 'tag', { letter: who('c'), id: 'c' });
+  clock = 60000;
+  special.act('b', 'tag', { letter: who('a'), id: 'a' });
+  special.act('b', 'tag', { letter: who('c'), id: 'c' });
+  special.act('c', 'tag', { letter: who('a'), id: 'b' });
+  assert.throws(() => special.act('c', 'tag', { letter: who('c'), id: 'a' }), /others/);
+  special.advance();
+  assert.equal(paid.a, 400);
+  assert.ok(paid.b > 160 && paid.b < 240);
+  assert.equal(paid.c, undefined);
+});
+
+test('Social map: people who talk more end up closer', () => {
+  const ids = ['a', 'b', 'c', 'd', 'e', 'f'], near = (x: string, y: string) => ('abc'.includes(x) === 'abc'.includes(y) ? 0.2 : 1.1);
+  const p = layout(ids, near, new Rng(4)), d = (i: number, j: number) => Math.hypot(p[i].x - p[j].x, p[i].y - p[j].y);
+  assert.ok(Math.max(d(0, 1), d(1, 2), d(3, 4), d(4, 5)) < Math.min(d(0, 3), d(1, 4), d(2, 5)));
+  assert.ok(p.every((a) => a.x >= 0 && a.x <= 1 && a.y >= 0 && a.y <= 1));
+});
+
+test('Time capsule: rarer right calls pay more, and only the subject answers', () => {
+  let phase = '' as string;
+  const ids = ['a', 'b', 'c', 'd'], paid: Record<string, number> = {}, q = { id: 'x', kind: 'choice', ask: 'Best?', short: 'Best', options: ['w', 'x', 'y', 'z'] };
+  const special = makeSpecial('capsule', {
+    ctx: { rng: new Rng(2), ids: () => ids, name: (x: string) => x, narrate() {}, sfx() {}, after: () => () => {}, used: () => new Set(), global: {} } as any,
+    people: () => ids.map((id) => ({ id, name: id, p: {} })), now: () => 0, phase: () => phase, go: (p) => { phase = p; }, allIn: () => false, pay: (id, n) => { paid[id] = n; }, stop() {}, bank: () => [q as any],
+  });
+  special.start();
+  const who = (special.view() as any).who as string, [x, y, z] = ids.filter((id) => id !== who);
+  assert.throws(() => special.act(who, 'pick', { value: 'w' }), /seal/);
+  special.act(x, 'pick', { value: 'w' });
+  special.act(y, 'pick', { value: 'y' });
+  special.act(z, 'pick', { value: 'z' });
+  special.advance();
+  assert.throws(() => special.act(x, 'pick', { value: 'w' }), /up to them/);
+  special.act(who, 'pick', { value: 'w' });
+  assert.deepEqual(paid, { [x]: 200, [who]: 40 });
+});
+
+test('Social map: one light at a time, and whoever it is gets the average', () => {
+  let phase = '' as string;
+  const ids = ['a', 'b', 'c', 'd', 'e'], got: Record<string, number> = {}, special = makeSpecial('map', {
+    ctx: { rng: new Rng(8), ids: () => ids, name: (x: string) => x, narrate() {}, sfx() {}, after: () => () => {}, used: () => new Set(), global: {} } as any,
+    people: () => ids.map((id) => ({ id, name: id, p: {} })), now: () => 0, phase: () => phase, go: (p) => { phase = p; }, allIn: () => false, pay: (id, n) => { got[id] = n; }, stop() {}, bank: () => [],
+  });
+  special.start();
+  assert.equal(String(phase), 'mapRate');
+  for (const x of ids) special.act(x, 'rate', { rates: Object.fromEntries(ids.filter((y) => y !== x).map((y) => [y, 'ab'.includes(x) === 'ab'.includes(y) ? 4 : 1])) });
+  special.advance();
+  const letters = Object.fromEntries(ids.map((id) => [(special.mine(id) as any).letter, id]));
+  let turns = 0;
+  while ((phase as string) === 'mapAsk') {
+    const v = special.view() as any, target = letters[v.ask.letter], others = ids.filter((x) => x !== target);
+    assert.equal((special.mine(target) as any).isMe, true);
+    assert.throws(() => special.act(target, 'pick', { value: target }), /names/);
+    const worth = (special.mine(others[0]) as any).worth;
+    assert.equal(worth, lightPays((special.mine(others[0]) as any).names.length), 'paid by the names on your own list');
+    const wrong = (x: string) => (special.mine(x) as any).names.find((y: string) => y !== target) ?? target;
+    for (const k of Object.keys(got)) delete got[k];
+    special.act(others[0], 'pick', { value: target });
+    const miss = wrong(others[1]);
+    special.act(others[1], 'pick', { value: miss });
+    special.act(target, 'pick', { value: (special.mine(target) as any).names[0] });
+    special.advance();
+    assert.equal(got[others[0]], worth);
+    if (miss !== target) assert.equal(got[target], worth / 2, 'one of two knew');
+    special.advance();
+    turns++;
+  }
+  assert.equal(turns, 3, 'the last two lights are hardly a guess');
+  assert.equal(phase, 'mapReveal');
 });

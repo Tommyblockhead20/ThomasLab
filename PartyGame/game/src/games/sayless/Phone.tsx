@@ -1,169 +1,258 @@
-// Say Less phone: talkers build sentences from the words on offer; guessers type answers.
-import { useState } from 'react';
-import { ErrorText, LookAtTV, TextEntry, Waiting, usePlayers, useSend } from '../../ui/common';
+// Say Less phone: talkers build sentences from the words on offer, one tap at a time, and answer guesses by tapping them;
+// guessers type answers, and once they have it they give clues too. The Hot Seat uses the same two halves.
+import { useEffect, useMemo, useState } from 'react';
+import type { Bit } from '../../../shared/sayless-rules';
+import { ErrorText, LookAtTV, TextEntry, usePlayers, useSend } from '../../ui/common';
 import type { GameViewProps } from '../index';
 import './sayless.css';
 
-type Tpl = { id: string; text: string; kind: 'say' | 'compare' | 'guess' | 'finish'; locked: string | null };
-const GROUPS = [
-  { kind: 'say', label: 'Describe' },
-  { kind: 'compare', label: 'Compare' },
-  { kind: 'guess', label: 'Guesses' },
-  { kind: 'finish', label: 'Last resort' },
-] as const;
+type Kind = 'open' | 'say' | 'compare' | 'guess' | 'finish';
+type Tpl = { id: string; text: string; kind: Kind; locked: string | null };
+type Name = (id?: string) => string;
 
 export const CAT_ICON: Record<string, string> = { thing: '📦', place: '📍', person: '🧑', story: '🎬', afterdark: '🌶️' };
-const CAT_LABEL: Record<string, string> = { thing: 'Thing', place: 'Place', person: 'Person or character', story: 'Movie or story', afterdark: 'After Dark (18+)' };
+export const CAT_LABEL: Record<string, string> = { thing: 'Thing', place: 'Place', person: 'Person or character', story: 'Movie or story', afterdark: 'After Dark (18+)' };
+/** What a blank wants, shown while it is empty. */
+const WANTS: Record<string, string> = { a: 'describing word', n: 'thing', p: 'where', v: 'doing what', f: 'feeling', w: 'who', t: 'when', r: 'what sort of person', g: 'a guess', s: 'something similar', k: 'how many words', l: 'letter', c: 'how many letters' };
+/** Sentence starters shown at a time. */
+const DEAL = 5;
+
+/** A sentence with its chosen words picked out. */
+export function Bits({ bits }: { bits: Bit[] }) {
+  return <>{bits.map((b, i) => (b.k === 'text' ? <span key={i}>{b.t}</span> : b.k === 'gap' ? <i key={i} className="sl-gap" /> : <b key={`${i}${b.t}`} className={`sl-bit ${b.k}`}>{b.t}</b>))}</>;
+}
+
+/** The rest of your team. */
+const sideNames = (v: any, nm: Name): string[] => ((v.sides ?? []) as string[][]).find((x) => x.includes(v.me))?.filter((id) => id !== v.me).map(nm) ?? [];
 
 export function SayLessPhone({ snap, view }: GameViewProps) {
   const v = view ?? {};
   const get = usePlayers(snap);
-  const nm = (id?: string) => (id ? (get(id)?.name ?? '?') : '?');
-  const talkers = (v.talkers ?? []) as string[];
-  const who = talkers.map(nm).join(' & ');
-  const send = useSend();
+  const nm: Name = (id) => (id ? (get(id)?.name ?? '?') : '?');
+  const talkers = (v.talkers ?? []) as string[], seats = (v.seats ?? []) as string[];
+  const who = talkers.map(nm).join(' & '), seated = seats.map(nm).join(' & ');
   switch (v.phase) {
     case 'intro':
-      return <LookAtTV text="Say Less" sub={v.tagTeams ? 'Tag teams describe. Everyone else guesses.' : 'Describe with the words you’re given. Guess fast.'} />;
+      return <LookAtTV text="Say Less" sub={v.sides?.length ? `Your team: ${sideNames(v, nm).join(', ')}. Get them to say it first!` : v.tagTeams ? 'Tag teams describe. Everyone else guesses.' : 'Describe with the words you’re given. Guess fast.'} />;
     case 'pick':
-      if (v.role !== 'talker') return <LookAtTV text={`${who} ${talkers.length > 1 ? 'are' : 'is'} picking a secret`} sub="Get ready to guess!" />;
-      return (
-        <div className="phone-task">
-          <p className="phone-label">Pick your secret</p>
-          {v.partners?.length ? <p className="hint">Tag team with {v.partners.map(nm).join(' & ')}. Either of you can pick.</p> : null}
-          <div className="choices">
-            {v.offered.map((o: any) => (
-              <button key={o.key} className="choice" disabled={send.busy} onClick={() => send.send('pick', { key: o.key })}>
-                {CAT_ICON[o.cat]} {o.name}
-                <small>{CAT_LABEL[o.cat]}</small>
-              </button>
-            ))}
-          </div>
-          <ErrorText error={send.error} />
-        </div>
-      );
+      if (v.role !== 'talker') return <LookAtTV text={v.sides?.length ? `${who} are up` : `${who} ${talkers.length > 1 ? 'are' : 'is'} picking a secret`} sub="Get ready to guess!" />;
+      if (!v.offered) return <LookAtTV text="You’re both describing it" sub={`${nm(v.picker)}’s team is behind, so they pick the secret.`} />;
+      return <Picker offered={v.offered} note={v.sides?.length ? 'The other talker gets the same one. First team to say it wins the pot.' : v.partners?.length ? `Tag team with ${v.partners.map(nm).join(' & ')}. Either of you can pick.` : ''} />;
     case 'talk':
       if (v.role === 'talker') return <Talker v={v} nm={nm} />;
       if (v.role !== 'guesser') return <LookAtTV text={`${who} ${talkers.length > 1 ? 'are' : 'is'} describing`} />;
-      if (v.gotIt) return <Waiting text={`You got it! +${v.myPoints}`} sub="Watch the others squirm…" />;
-      return <Guesser v={v} />;
-    case 'reveal': {
-      const mine = v.myPoints ? `+${v.myPoints}` : v.role === 'talker' ? 'Nobody got it' : 'Missed it';
-      return <LookAtTV text={`It was ${v.secret}`} sub={mine} />;
-    }
+      return v.thankWho ? <Thanks v={v} nm={nm} /> : v.gotIt ? <Talker v={v} nm={nm} helping /> : <Guesser v={v} nm={nm} />;
+    case 'reveal':
+      if (v.thankWho) return <Thanks v={v} nm={nm} />;
+      return <LookAtTV text={`It was ${v.secret}`} sub={v.myPoints ? `+${v.myPoints}` : v.role === 'talker' ? 'Nobody got it' : 'Missed it'} />;
+    case 'hotwrite':
+      if (v.role === 'seat') return <LookAtTV text="You’re in the Hot Seat" sub={`${(v.desks ?? []).length} secrets are coming, all at once. Type anything you think of.`} />;
+      if (v.role !== 'describer') return <LookAtTV text="The Hot Seat" />;
+      if (v.offered) return <Picker offered={v.offered} note={`Something ${seated} will get fast.`} />;
+      if (v.said) return <LookAtTV text="You’re locked in" sub="Once the clock starts, say as much as you like." />;
+      return <Talker v={v} nm={nm} hot={`One opening line for ${seated}`} />;
+    case 'hot':
+      if (v.role === 'seat') return <HotGuesser v={v} nm={nm} />;
+      if (v.role !== 'describer') return <LookAtTV text="The Hot Seat" />;
+      if (v.mine) return <LookAtTV text={`${nm(v.mine.by)} got yours!`} sub={`+${v.myPoints}`} />;
+      return <Talker v={v} nm={nm} hot="Say as much as you like. Every second counts!" />;
+    case 'hotreveal':
+      return <LookAtTV text={v.myPoints ? `+${v.myPoints}` : 'So close'} sub={v.role === 'seat' ? 'What a finish.' : v.mine ? 'They got yours.' : 'Yours got away.'} />;
     default:
       return <LookAtTV />;
   }
 }
 
-function Guesser({ v }: { v: any }) {
+function Picker({ offered, note }: { offered: { key: string; name: string; cat: string }[]; note: string }) {
   const { send, busy, error } = useSend();
-  const recent = (v.sentences ?? []).slice(-3).reverse();
   return (
-    <div className="phone-task sl-phone">
-      <p className="sl-cat">
-        {CAT_ICON[v.cat]} {v.catName}
-      </p>
-      {recent.length ? (
-        <ul className="sl-recent">
-          {recent.map((s: any, k: number) => (
-            <li key={v.sentences.length - k} className={k === 0 ? 'latest' : ''}>
-              {s.text}
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <p className="hint">Waiting for the first clue…</p>
-      )}
-      <TextEntry onSubmit={(t) => send('guess', { text: t })} max={40} busy={busy} label="Guess" placeholder="Your guess" clearOnSend submitAtDeadline={false} />
-      {v.close && <p className="sl-close">So close! Type just the answer.</p>}
+    <div className="phone-task">
+      <p className="phone-label">Pick your secret</p>
+      {note && <p className="hint">{note}</p>}
+      <div className="choices">
+        {offered.map((o) => (
+          <button key={o.key} className="choice" disabled={busy} onClick={() => send('pick', { key: o.key })}>
+            {CAT_ICON[o.cat]} {o.name}
+            <small>{CAT_LABEL[o.cat]}</small>
+          </button>
+        ))}
+      </div>
       <ErrorText error={error} />
     </div>
   );
 }
 
-function Talker({ v, nm }: { v: any; nm: (id?: string) => string }) {
+function Guesser({ v, nm }: { v: any; nm: Name }) {
   const { send, busy, error } = useSend();
-  const [tpl, setTpl] = useState<Tpl | null>(null);
-  const [group, setGroup] = useState<Tpl['kind']>('say');
-  const [words, setWords] = useState<string[]>([]);
-  const slots = tpl ? [...tpl.text.matchAll(/\{(\w)\}/g)].map((m) => m[1]) : [];
-  const at = words.length < slots.length ? words.length : -1;
-  const parts = tpl ? tpl.text.split(/\{\w\}/) : [];
-  const reset = () => (setTpl(null), setWords([]));
-  const guesses = ((v.guesses ?? []) as any[]).slice(-8).reverse();
-  const warmed = new Set<string>(v.warmed ?? []);
-  // A {g} blank is filled with one of the latest distinct guesses.
-  const guessWords = [...new Set(((v.guesses ?? []) as any[]).map((g) => g.text as string).reverse())].slice(0, 9);
-  const tpls = (v.templates ?? []) as Tpl[];
-  const tplButton = (t: Tpl) => (
-    <button key={t.id} className="sl-tpl" disabled={!!t.locked} onClick={() => (setTpl(t), setWords([]))}>
-      {t.text.replace(/\{\w\}/g, (m) => (m === '{g}' ? '“guess”' : '___'))}
-      {t.locked && <small>{t.locked}</small>}
-    </button>
-  );
-  const optionsFor = (s: string): string[] => (s === 'g' ? guessWords : (v.options[s] ?? []));
-  const gridClass = (s: string) => (s === 'g' || s === 's' || s === 'k' ? 'sl-wide' : s === 'l' || s === 'c' ? 'sl-letters' : '');
+  const recent = (v.sentences ?? []).slice(-2).reverse(), drafts = (v.drafts ?? []) as { by: string; bits: Bit[] }[];
+  const helpers = ((v.helpers ?? []) as any[]).filter((h) => h.line || h.draft);
   return (
     <div className="phone-task sl-phone">
-      <p className="sl-secret">
-        {CAT_ICON[v.cat]} <b>{v.mySecret}</b>
-      </p>
-      {v.partners?.length ? <p className="hint">Tag team with {v.partners.map(nm).join(' & ')}</p> : null}
-      {!tpl ? (
-        <>
-          <div className="sl-groups" role="tablist">
-            {GROUPS.map((g) => (
-              <button key={g.kind} role="tab" aria-selected={group === g.kind} className={`sl-group ${group === g.kind ? 'on' : ''}`} onClick={() => setGroup(g.kind)}>
-                {g.label}
-              </button>
-            ))}
-          </div>
-          <div className="sl-tpls">{tpls.filter((t) => t.kind === group).map(tplButton)}</div>
-        </>
-      ) : (
+      <p className="sl-cat">{CAT_ICON[v.cat]} {v.catName}</p>
+      <TextEntry onSubmit={(t) => send('guess', { text: t })} max={40} busy={busy} label="Guess" placeholder="Your guess" clearOnSend submitAtDeadline={false} />
+      {v.close && <p className="sl-close">So close! Type just the answer.</p>}
+      <ErrorText error={error} />
+      <ul className="sl-recent">
+        {drafts.map((d) => <li key={d.by} className="latest"><Bits bits={d.bits} /></li>)}
+        {recent.map((s: any, k: number) => <li key={s.n} className={k === 0 && !drafts.length ? 'latest' : ''}><Bits bits={s.bits} /></li>)}
+      </ul>
+      {!recent.length && !drafts.length && <p className="hint">Here comes the first sentence…</p>}
+      {helpers.length > 0 && (
+        <ul className="sl-hotlist">
+          {helpers.map((h) => <li key={h.id}><small>{nm(h.id)} got it</small><Bits bits={h.draft ?? h.line.bits} /></li>)}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+function Thanks({ v, nm }: { v: any; nm: Name }) {
+  const { send, busy, error } = useSend();
+  return (
+    <div className="phone-task sl-phone">
+      <p className="sl-got">You got it! <b>+{v.myPoints}</b></p>
+      <p className="phone-label">Whose clues helped you most?</p>
+      <div className="choices">
+        {(v.thankWho as string[]).map((id) => (
+          <button key={id} className="choice" disabled={busy} onClick={() => send('thank', { id })}>
+            {nm(id)}
+            <small>+75 for them</small>
+          </button>
+        ))}
+      </div>
+      <ErrorText error={error} />
+    </div>
+  );
+}
+
+/** The Hot Seat: every open secret's newest line, and one box that tries them all. */
+function HotGuesser({ v, nm }: { v: any; nm: Name }) {
+  const { send, busy, error } = useSend();
+  const open = (v.desks as any[]).filter((d) => !d.solved);
+  return (
+    <div className="phone-task sl-phone">
+      <p className="sl-got">{v.desks.length - open.length} of {v.desks.length} <b>+{v.myPoints}</b></p>
+      <TextEntry onSubmit={(t) => send('guess', { text: t })} max={40} busy={busy} label="Guess" placeholder="Any of them!" clearOnSend submitAtDeadline={false} />
+      {v.close && <p className="sl-close">So close! Type just the answer.</p>}
+      <ErrorText error={error} />
+      <ul className="sl-hotlist">
+        {open.map((d) => (
+          <li key={d.id}><small>{CAT_ICON[d.cat]} {nm(d.id)}</small>{(d.drafts[0] ?? d.sentences.at(-1)) && <Bits bits={(d.drafts[0] ?? d.sentences.at(-1)).bits} />}</li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+/** `helping`: they guessed it already, and are giving clues of their own to the rest. */
+function Talker({ v, nm, hot, helping }: { v: any; nm: Name; hot?: string; helping?: boolean }) {
+  const { send, busy, error } = useSend();
+  const tpls = (v.templates ?? []) as Tpl[], opening = v.said === 0;
+  const [tpl, setTpl] = useState<Tpl | null>(null), [words, setWords] = useState<string[]>([]);
+  const [tab, setTab] = useState<Kind>('say'), [skip, setSkip] = useState(0), [reply, setReply] = useState<string | null>(null);
+  // The opener is already on the table, so the first thing to do is pick a word.
+  const openers = tpls.filter((t) => t.kind === 'open');
+  useEffect(() => { if (opening && openers.length) start(openers[Math.floor(Math.random() * openers.length)]); }, [opening, v.mySecret]);
+  function start(t: Tpl | null, first: string[] = []) {
+    setTpl(t);
+    setWords(first);
+    setReply(null);
+    if (t && !/\{\w\}/.test(t.text.replace('{g}', first.length ? '' : '{g}'))) void finish(t, first);
+    else void send('draft', { tpl: t?.id ?? null, words: first }, true);
+  }
+  async function finish(t: Tpl, all: string[]) {
+    if (await send('say', { tpl: t.id, words: all })) { setTpl(null); setWords([]); setSkip((n) => n + DEAL); }
+  }
+  const slots = tpl ? [...tpl.text.matchAll(/\{(\w)\}/g)].map((m) => m[1]) : [], at = words.length, slot = slots[at];
+  const parts = tpl ? tpl.text.split(/\{\w\}/) : [];
+  // Each word goes straight to the TV, and the last one says the sentence.
+  const choose = (w: string) => {
+    const next = [...words, w];
+    setWords(next);
+    if (next.length === slots.length) void finish(tpl!, next);
+    else void send('draft', { tpl: tpl!.id, words: next }, true);
+  };
+  const back = (k: number) => { const next = words.slice(0, k); setWords(next); void send('draft', { tpl: tpl!.id, words: next }, true); };
+  const all = (v.guesses ?? []) as { gid: number; by: string; text: string; warm?: boolean }[];
+  const guesses = all.slice(-8).reverse(), guessWords = useMemo(() => [...new Set(all.map((g) => g.text).reverse())].slice(0, 9), [all.at(-1)?.gid]);
+  const said = new Set(words);
+  const options = (slot === 'g' ? guessWords : ((v.options?.[slot] ?? []) as string[])).filter((w) => !said.has(w));
+  const grid = slot === 'g' || slot === 's' || slot === 'k' ? 'sl-wide' : slot === 'l' || slot === 'c' ? 'sl-letters' : '';
+  const pool = tpls.filter((t) => t.kind === tab), dealt = tab === 'say' ? Array.from({ length: Math.min(DEAL, pool.length) }, (_, i) => pool[(skip + i) % pool.length]) : pool;
+  const blank = (text: string) => text.replace(/\{\w\}/g, '___');
+  const replies = tpls.filter((t) => t.kind === 'guess');
+  return (
+    <div className="phone-task sl-phone">
+      <p className="sl-secret">{CAT_ICON[v.myCat]} <b>{v.mySecret}</b></p>
+      {helping && <p className="sl-got">You got it! <b>+{v.myPoints}</b></p>}
+      {helping && <p className="hint">{v.sides?.length ? 'Now help your team get it too.' : 'Now help the others. Whoever gets it next can thank you for +75.'}</p>}
+      {hot && <p className="hint">{hot}</p>}
+      {v.partners?.length ? <p className="hint">{v.sides?.length ? `Race ${v.partners.map(nm).join(' & ')}: your team is ${sideNames(v, nm).join(', ')}` : `Tag team with ${v.partners.map(nm).join(' & ')}`}</p> : null}
+      {tpl ? (
         <>
           <p className="sl-build">
             {parts.map((p, k) => (
               <span key={k}>
                 {p}
                 {k < slots.length && (
-                  <button className={`sl-blank ${k === at ? 'on' : ''} ${words[k] ? 'filled' : ''}`} onClick={() => setWords(words.slice(0, k))}>
-                    {words[k] ? (slots[k] === 'g' ? `“${words[k]}”` : words[k]) : slots[k] === 'g' ? 'guess' : slots[k] === 's' ? 'similar' : '___'}
+                  <button className={`sl-blank ${k === at ? 'on' : ''} ${words[k] ? 'filled' : ''}`} disabled={!words[k]} onClick={() => back(k)}>
+                    {words[k] ? (slots[k] === 'g' ? `“${words[k]}”` : words[k]) : k === at ? WANTS[slots[k]] : '___'}
                   </button>
                 )}
               </span>
             ))}
           </p>
-          {at >= 0 ? (
-            <div className={`sl-words ${gridClass(slots[at])}`}>
-              {optionsFor(slots[at]).map((w) => (
-                <button key={w} className="sl-word" onClick={() => setWords([...words, w])}>
-                  {w}
-                </button>
-              ))}
-            </div>
-          ) : (
-            <button className="btn big" disabled={busy} onClick={async () => (await send('say', { tpl: tpl.id, words })) && reset()}>
-              Say it
-            </button>
-          )}
-          <button className="btn small ghost sl-back" onClick={reset}>
-            Different sentence
-          </button>
+          {!slot && !busy && <button className="btn big" onClick={() => void finish(tpl, words)}>Say it</button>}
+          <div className={`sl-words ${grid}`}>
+            {options.map((w) => (
+              <button key={w} className="sl-word" disabled={busy} onClick={() => choose(w)}>{w}</button>
+            ))}
+          </div>
+          <div className="sl-tools">
+            {v.canSwap?.includes(slot) && <button className="btn small ghost" disabled={busy} onClick={() => send('fresh', { slot }, true)}>New words</button>}
+            {opening ? openers.length > 1 && <button className="btn small ghost" onClick={() => start(openers.find((t) => t.id !== tpl.id)!)}>Different opener</button>
+              : <button className="btn small ghost" onClick={() => start(null)}>Different sentence</button>}
+          </div>
+        </>
+      ) : reply != null ? (
+        <>
+          <p className="sl-reply">“{reply}”</p>
+          <div className="sl-tpls">
+            {replies.map((t) => <button key={t.id} className="sl-tpl" disabled={busy} onClick={() => start(t, slots0(t)[0] === 'g' ? [reply] : [])}>{t.text.replace('{g}', `“${reply}”`).replace(/\{\w\}/g, '___')}</button>)}
+          </div>
+          <button className="btn small ghost sl-back" onClick={() => setReply(null)}>Never mind</button>
+        </>
+      ) : (
+        <>
+          <div className="sl-groups three" role="tablist">
+            {([['say', 'Describe'], ['compare', 'Compare'], ['finish', 'Last resort']] as const).map(([k, label]) => (
+              <button key={k} role="tab" aria-selected={tab === k} className={`sl-group ${tab === k ? 'on' : ''}`} onClick={() => setTab(k)}>{label}</button>
+            ))}
+          </div>
+          <div className="sl-tpls">
+            {dealt.map((t) => (
+              <button key={t.id} className="sl-tpl" disabled={!!t.locked || busy} onClick={() => start(t)}>
+                {blank(t.text)}
+                {t.locked && <small>{t.locked}</small>}
+              </button>
+            ))}
+          </div>
+          {tab === 'say' && <button className="btn small ghost sl-back" onClick={() => setSkip(skip + DEAL)}>More sentences</button>}
         </>
       )}
       <ErrorText error={error} />
-      {guesses.length > 0 && (
+      {!tpl && reply == null && guesses.length > 0 && (
         <div className="sl-feed">
-          <p className="hint">Tap a close guess to mark it warm (+25 to them)</p>
+          <p className="hint">Tap a guess to answer it{hot || helping ? '' : v.sides?.length ? ', or warm it up' : ', or warm it up (+25 to them)'}</p>
           {guesses.map((g) => (
-            <button key={g.gid} className={`sl-guess ${g.warm ? 'warm' : ''}`} disabled={g.warm || warmed.has(g.by) || busy} onClick={() => send('warm', { gid: g.gid })}>
-              <span>{nm(g.by)}:</span> {g.text} {g.warm ? '🔥' : ''}
-            </button>
+            <div key={g.gid} className={`sl-guess ${g.warm ? 'warm' : ''}`}>
+              <button onClick={() => setReply(g.text)}><span>{nm(g.by)}</span> {g.text}</button>
+              {!hot && !helping && <button className="sl-warm" disabled={g.warm || busy} aria-label={`Mark ${g.text} warm`} onClick={() => send('warm', { gid: g.gid })}>🔥</button>}
+            </div>
           ))}
         </div>
       )}
     </div>
   );
 }
+const slots0 = (t: Tpl) => [...t.text.matchAll(/\{(\w)\}/g)].map((m) => m[1]);

@@ -14,9 +14,9 @@ body { overflow-x: hidden; text-rendering: optimizeLegibility; -webkit-font-smoo
 #root { transform-origin: 50% 50%; }
 .host, .phone, .landing { position: relative; isolation: isolate; font-family: var(--font); }
 .host > :where(:not(.bd-layer, .fx-layer, .settings-fab, .modal-back)), .phone > *:not(.bd-layer):not(.fx-layer), .landing > *:not(.bd-layer) { position: relative; z-index: 1; }
-.host > :is(.hostbar, .presenter, .paused, .audio-hint, .banner, .dev-panel, .dev-toggle) { position: fixed; }
+.host > :is(.hostbar, .paused, .audio-hint, .banner, .dev-panel, .dev-toggle) { position: fixed; }
 .host > :is(.dev-panel, .dev-toggle) { z-index: 45; }
-.host > .hostbar { z-index: 20; } .host > .presenter { z-index: 15; } .host > .paused { z-index: 30; }
+.host > .hostbar { z-index: 20; } .host > .paused { z-index: 30; }
 .host h1, .host h2, .host h3, .phone h1, .phone h2, .phone h3, .screen-title, .stage-title, .prompt { font-family: var(--display); }
 
 /* backdrop + fx layers */
@@ -89,12 +89,11 @@ body { overflow-x: hidden; text-rendering: optimizeLegibility; -webkit-font-smoo
 .stage-icon { display: inline-block; animation: av-idle 3s ease-in-out infinite; }
 .stage-code { border: 1px solid var(--glass-edge); backdrop-filter: blur(6px); }
 
-/* presenter: blink and lean in when talking */
+/* presenter: blinks, and leans in when talking */
 .presenter .mic { transition: transform .3s var(--ease-pop); }
-.presenter.talking .mic { transform: rotate(-4deg) scale(1.06); }
+.presenter .mic.talking { transform: rotate(-4deg) scale(1.06); }
 .presenter .pupil { animation: blink 4.5s infinite; transform-box: fill-box; transform-origin: center; }
 @keyframes blink { 0%, 46%, 50%, 100% { transform: scaleY(1); } 48% { transform: scaleY(.1); } }
-.caption { border: 1px solid rgba(255,255,255,.15); box-shadow: var(--shadow-lg); backdrop-filter: blur(8px); background: rgba(10,10,20,.82); }
 
 /* scoreboard */
 .scoreboard li { background: linear-gradient(90deg, rgba(0,0,0,.35), rgba(0,0,0,.15)); backdrop-filter: blur(4px); }
@@ -269,7 +268,6 @@ body { overflow-x: hidden; text-rendering: optimizeLegibility; -webkit-font-smoo
 .game-barelydrawn .scoreboard li { background: #fffdf6; color: #1d3557; border: 2px solid #1d3557; }
 .game-barelydrawn .scoreboard li.lead { background: #fff1b8; }
 .game-barelydrawn .btn { box-shadow: 3px 4px 0 #1d3557; border: 2px solid #1d3557; border-radius: 255px 15px 225px 15px / 15px 225px 15px 255px; }
-.game-barelydrawn .caption { background: #fffdf6; color: #1d3557; border: 2px solid #1d3557; }
 .game-barelydrawn .stage-top { background: none; }
 .game-barelydrawn .scene.scene-in > * { animation-name: page-turn; }
 @keyframes page-turn { from { opacity: 0; transform: perspective(1200px) rotateY(-35deg) translateX(-40px); transform-origin: left; } to { opacity: 1; transform: none; } }
@@ -424,7 +422,6 @@ body { overflow-x: hidden; text-rendering: optimizeLegibility; -webkit-font-smoo
 .game-zoning .scene.scene-in > * { animation-name: blueprint-in; }
 @keyframes blueprint-in { from { opacity: 0; transform: translateX(60px); filter: hue-rotate(60deg) saturate(.2); } to { opacity: 1; transform: none; filter: none; } }
 .game-zoning .btn { border-radius: 8px; }
-.game-zoning .caption { background: #13315cee; }
 .game-zoning .timer span { color: #13315c; text-shadow: none; }
 .game-zoning .timer-track { fill: rgba(255,255,255,.6); }
 
@@ -925,5 +922,3 @@ h1, h2, h3, .screen-title, .spot-title { font-family: var(--display); letter-spa
 .got-it { display: grid; justify-items: center; gap: 6px; margin-top: 18px; }
 .got-it small { opacity: .75; }
 .stage-ready { font-size: 1.1rem; opacity: .85; padding: 4px 12px; border-radius: 999px; background: rgba(255,255,255,.1); }
-.phase-tip { position: absolute; left: 0; right: 0; margin: 0 auto; width: fit-content; top: 92px; z-index: 30; max-width: min(900px, 90vw); padding: 12px 20px; border-radius: 14px; background: rgba(0,0,0,.72); color: #fff; font-size: 1.35rem; line-height: 1.35; box-shadow: 0 6px 24px rgba(0,0,0,.35); animation: rise-in .35s ease-out both; pointer-events: none; }
-.phase-tip b { color: var(--accent, #ffd166); margin-right: 8px; }

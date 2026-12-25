@@ -1,5 +1,7 @@
 // Barely Drawn presentation screen.
 import { GAME_BY_ID } from '../../../shared/games';
+import { useEffect, useState } from 'react';
+import { playSfx } from '../../audio';
 import { Avatar, PlayerRow, Scoreboard, usePlayers, useScoresTitle } from '../../ui/common';
 import { DrawingView } from '../../ui/drawing';
 import type { GameViewProps } from '../index';
@@ -203,7 +205,7 @@ export function BarelyDrawnScreen({ snap, view }: GameViewProps) {
             </div>
             <div className="bd-side">
               <h1 className="bd-answer">{e.prompt}</h1>
-              <div className="bd-math">
+              <div className="bd-math steps">
                 <div>
                   <b>{e.value}</b>
                   <small>{TIER_NAME[e.value]}</small>
@@ -222,13 +224,13 @@ export function BarelyDrawnScreen({ snap, view }: GameViewProps) {
                 </div>
                 <span>=</span>
                 <div className="bd-total">
-                  <b>{e.artistPts}</b>
+                  <b><Tally to={e.artistPts} wait={2900} /></b>
                   <small>for the artist</small>
                 </div>
               </div>
               <div className="bd-got">
-                {e.correct.map((id: string) => (
-                  <div key={id} className="bd-got-one">
+                {e.correct.map((id: string, i: number) => (
+                  <div key={id} className="bd-got-one" style={{ animationDelay: `${1300 + i * 130}ms` }}>
                     <Avatar p={get(id)} size="sm" badge={`+${e.points[id]}`} />
                     {e.approved.includes(id) && <small className="bd-approved">accepted “{e.guesses?.[id]?.at(-1)}”</small>}
                   </div>
@@ -299,28 +301,7 @@ export function BarelyDrawnScreen({ snap, view }: GameViewProps) {
       );
       break;
     case 'lineupReveal':
-      body = (
-        <div className="bd-stage">
-          <div className="bd-head">
-            <span className="bd-chip">The answers</span>
-            {v.decoys?.length > 0 && <span className="hint">Decoys: {v.decoys.join(', ')}</span>}
-          </div>
-          <div className="drawing-grid" style={{ gridTemplateColumns: `repeat(${cols(v.drawings.length)}, 1fr)` }}>
-            {v.drawings.map((d: any, i: number) => (
-              <div key={d.label} className="bd-lineup-item revealed" style={{ animationDelay: `${i * 0.25}s` }}>
-                <span className="bd-letter">{d.label}</span>
-                <DrawingView id={d.pad} />
-                <div className="bd-card-foot">
-                  <b>{d.prompt}</b>
-                  <span>
-                    {d.correct.length}/{d.eligible} · {d.inkLeft}% ink · <Avatar p={get(d.artist)} size="sm" showName={false} /> +{d.artistPts}
-                  </span>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      );
+      body = <LineupReveal v={v} get={get} />;
       break;
     case 'livePick':
       body = (
@@ -352,6 +333,82 @@ export function BarelyDrawnScreen({ snap, view }: GameViewProps) {
       body = <div className="screen-center" />;
   }
   return <div className="game bd">{body}</div>;
+}
+
+/** A number that waits its turn, then runs up. */
+function Tally({ to, wait }: { to: number; wait: number }) {
+  const [n, setN] = useState(0);
+  useEffect(() => {
+    setN(0);
+    const calm = document.documentElement.classList.contains('calm');
+    let step: number | undefined;
+    const start = window.setTimeout(() => {
+      if (calm || !to) return setN(to);
+      playSfx('coin');
+      let k = 0;
+      step = window.setInterval(() => { k++; setN(Math.round((to * k) / 18)); if (k >= 18) clearInterval(step); }, 35);
+    }, calm ? 0 : wait);
+    return () => { clearTimeout(start); clearInterval(step); };
+  }, [to, wait]);
+  return <>{n}</>;
+}
+
+/** Milliseconds each drawing has to itself before they all go up together. The server leaves 2.5 s a drawing, plus 6. */
+const EACH = 2500;
+/** The answers one at a time: each drawing is redrawn, then stamped with what it was and who knew. */
+function LineupReveal({ v, get }: { v: any; get: ReturnType<typeof usePlayers> }) {
+  const [at, setAt] = useState(0), n = v.drawings.length, calm = document.documentElement.classList.contains('calm');
+  useEffect(() => {
+    if (calm) return setAt(n);
+    const t = window.setInterval(() => setAt((k) => k + 1), EACH);
+    return () => clearInterval(t);
+  }, [n]);
+  const d = v.drawings[at];
+  useEffect(() => {
+    if (!d) return;
+    const t = setTimeout(() => playSfx(d.correct.length ? 'correct' : 'buzz'), 1100);
+    return () => clearTimeout(t);
+  }, [at]);
+  if (d)
+    return (
+      <div className="bd-stage">
+        <div className="bd-head"><span className="bd-chip">Drawing {at + 1} of {n}</span></div>
+        <div className="bd-main bd-one" key={d.label}>
+          <div className="bd-art">
+            <DrawingView id={d.pad} replay />
+            <div className="bd-by">by <Avatar p={get(d.artist)} size="sm" /></div>
+          </div>
+          <div className="bd-side">
+            <h1 className="bd-answer late">{d.prompt}</h1>
+            <h3 className="bd-who">{d.correct.length ? `${d.correct.length} of ${d.eligible} got it` : 'Nobody got it'}</h3>
+            <div className="bd-got">
+              {d.correct.map((id: string, i: number) => <div key={id} className="bd-got-one" style={{ animationDelay: `${1300 + i * 90}ms` }}><Avatar p={get(id)} size="sm" /></div>)}
+            </div>
+            <div className="bd-math"><div><b>{d.inkLeft}%</b><small>ink left</small></div><span>→</span><div className="bd-total"><b><Tally to={d.artistPts} wait={1500} /></b><small>for the artist</small></div></div>
+          </div>
+        </div>
+      </div>
+    );
+  return (
+    <div className="bd-stage">
+      <div className="bd-head">
+        <span className="bd-chip">All together</span>
+        {v.decoys?.length > 0 && <span className="hint">Never drawn: {v.decoys.join(', ')}</span>}
+      </div>
+      <div className="drawing-grid bd-fit" style={{ gridTemplateColumns: `repeat(${cols(n)}, 1fr)`, '--rows': Math.ceil(n / cols(n)) } as React.CSSProperties}>
+        {v.drawings.map((x: any, i: number) => (
+          <div key={x.label} className="bd-lineup-item revealed" style={{ animationDelay: `${i * 0.07}s` }}>
+            <span className="bd-letter">{x.label}</span>
+            <DrawingView id={x.pad} />
+            <div className="bd-card-foot">
+              <b>{x.prompt}</b>
+              <span>{x.correct.length}/{x.eligible} · {x.inkLeft}% ink · <Avatar p={get(x.artist)} size="sm" showName={false} /> +{x.artistPts}</span>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
 }
 
 function cols(n: number) {

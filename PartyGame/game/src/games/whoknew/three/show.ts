@@ -210,7 +210,7 @@ export class GameShow extends StageSet<Show> {
   protected mark(id: string) {
     const d = this.desks.get(id), a = this.folk.all.get(id);
     if (!d || !a) return null;
-    return (this.show!.middle.includes(id) && !a.going ? [a.x, 0.02, 1.75] : [d.x, -0.03, d.z + 0.75]) as [number, number, number];
+    return (this.show!.middle.includes(id) && !a.going ? [a.x, 0.1, 1.45] : [d.x, -0.03, d.z + 0.75]) as [number, number, number];
   }
   protected step(dt: number, calm: boolean) {
     const s = this.show!, t = this.t, u = t - this.since;
@@ -226,6 +226,10 @@ export class GameShow extends StageSet<Show> {
     }
     this.folk.step(t, dt, calm);
     // The board turns over for every new step.
+    // One person alone in the middle stands right in front of the screen, so it draws back.
+    const alone = s.middle.length === 1, size0 = this.frame.scale.x + ((alone ? 0.68 : 0.88) - this.frame.scale.x) * (calm || !this.started ? 1 : Math.min(1, dt * 5));
+    this.frame.scale.setScalar(size0);
+    this.frame.position.y = 2.92 + (0.88 - size0) * 1.6;
     this.frame.rotation.x = calm ? 0 : (1 - springy(u / 0.6)) * 1.3;
     if (!calm) for (let i = 0; i < BULBS; i++) this.bulbs.setColorAt(i, C.copy(DIM).lerp(LIT, s.party ? (Math.sin(t * 14 + (i % 2) * PI) + 1) / 2 : (Math.floor(i - t * 9) % 4 + 4) % 4 === 0 ? 0.15 : 1));
     this.bulbs.instanceColor!.needsUpdate = true;

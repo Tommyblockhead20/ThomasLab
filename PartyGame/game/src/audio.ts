@@ -222,17 +222,63 @@ function updateMusic() {
 }
 
 // ---------- narration ----------
-const captionListeners = new Set<(text: string | null) => void>();
+/** `line`: the piece of the caption to show now, or null. `talking`: the narrator is mid-line, captioned or not. */
+type OnCaption = (line: string | null, talking: boolean) => void;
+const captionListeners = new Set<OnCaption>();
 let queue: string[] = [];
 let speaking = false;
 let captionTimer: number | null = null;
+let pieceTimers: number[] = [];
 
-export function onCaption(l: (text: string | null) => void) {
+export function onCaption(l: OnCaption) {
   captionListeners.add(l);
   return () => captionListeners.delete(l);
 }
-function showCaption(t: string | null) {
-  captionListeners.forEach((l) => l(t));
+let line: string | null = null;
+function showCaption(t: string | null, talking = false) {
+  line = t;
+  captionListeners.forEach((l) => l(t, talking));
+}
+/** Cut into pieces that fit two lines of the bottom bar, at the ends of sentences where possible. */
+export function captionPieces(text: string, max = 125): string[] {
+  const out: string[] = [];
+  const add = (bit: string) => {
+    const last = out.at(-1);
+    if (last && last.length + bit.length + 1 <= max) out[out.length - 1] = `${last} ${bit}`;
+    else out.push(bit);
+  };
+  for (const sentence of text.split(/(?<=[.!?]["”’)]*)\s+/)) {
+    const t = sentence.trim();
+    if (!t) continue;
+    if (t.length <= max) add(t);
+    // One long sentence: fill each piece with words.
+    else {
+      let piece = '';
+      for (const w of t.split(/\s+/)) {
+        if (piece && piece.length + w.length + 1 > max) { out.push(piece); piece = w; } else piece = piece ? `${piece} ${w}` : w;
+      }
+      if (piece) out.push(piece);
+    }
+  }
+  return out;
+}
+/** Shows the caption piece by piece, `msPerLetter` apart. Returns a way to jump to the letter actually being spoken. */
+function runCaption(text: string, msPerLetter: number) {
+  pieceTimers.forEach(clearTimeout);
+  pieceTimers = [];
+  if (!captionsOn()) return showCaption(null, true), () => {};
+  const pieces = captionPieces(text), starts = pieces.map((_, i) => pieces.slice(0, i).reduce((n, p) => n + p.length + 1, 0));
+  let at = 0;
+  const show = (i: number) => { at = i; showCaption(pieces[i], true); };
+  show(0);
+  pieceTimers = starts.slice(1).map((n, i) => window.setTimeout(() => show(i + 1), n * msPerLetter));
+  return (letter: number) => {
+    // The voice reports its place, so the guesswork can stop.
+    pieceTimers.forEach(clearTimeout);
+    pieceTimers = [];
+    const i = starts.filter((n) => letter >= n).length - 1;
+    if (i > at) show(i);
+  };
 }
 
 /** First names of the male voices that Windows, Edge, macOS and Chrome ship. Anything else counts as a woman's voice. */
@@ -259,15 +305,17 @@ function needsHello() {
 
 function next() {
   const text = queue.shift();
+  pieceTimers.forEach(clearTimeout);
   if (text == null) {
     speaking = false;
+    showCaption(line);
     captionTimer = window.setTimeout(() => showCaption(null), 1500);
     return;
   }
   speaking = true;
   if (captionTimer) clearTimeout(captionTimer);
-  showCaption(captionsOn() ? text : null);
-  const fallback = () => window.setTimeout(next, Math.min(9000, 1200 + text.length * 55));
+  const silent = Math.min(9000, 1200 + text.length * 55);
+  const fallback = () => (runCaption(text, silent / text.length), window.setTimeout(next, silent));
   if (isMuted() || !voiceOn() || typeof speechSynthesis === 'undefined') return void fallback();
   try {
     // Ratings like "7/10" are read as fractions ("seven tenths"), so the voice says just the number; captions keep "/10".
@@ -284,6 +332,8 @@ function next() {
       done = true;
       next();
     };
+    const follow = runCaption(text, 68);
+    u.onboundary = (e) => follow(e.charIndex);
     u.onend = finish;
     u.onerror = finish;
     // Some browsers never fire onend; do not get stuck.
@@ -320,5 +370,6 @@ export function skipNarration() {
   queue = [];
   stopSpeech();
   speaking = false;
+  pieceTimers.forEach(clearTimeout);
   showCaption(null);
 }

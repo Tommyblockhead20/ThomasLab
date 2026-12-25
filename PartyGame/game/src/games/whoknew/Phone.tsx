@@ -2,12 +2,15 @@
 import { useState } from 'react';
 import { ChoiceList, ErrorText, LookAtTV, NumberEntry, RankList, TextEntry, Waiting, useAtDeadline, useSend } from '../../ui/common';
 import type { GameViewProps } from '../index';
+import { BetPhone } from './Bets';
+import { SpecialPhone } from './Specials';
 
 export function WhoKnewPhone({ snap, view }: GameViewProps) {
   const v = view ?? {};
   const { send, busy, error } = useSend();
   const me = snap.you?.id;
 
+  if (v.special) return <SpecialPhone snap={snap} v={v} />;
   switch (v.phase) {
     case 'ask':
       if (!v.ask) return <Waiting text="Thanks! Waiting for everyone else…" />;
@@ -42,6 +45,10 @@ export function WhoKnewPhone({ snap, view }: GameViewProps) {
       if (v.team) return <LookAtTV text={`${v.answered ? (v.points ? `You: +${v.points}. ` : 'You missed. ') : "You didn't answer. "}Team +${v.team.gain}${v.team.both ? ' (both!)' : ''} · total ${v.team.total}`} />;
       if (!v.answered) return <LookAtTV text="You didn't answer that one." />;
       return <LookAtTV text={v.points ? `+${v.points} points${v.closest ? ' (closest guess!)' : ''}` : 'No points this time.'} />;
+    case 'betGuess':
+    case 'betPlace':
+    case 'betReveal':
+      return <BetPhone v={v} />;
     default:
       return <LookAtTV />;
   }

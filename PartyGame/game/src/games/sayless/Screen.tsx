@@ -1,121 +1,182 @@
-// Say Less TV screen: the clues as they arrive, the wrong guesses streaming by, and who has cracked it.
+// Say Less TV screen: the sentence being built word by word in a big speech bubble, what helpers are adding, the pot running
+// down and the wrong guesses, above the talk-show studio. Then the Hot Seat, with everyone's secret up at once.
+import { useEffect } from 'react';
 import { GAME_BY_ID } from '../../../shared/games';
-import { Avatar, Star, usePlayers } from '../../ui/common';
+import { potAt, type Bit } from '../../../shared/sayless-rules';
+import { Avatar, Star, useNow, usePlayers } from '../../ui/common';
+import { callout } from '../../ui/fx';
 import type { GameViewProps } from '../index';
-import { CAT_ICON } from './Phone';
+import { Bits, CAT_ICON } from './Phone';
+import { TalkShowStage, useTalkShow } from './TalkShow';
 import './sayless.css';
 
+type Get = ReturnType<typeof usePlayers>;
+interface Line { n: number; by: string; text: string; bits: Bit[] }
+
 export function SayLessScreen({ snap, view }: GameViewProps) {
-  const v = view ?? {};
-  const get = usePlayers(snap);
-  const nm = (id?: string) => (id ? (get(id)?.name ?? '?') : '?');
-  const talkers = (v.talkers ?? []) as string[];
-  if (v.phase === 'intro')
-    return (
-      <div className="screen-center">
-        <h1 className="screen-title sl-logo">Say Less</h1>
-        <ul className="zo-rules">
-          {GAME_BY_ID.sayless.rules.map((r) => (
-            <li key={r}>{r}</li>
-          ))}
-          <li>
-            {v.tagTeams ? 'Tag teams this game: partners share a secret and both send clues.' : 'Everyone takes a turn describing.'}
-            {v.spice === 'afterdark' ? ' After Dark deck: 18+ secrets only.' : v.spice === 'mixed' ? ' Every pick includes three 18+ secrets.' : ''}
-          </li>
-        </ul>
-      </div>
-    );
-  const head = (
-    <div className="sl-head">
-      <span className="sl-turn">
-        Secret {v.turn} of {v.turns}
-      </span>
-      <span className="sl-talkers">
-        {talkers.map((id) => (
-          <Avatar key={id} p={get(id)} size="sm" />
-        ))}
-      </span>
-      {v.cat && (
-        <span className="sl-chip">
-          {CAT_ICON[v.cat]} {v.catName}
-        </span>
-      )}
+  const v = view ?? {}, get = usePlayers(snap), studio = useTalkShow(), now = useNow(200);
+  // The pot as it stands this moment, by the same sum the server pays out with.
+  const left = snap.timer ? (snap.timer.remaining ?? snap.timer.endsAt - now) : 0;
+  const pot = v.phase === 'talk' ? potAt((v.sentences ?? []).length, (snap.timer?.total ?? 0) - left, v.turnMs ?? 1) : v.phase === 'reveal' ? 0 : 500;
+  const height: Record<string, number> = { intro: 38, pick: 52, talk: 37, reveal: 46, hotwrite: 50, hot: 34, hotreveal: 32 };
+  if (!v.phase || !(v.phase in height)) return null;
+  return (
+    <div className={`sl-show ${studio ? 'studio' : ''}`}>
+      {v.sides?.length > 0 && <Sides sides={v.sides} get={get} full={v.phase === 'intro' || v.phase === 'reveal' || v.phase === 'hotreveal'} />}
+      <Body v={v} get={get} pot={pot} studio={studio} />
+      {studio && <TalkShowStage snap={snap} v={v} height={height[v.phase]} pot={pot / 500} />}
     </div>
   );
-  if (v.phase === 'pick')
-    return (
-      <div className="screen-center">
-        {head}
-        <div className="star-row">{talkers.map((id) => <Star key={id} p={get(id)} size={230} mood="think" />)}</div>
-        <h2 className="screen-title">
-          {talkers.map(nm).join(' & ')} {talkers.length > 1 ? 'are' : 'is'} choosing a secret…
-        </h2>
-        <p className="sl-offer">{(v.offeredCats ?? []).map((c: string, k: number) => <span key={k}>{CAT_ICON[c]}</span>)}</p>
-      </div>
-    );
-  if (v.phase === 'talk') {
-    const sentences = (v.sentences ?? []) as { by: string; text: string }[];
-    const solved = (v.solved ?? []) as string[];
-    return (
-      <div className="sl-board">
-        {head}
-        <div className="sl-main">
-          <ol className="sl-clues">
-            {sentences.length === 0 && <li className="sl-empty">Waiting for the first clue…</li>}
-            {sentences.map((s, k) => (
-              <li key={k} className={k === sentences.length - 1 ? 'latest' : ''}>
-                {talkers.length > 1 && <small>{nm(s.by)}</small>}
-                {s.text}
-              </li>
-            ))}
-          </ol>
-          <div className="sl-side">
-            <p className="sl-count">
-              ✓ {solved.length} / {v.guesserCount} got it
-            </p>
-            <div className="sl-solvers">
-              {solved.map((id) => (
-                <Avatar key={id} p={get(id)} size="sm" />
-              ))}
-            </div>
-            <ul className="sl-stream">
-              {((v.guesses ?? []) as any[])
-                .slice(-14)
-                .reverse()
-                .map((g) => (
-                  <li key={g.gid} className={g.warm ? 'warm' : ''}>
-                    <b>{nm(g.by)}</b> {g.text}
-                    {g.warm ? ' 🔥' : ''}
-                  </li>
-                ))}
-            </ul>
-          </div>
+}
+
+/** Both teams and their scores. Everyone on a team has the same score, so anyone's will do. */
+function Sides({ sides, get, full }: { sides: string[][]; get: Get; full: boolean }) {
+  return (
+    <div className={`sl-sides ${full ? 'full' : ''}`}>
+      {sides.map((side, i) => {
+        const ps = side.map((id) => get(id)).filter((p) => !!p);
+        return <div key={i} className={`side${i}`}><b>{SIDE_NAME[i]}</b><span>{ps.map((p) => p.name).join(', ')}</span><em>{Math.max(0, ...ps.map((p) => p.score)).toLocaleString('en-US')}</em></div>;
+      })}
+    </div>
+  );
+}
+export const SIDE_NAME = ['Pink team', 'Gold team'];
+
+function Body({ v, get, pot, studio }: { v: any; get: Get; pot: number; studio: boolean }) {
+  const nm = (id?: string) => (id ? (get(id)?.name ?? '?') : '?');
+  const talkers = (v.talkers ?? []) as string[];
+  switch (v.phase) {
+    case 'intro':
+      return (
+        <div className="sl-top center">
+          {!studio && <h1 className="screen-title sl-logo">Say Less</h1>}
+          <ul className="zo-rules">{GAME_BY_ID.sayless.rules.slice(0, v.finale ? 4 : 3).map((r) => <li key={r}>{r}</li>)}</ul>
         </div>
-      </div>
-    );
+      );
+    case 'pick':
+      return (
+        <div className="sl-top center">
+          <span className="sl-turn">Secret {v.turn} of {v.turns}</span>
+          {!studio && <div className="star-row">{talkers.map((id) => <Star key={id} p={get(id)} size={210} mood="think" />)}</div>}
+          <h1 className="screen-title">{v.sides?.length ? `${talkers.map(nm).join(' vs ')}: same secret, two talkers` : `${talkers.map(nm).join(' & ')} ${talkers.length > 1 ? 'are' : 'is'} choosing a secret`}</h1>
+          <p className="sl-offer">{(v.offeredCats ?? []).map((c: string, k: number) => <span key={k} style={{ animationDelay: `${k * 90}ms` }}>{CAT_ICON[c]}</span>)}</p>
+        </div>
+      );
+    case 'talk':
+      return <Talk v={v} nm={nm} pot={pot} />;
+    case 'reveal':
+      return <Reveal v={v} get={get} nm={nm} />;
+    case 'hotwrite':
+      return (
+        <div className="sl-top center">
+          <h1 className="screen-title sl-hot-title">The Hot Seat</h1>
+          <h2>{(v.seats ?? []).map(nm).join(' & ')}: {(v.desks ?? []).length} secrets are coming at once</h2>
+          <p className="screen-sub">Everyone else is writing one opening line. {(v.desks ?? []).filter((d: any) => d.ready).length} of {(v.desks ?? []).length} locked in.</p>
+        </div>
+      );
+    default:
+      return <Hot v={v} get={get} nm={nm} />;
   }
-  if (v.phase === 'reveal') {
-    const res = ((v.results ?? []) as { id: string; points: number; ms: number | null; talker: boolean }[]).sort((a, b) => b.points - a.points);
-    return (
-      <div className="screen-center">
-        {head}
-        <p className="hint">It was…</p>
-        <h1 className="screen-title sl-answer">{v.secret}</h1>
-        {res.length ? (
-          <ul className="sl-results">
-            {res.map((r) => (
-              <li key={r.id}>
-                <Avatar p={get(r.id)} size="sm" />
-                <span>{r.talker ? 'talker' : r.ms != null ? `${(r.ms / 1000).toFixed(1)}s` : 'warm guess'}</span>
-                <b>+{r.points}</b>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p className="sl-none">Nobody got it!</p>
+}
+
+const sideClass = (v: any, id?: string) => { const i = ((v.sides ?? []) as string[][]).findIndex((x) => x.includes(id ?? '')); return i < 0 ? '' : `side${i}`; };
+
+function Talk({ v, nm, pot }: { v: any; nm: (id?: string) => string; pot: number }) {
+  const talkers = v.talkers as string[], lines = (v.sentences ?? []) as Line[], drafts = (v.drafts ?? []) as { by: string; bits: Bit[] }[];
+  const main = drafts[0]?.bits ?? lines.at(-1)?.bits, older = (drafts.length ? lines : lines.slice(0, -1)).slice(-3);
+  const helpers = ((v.helpers ?? []) as { id: string; line: Line | null; draft: Bit[] | null }[]).filter((h) => h.line || h.draft);
+  const guesses = ((v.guesses ?? []) as any[]).slice(-12).reverse();
+  return (
+    <div className="sl-top sl-talk">
+      <div className="sl-says">
+        <div className="sl-head">
+          <span className="sl-turn">Secret {v.turn} of {v.turns}</span>
+          <span className="sl-chip">{CAT_ICON[v.cat]} {v.catName}</span>
+          {!v.firstWins && <span className="sl-count">✓ {(v.solved ?? []).length} of {v.guesserCount}</span>}
+        </div>
+        <div className="sl-older">{older.map((s) => <p key={s.n}>{v.sides?.length > 0 && <b className={sideClass(v, s.by)}>{nm(s.by)}: </b>}<Bits bits={s.bits} /></p>)}</div>
+        <div className={`sl-bubble ${helpers.length > 2 ? 'small' : ''}`} key={`${lines.length}|${drafts[0]?.by ?? ''}`}>
+          {talkers.length > 1 && <small className={sideClass(v, drafts[0]?.by ?? lines.at(-1)?.by)}>{nm(drafts[0]?.by ?? lines.at(-1)?.by)}</small>}
+          {main ? <Bits bits={main} /> : <span className="sl-empty">Hmm, how do I put this…</span>}
+        </div>
+        {drafts[1] && <div className="sl-bubble second"><small className={sideClass(v, drafts[1].by)}>{nm(drafts[1].by)}</small><Bits bits={drafts[1].bits} /></div>}
+        {helpers.length > 0 && (
+          <div className="sl-helpers">
+            {helpers.slice(-6).map((h) => <div key={h.id} className={h.draft ? 'writing' : ''}><small>{nm(h.id)} adds</small><Bits bits={h.draft ?? h.line!.bits} /></div>)}
+          </div>
         )}
       </div>
-    );
-  }
-  return null;
+      <div className="sl-side">
+        <div className="sl-pot"><small>In the pot</small><b>{pot}</b></div>
+        <ul className="sl-stream">
+          {guesses.map((g) => <li key={g.gid} className={g.warm ? 'warm' : ''}><b>{nm(g.by)}</b> {g.text}{g.warm ? ' 🔥' : ''}</li>)}
+        </ul>
+      </div>
+    </div>
+  );
+}
+
+function Reveal({ v, get, nm }: { v: any; get: Get; nm: (id?: string) => string }) {
+  const res = ((v.results ?? []) as { id: string; points: number; ms: number | null; talker: boolean }[]).slice().sort((a, b) => b.points - a.points);
+  const n = (v.solved ?? []).length, all = n > 0 && (v.firstWins || n === v.guesserCount), side = ((v.sides ?? []) as string[][]).findIndex((x) => x.includes(v.solved?.[0])), words = (v.sentences ?? []).length;
+  useEffect(() => {
+    const t = setTimeout(() => {
+      if (all && words === 1) callout('SAID IT ALL', { sub: 'One sentence!', tone: 'gold', burst: 'confetti' });
+      else if (all && !v.firstWins) callout('FULL HOUSE', { sub: 'Everybody got it', tone: 'gold', burst: 'confetti' });
+      else if (!n) callout('CRICKETS', { sub: 'Nobody got that one', tone: 'cool' });
+    }, 1900);
+    return () => clearTimeout(t);
+  }, [v.turn]);
+  return (
+    <div className="sl-top center">
+      <p className="hint">It was</p>
+      <h1 className="screen-title sl-answer">{v.secret}</h1>
+      {v.firstWins && n > 0 && <h2>{nm(v.solved[0])} got it{side >= 0 ? `: +${v.won[v.solved[0]]} for the ${SIDE_NAME[side]}` : ''}</h2>}
+      <ul className="sl-results">
+        {(v.sides?.length ? [] : res).map((r) => (
+          <li key={r.id}>
+            <Avatar p={get(r.id)} size="sm" />
+            <span>{r.talker ? 'talker' : r.ms != null ? `${(r.ms / 1000).toFixed(1)} s` : 'warm guess'}</span>
+            <b>+{r.points}</b>
+          </li>
+        ))}
+      </ul>
+      {v.thanks?.length > 0 && <p className="sl-thanks">{v.thanks.map((t: any) => <span key={t.from}>{nm(t.from)} thanks <b>{nm(t.to)}</b></span>)}</p>}
+    </div>
+  );
+}
+
+/** Everyone's secret at once. A solved one turns over to show the answer. */
+function Hot({ v, get, nm }: { v: any; get: Get; nm: (id?: string) => string }) {
+  const desks = (v.desks ?? []) as any[], over = v.phase === 'hotreveal', got = desks.filter((d) => d.solved).length;
+  const guesses = ((v.guesses ?? []) as any[]).slice(-7).reverse();
+  useEffect(() => {
+    if (over && got && got === desks.length) callout('PERFECT SEAT', { sub: `All ${got}`, tone: 'gold', burst: 'confetti' });
+  }, [over]);
+  return (
+    <div className="sl-top">
+      <div className="sl-head">
+        <span className="sl-chip hot">Hot Seat</span>
+        <span className="sl-turn">{(v.seats ?? []).map((id: string) => `${nm(id)} +${v.points?.[id] ?? 0}`).join('  ·  ')}</span>
+        <span className="sl-count">✓ {got} of {desks.length}</span>
+        {!over && <span className="sl-tries">{guesses.map((g) => <i key={g.gid}>{g.text}</i>)}</span>}
+      </div>
+      <div className={`sl-desks ${desks.length > 6 ? 'many' : desks.length <= 4 ? 'few' : ''}`}>
+        {desks.map((d) => {
+          const p = get(d.id), line = (d.drafts[0] ?? d.sentences.at(-1))?.bits, before = d.drafts[0] ? d.sentences.at(-1) : d.sentences.at(-2);
+          return (
+            <div key={d.id} className={`sl-desk ${v.sides?.length ? `of-${sideClass(v, d.id)}` : ''} ${d.solved ? 'got' : over ? 'missed' : ''}`} style={{ '--pc': p?.color } as React.CSSProperties}>
+              <small>{CAT_ICON[d.cat] ?? ''} {p?.name}{d.solved ? (v.sides?.length ? `: taken by ${nm(d.solved.by)}` : ` +${d.points}`) : ''}</small>
+              {d.secret ? <b className="sl-desk-answer">{d.secret}</b> : (
+                <>
+                  {before && <span className="was">{before.text}</span>}
+                  {line && <span className="now"><Bits bits={line} /></span>}
+                </>
+              )}
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
 }

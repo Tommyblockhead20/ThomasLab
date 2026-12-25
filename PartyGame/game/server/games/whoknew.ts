@@ -2,7 +2,7 @@
 //
 // Flow: intro → opening questionnaire (everyone answers the same handful of quick questions about
 // themselves on their phone) → round 1 → scores → a few more questions → round 2 → scores → a few
-// more → round 3 → results.
+// more → round 3 (with a special round before it, see whoknew-specials.ts) → three final bets (shared/whoknew-bets.ts, 3+ players) → results.
 //
 // Questions come from two places: background facts from the lobby profile (birthday, birth year, height,
 // cities) and the in-game question bank (shared/whoknew-bank.ts), turned into trivia by many formats in
@@ -21,6 +21,9 @@ import { botDumb, botGood, botSkill, botSpread } from '../framework/bots';
 import { LANDMARKS, miles, type Place } from '../places';
 import { BANK_GENERATORS, botBankAnswer, cleanBankAnswer, fmtNum, hasBankAnswer, opt } from './whoknew-bankgen';
 import { OPINIONS } from './whoknew-content';
+import { makeBets } from './whoknew-bets';
+import { BENCHED, SPECIALS, makeSpecial, type Host, type Special, type SpecialId } from './whoknew-specials';
+import { BETS, makeSlots, settle, stakeLimit, winningSlot, type Bet, type Settled, type Slot } from '../../shared/whoknew-bets';
 import type { Profile } from './whoknew-profile';
 
 // ---------- question model ----------
@@ -938,6 +941,18 @@ export class WhoKnew extends BaseGame {
   private groupAsks: Set<string>;
   usedQuestions: Set<string>;
   today = new Date();
+  /** The special round being played, and the ones already tried this game. */
+  special: Special | null = null;
+  private specialsTried = new Set<SpecialId>();
+  // the final bets
+  bets: Question[] = [];
+  bi = -1;
+  betGuesses = new Map<string, number>();
+  slots: Slot[] = [];
+  chips = new Map<string, Bet>();
+  /** How much of their own points each player may put up, fixed when the betting opens. */
+  limits: Record<string, number> = {};
+  settled: Settled | null = null;
   /** 2-player co-op team score and the most it could have been. */
   teamTotal = 0;
   teamMax = 0;
@@ -1200,9 +1215,15 @@ export class WhoKnew extends BaseGame {
     this.ask();
   }
   private afterRound(): void {
-    if (this.round >= ROUNDS) return this.end();
+    if (this.round >= ROUNDS) {
+      if (this.ctx.settings.finale === false || this.ctx.ids().length < 3) return this.end();
+      this.bets = makeBets(this.people(), BANK.filter((q) => !q.city && (!q.mature || adultOk(this.ctx.global.rating))), this.ctx.rng, this.today, BETS.length, this.usedQuestions);
+      if (!this.bets.length) return this.end();
+      this.ctx.narrate('That’s the last question. Now, the final bets!');
+      return this.go('scores', 8, () => this.nextBet(), { fixed: true });
+    }
     this.ctx.narrate(`That's round ${this.round}. Let’s check the scores.`);
-    this.go('scores', 8, () => this.startAsk(), { fixed: true });
+    this.go('scores', 8, () => this.afterScores(), { fixed: true });
   }
 
   private ask(): void {
@@ -1219,6 +1240,112 @@ export class WhoKnew extends BaseGame {
     this.ctx.narrate(q.text, true);
     this.ctx.sfx('whoosh');
     this.go('question', this.seconds(q), () => this.reveal());
+  }
+
+  // ---- special rounds ----
+  private afterScores(): void {
+    // One special goes before the last round, a second before the middle one.
+    const want = Number(this.ctx.settings.specials ?? 1);
+    if (this.ctx.ids().length >= 3 && this.round >= ROUNDS - want) return this.startSpecial();
+    this.startAsk();
+  }
+  private startSpecial(): void {
+    const n = this.ctx.ids().length, asked = String(this.ctx.settings.special ?? 'auto') as SpecialId, had = this.ctx.used('whoknew-special');
+    const can = (Object.keys(SPECIALS) as SpecialId[]).filter((id) => !BENCHED.has(id) && SPECIALS[id].min <= n && !this.specialsTried.has(id));
+    if (!can.length) return this.startAsk();
+    // The group's new ones first; once they have had them all, start over.
+    if (can.every((id) => had.has(id))) for (const id of can) had.delete(id);
+    const id = can.includes(asked) ? asked : this.ctx.rng.pick(can.filter((x) => !had.has(x)));
+    this.specialsTried.add(id);
+    const host: Host = {
+      ctx: this.ctx, people: () => this.people(), now: () => this.ctx.now?.() ?? Date.now(), phase: () => this.phase,
+      go: (phase, seconds, next, opts) => this.go(phase, seconds, next, opts),
+      allIn: (done, not = []) => this.allIn(done, this.ctx.activeIds().filter((x) => !not.includes(x))),
+      pay: (who, pts) => { this.ctx.addScore(who, pts); this.roundDeltas[who] = (this.roundDeltas[who] ?? 0) + pts; },
+      stop: (swap) => { this.special = null; if (swap) this.startSpecial(); else this.startAsk(); },
+      bank: () => BANK.filter((q) => (!q.mature || adultOk(this.ctx.global.rating)) && !this.askedBank.has(q.id)),
+    };
+    const special = (this.special = makeSpecial(id, host));
+    had.add(id);
+    this.ctx.sfx('sting');
+    this.ctx.narrate(`Special round: ${SPECIALS[id].name}! ${SPECIALS[id].rules}`, true);
+    this.go('specialIntro', 12, () => special.start(), { fixed: true });
+  }
+  private specialView(id?: string) {
+    const x = this.special!, intro = this.phase === 'specialIntro';
+    return { special: { id: x.id, name: SPECIALS[x.id].name, rules: intro ? SPECIALS[x.id].rules : undefined, points: Object.fromEntries(x.points), gains: x.gains, ...(intro ? {} : x.view()), ...(id && !intro ? { me: x.mine(id) } : {}) } };
+  }
+
+  // ---- the final bets ----
+  /** Fewer questions than usual still end on the biggest stakes. */
+  private get betRules() {
+    return BETS[BETS.length - this.bets.length + this.bi] ?? BETS[BETS.length - 1];
+  }
+  private nextBet(): void {
+    this.bi++;
+    const q = this.bets[this.bi];
+    if (!q) return this.end();
+    this.usedQuestions.add(q.key);
+    this.betGuesses.clear();
+    this.chips.clear();
+    this.slots = [];
+    this.settled = null;
+    this.ctx.narrate(`${this.bi === 0 ? 'Guess first, then bet on whoever you trust. ' : this.bi === this.bets.length - 1 ? 'The last one, for up to a third of your points. ' : ''}${q.text}`, true);
+    this.ctx.sfx('whoosh');
+    this.go('betGuess', this.scaled((PACE[this.ctx.settings.pace] ?? 20) + 10, 0.5, 8), () => this.openBets());
+  }
+  private openBets(): void {
+    if (this.phase !== 'betGuess') return;
+    if (!this.betGuesses.size) return this.nextBet();
+    this.slots = makeSlots([...this.betGuesses]);
+    this.limits = Object.fromEntries(this.ctx.ids().map((id) => [id, stakeLimit(this.ctx.scores.get(id) ?? 0, this.betRules.share)]));
+    this.ctx.narrate(this.bi === 0 ? 'Place your chips. The closest guess that isn’t too high wins.' : 'Place your chips.', true);
+    this.ctx.sfx('reveal');
+    this.go('betPlace', this.scaled((PACE[this.ctx.settings.pace] ?? 20) + 10, 0.5, 8), () => this.revealBet());
+  }
+  private revealBet(): void {
+    if (this.phase !== 'betPlace') return;
+    const q = this.bets[this.bi], answer = q.correct as number;
+    this.settled = settle(this.slots, answer, this.chips, this.betRules.free);
+    for (const [id, n] of Object.entries(this.settled.deltas)) if (n) this.ctx.addScore(id, n);
+    this.deltas = this.settled.deltas;
+    const slot = this.slots[this.settled.win], top = Object.entries(this.settled.deltas).sort((a, b) => b[1] - a[1])[0];
+    this.ctx.sfx('drum');
+    this.ctx.narrate(`The answer is ${fmtNum(answer)}${q.unit ? ` ${q.unit}` : ''}. ${slot.value === null ? 'Every guess was too high!' : `${slot.by.map((id) => this.ctx.name(id)).join(' and ')} had it closest.`}${top && top[1] > 0 ? ` ${this.ctx.name(top[0])} makes ${top[1]}.` : ''}`, true);
+    this.go('betReveal', 13, () => this.nextBet(), { fixed: true });
+  }
+  private betAction(id: string, type: string, data: any): void {
+    const all = (m: Map<string, unknown>) => this.allIn(m as Map<string, never>);
+    if (type === 'answer' && this.phase === 'betGuess') {
+      if (this.betGuesses.has(id)) throw new GameError('You already guessed.');
+      const q = this.bets[this.bi], n = Math.round(Number(data?.value));
+      if (!Number.isFinite(n) || n < 0 || n > (q.max ?? Infinity)) throw new GameError('Type a number in range.');
+      this.betGuesses.set(id, n);
+      this.ctx.sfx('pop');
+      if (all(this.betGuesses)) this.ctx.after(500, () => this.openBets());
+      return;
+    }
+    if (type !== 'bet' || this.phase !== 'betPlace') throw new GameError('Too late, bets are closed.');
+    if (this.chips.has(id)) throw new GameError('Your chips are down.');
+    const at = (v: unknown) => (v === null || v === undefined ? null : Number.isInteger(v) && this.slots[v as number] ? (v as number) : NaN);
+    const free = at(data?.free), own = at(data?.own), stake = own === null ? 0 : Number(data?.stake);
+    if (Number.isNaN(free) || Number.isNaN(own)) throw new GameError('Pick a guess to bet on.');
+    if (!Number.isInteger(stake) || stake < 0 || stake > (this.limits[id] ?? 0)) throw new GameError(`You can bet up to ${this.limits[id] ?? 0}.`);
+    this.chips.set(id, { free, own: stake ? own : null, stake });
+    this.ctx.sfx('coin');
+    if (all(this.chips)) this.ctx.after(500, () => this.revealBet());
+  }
+  /** What everyone may see. Whose chips are where stays hidden until the answer. */
+  private betView() {
+    const q = this.bets[this.bi], rules = this.betRules, over = this.phase === 'betReveal';
+    return {
+      bet: {
+        n: this.bi + 1, total: this.bets.length, text: q.text, unit: q.unit, max: q.max, free: rules.free, share: rules.share,
+        slots: this.phase === 'betGuess' ? [] : this.slots.map((s, i) => ({ ...s, chips: over ? [...this.chips].flatMap(([id, b]) => (b.free === i || b.own === i ? [{ id, free: b.free === i ? rules.free : 0, own: b.own === i ? b.stake : 0 }] : [])) : [] })),
+        ...(over ? { correct: q.correct, fact: q.fact, chart: q.chart, win: this.settled!.win, deltas: this.settled!.deltas } : {}),
+      },
+      done: [...(this.phase === 'betGuess' ? this.betGuesses : this.chips).keys()],
+    };
   }
 
   // ---- actions ----
@@ -1246,6 +1373,15 @@ export class WhoKnew extends BaseGame {
         if (this.allIn(this.askDone)) this.ctx.after(400, () => this.phase === 'ask' && this.startRound());
       }
       return;
+    }
+    if (this.special) {
+      if (this.phase === 'specialIntro') throw new GameError('Almost there.');
+      this.special.act(id, type, data);
+      return void this.ctx.update();
+    }
+    if (this.phase.startsWith('bet')) {
+      this.betAction(id, type, data);
+      return void this.ctx.update();
     }
     if (type !== 'answer') throw new GameError('Unknown action.');
     const q = this.q;
@@ -1397,10 +1533,14 @@ export class WhoKnew extends BaseGame {
     this.advance();
   }
   advance() {
+    if (this.special) return this.phase === 'specialIntro' ? this.special.start() : this.special.advance();
     if (this.phase === 'question') this.reveal();
     else if (this.phase === 'ask') this.startRound();
     else if (this.phase === 'reveal') this.next();
-    else if (this.phase === 'scores') this.startAsk();
+    else if (this.phase === 'scores') this.round >= ROUNDS ? this.nextBet() : this.afterScores();
+    else if (this.phase === 'betGuess') this.openBets();
+    else if (this.phase === 'betPlace') this.revealBet();
+    else if (this.phase === 'betReveal') this.nextBet();
   }
 
   /** Everyone's answers to this game's questions, for the results screen to scroll through. A question anyone
@@ -1517,6 +1657,7 @@ export class WhoKnew extends BaseGame {
 
   screenView() {
     const base = { phase: this.phase, seq: this.phaseSeq, round: this.round, rounds: ROUNDS, mult: ROUND_WEIGHT[this.round - 1] ?? 1 };
+    if (this.special) return { ...base, ...this.specialView() };
     switch (this.phase) {
       case 'intro':
         return { ...base };
@@ -1541,7 +1682,11 @@ export class WhoKnew extends BaseGame {
           team: this.outcome?.team,
         };
       case 'scores':
-        return { ...base, deltas: this.roundDeltas, team: this.coop ? { total: this.teamTotal, max: this.teamMax } : undefined };
+        return { ...base, deltas: this.roundDeltas, final: this.round >= ROUNDS, team: this.coop ? { total: this.teamTotal, max: this.teamMax } : undefined };
+      case 'betGuess':
+      case 'betPlace':
+      case 'betReveal':
+        return { ...base, ...this.betView() };
       default:
         return base;
     }
@@ -1549,6 +1694,7 @@ export class WhoKnew extends BaseGame {
 
   playerView(id: string) {
     const base = { phase: this.phase, seq: this.phaseSeq, round: this.round, rounds: ROUNDS, mult: ROUND_WEIGHT[this.round - 1] ?? 1 };
+    if (this.special) return { ...base, ...this.specialView(id), you: id };
     switch (this.phase) {
       case 'ask': {
         const cur = this.currentAsk(id);
@@ -1579,6 +1725,10 @@ export class WhoKnew extends BaseGame {
           brake: this.outcome?.brake?.id === id ? this.outcome.brake : null,
           team: this.outcome?.team ?? null,
         };
+      case 'betGuess':
+      case 'betPlace':
+      case 'betReveal':
+        return { ...base, ...this.betView(), you: id, answered: (this.phase === 'betGuess' ? this.betGuesses : this.chips).has(id), limit: this.limits[id] ?? 0, myBet: this.chips.get(id) ?? null };
       default:
         return base;
     }
@@ -1586,6 +1736,7 @@ export class WhoKnew extends BaseGame {
 
   botAct(id: string) {
     const r = this.ctx.rng;
+    if (this.special) return this.phase === 'specialIntro' ? undefined : this.special.bot(id);
     if (this.phase === 'ask') {
       // Bots fill in their whole questionnaire at once.
       for (let cur = this.currentAsk(id); cur && this.phase === 'ask'; cur = this.currentAsk(id))
@@ -1596,6 +1747,15 @@ export class WhoKnew extends BaseGame {
         this.action(id, 'bank', { id: cur, value });
       }
       return;
+    }
+    if (this.phase === 'betGuess' && !this.betGuesses.has(id)) {
+      const truth = this.bets[this.bi].correct as number;
+      return this.action(id, 'answer', { value: Math.max(0, Math.round(truth * (1 + (r.next() + r.next() - 1) * (botDumb(this.ctx.global) ? 0.9 : 0.5)))) });
+    }
+    if (this.phase === 'betPlace' && !this.chips.has(id)) {
+      const right = winningSlot(this.slots, this.bets[this.bi].correct as number), pick = () => (botGood(this.ctx.global, r, 0.6) ? right : r.int(this.slots.length));
+      const limit = this.limits[id] ?? 0, stake = Math.floor((limit * r.pick([0, 0.5, 1])) / 10) * 10;
+      return this.action(id, 'bet', { free: pick(), own: stake ? pick() : null, stake });
     }
     const q = this.q;
     if (this.phase !== 'question' || !q || this.answers.has(id)) return;
@@ -1666,7 +1826,10 @@ export class WhoKnew extends BaseGame {
 
   onLeave(id: string) {
     this.answers.delete(id);
+    if (this.phase === 'betGuess' && this.betGuesses.size && this.allIn(this.betGuesses)) this.ctx.after(300, () => this.openBets());
+    if (this.phase === 'betPlace' && this.allIn(this.chips)) this.ctx.after(300, () => this.revealBet());
     this.askDone.delete(id);
+    if (this.special && this.phase !== 'specialIntro') this.special.left();
   }
 
   debug() {
@@ -1678,6 +1841,7 @@ export class WhoKnew extends BaseGame {
       askList: this.askList,
       questions: this.questions.map((q) => ({ key: q.key, category: q.category, text: q.text, correct: q.correct })),
       answers: Object.fromEntries(this.answers),
+      bets: this.bets.map((q) => ({ text: q.text, correct: q.correct })),
     };
   }
 }
