@@ -1,4 +1,5 @@
 // Express + Socket.IO server. Exported as a factory so tests can start isolated servers.
+import { trialOf } from '../shared/trials';
 import express from 'express';
 import { createServer } from 'node:http';
 import { createServer as createTlsServer, type ServerOptions as TlsOptions } from 'node:https';
@@ -316,6 +317,12 @@ export function createPartyServer(opts: ServerOptions) {
             added++;
           }
           return { added };
+        }
+        case 'trial': {
+          const trial = trialOf(d.game, d.id);
+          if (!trial) throw new GameError('Unknown final round.');
+          room.startTrial(trial);
+          return {};
         }
         case 'autoplay':
           room.autoplayAll = !!d.on;

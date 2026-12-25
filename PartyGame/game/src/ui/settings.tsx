@@ -7,7 +7,7 @@ export function SettingsPanel({ snap, compact = false }: { snap: Snapshot; compa
   const [more, setMore] = useState(false);
   const meta = GAME_BY_ID[snap.gameId];
   const set = (key: string, value: unknown) => void getNet().host('setSettings', { [key]: value });
-  const defs = meta.settings.filter((s) => more || !s.advanced);
+  const defs = meta.settings.filter((s) => !s.internal && (more || !s.advanced));
   return (
     <div className={`settings ${compact ? 'compact' : ''}`}>
       {defs.map((s) => (

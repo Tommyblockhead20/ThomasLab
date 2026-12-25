@@ -60,10 +60,10 @@ export function BotchedPhone({ snap, view }: GameViewProps) {
     case 'vote':
       return (
         <div className="phone-task bt-phone-pane">
-          <p className="phone-label">Which event?</p>
+          <p className="phone-label">{v.two ? `Pick two of the six (${v.two.length}/2)` : 'Which event?'}</p>
           <div className="bt-event-vote">
             {(v.candidates as EventDef[]).map(c => (
-              <button key={c.id} className="bt-cand" data-event={c.id} aria-pressed={v.voted === c.id} disabled={busy}
+              <button key={c.id} className="bt-cand" data-event={c.id} aria-pressed={v.two ? v.two.includes(c.id) : v.voted === c.id} disabled={busy}
                 onClick={() => send('vote', { event: c.id })}>
                 <CourseArt event={c.id} size={91} />
                 <span><b>{c.name}</b><small>{c.blurb}</small></span>

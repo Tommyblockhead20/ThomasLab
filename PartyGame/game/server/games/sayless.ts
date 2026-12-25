@@ -109,6 +109,10 @@ export class SayLess extends BaseGame {
         : ids.map((id) => [id]);
       this.groups.push(...ctx.rng.shuffle(groups));
     }
+    if (ctx.trial) {
+      this.go('intro', 1, () => this.startHot(), { fixed: true });
+      return;
+    }
     this.go('intro', 8, () => this.nextTurn(), { fixed: true });
     ctx.narrate(teams ? 'Say Less, in teams! Both talkers have the same secret. Get your own team to say it first.' : this.tagTeams ? 'Say Less! Tag teams describe, everyone else guesses.' : 'Say Less! Describe your secret with the words you are given.');
   }

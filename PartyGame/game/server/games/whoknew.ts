@@ -23,7 +23,7 @@ import { BANK_GENERATORS, botBankAnswer, cleanBankAnswer, fmtNum, hasBankAnswer,
 import { OPINIONS } from './whoknew-content';
 import { makeBets } from './whoknew-bets';
 import { makeFinale } from './whoknew-finales';
-import { BENCHED, FINALES, type FinaleId, type Host, type Special } from './whoknew-specials';
+import { FINALES, READY, type FinaleId, type Host, type Special } from './whoknew-specials';
 import { BETS, makeSlots, settle, stakeLimit, winningSlot, type Bet, type Settled, type Slot } from '../../shared/whoknew-bets';
 import type { Profile } from './whoknew-profile';
 
@@ -971,6 +971,11 @@ export class WhoKnew extends BaseGame {
     const target = Number(ctx.settings.questions) || 15;
     const base = Math.floor(target / ROUNDS);
     this.sizes = Array.from({ length: ROUNDS }, (_, i) => base + (i >= ROUNDS - (target % ROUNDS) ? 1 : 0));
+    if (ctx.trial) {
+      // Only two of them need something to go on that they don't ask for themselves.
+      this.go('intro', 1, () => (['seats', 'bets'].includes(ctx.trial!) ? this.startAsk() : this.startFinale()), { fixed: true });
+      return;
+    }
     ctx.narrate('Welcome to Who Knew? Every answer is somebody in this room.', true);
     this.go('intro', 9, () => this.startAsk(), { fixed: true });
   }
@@ -1069,6 +1074,7 @@ export class WhoKnew extends BaseGame {
 
   // ---- rounds ----
   startRound() {
+    if (this.ctx.trial) return this.startFinale();
     this.round++;
     const size = this.sizes[this.round - 1];
     this.questions = this.planRound(size);
@@ -1244,9 +1250,13 @@ export class WhoKnew extends BaseGame {
   }
 
   // ---- the finale ----
+  private willFinish() {
+    const asked = String(this.ctx.settings.finale ?? 'auto');
+    return asked !== 'off' && (asked !== 'auto' || READY.size > 0);
+  }
   private startFinale(): void {
-    const n = this.ctx.ids().length, asked = String(this.ctx.settings.finale ?? 'auto') as FinaleId, had = this.ctx.used('whoknew-special');
-    const can = (Object.keys(FINALES) as FinaleId[]).filter((id) => !BENCHED.has(id) && FINALES[id].min <= n && !this.tried.has(id));
+    const n = this.ctx.ids().length, asked = (this.ctx.trial ?? String(this.ctx.settings.finale ?? 'auto')) as FinaleId, had = this.ctx.used('whoknew-special');
+    const can = (Object.keys(FINALES) as FinaleId[]).filter((id) => (id === asked || READY.has(id)) && FINALES[id].min <= n && !this.tried.has(id));
     if (!can.length) return this.end();
     // The group's new ones first; once they have had them all, start over.
     if (can.every((id) => had.has(id))) for (const id of can) had.delete(id);
@@ -1687,7 +1697,7 @@ export class WhoKnew extends BaseGame {
           team: this.outcome?.team,
         };
       case 'scores':
-        return { ...base, deltas: this.roundDeltas, final: this.round >= ROUNDS, team: this.coop ? { total: this.teamTotal, max: this.teamMax } : undefined };
+        return { ...base, deltas: this.roundDeltas, final: this.round >= ROUNDS, finale: this.willFinish(), team: this.coop ? { total: this.teamTotal, max: this.teamMax } : undefined };
       case 'betGuess':
       case 'betPlace':
       case 'betReveal':

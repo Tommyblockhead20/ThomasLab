@@ -9,7 +9,7 @@ const Studio = stageSet<Awaited<ReturnType<typeof kit>>, Show>('game show', kit,
 /** Whether the studio can be drawn. */
 export const useStudio = Studio.use;
 
-const HEIGHT: Record<string, number> = { intro: 38, ask: 50, question: 33, reveal: 29, scores: 38, betGuess: 44, betPlace: 33, betReveal: 30, specialIntro: 40, dayWrite: 50, mapRate: 50, forgeWrite: 50, forgeVote: 30, forgeReveal: 28, capSeal: 38, capAnswer: 38, capReveal: 36, lineWrite: 50, lineAsk: 42, lineTell: 42, splitWrite: 50, splitAnswer: 50, splitCall: 26, splitTell: 40, seatReveal: 30, provePick: 50, proveBet: 44, proveReady: 36, proveGo: 36, proveTell: 36 };
+const HEIGHT: Record<string, number> = { intro: 38, ask: 50, question: 33, reveal: 29, scores: 38, betGuess: 44, betPlace: 33, betReveal: 30, specialIntro: 40, dayWrite: 50, mapRate: 50, forgeWrite: 50, forgeVote: 30, forgeReveal: 28, capSeal: 38, capAnswer: 38, capReveal: 36, lineWrite: 50, lineAsk: 42, lineTell: 42, splitWrite: 50, splitAnswer: 50, splitCall: 26, splitTell: 40, seatReveal: 30, quizWrite: 50, letPlay: 32, letTell: 32, boardPick: 28, boardBet: 44, boardAsk: 32, boardTell: 32, surveyWrite: 44, surveyPlay: 24, surveyTell: 24, doorsAsk: 48, doorsOpen: 30, doorsTell: 30, provePick: 50, proveBet: 44, proveReady: 36, proveGo: 36, proveTell: 36 };
 
 /** The right answer in as few words as fit on the screen. */
 function answerOf(q: any, name: (id: string) => string): string {
@@ -53,13 +53,13 @@ function showOf(snap: Snapshot, v: any, category: Record<string, string>): Show 
     }
   }
   if (v.special) {
-    const x = v.special, subject: string | undefined = x.card?.target ?? x.split?.by ?? x.who, over = ['forgeReveal', 'capReveal', 'lineTell', 'splitTell', 'seatReveal', 'proveTell'].includes(v.phase);
+    const x = v.special, subject: string | undefined = x.card?.target ?? x.split?.by ?? x.who, over = ['forgeReveal', 'capReveal', 'lineTell', 'splitTell', 'seatReveal', 'proveTell', 'letTell', 'boardTell', 'surveyTell', 'doorsTell'].includes(v.phase);
     show.id = `${v.phase}|${x.n ?? 0}`;
     show.board = { top: 'The finale', main: v.phase === 'capReveal' ? (x.answer ?? 'No comment') : x.name, tone: over ? 'good' : v.phase === 'specialIntro' ? 'plain' : 'ask' };
     show.middle = x.stand ? x.stand.filter(has) : subject && has(subject) ? [subject] : [];
     if (x.dare) show.board.main = v.phase === 'proveTell' ? (x.did ? 'Did it!' : 'Not quite') : `${x.dare.target} in ${x.dare.secs}s`;
     each((p) => {
-      if (over) { const n = x.gains[p.id] ?? 0; return [n ? `+${n}` : '0', n ? 'good' : 'off', n ? 'cheer' : p.id === subject ? 'shock' : 'sad']; }
+      if (over) { const n = x.gains[p.id] ?? 0; return [n > 0 ? `+${n}` : String(n), n > 0 ? 'good' : n < 0 ? 'bad' : 'off', n > 0 ? 'cheer' : p.id === subject ? 'shock' : 'sad']; }
       if (p.id === subject) return ['', 'off', v.phase === 'capAnswer' ? 'wave' : v.phase === 'proveGo' ? 'dance' : 'think'];
       if (p.id === x.ref) return ['REF', 'on', 'idle'];
       if (x.bets && p.id in x.bets) return x.bets[p.id] ? ['YES', 'good', 'cheer'] : ['NO', 'bad', 'idle'];
@@ -83,7 +83,7 @@ function showOf(snap: Snapshot, v: any, category: Record<string, string>): Show 
   }
   if (v.phase === 'scores') {
     const top = Math.max(1, ...players.map((p) => p.score)), low = Math.min(...players.map((p) => p.score));
-    show.board = v.team ? { top: `Round ${v.round} of ${v.rounds}`, main: `Team: ${v.team.total}`, tone: 'plain' } : { top: `After round ${v.round} of ${v.rounds}`, main: v.final ? 'One finale to go!' : 'Scores', tone: 'plain' };
+    show.board = v.team ? { top: `Round ${v.round} of ${v.rounds}`, main: `Team: ${v.team.total}`, tone: 'plain' } : { top: `After round ${v.round} of ${v.rounds}`, main: v.final && v.finale ? 'One finale to go!' : 'Scores', tone: 'plain' };
     each((p) => [String(p.score), p.score === top ? 'on' : 'off', p.score === top ? 'dance' : p.score === low && low < top ? 'sad' : 'clap']);
     if (!v.team) show.rise = Object.fromEntries(players.map((p) => [p.id, Math.max(0, p.score) / top]));
   }

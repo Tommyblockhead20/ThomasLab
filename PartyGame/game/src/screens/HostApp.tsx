@@ -1,4 +1,5 @@
 // The presentation screen: lobby, game stage, results and host controls.
+import { TRIALS } from '../../shared/trials';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import QRCode from 'qrcode';
 import { currentPace, GAMES, GAME_BY_ID, timeLabel, roundsLabel } from '../../shared/games';
@@ -561,6 +562,19 @@ function DevPanel({ snap }: { snap: Snapshot }) {
         </div>
         {devError && <p role="alert">{devError}</p>}
       </details>}
+      <details className="dev-trials" open>
+        <summary>Try a final round</summary>
+        <small>Starts it right away, skipping the rest of the game. Play again repeats it.</small>
+        {[...new Set(TRIALS.map((t) => t.game))].map((g) => (
+          <div key={g}>
+            <h4>{GAME_BY_ID[g].title}</h4>
+            {TRIALS.filter((t) => t.game === g).map((t) => (
+              <button key={t.id} onClick={() => { setDevError(''); void dev('trial', { game: g, id: t.id }).then(() => setOpen(false), (e: Error) => setDevError(e.message)); }}><b>{t.name}</b> <small>{t.what}</small></button>
+            ))}
+          </div>
+        ))}
+        {devError && <p role="alert">{devError}</p>}
+      </details>
       <details className="dev-pins">
         <summary>Pin teams &amp; sides</summary>
         <small>Applies when the next game starts. Team = Plotpourri team stories (6+ players). Side = Chain, Sketchy Alibi, Silent Witness.</small>

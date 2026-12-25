@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { Avatar, ChoiceList, ErrorText, LookAtTV, TextEntry, Waiting, useAtDeadline, usePlayers, useSend } from '../../ui/common';
 import { callout } from '../../ui/fx';
 import { BankAsk } from './Phone';
+import { ShowPhone, ShowScreen } from './Shows';
 
 type Get = ReturnType<typeof usePlayers>;
 type Name = (id?: string) => string;
@@ -34,7 +35,7 @@ export function FinaleScreen({ v, get, studio }: { v: any; get: Get; studio: boo
     case 'proveTell':
       return <Prove s={s} phase={v.phase} get={get} nm={nm} />;
     default:
-      return null;
+      return <ShowScreen v={v} get={get} />;
   }
 }
 
@@ -222,7 +223,7 @@ export function FinalePhone({ v, nm }: { v: any; nm: Name }) {
     case 'proveTell':
       return <LookAtTV text={won ? `+${won}` : 'No points this time'} sub={me.role === 'ref' ? 'Thanks, ref. You get the average.' : undefined} />;
     default:
-      return <LookAtTV />;
+      return <ShowPhone v={v} nm={nm} />;
   }
 }
 

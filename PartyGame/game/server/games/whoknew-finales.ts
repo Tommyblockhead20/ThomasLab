@@ -1,6 +1,7 @@
 // Four more of Who Knew?'s finales, on the same footing as the ones in whoknew-specials.ts: The Lineup (where does everyone fit
 // in the line?), Down the middle (write a yes/no question that splits the room), Seating plan (a logic puzzle made of this
 // room's own answers) and Prove it (dares, with everyone betting on them).
+import { Board, Doors, Letters, Survey } from './whoknew-shows';
 import { adultOk } from '../../shared/types';
 import { cleanText } from '../../shared/text';
 import { blockedWord } from '../../shared/plothand-words';
@@ -496,5 +497,9 @@ class ProveIt extends Special {
 }
 
 export function makeFinale(id: Exclude<FinaleId, 'bets'>, h: Host): Special {
+  if (id === 'letters') return new Letters(h);
+  if (id === 'board') return new Board(h);
+  if (id === 'survey') return new Survey(h);
+  if (id === 'doors') return new Doors(h);
   return id === 'line' ? new Lineup(h) : id === 'split' ? new SplitRoom(h) : id === 'seats' ? new Seating(h) : id === 'prove' ? new ProveIt(h) : makeSpecial(id, h);
 }

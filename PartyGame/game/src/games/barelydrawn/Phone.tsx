@@ -63,9 +63,12 @@ function Pad({ v, onDone }: { v: any; onDone: () => void }) {
       padId={v.pad}
       inkMax={v.inkMax}
       colorCost={v.colorCost}
+      oneLine={v.twist === 'oneline'}
+      blind={v.twist === 'blind'}
       prompt={
         <>
           Draw: <span className="bd-prompt">{v.prompt}</span> <small>({v.value})</small>
+          {v.twist && <small className="bd-twist">{v.twist === 'blind' ? 'You can’t see your lines. Trust yourself!' : 'One line only: it ends when your finger lifts.'}</small>}
         </>
       }
       onDone={onDone}

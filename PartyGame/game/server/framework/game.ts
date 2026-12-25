@@ -62,6 +62,8 @@ export interface GameContext {
   forcedRoles: Record<string, string>;
   /** Developer tool: player id -> team index (0-based) for team games. Empty outside dev rooms. */
   forcedTeams: Record<string, number>;
+  /** Developer tool: play only this final round (an id from shared/trials.ts). */
+  trial?: string;
   /** Teammate pair counts shared across games so teams rotate. */
   teamHistory: Map<string, number>;
 }

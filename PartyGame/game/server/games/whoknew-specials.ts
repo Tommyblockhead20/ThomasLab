@@ -1,5 +1,5 @@
 // Who Knew?'s finales. Every game ends on one of them, in rotation. Each is a little game of its own that the main game
-// (whoknew.ts) hands the floor to: Dollhouse, Social map and Forgery (Time capsule is benched), with four more in whoknew-finales.ts. The bets need the
+// (whoknew.ts) hands the floor to: Dollhouse, Social map, Forgery and Time capsule, with more in whoknew-finales.ts and whoknew-shows.ts. The bets need the
 // scores and live in whoknew.ts itself. Each pays roughly 300 to someone who does well, times `Host.weight`.
 import { adultOk } from '../../shared/types';
 import { cleanText } from '../../shared/text';
@@ -14,7 +14,7 @@ import type { Person } from './whoknew';
 
 export type SpecialId = 'dollhouse' | 'map' | 'forgery' | 'capsule';
 /** Everything a game can end on. */
-export type FinaleId = SpecialId | 'line' | 'split' | 'seats' | 'prove' | 'bets';
+export type FinaleId = SpecialId | 'line' | 'split' | 'seats' | 'prove' | 'bets' | 'letters' | 'board' | 'survey' | 'doors';
 export const FINALES: Record<FinaleId, { name: string; min: number; rules: string }> = {
   dollhouse: { name: 'Dollhouse', min: 3, rules: 'Everyone’s typical day plays out in one house, but only as shadows. Work out who is who. The sooner you’re right, the more it pays.' },
   map: { name: 'Social map', min: 4, rules: 'Everyone is a light on a map. The closer two lights are, the closer those two people are, in one way or another. One light at a time: who is it?' },
@@ -24,10 +24,17 @@ export const FINALES: Record<FinaleId, { name: string; min: number; rules: strin
   seats: { name: 'Seating plan', min: 4, rules: 'A dinner party with very fussy guests. The clues come from things you’ve said about yourselves. Work out who sits where, and be quick.' },
   prove: { name: 'Prove it', min: 3, rules: 'Pick a dare and how far you’ll go. Everyone else bets on whether you can. Then you do it, right here, right now.' },
   bets: { name: 'Place your bets', min: 3, rules: 'Everyone guesses a number about this room. Then bet on whoever’s guess you trust. The closest one that isn’t too high wins, and long shots pay more.' },
+  letters: { name: 'Missing Letters', min: 3, rules: 'Every puzzle is something true about this whole room. Take turns calling letters, and solve it on your phone the moment you see it. The more blanks, the more it pays.' },
+  board: { name: 'The Big Board', min: 3, rules: 'A board of questions, all about you lot. Everyone answers every one, and the quickest right answer picks the next. One square hides a wager.' },
+  survey: { name: 'Room Survey', min: 4, rules: 'Two teams. Everyone fills in the same survey, then each team guesses what the other one said. Five misses and you’re out.' },
+  doors: { name: 'Two Doors', min: 3, rules: 'Two people step behind two doors and answer the same questions. Everyone else calls it: same answer, or not?' },
   capsule: { name: 'Time capsule', min: 3, rules: 'Seal in what you think someone will say. Then they answer for real, in front of everyone.' },
 };
-/** Built, but never offered. Time capsule: a guess at someone's answer, which Forgery does better. */
-export const BENCHED = new Set<FinaleId>(['capsule']);
+/**
+ * The finales real games rotate through. Empty until they've been tried with real people from the developer panel's test
+ * menu (shared/trials.ts): adding an id here is all it takes. With none, the game ends after round 3.
+ */
+export const READY = new Set<FinaleId>();
 /** What the main game lends a special. */
 export interface Host {
   ctx: GameContext;

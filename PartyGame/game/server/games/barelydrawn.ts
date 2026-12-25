@@ -122,6 +122,8 @@ export class BarelyDrawn extends BaseGame {
   /** Matched-set line-up: each drawing's choices are its own set of six. */
   sets: boolean;
   setOf = new Map<string, PromptSet>();
+  /** Trial finales: one stroke only, or your own lines hidden from you. */
+  twist: 'oneline' | 'blind' | null = null;
 
   constructor(ctx: GameContext) {
     super(ctx);
@@ -135,6 +137,15 @@ export class BarelyDrawn extends BaseGame {
     this.sets = this.mode === 'match' && s.lineupSource !== 'mixed' && ctx.ids().length <= SETS_MAX_PLAYERS;
     this.used = ctx.used('barelydrawn');
     this.known = new Set(PROMPTS.flatMap((p) => [p.text, ...p.aliases]).map(normalizeAnswer));
+    if (ctx.trial === 'oneline' || ctx.trial === 'blind') {
+      this.twist = ctx.trial;
+      this.mode = 'match';
+      this.matchStyle = 'lineup';
+      this.sets = ctx.ids().length <= SETS_MAX_PLAYERS;
+      this.rounds = 1;
+      this.go('intro', 1, () => this.startRound(), { fixed: true });
+      return;
+    }
     ctx.narrate('Welcome to Barely Drawn! Draw your prompt with as little ink as you dare. Every drop you save is worth points, if anyone can still tell what it is.', true);
     this.go('intro', 9, () => this.startRound(), { fixed: true });
   }
@@ -219,8 +230,8 @@ export class BarelyDrawn extends BaseGame {
     this.pads.clear();
     this.drawDone.clear();
     this.botStrokes.clear();
-    for (const id of this.ctx.ids()) this.pads.set(id, this.ctx.pads.create(id, { inkMax: this.tank(id), colorCost: !!this.ctx.settings.colorCost, mono: !this.ctx.settings.colors }));
-    this.ctx.narrate(this.round === 1 ? "Draw! Erasing is free, but it won't give ink back." : 'Draw!');
+    for (const id of this.ctx.ids()) this.pads.set(id, this.ctx.pads.create(id, { inkMax: this.tank(id), colorCost: !!this.ctx.settings.colorCost, mono: !this.ctx.settings.colors, ...(this.twist === 'oneline' ? { maxStrokes: 1 } : {}) }));
+    this.ctx.narrate(this.twist === 'oneline' ? 'One line! Once your finger lifts, that’s your drawing.' : this.twist === 'blind' ? 'Draw! You can’t see your lines, and nobody can until the end.' : this.round === 1 ? "Draw! Erasing is free, but it won't give ink back." : 'Draw!');
     this.ctx.sfx('start');
     this.go('draw', this.drawTime, () => this.endDraw());
   }
@@ -960,7 +971,7 @@ export class BarelyDrawn extends BaseGame {
 
   private drawView(id: string) {
     const p = this.picked.get(id);
-    return { pad: this.pads.get(id), prompt: p?.text, value: p?.value, inkMax: this.tank(id), colorCost: !!this.ctx.settings.colorCost, colors: !!this.ctx.settings.colors };
+    return { pad: this.pads.get(id), prompt: p?.text, value: p?.value, inkMax: this.tank(id), colorCost: !!this.ctx.settings.colorCost, colors: !!this.ctx.settings.colors, twist: this.twist };
   }
 
   // ---------- bots ----------

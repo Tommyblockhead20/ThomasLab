@@ -1,0 +1,31 @@
+/* Who Knew? trial finales: Missing Letters, The Big Board, Room Survey, Two Doors */
+.ws-topic { font-size: clamp(1.1rem, 1.8vw, 1.8rem); color: #ffd166; }
+.ws-tiles { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px 30px; max-width: 1500px; }
+.ws-tiles span { display: flex; gap: 5px; }
+.ws-tiles i { display: grid; place-items: center; width: clamp(34px, 3.7vw, 74px); aspect-ratio: 4 / 5; border-radius: 8px; background: #ffffff1f; border: 3px solid #ffffff66; font: 900 clamp(1.4rem, 2.7vw, 3.4rem)/1 var(--display, system-ui); color: #15151f; }
+.ws-tiles i.on { background: #fff8e1; border-color: #ffd166; animation: ws-flip .45s both; }
+.ws-tiles.long i { width: clamp(28px, 2.9vw, 58px); font-size: clamp(1.2rem, 2.1vw, 2.6rem); }
+@keyframes ws-flip { from { transform: rotateY(90deg); } }
+.ws-tiles.small { gap: 6px 12px; justify-content: flex-start; } .ws-tiles.small span { gap: 2px; } .ws-tiles.small i { width: 19px; border-width: 1.5px; border-radius: 4px; font-size: .95rem; }
+.ws-under { display: flex; align-items: center; gap: 40px; font-weight: 700; opacity: .9; letter-spacing: .06em; }
+.ws-keys { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; } .ws-keys button { height: 46px; border: 0; border-radius: 10px; font-size: 1.15rem; font-weight: 900; background: #ffd166; color: #2a1500; } .ws-keys button:disabled { background: #fff2; color: inherit; opacity: .75; } .ws-keys button.used { opacity: .25; }
+.ws-turn { color: #ffd166; opacity: 1 !important; }
+.ws-board { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; width: min(1100px, 92%); text-align: center; }
+.ws-board > b { font-size: clamp(1rem, 1.6vw, 1.6rem); align-self: end; }
+.ws-board > span, .ws-board > button { display: grid; place-items: center; min-height: 9.5vh; border: 0; border-radius: 14px; background: linear-gradient(#3b49df, #232c9c); box-shadow: inset 0 2px 0 #fff5; color: #ffd166; font: 900 clamp(1.5rem, 2.9vw, 3.2rem)/1 var(--display, system-ui); }
+.ws-board > .gone, .ws-board > button:disabled { background: #ffffff12; box-shadow: none; }
+.ws-board.phone { width: 100%; } .ws-board.phone > b { font-size: .85rem; } .ws-board.phone > button { min-height: 84px; font-size: 1.6rem; }
+.ws-options { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; width: min(1300px, 96%); } .ws-options .wk-opt { min-width: 24%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-height: 11vh; padding: 12px 18px; font-size: clamp(1.1rem, 1.9vw, 2rem); }
+.ws-sides p { font-size: 1.4rem; margin: 6px 0; text-align: center; } .team0 b { color: #ff8fb0; } .team1 b { color: #ffd166; }
+.ws-survey { display: grid; grid-template-columns: 1fr 1fr; gap: 34px; width: min(1500px, 97%); } .ws-survey > div > p { margin: 0 0 6px; font-size: 1.15rem; }
+.ws-survey ol { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
+.ws-survey li { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 4px 14px; border-radius: 10px; background: linear-gradient(#3b49df, #232c9c); font-size: clamp(1rem, 1.5vw, 1.55rem); font-weight: 900; } .ws-survey li span { flex: 1; min-width: 0; overflow-wrap: anywhere; } .ws-survey li:not(.found):not(.missed) span { text-align: center; opacity: .7; }
+.ws-survey li.found { background: #fff8e1; color: #15151f; animation: ws-flip .45s both; } .ws-survey li.missed { background: #ffffff22; } .ws-survey li small { font-weight: 700; opacity: .75; font-size: .7em; } .ws-survey li em { font-style: normal; padding: 2px 10px; border-radius: 8px; background: #232c9c; color: #fff; }
+.ws-strikes { display: flex; align-items: center; gap: 8px; margin-top: 8px; font: 900 1.9rem/1 system-ui; } .ws-strikes span { opacity: .18; } .ws-strikes .x { opacity: 1; color: #ff4d6d; } .ws-strikes small { font-size: 1rem; font-weight: 700; opacity: .8; }
+.ws-count { display: flex; gap: 10px; } .ws-count span { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: #fff2; font-size: 1.3rem; font-weight: 900; } .ws-count .yes { background: #06d6a0; color: #06281f; } .ws-count .no { background: #ef476f; }
+.ws-doors { display: flex; justify-content: center; gap: 40px; } .ws-doors > div { position: relative; width: 21vw; height: 21vh; perspective: 900px; }
+.ws-doors .behind { position: absolute; inset: 0; display: grid; place-items: center; padding: 10px; border-radius: 12px; background: #fff8e1; color: #15151f; text-align: center; font-size: clamp(1.1rem, 1.9vw, 2.1rem); } .ws-doors.match .behind { background: #06d6a0; }
+.ws-doors .door { position: absolute; inset: 0; display: grid; place-items: center; border-radius: 12px; background: var(--pc); border: 6px solid #0004; color: #15151f; font-size: 1.6rem; font-weight: 900; transform-origin: 0 50%; transition: transform .8s cubic-bezier(.5, 0, .3, 1), opacity .3s .6s; } .ws-doors > div:nth-child(2) .door { transform-origin: 100% 50%; }
+.ws-doors .open .door { transform: rotateY(-115deg); opacity: 0; } .ws-doors .open:nth-child(2) .door { transform: rotateY(115deg); }
+.ws-input { width: 100%; box-sizing: border-box; padding: 14px 16px; border: 0; border-radius: 14px; background: #fff; color: #15151f; font-size: 1.15rem; }
+.dev-trials { max-height: 60vh; overflow: auto; } .dev-trials button { display: block; width: 100%; margin: 3px 0; text-align: left; } .dev-trials small { opacity: .75; } .dev-trials h4 { margin: 10px 0 2px; }

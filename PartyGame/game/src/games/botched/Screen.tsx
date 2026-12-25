@@ -66,7 +66,7 @@ export function BotchedScreen({ snap, view }: GameViewProps) {
       return (
         <div className="bt-stage bt-pit-stage">
           {top}
-          <h2 className="bt-sub">{v.phase === 'build' ? 'Robots under construction' : 'Last-minute tinkering'}</h2>
+          <h2 className="bt-sub">{v.phase === 'build' ? 'Robots under construction' : v.crown ? 'One robot, all three courses' : 'Last-minute tinkering'}</h2>
           {v.phase === 'modify' && <Candidates list={v.candidates} />}
           <p className="hint">{v.phase === 'build' ? 'Fit up to three parts, including at most one uncommon.' : 'One new part or upgrade each. Remove as many as you like.'}</p>
           <div className="bt-ready" aria-label="Builder status">
@@ -86,7 +86,7 @@ export function BotchedScreen({ snap, view }: GameViewProps) {
         <div className="bt-stage">
           {top}
           <Candidates list={v.candidates} />
-          <h2 className="bt-sub">{v.phase === 'lobby' ? 'Negotiate! Which event should it be?' : 'Vote on your phone'}</h2>
+          <h2 className="bt-sub">{v.crown ? 'Triple Crown: vote for two. The top three all run!' : v.phase === 'lobby' ? 'Negotiate! Which event should it be?' : 'Vote on your phone'}</h2>
           <Gallery robots={v.robots} get={get} ready={v.phase === 'vote' ? v.ready : undefined} changed={v.changed} />
         </div>
       );

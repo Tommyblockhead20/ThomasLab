@@ -12,6 +12,8 @@ export interface SettingDef {
   default: string | number | boolean;
   /** Hidden behind "More settings". */
   advanced?: boolean;
+  /** Works, but isn't offered on the settings screen for now. */
+  internal?: boolean;
   help?: string;
 }
 
@@ -92,13 +94,12 @@ export const GAMES: GameMeta[] = [
       'Everyone answers a few quick questions about themselves, and a few more between rounds. Skip anything you like.',
       'Guess facts and opinions about the people in the room.',
       'Pick, rank, guess and estimate on your phone. Closer guesses earn more.',
-      'It ends on a finale, a different one each game: a dollhouse of shadows, a map of friendships, forged answers, live dares and more.',
     ],
     settings: [
       { key: 'questions', label: 'Questions', options: [{ value: 12, label: '12 (short)' }, { value: 15, label: '15' }, { value: 18, label: '18 (long)' }], default: 15 },
       { key: 'pace', label: 'Answer time', options: speed, default: 'normal' },
       { key: 'opinion', label: 'Group opinion questions', options: yesNo, default: true, advanced: true },
-      { key: 'finale', label: 'Finale (3+ players)', options: [{ value: 'auto', label: 'A different one each game' }, { value: 'dollhouse', label: 'Dollhouse' }, { value: 'map', label: 'Social map (4+)' }, { value: 'forgery', label: 'Forgery' }, { value: 'line', label: 'The Lineup (4+)' }, { value: 'split', label: 'Down the middle (4+)' }, { value: 'seats', label: 'Seating plan (4+)' }, { value: 'prove', label: 'Prove it' }, { value: 'bets', label: 'Place your bets' }, { value: 'off', label: 'None' }], default: 'auto' },
+      { key: 'finale', internal: true, label: 'Finale (3+ players)', options: [{ value: 'auto', label: 'A different one each game' }, { value: 'dollhouse', label: 'Dollhouse' }, { value: 'map', label: 'Social map (4+)' }, { value: 'forgery', label: 'Forgery' }, { value: 'line', label: 'The Lineup (4+)' }, { value: 'split', label: 'Down the middle (4+)' }, { value: 'seats', label: 'Seating plan (4+)' }, { value: 'prove', label: 'Prove it' }, { value: 'bets', label: 'Place your bets' }, { value: 'off', label: 'None' }], default: 'auto' },
       { key: 'brake', label: 'Spotlight questions (the featured player guesses instead)', options: yesNo, default: true, advanced: true },
       { key: 'duo', label: 'With exactly 2 players', options: [{ value: 'coop', label: 'Co-op: one shared team score' }, { value: 'versus', label: 'Versus: separate scores' }], default: 'coop', advanced: true, help: 'Co-op: both points add up, +50 if you both get it right, 150 for voting the same on opinions.' },
       { key: 'opening', label: 'Opening questions about yourself', options: [{ value: 5, label: '5' }, { value: 7, label: '7' }, { value: 9, label: '9' }], default: 7, advanced: true },

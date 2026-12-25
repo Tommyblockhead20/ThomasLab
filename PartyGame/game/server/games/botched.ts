@@ -11,6 +11,8 @@ import { ACHIEVEMENT_TARGETS, type EarnedAchievement } from '../../shared/achiev
 import { BaseGame, GameError, clampInt, placementPoints, type GameContext, type GameModule } from '../framework/game';
 
 const MODIFY_TIME = 30;
+/** Courses in a Triple Crown. */
+const CROWN = 3;
 const VOTE_TIME = 20;
 /** Seconds to look the robots over, on top of the host's negotiation time: both happen on one screen. */
 const LOOK_TIME = 5;
@@ -72,6 +74,8 @@ export class Botched extends BaseGame {
   /** Players who won a fight they drove, and who won a Hot Potato. */
   private droveToWin = new Set<string>();
   private potatoWins = new Set<string>();
+  /** Triple Crown (a trial finale): everyone votes for two of six courses, and the top three run back to back with the same robots. */
+  private crown: { picks: Map<string, EventId[]>; courses: EventDef[] } | null = null;
   /** Heats are on for this game (decided at the start from the robot count and the host's setting). */
   heats: boolean;
   /** This event's two heats (lead ids, seat order), the runs so far, and who got through. */
@@ -109,6 +113,13 @@ export class Botched extends BaseGame {
         this.robots.set(id, robot);
         this.hands.set(id, dealStartingHand(ctx.rng, robot));
       }
+    }
+    if (ctx.trial === 'crown') {
+      this.crown = { picks: new Map(), courses: [] };
+      this.total = CROWN;
+      this.heats = false;
+      this.go('intro', 1, () => this.startBuild(), { fixed: true });
+      return;
     }
     this.heats = String(ctx.settings.heats ?? 'auto') !== 'off' && this.leads().length >= HEATS_FROM;
     // Each heated event is three runs, so play fewer events (5 → 3).
@@ -151,7 +162,8 @@ export class Botched extends BaseGame {
     this.go('build', secs, () => this.startRound(), { label: 'Build' });
   }
 
-  private startRound() {
+  private startRound(): void {
+    if (this.crown?.courses.length) return this.nextCourse();
     this.round++;
     for (const [l, r] of this.robots) this.robots.set(l, closeBox(r));
     this.votes.clear();
@@ -168,6 +180,12 @@ export class Botched extends BaseGame {
       lastRejectedRound: this.lastRejectedRound,
       players: this.leads().length,
     });
+    if (this.crown) {
+      this.candidates = this.ctx.rng.sample(PLAYED.filter((e) => !(e.id === 'relay' && this.leads().length < 4)), 6);
+      this.ctx.sfx('sting');
+      this.ctx.narrate('The Triple Crown! Vote for two of these six courses. The top three all run, one after another.', true);
+      return this.go('vote', this.scaled(VOTE_TIME + 10, 1), () => this.crownCourses(), { label: 'Pick two' });
+    }
     this.ctx.sfx('sting');
     if (this.round === 1) {
       for (const l of this.leads()) this.lastPicked.set(l, partsOf(this.robots.get(l) ?? {}));
@@ -191,6 +209,23 @@ export class Botched extends BaseGame {
     this.overclock();
     this.ctx.narrate(`Competition ${this.round}. The candidates are ${this.candidates.map((c) => c.name).join(', ')}. Remove as many parts as you like, and add or upgrade one.`);
     this.go('modify', MODIFY_TIME, () => this.applyChanges(), { label: 'Tinker' });
+  }
+
+  /** The three courses with the most votes, then one last tinker to get a robot ready for all of them. */
+  private crownCourses() {
+    if (this.phase !== 'vote') return;
+    const weights = this.voteWeights(), votes = (e: EventId) => [...this.crown!.picks].reduce((n, [id, l]) => n + (l.includes(e) ? (weights.get(id) ?? 1) : 0), 0);
+    this.crown!.courses = this.ctx.rng.shuffle([...this.candidates]).sort((a, b) => votes(b.id) - votes(a.id)).slice(0, CROWN);
+    this.tally = Object.fromEntries(this.crown!.courses.map((c) => [c.id, [...this.crown!.picks.values()].filter((l) => l.includes(c.id)).length]));
+    this.candidates = this.crown!.courses;
+    for (const l of this.leads()) this.hands.set(l, dealTinkerHand(this.ctx.rng, TINKER_HANDS(3), this.robots.get(l)!, this.hands.get(l) ?? [], partsOf(this.robots.get(l) ?? {}), 1));
+    this.ctx.sfx('reveal');
+    this.ctx.narrate(`It’s ${this.candidates.map((c) => c.name).join(', then ')}. One last change, and your robot has to get through all three.`, true);
+    this.go('modify', MODIFY_TIME + 10, () => this.applyChanges(), { label: 'Last tinker' });
+  }
+  private nextCourse() {
+    this.round++;
+    this.launch(this.crown!.courses[this.round - 1]);
   }
 
   /** An overclock chip that sat through an event pops off and upgrades a random part. */
@@ -222,6 +257,11 @@ export class Botched extends BaseGame {
       if (c.add?.part) this.lastPicked.set(id, [c.add.part]);
       if (res.label) this.changeLabel.set(id, [this.changeLabel.get(id), res.label].filter(Boolean).join(', '));
     }
+    if (this.crown) {
+      for (const [l, r] of this.robots) if (r.box) this.robots.set(l, openBox(r, this.ctx.rng));
+      this.round = 0;
+      return this.nextCourse();
+    }
     this.lobby();
   }
 
@@ -247,6 +287,7 @@ export class Botched extends BaseGame {
 
   /** Points per place this event: 100 in the first, rising evenly to 200 in the last, so the leader can still be caught. */
   private worth() {
+    if (this.crown) return 150;
     const last = Math.min(this.total, PLAYED.length);
     return last <= 1 ? 200 : Math.round(100 + (100 * (Math.min(this.round, last) - 1)) / (last - 1));
   }
@@ -302,6 +343,7 @@ export class Botched extends BaseGame {
   }
 
   private run() {
+    if (this.crown) return this.crownCourses();
     const { chosen: ev, weightedTally } = this.winner();
     this.done.add(ev.id);
     this.eventHistory.push(ev.id);
@@ -311,8 +353,12 @@ export class Botched extends BaseGame {
         this.lastRejectedRound.set(c.id, this.round);
       }
     }
-    this.event = ev;
     this.ctx.playtest?.record('event-vote', { round: this.round, event: ev.id, votes: this.tally, weightedVotes: weightedTally });
+    this.launch(ev);
+  }
+
+  private launch(ev: EventDef) {
+    this.event = ev;
     this.stageRuns = [];
     this.finalists = [];
     const ids = this.leads();
@@ -712,6 +758,13 @@ export class Botched extends BaseGame {
         if (this.phase !== 'vote') throw new GameError('No vote right now.');
         const e = data?.event as EventId;
         if (!this.candidates.some((c) => c.id === e)) throw new GameError('Pick an event from the ballot.');
+        if (this.crown) {
+          // Tapping one again takes it back; a third replaces the first.
+          const mine = this.crown.picks.get(id) ?? [], next = mine.includes(e) ? mine.filter((x) => x !== e) : [...mine, e].slice(-2);
+          this.crown.picks.set(id, next);
+          if (next.length === 2) this.votes.set(id, e); else this.votes.delete(id);
+          break;
+        }
         this.votes.set(id, e);
         // A person changed their mind: bots that followed the old pick choose again.
         const backed = this.humanPicks();
@@ -729,7 +782,7 @@ export class Botched extends BaseGame {
         if (this.phaseSeq !== seq) return;
         if (this.phase === 'build') this.startRound();
         else if (this.phase === 'modify') this.applyChanges();
-        else if (this.phase === 'vote') this.run();
+        else if (this.phase === 'vote' && this.allIn(this.votes)) this.run();
       });
     }
   }
@@ -768,7 +821,7 @@ export class Botched extends BaseGame {
     return Object.fromEntries(this.leads().map((l) => [l, this.members(l)]).filter(([, m]) => m.length > 1));
   }
   screenView() {
-    const base: any = { phase: this.phase, round: this.round, total: this.total, candidates: this.candidates, done: [...this.done], teams: this.teamsView(), heats: this.heats, worth: this.worth() };
+    const base: any = { phase: this.phase, round: this.round, total: this.total, candidates: this.candidates, done: [...this.done], teams: this.teamsView(), heats: this.heats, worth: this.worth(), crown: this.crown ? this.crown.courses.map((c) => c.id) : undefined };
     switch (this.phase) {
       case 'build':
         return { ...base, ready: [...this.ready] };
@@ -810,7 +863,7 @@ export class Botched extends BaseGame {
       case 'modify':
         return { ...base, change: this.changes.get(id) ?? null, limit: MAX_EXTRAS };
       case 'vote':
-        return { ...base, voted: this.votes.get(id) ?? null };
+        return { ...base, voted: this.votes.get(id) ?? null, two: this.crown ? (this.crown.picks.get(id) ?? []) : undefined };
       case 'run':
         return { ...base, event: this.sim?.event, stage: this.sim?.stage, racing: !!this.sim?.ids.includes(lead) };
       case 'live': {
@@ -930,6 +983,7 @@ export class Botched extends BaseGame {
       if (!open.length) return; // nobody has voted yet: wait for them
       const ids = this.leads();
       const me = ids.indexOf(this.leadOf(id));
+      if (this.crown) return this.action(id, 'vote', { event: rng.pick(this.candidates.filter((c) => !this.crown!.picks.get(id)?.includes(c.id))).id });
       let best = open[0],
         bestPlace = Infinity;
       for (const c of open) {

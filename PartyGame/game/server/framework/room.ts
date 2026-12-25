@@ -1,3 +1,4 @@
+import type { Trial } from '../../shared/trials';
 import { randomBytes, timingSafeEqual } from 'node:crypto';
 import { applyPace, AVATARS, COLORS, defaultSettings, estMinutes, GAME_BY_ID, GAMES, sanitizeSettings } from '../../shared/games';
 import { Rng } from '../../shared/rng';
@@ -111,6 +112,8 @@ export class Room {
   private narrationSeq = 0;
   /** The next line is the first of a new game. */
   private helloNext = false;
+  /** Developer tool: the final round being tried out on its own. Playing it again keeps it; the lobby clears it. */
+  trial: Trial | null = null;
   /** Forced roles for developer testing, keyed by player id. */
   forcedRoles: Record<string, string> = {};
   forcedTeams: Record<string, number> = {};
@@ -319,6 +322,7 @@ export class Room {
       fixedTimer: (s, fn, label) => room.scheduler.setPhase(s * 1000, fn, label, true),
       clearTimer: () => room.scheduler.clearPhase(),
       introSeconds: (s) => {
+        if (room.trial) return Math.min(s, 1);
         if (room.introSeq === room.gameSeq) return s;
         room.introSeq = room.gameSeq;
         const show = room.global.rules ?? 'first';
@@ -343,6 +347,7 @@ export class Room {
       used: (key) => room.used_(key),
       forcedRoles: room.dev ? { ...room.forcedRoles } : {},
       forcedTeams: room.dev ? { ...room.forcedTeams } : {},
+      trial: room.dev && room.trial?.game === room.gameId ? room.trial.id : undefined,
       teamHistory: room.teamHistory,
     };
   }
@@ -476,7 +481,18 @@ export class Room {
     this.publish();
   }
 
+  /** Developer tool: play one final round, without the game before it. */
+  startTrial(trial: Trial) {
+    if (this.participants().length < trial.min) throw new GameError(`${trial.name} needs at least ${trial.min} players. Add some bots.`);
+    this.stopGame('trial');
+    this.stage = 'lobby';
+    this.gameId = trial.game;
+    this.trial = trial;
+    this.start();
+  }
+
   toLobby() {
+    this.trial = null;
     this.stopGame('returned-to-lobby');
     this.stage = 'lobby';
     for (const p of this.players.values()) p.inGame = true;
@@ -498,6 +514,7 @@ export class Room {
         if (this.stage === 'playing') throw new GameError('Return to the lobby first.');
         if (!GAME_BY_ID[data?.gameId as GameId]) throw new GameError('Unknown game.');
         this.gameId = data.gameId;
+        this.trial = null;
         if (this.stage === 'results') this.stage = 'lobby';
         break;
       }

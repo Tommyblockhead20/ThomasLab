@@ -8,7 +8,7 @@ import { MAX_SLOTS, makeSlots, settle, stakeLimit, winningSlot } from '../../gam
 import { cleanDay, hourAt, whereAt } from '../../game/shared/whoknew-day';
 import { BANK, bankKey } from '../../game/shared/whoknew-bank';
 import { evenness, fits, makeClues, makeFinale, spotPays, tellsOf } from '../../game/server/games/whoknew-finales';
-import { layout, lightPays, makeSpecial } from '../../game/server/games/whoknew-specials';
+import { READY, layout, lightPays, makeSpecial } from '../../game/server/games/whoknew-specials';
 import { findKey, runGame } from './harness';
 
 function randomProfile(r: Rng, fill: number) {
@@ -287,7 +287,9 @@ test('Social map: one light at a time, and whoever it is gets the average', () =
   assert.equal(phase, 'mapReveal');
 });
 
-test('the finale rotates: a group sees all eight before any repeats, one a game', () => {
+test('the finale rotates: a group sees all the ready ones before any repeats, one a game', (t) => {
+  for (const id of ['dollhouse', 'map', 'forgery', 'line', 'split', 'seats', 'prove', 'bets'] as const) READY.add(id);
+  t.after(() => READY.clear());
   const used = new Map<string, Set<string>>(), seen: string[] = [];
   for (let i = 0; i < 16; i++) {
     const kinds = new Set<string>();
@@ -302,6 +304,11 @@ test('the finale rotates: a group sees all eight before any repeats, one a game'
   }
   assert.equal(new Set(seen.slice(0, 8)).size, 8, seen.join());
   assert.equal(new Set(seen.slice(8)).size, 8, seen.join());
+});
+
+test('no finale until one is ready', () => {
+  const res = runGame({ game: 'whoknew', players: 5, seed: 3, inspect: ({ room }) => assert.equal((room.game as any)?.finale ?? null, null) });
+  assert.deepEqual(res.errors, []);
 });
 
 test('The Lineup: which gaps a number fits', () => {

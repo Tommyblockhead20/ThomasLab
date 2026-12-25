@@ -251,6 +251,10 @@ export function DrawingView({ id, live = false, replay = false, className = '', 
 interface DrawingPadProps {
   padId: string; inkMax: number | null; colorCost?: boolean; colors?: boolean; prompt?: React.ReactNode;
   onDone?: () => void; doneLabel?: string; base?: Stroke[]; eraseOnly?: boolean; fixedWidth?: number; fill?: boolean;
+  /** One stroke and that's it (a stray tap doesn't count). */
+  oneLine?: boolean;
+  /** The artist never sees their own lines. */
+  blind?: boolean;
 }
 
 export function DrawingPad(props: DrawingPadProps) {
@@ -268,7 +272,7 @@ async function sendStroke(pad: string, stroke: Stroke, strokeId: string) {
   }
 }
 
-function DrawingPadSession({ padId, inkMax, colorCost = false, colors = true, prompt, onDone, doneLabel = 'Done', base, eraseOnly = false, fixedWidth, fill: canFill = false }: DrawingPadProps) {
+function DrawingPadSession({ padId, inkMax, colorCost = false, colors = true, prompt, onDone, doneLabel = 'Done', base, eraseOnly = false, fixedWidth, fill: canFill = false, oneLine = false, blind = false }: DrawingPadProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [strokes, setStrokes] = useState<Stroke[]>(base ?? []);
   const [inkUsed, setInkUsed] = useState(0);
@@ -325,7 +329,7 @@ function DrawingPadSession({ padId, inkMax, colorCost = false, colors = true, pr
     const g = c.getContext('2d')!;
     g.fillStyle = PAPER;
     g.fillRect(0, 0, c.width, c.height);
-    paint(g, extra ? [...strokesRef.current, extra] : strokesRef.current, c.width / CANVAS_W);
+    if (!blind) paint(g, extra ? [...strokesRef.current, extra] : strokesRef.current, c.width / CANVAS_W);
   };
   useEffect(() => redraw(current.current?.stroke), [strokes]);
 
@@ -337,6 +341,7 @@ function DrawingPadSession({ padId, inkMax, colorCost = false, colors = true, pr
   };
   const down = (e: React.PointerEvent) => {
     if (!ready || editing.current || submitting || pencilsDown.current || current.current || !e.isPrimary || e.button !== 0) return;
+    if (oneLine && strokesRef.current.length) return setErr('That was your one line.');
     if (inkMax != null && inkMax - inkRef.current <= 0.05 && color !== ERASER) return setErr('Out of ink!');
     (e.target as Element).setPointerCapture(e.pointerId);
     const stroke: Stroke = { c: color, w: width, p: toCanvas(e), ...(filling && !erasing ? { f: 1 } : {}) };
@@ -372,6 +377,7 @@ function DrawingPadSession({ padId, inkMax, colorCost = false, colors = true, pr
     const s = current.current?.stroke;
     current.current = null;
     if (!s) return;
+    if (oneLine && s.p.length < 8) return redraw();
     const strokeId = globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`;
     setStrokes((x) => [...x, s]);
     const cost = strokeInk(s, colorCost, lastColor.current);
@@ -453,7 +459,7 @@ function DrawingPadSession({ padId, inkMax, colorCost = false, colors = true, pr
         onPointerCancel={finishStroke}
         onLostPointerCapture={finishStroke}
       />
-      <div className="pad-tools">
+      {!oneLine && !blind && <div className="pad-tools">
         {colors && (
           <div className="swatches">
             {PALETTE.map((c, i) => (
@@ -474,7 +480,7 @@ function DrawingPadSession({ padId, inkMax, colorCost = false, colors = true, pr
           {!eraseOnly && <button className="btn small ghost" onClick={() => edit('pad:undo')} disabled={!strokes.length}>Undo</button>}
           {!eraseOnly && <button className="btn small ghost" onClick={() => edit('pad:clear')} disabled={!strokes.length}>Clear</button>}
         </div>
-      </div>
+      </div>}
       {err && <p className="error">{err}</p>}
       {onDone && (
         <button className="btn big" disabled={submitting || !ready} onClick={() => void done()}>
