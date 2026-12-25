@@ -10,6 +10,7 @@ export function SettingsPanel({ snap, compact = false }: { snap: Snapshot; compa
   const defs = meta.settings.filter((s) => !s.internal && (more || !s.advanced));
   return (
     <div className={`settings ${compact ? 'compact' : ''}`}>
+      {snap.gameId === 'seektopia' && <HiderPicker snap={snap} />}
       {defs.map((s) => (
         <label key={s.key} className="setting">
           <span>{s.label}</span>
@@ -34,6 +35,37 @@ export function SettingsPanel({ snap, compact = false }: { snap: Snapshot; compa
         <button className="btn small ghost" onClick={() => setMore(!more)}>
           {more ? 'Fewer options' : 'More options'}
         </button>
+      )}
+    </div>
+  );
+}
+
+/** Seektopia: everyone hides, a few at random, or the people tapped here, in that order. */
+function HiderPicker({ snap }: { snap: Snapshot }) {
+  const picks = snap.hiders ?? [], count = snap.settings.hiderCount ?? 'auto', n = snap.players.length;
+  const pick = (ids: string[]) => void getNet().host('setHiders', { ids }).catch(() => {});
+  const choose = (value: unknown) => { if (picks.length) pick([]); void getNet().host('setSettings', { hiderCount: value }).catch(() => {}); };
+  const everyone = count === 'all' || (count === 'auto' && n <= 6);
+  return (
+    <div className="setting hider-pick">
+      <span>Who hides</span>
+      <div className="set-row" role="group" aria-label="How many hide">
+        <button className={`mode-chip ${!picks.length && everyone ? 'on' : ''}`} onClick={() => choose('all')}>Everyone</button>
+        {[1, 2, 3, 4].filter((k) => k < Math.max(n, 3)).map((k) => (
+          <button key={k} className={`mode-chip ${!picks.length && !everyone && (count === 'auto' ? 4 : count) === k ? 'on' : ''}`} onClick={() => choose(k)}>{k} at random</button>
+        ))}
+      </div>
+      {n > 0 && (
+        <div className="set-row" role="group" aria-label="Pick who hides">
+          {snap.players.map((p) => {
+            const at = picks.indexOf(p.id);
+            return (
+              <button key={p.id} aria-pressed={at >= 0} className={`mode-chip ${at >= 0 ? 'on' : ''}`} onClick={() => pick(at >= 0 ? picks.filter((id) => id !== p.id) : [...picks, p.id])}>
+                {at >= 0 && <b>{at + 1}. </b>}{p.name}
+              </button>
+            );
+          })}
+        </div>
       )}
     </div>
   );

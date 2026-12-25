@@ -1,10 +1,12 @@
 import { makeAtlas, makeTown, type Atlas, type AtlasSpec, type Town } from './seektopia-atlas';
-import type { HiderView, SeektopiaView } from './seektopia-view';
+import type { HiderView, PublicView, SeektopiaView } from './seektopia-view';
 import type { Snapshot } from './types';
 
 interface AtlasReference { spec: AtlasSpec }
 interface TownReference { hexId: number }
-type WireView = Omit<SeektopiaView, 'atlas' | 'town' | 'private'> & {
+type WirePart = Omit<PublicView, 'atlas' | 'town'> & { town?: TownReference };
+type WireView = Omit<SeektopiaView, 'atlas' | 'town' | 'private' | 'split'> & {
+  split?: WirePart[];
   atlas: AtlasReference;
   town?: TownReference;
   private?: Omit<HiderView, 'town'> & { town: TownReference | null };
@@ -15,9 +17,10 @@ const reference = (town: Town) => ({ hexId: town.hexId });
 export function packSeektopiaSnapshot(snapshot: Snapshot): Snapshot {
   if (snapshot.gameId !== 'seektopia' || !snapshot.view?.atlas?.spec) return snapshot;
   const view = snapshot.view as SeektopiaView;
-  const { atlas, town, private: personal, ...dynamic } = view;
+  const { atlas, town, private: personal, split, ...dynamic } = view;
   const packed: WireView = {
     ...dynamic, atlas: { spec: atlas.spec },
+    ...(split ? { split: split.map(({ atlas: _, town: t, ...part }) => ({ ...part, ...(t ? { town: reference(t) } : {}) })) } : {}),
     ...(town ? { town: reference(town) } : {}),
     ...(personal ? { private: { ...personal, town: personal.town ? reference(personal.town) : null } } : {}),
   };
@@ -48,9 +51,10 @@ export function createSeektopiaDecoder() {
       }
       return town;
     };
-    const { town, private: personal, ...dynamic } = view;
+    const { town, private: personal, split, ...dynamic } = view;
     const decoded: SeektopiaView = {
       ...dynamic, atlas,
+      ...(split ? { split: split.map(({ town: t, ...part }) => ({ ...part, atlas, ...(t ? { town: townFor(t) } : {}) })) } : {}),
       ...(town ? { town: townFor(town) } : {}),
       ...(personal ? { private: { ...personal, town: personal.town ? townFor(personal.town) : null } } : {}),
     };

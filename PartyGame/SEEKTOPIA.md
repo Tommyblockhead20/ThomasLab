@@ -1,6 +1,10 @@
 # Seektopia
 
-Seektopia is a 2–6 player game in the Rumpus Room party pack. Put the host screen on a TV or shared monitor. Each player joins on their own phone and takes one turn hiding.
+Seektopia is a 2–10 player game in the Rumpus Room party pack. Put the host screen on a TV or shared monitor. Each player joins on their own phone.
+
+**Who hides.** In the lobby's Setup, choose Everyone, a few at random, or tap names to pick exactly who hides and in what order. Groups of 7 or more default to 4 random hiders. When some players only seek, seekers score too: the sooner they find someone compared with the match's other hides, the more they get.
+
+**Search parties.** With 6 or more seekers they split into two parties (or set it yourself: two parties need 4 seekers). Each party has its own spot on the map and its own votes. Clues, the question in play and the question timer are shared, and a curse hits both parties. Everyone in the party that makes the find gets 60 bonus points.
 
 ## Run on Windows
 
@@ -18,7 +22,7 @@ To use a different port, set `PARTY_PORT` in CMD before launching. If Windows pi
 ## First game
 
 1. **Plan and hide.** You have 30 seconds to preview routes before the two-minute head start. Once travel opens, the hider takes a private route to a marked settlement and establishes a hiding zone.
-2. **Search the region.** A majority dispatches the party or asks a question. Vote ahead of time to queue a move or question. It runs once it has a majority and becomes available. Questions use the party’s location when they are asked. Transfer between services at their stops.
+2. **Search the region.** A majority dispatches the party or asks a question. If nobody suggests anything else for 15 seconds, a lone proposal goes ahead without one. Vote ahead of time to queue a move or question. It runs once it has a majority and becomes available. Questions use the party’s location when they are asked. Transfer between services at their stops.
 3. **Search the town.** Stop in an eligible settlement and vote to enter. A local question in the wrong town tells you the hider is elsewhere. The hider still gets the card draw, and the usual question cooldown applies. The hider settles into their spot when the party first enters the right town. Walk onto their exact block to find them.
 4. **Reveal.** The hider scores head-start time, search time, and the bonuses in hand. The party starts the next round in the hiding settlement. A tie shares the win.
 

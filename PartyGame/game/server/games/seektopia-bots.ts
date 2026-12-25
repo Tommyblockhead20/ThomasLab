@@ -48,6 +48,9 @@ export interface BotHost {
   answerChoices(): string[];
   hiderAction(type: string, data: unknown, now: number): void;
   ctx: { rng: { int(n: number): number } };
+  seekerBrain: SeekerBrain;
+  /** Where the other search parties are, or are heading. */
+  elsewhere(): number[];
 }
 
 export interface SeekerStats {
@@ -253,7 +256,7 @@ export class SeekerBrain {
    */
   private bestTrip(now: number): Route | null {
     const g = this.g, perHex = HEX_SECONDS / Math.max(0.1, g.townSpeed);
-    const here = meanDistance(g, g.position, this.towns);
+    const here = meanDistance(g, g.position, this.towns), taken = g.elsewhere();
     let pick: Route | null = null, best = Infinity;
     for (const c of g.atlas.cells) {
       if (c.id === g.position) continue;
@@ -264,7 +267,9 @@ export class SeekerBrain {
       for (const m of MODE_LIST) {
         const r = g.seekRoute(c.id, m, now);
         if (!r) continue;
-        const cost = this.arrival(r) - now + perHex * spread;
+        // Two parties cover more ground apart: somewhere near the other one is worth less.
+        const crowd = taken.reduce((t, o) => t + Math.max(0, 1 - hexDistance(g.atlas.cells[o], c) / 8), 0);
+        const cost = this.arrival(r) - now + perHex * (spread + 5 * crowd);
         if (cost < best) { best = cost; pick = r; }
       }
     }
@@ -324,7 +329,8 @@ export class SeekerBrain {
         if (!g.townCheck(now)) return { kind: 'enter' };
         if (now < g.gateLock) return null; // Stuck Gate: try again shortly rather than leave.
       }
-      const pick = this.towns.length > 3 ? this.bestTrip(now) : this.soonest(this.towns, now, MODE_LIST);
+      const taken = g.elsewhere(), free = this.towns.filter(c => !taken.includes(c));
+      const pick = this.towns.length > 3 ? this.bestTrip(now) : this.soonest(free.length ? free : this.towns, now, MODE_LIST);
       if (!pick) return this.wait('no route to any candidate (' + this.towns.length + ' left)');
       this.idle = 0;
       // Only a candidate town is worth jumping off for when it gets ruled out; a hub stays the plan.
@@ -379,7 +385,9 @@ const DRAW_VALUE = (() => {
  */
 export class HiderBrain {
   private dest: number | null = null;
-  constructor(private g: BotHost, private seekers: SeekerBrain) {}
+  constructor(private g: BotHost) {}
+  /** The reasoning of whichever party the game is looking at. */
+  private get seekers() { return this.g.seekerBrain; }
 
   act(now: number) {
     const g = this.g;

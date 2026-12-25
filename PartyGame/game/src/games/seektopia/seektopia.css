@@ -87,6 +87,15 @@
 .sk-map-frame { background: radial-gradient(ellipse at 50% 30%, #45665c, #153a3e 81%); width: 100%; overflow: hidden; text-align: center; position: relative; }
 .sk-map-frame > svg { touch-action: none; }
 .sk-map { width: 100%; max-width: 100%; height: auto; display: block; margin: 0 auto; }
+/* Two search parties: a map each, one above the other. */
+.sk-boards { display: grid; gap: .6rem; min-width: 0; }
+.sk-two { --sk-map-height: clamp(11rem, calc((100dvh - 356px) / 2), 40rem); }
+.sk-two .sk-atlas-key { display: none; }
+.sk-two .sk-dispatch { max-height: calc(100dvh - 190px); }
+.sk-parties { list-style: none; margin: 0 0 .5rem; padding: 0; display: grid; gap: .25rem; }
+.sk-parties li { display: flex; justify-content: space-between; gap: .8rem; padding: .3rem .6rem; border-radius: .4rem; background: #1f3f41; font-size: .85rem; }
+.sk-parties b { color: var(--sk-gold); }
+.sk-quick-votes small { opacity: .8; }
 /* The host map fills its whole panel: while it follows the party it crops to the panel's shape instead of leaving bands. */
 .sk-tv .sk-map { height: var(--sk-map-height); max-height: none; }
 .host.game-seektopia.stage-playing > :is(.dev-panel, .dev-toggle) { position: fixed !important; z-index: 45 !important; }

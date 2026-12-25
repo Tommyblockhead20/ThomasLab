@@ -509,7 +509,7 @@ function HostBar({ snap }: { snap: Snapshot }) {
 
 /** Pausing (here, with Esc, or from a phone) brings up everything the host can do. Each choice sets the game going again. */
 function PauseMenu({ snap }: { snap: Snapshot }) {
-  const [confirm, setConfirm] = useState<null | 'lobby' | 'restart'>(null), [settings, setSettings] = useState(false);
+  const [confirm, setConfirm] = useState<null | 'lobby' | 'restart' | 'advance'>(null), [settings, setSettings] = useState(false);
   const go = async (cmd?: 'advance' | 'extend', data?: unknown) => {
     try {
       await getNet().host('resume');
@@ -521,7 +521,7 @@ function PauseMenu({ snap }: { snap: Snapshot }) {
       <h1>Paused</h1>
       <div className="pause-menu">
         <button className="btn big" autoFocus onClick={() => void go()}>Resume</button>
-        <button className="btn" onClick={() => void go('advance')} title="End this step now, even if someone hasn't answered (dead phone, AFK)">Skip ahead</button>
+        <button className="btn" onClick={() => (snap.gameId === 'seektopia' && ['regional', 'local'].includes(snap.view?.phase) ? setConfirm('advance') : void go('advance'))} title="End this step now, even if someone hasn't answered (dead phone, AFK)">Skip ahead</button>
         {snap.timer && !snap.timer.fixed && <button className="btn" onClick={() => void go('extend', { seconds: 10 })}>+10 seconds</button>}
         <button className="btn" onClick={() => setSettings(true)}>Settings</button>
         <button className="btn" onClick={() => setConfirm('restart')}>Restart game</button>
@@ -530,9 +530,9 @@ function PauseMenu({ snap }: { snap: Snapshot }) {
       {settings && <SettingsModal snap={snap} onClose={() => setSettings(false)} />}
       {confirm && (
         <Modal onClose={() => setConfirm(null)}>
-          <h2>{confirm === 'lobby' ? 'Quit to the lobby?' : 'Restart this game?'}</h2>
-          <p>Scores from this game will be lost.</p>
-          <button className="btn big" onClick={() => void getNet().host(confirm)}>Yes</button>
+          <h2>{confirm === 'lobby' ? 'Quit to the lobby?' : confirm === 'advance' ? 'End this round?' : 'Restart this game?'}</h2>
+          <p>{confirm === 'advance' ? 'The hider gets away, and scores the time so far.' : 'Scores from this game will be lost.'}</p>
+          <button className="btn big" onClick={() => (confirm === 'advance' ? void go('advance') : void getNet().host(confirm))}>Yes</button>
         </Modal>
       )}
     </div>

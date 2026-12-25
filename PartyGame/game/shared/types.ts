@@ -153,6 +153,8 @@ export interface Snapshot {
   stage: 'lobby' | 'playing' | 'results';
   gameId: GameId;
   settings: Record<string, unknown>;
+  /** Seektopia: who the host picked to hide, in turn. Empty: go by the settings. */
+  hiders?: string[];
   global: GlobalSettings;
   paused: boolean;
   locked: boolean;
@@ -242,6 +244,7 @@ export type HostCommand =
   | 'setPace'
   | 'selectGame'
   | 'setSettings'
+  | 'setHiders'
   | 'resetSettings'
   | 'setGlobal'
   | 'groupSignIn'

@@ -55,20 +55,22 @@ export const GAMES: GameMeta[] = [
     tagline: 'Follow the clues across a land of canals, railways and secret hiding places.',
     blurb: 'Hide in a town and send the search party across rivers, coastlines and railway country.',
     icon: '🧭',
-    players: [2, 6],
+    players: [2, 10],
     ideal: [3, 5],
-    minutes: [44, 72],
+    minutes: [40, 75],
     palette: { bg: '#102b30', bg2: '#244a48', accent: '#f1c278', accent2: '#dc7658', ink: '#fff4da' },
     genres: ['Deduction', 'Strategy'],
     rules: [
       'Plan your route, then use your head start to reach a settlement in secret.',
-      'Seekers travel together. A strict majority can dispatch the party or ask a clue.',
+      'Seekers travel together and vote on every move and question. Big groups split into two parties that share clues.',
       'Questions earn the hider cards. Enter towns, confirm with a question, and stand on the hiding block.',
-      'Everyone hides once. Search time plus retained bonus cards decides the winner.',
+      'Hiders score for every second they last.',
     ],
     settings: [
       { key: 'atlasSeed', label: 'Atlas', default: 0, options: [{ value: 0, label: 'Shuffle' }, { value: 27, label: 'Alder Reach' }, { value: 91, label: 'Copper Coast' }, { value: 185, label: 'Westmere' }] },
       { key: 'hidingTime', label: 'Hiding window', default: 0, options: [0, 30, 60, 120, 180].map(value => ({ value, label: value ? value + ' seconds' : 'Fit the map' })) },
+      { key: 'hiderCount', internal: true, label: 'Who hides', default: 'auto', options: [{ value: 'auto', label: 'Everyone, or 4 in groups of 7+' }, { value: 'all', label: 'Everyone' }, ...[1, 2, 3, 4].map(value => ({ value, label: String(value) }))] },
+      { key: 'parties', label: 'Search parties', default: 0, options: [{ value: 0, label: 'Auto (two from 6 seekers)' }, { value: 1, label: 'One' }, { value: 2, label: 'Two (4+ seekers)' }] },
       { key: 'pace', label: 'Planning and card pace', options: speed, default: 'normal', advanced: true },
       { key: 'regionSize', label: 'Atlas size', default: 0, advanced: true, options: [0, 200, 280, 400, 560, 704].map(value => ({ value, label: value ? '~' + value + ' hexes' : 'Scale by group size' })) },
       { key: 'density', label: 'Hiding settlements', default: 30, advanced: true, options: [25, 30, 35].map(value => ({ value, label: value + '% of land' })) },
@@ -355,6 +357,12 @@ export const GAMES: GameMeta[] = [
   factoryMeta,
 ];
 
+/** How many players hide: the ones the host picked by name (the room adds `hiderPicks`), or the "Who hides" setting. */
+export const seekRounds = (n: number, s: Record<string, unknown>) =>
+  Math.min(n, Number(s.hiderPicks) || Number(s.hiderCount) || (s.hiderCount === 'all' || n <= 6 ? n : 4));
+/** Minutes a Seektopia round takes on the map that goes with this many rounds. */
+const SEEK_MINUTES = [22, 20, 17, 14.5, 13, 12];
+
 /** Rough play time for n players: slides from minutes[0] at the fewest players to minutes[1] at the most.
  *  n = 0 (nobody joined yet) gives undefined so screens can show the full range instead. */
 export function estMinutes(g: GameMeta, n: number, settings?: Record<string, unknown>): number | undefined {
@@ -362,6 +370,10 @@ export function estMinutes(g: GameMeta, n: number, settings?: Record<string, unk
   if (g.id === 'factory') {
     const matches=Number(settings?.matches)||3;
     return Math.ceil((Number(settings?.minutes)||4)*matches + matches*0.4 + (settings?.mode==='days'?(matches-1)*0.2:0));
+  }
+  if (g.id === 'seektopia') {
+    const rounds = seekRounds(n, settings ?? {}), cap = Number(settings?.searchCap) || 99;
+    return Math.round(rounds * Math.min(SEEK_MINUTES[Math.min(6, rounds) - 1], cap + 4));
   }
   const [lo, hi] = g.players;
   const t = hi > lo ? Math.min(1, Math.max(0, (n - lo) / (hi - lo))) : 0;
@@ -383,7 +395,7 @@ export function roundsLabel(g: GameMeta, n: number, settings: Record<string, unk
   const pl = (k: number, w: string) => `${k} ${w}${k === 1 ? '' : 's'}`;
   switch (g.id) {
     case 'factory': return num('matches') + (s.mode==='days'?' days':' matches');
-    case 'seektopia': return pl(p, 'round');
+    case 'seektopia': return pl(seekRounds(p, s), 'round');
     case 'whoknew': return `${num('questions')} questions`;
     case 'barelydrawn': return pl(num('rounds') || ({ live: 2, classic: 3 } as Record<string, number>)[String(s.mode)] || 4, 'round');
     case 'chain': return pl(num('cases') || (p <= 5 ? 2 : 1), 'case');

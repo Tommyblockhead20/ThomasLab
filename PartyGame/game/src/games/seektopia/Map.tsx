@@ -35,7 +35,10 @@ function elevationColor(elevation: number, lo: number, hi: number) {
 export interface MapPerson { id: string; name: string; avatar: string; color: string }
 interface Props {
   atlas: Atlas; town?: Town; position: number; route?: Route | null; now: number;
-  people?: MapPerson[]; selected?: number | null; onSelect?(id: number): void;
+  people?: MapPerson[];
+  /** Other search parties on the same map. */
+  others?: { party: number; position: number; travel: Route | null; people: MapPerson[] }[];
+  selected?: number | null; onSelect?(id: number): void;
   notes?: Annotation[]; curse?: PublicCurse | null; inspected?: number[];
   /** Easy mode: places marked confirmed by the public clues. */
   ruledOut?: number[];
@@ -43,6 +46,8 @@ interface Props {
   radius?: { at: number; count: number } | null; routePreview?: Route | null;
   /** Paintbrush: while set, dragging calls this with each place under the pointer instead of panning. */
   paint?: ((id: number, first: boolean) => void) | null;
+  /** Open zoomed in on the position instead of on the whole map. */
+  near?: boolean;
   /** Host screen: follow the search party at this zoom on the regional map until someone zooms by hand. */
   follow?: number;
   layer?: 'atlas' | 'transport' | 'elevation' | 'landmarks'; landmark?: string;
@@ -136,8 +141,8 @@ function positionOn(route: Route | null | undefined, now: number, current: numbe
   const progress = Math.max(0, Math.min(1, (now - leg.start) / (leg.end - leg.start)));
   return curvePosition(routeCurve(chart, route.mode, leg, xy), progress);
 }
-export function SeekMap({ atlas, town, position, route, now, people, selected, onSelect, notes = emptyNotes, curse, ruledOut = emptyIds,
-  inspected = emptyIds, chosen, reachable, measure, radius, routePreview, layer = 'atlas', landmark, traffic, paint, follow, children }: Props) {
+export function SeekMap({ atlas, town, position, route, now, people, others, selected, onSelect, notes = emptyNotes, curse, ruledOut = emptyIds,
+  inspected = emptyIds, chosen, reachable, measure, radius, routePreview, layer = 'atlas', landmark, traffic, paint, follow, near, children }: Props) {
   const id = useId();
   const chart = useMemo(() => town ? undefined : makeCartography(atlas), [atlas, town]);
   const [zoomStep, setZoomStep] = useState(1);
@@ -165,6 +170,7 @@ export function SeekMap({ atlas, town, position, route, now, people, selected, o
     return () => resize.disconnect();
   }, [tracking, pan.svg]);
   const point = positionOn(route, now, position, xy, chart);
+  useEffect(() => { if (near) pan.centre(point.x, point.y); }, []);
   const trackedWidth = tracking ? Math.min(width / follow, height * aspect) : width;
   const trackedHeight = trackedWidth / aspect;
   const trackedView = [
@@ -356,6 +362,14 @@ export function SeekMap({ atlas, town, position, route, now, people, selected, o
         {rideMode && rideLeg && <Vehicle mode={rideMode} pose={point}
           behind={rideMode === 'train' ? distance => trailingPose(chart, rideMode, route!.legs, rideIndex, rideProgress, distance, xy) : undefined}
           spin={(rideIndex + rideProgress) * 780} moving={now >= rideLeg.start} active />}
+        {!local && others?.map(o => {
+          const at = positionOn(o.travel, now, o.position, xy, chart);
+          return <g key={'party' + o.party} opacity=".85">
+            {o.travel && <path d={curvePath(o.travel.legs.map(leg => routeCurve(chart, o.travel!.mode, leg, xy)))} fill="none" stroke="#5a7fa8" strokeWidth="3.4" strokeLinecap="round" strokeDasharray="2 7" />}
+            {o.people.map((p, i, all) => <g key={p.id} className="sk-moving" style={{ transform: 'translate(' + (at.x + (i - (all.length - 1) / 2) * 12) + 'px,' + (at.y + 14 + (i % 2) * 6) + 'px)' }}>
+              <circle r="7.4" fill={p.color} stroke="#5a7fa8" strokeWidth="2" /><text className="sk-map-avatar" y="4" style={{ fontSize: 9 }}>{p.avatar}</text><title>{p.name}</title></g>)}
+          </g>;
+        })}
         {(people ? people : [{ id: 'group', name: 'Search party', color: '#a85138', avatar: '●' }]).map((p, i, all) => {
           const x = point.x + (i - (all.length - 1) / 2) * 16, y = point.y - (rideMode ? 24 : 10) - (i % 2) * 8;
           return <g key={p.id} className="sk-moving" style={{ transform: 'translate(' + x + 'px,' + y + 'px)' }}><circle cy="2" r="10.5" fill="#263c35" opacity=".48" /><circle r="9.3" fill={p.color} stroke="#fff1ce" strokeWidth="1.5" />

@@ -61,6 +61,8 @@ export interface GameContext {
   profiles: Map<string, Record<string, any>>;
   /** Content already used this session, per key, so prompts do not repeat between games. */
   used(key: string): Set<string>;
+  /** Seektopia: the players the host picked to hide, in turn. Empty: go by the settings. */
+  hiders?: string[];
   /** Developer-forced roles by player id. Empty in production. */
   forcedRoles: Record<string, string>;
   /** Developer tool: player id -> team index (0-based) for team games. Empty outside dev rooms. */

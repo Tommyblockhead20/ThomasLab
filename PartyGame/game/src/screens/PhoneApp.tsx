@@ -109,7 +109,20 @@ function JoinForm({ initialCode, busy, connected }: { initialCode: string; busy:
   );
 }
 
+/** Keeps the screen on during a game: a phone that locks itself drops out of the room. Browsers only allow it on secure (https) pages. */
+function useAwake(on: boolean) {
+  useEffect(() => {
+    if (!on || !navigator.wakeLock) return;
+    let lock: WakeLockSentinel | null = null, gone = false;
+    const hold = () => { if (document.visibilityState === 'visible') void navigator.wakeLock.request('screen').then((l) => (gone ? void l.release() : (lock = l)), () => {}); };
+    hold();
+    document.addEventListener('visibilitychange', hold);
+    return () => { gone = true; document.removeEventListener('visibilitychange', hold); void lock?.release(); };
+  }, [on]);
+}
+
 export function PhoneRoom({ snap, connected }: { snap: Snapshot; connected: boolean }) {
+  useAwake(snap.stage === 'playing');
   const you = snap.you!;
   const meta = GAME_BY_ID[snap.gameId];
   const [menu, setMenu] = useState(false);

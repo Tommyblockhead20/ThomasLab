@@ -22,7 +22,7 @@ function check(condition: unknown, message: string): asserts condition { if (!co
 const copyable = (c: Card) => c.key !== 'copy' && c.key !== 'limit';
 function count(source: Record<string, number>, key: string) { source[key] = (source[key] ?? 0) + 1; }
 
-interface Pending { question: Question; origin: number; later?: number; expires: number; walking: boolean; reward: number; rerolled?: boolean; rhyme?: RhymeOffer & { picked: string[] } }
+interface Pending { /** Which search party asked. */ party: number; question: Question; origin: number; later?: number; expires: number; walking: boolean; reward: number; rerolled?: boolean; rhyme?: RhymeOffer & { picked: string[] } }
 interface Journey { route: Route; next: number; stopping: boolean; settlementWalk?: boolean }
 interface ActiveCurse { def: CurseDef; expires: number; targets: number[]; completed: Set<number>; bridge: Link | null }
 interface CurseWalk { def: CurseDef; journey: Journey; steps: number }
@@ -30,6 +30,19 @@ interface CurseWalk { def: CurseDef; journey: Journey; steps: number }
 const OBJECTIVES = ['visit', 'climb', 'water', 'return'];
 const HOLD_CONFLICTS = [...OBJECTIVES, 'block-category', 'block-clue', 'jammed', 'dice-turn'];
 type Effect<T extends CurseEffect['type']> = Extract<CurseEffect, { type: T }>;
+/** Seconds a lone proposal waits for objections before it passes without a majority, so one idle phone can't stop the party. */
+const UNOPPOSED = 15;
+/** With two parties: points for everyone in the one that makes the find. */
+const FINDER_BONUS = 60;
+/** What a hide usually scores between people (head start, search and bonuses), by how many rounds are played. */
+const PAR = [1500, 1500, 1400, 1300, 1200, 1050];
+/**
+ * What belongs to one search party. Every rule below speaks of "the" party; with two of them, `as` loads one party's values,
+ * runs the rule and puts them back. Clues, the question in play and the question timer are shared.
+ */
+const PARTY = ['phase', 'phaseSeq', 'stageStart', 'position', 'previous', 'journey', 'seekArrival', 'visit', 'visitCell', 'inspected', 'inspectedTowns', 'votes', 'pool',
+  'gateLock', 'curses', 'errand', 'annotations', 'notesBy', 'notesAt', 'lastDecision', 'botVisited', 'botTowns', 'botAsked', 'seekerBrain', 'easyBrain',
+  'lastNeeded', 'lastSeekerKey', 'members'] as const;
 interface Draw { cards: Card[]; keep: number; until: number; pausedAt?: number }
 interface Metrics {
   questions: Record<string, number>; transport: Record<string, number>; cards: Record<string, number>;
@@ -39,7 +52,18 @@ interface Metrics {
 export class Seektopia implements Game {
   phase: Phase = 'planning';
   phaseSeq = 0;
+  /** Who hides, in turn. Everyone, or the few the host picked. */
   private order: string[];
+  /** Some players only seek, so seeking has to score too. */
+  private someSeek: boolean;
+  /** The seekers of the party whose values are loaded. */
+  private members: string[] = [];
+  /** The other parties' values while they aren't loaded; empty with a single party. */
+  private parties: Record<string, unknown>[] = [];
+  private at = 0;
+  /** Changes when the parties are dealt again or joined, so nothing stale is loaded back. */
+  private deal = 0;
+  private counted = 0;
   private atlas: Atlas;
   private topology: number;
   private density: number;
@@ -119,7 +143,9 @@ export class Seektopia implements Game {
   private draws: number[] = [];
   private draw: Draw | null = null;
   private metrics!: Metrics;
-  private readonly roundsLog: { result: RoundResult; metrics: Metrics; duration: number }[] = [];
+  private readonly roundsLog: { result: RoundResult; metrics: Metrics; duration: number; seekers: string[] }[] = [];
+  /** Seeking points handed out so far. They are worked out again after every round. */
+  private paid = new Map<string, number>();
   private botVisited = new Set<number>();
   /** Smart bot reasoning for this round (public clues only for the seekers). */
   private seekerBrain!: SeekerBrain;
@@ -136,13 +162,16 @@ export class Seektopia implements Game {
   constructor(private ctx: GameContext) {
     const ids = ctx.ids();
     const first = ids.find(id => ctx.forcedRoles[id] === 'hider');
-    this.order = first ? [first, ...ids.filter(id => id !== first)] : ctx.rng.shuffle(ids);
+    const picked = (ctx.hiders ?? []).filter(id => ids.includes(id)), want = ctx.settings.hiderCount ?? 'auto';
+    const many = want === 'all' ? ids.length : Number(want) || (ids.length <= 6 ? ids.length : 4);
+    this.order = picked.length ? picked : (first ? [first, ...ids.filter(id => id !== first)] : ctx.rng.shuffle(ids)).slice(0, many);
+    this.someSeek = this.order.length < ids.length;
     this.clockStart = this.clock();
     this.rate = 1 / ctx.global.timerScale;
     this.townSpeed = Number(ctx.settings.travel ?? 1);
     this.topology = Number(ctx.settings.regionSize ?? 0);
     this.density = Number(ctx.settings.density ?? 30);
-    this.atlas = makeAtlas(Number(ctx.settings.atlasSeed) || ctx.rng.int(2 ** 31), ids.length, this.topology, this.density);
+    this.atlas = makeAtlas(Number(ctx.settings.atlasSeed) || ctx.rng.int(2 ** 31), this.scale, this.topology, this.density);
     this.start = this.position = this.hiddenAt = this.atlas.start;
     this.begin();
     this.arm();
@@ -151,7 +180,58 @@ export class Seektopia implements Game {
   private clock() { return this.ctx.now?.() ?? Date.now(); }
   private time() { return this.clockOffset + (this.clock() - this.clockStart) * this.rate / 1000; }
   private get hider() { return this.order[this.round]; }
-  private get seekers() { return this.ctx.activeIds().filter(id => id !== this.hider && this.order.includes(id)); }
+  /** The map and the target times go by how many rounds there are. */
+  private get scale() { return Math.max(2, Math.min(6, this.order.length)); }
+  private get seekers() { return this.ctx.activeIds().filter(id => this.members.includes(id)); }
+  private get teams() { return Math.max(1, this.parties.length); }
+  private load(i: number) {
+    const mine = this as unknown as Record<string, unknown>;
+    this.parties[this.at] = Object.fromEntries(PARTY.map(k => [k, mine[k]]));
+    Object.assign(mine, this.parties[i]);
+    this.at = i;
+  }
+  /** Runs something for one search party. */
+  private as<T>(i: number, run: () => T): T {
+    const from = this.at, deal = this.deal;
+    if (i === from || i >= this.teams) return run();
+    this.load(i);
+    try { return run(); } finally { if (deal === this.deal) this.load(from); }
+  }
+  private each<T>(run: (i: number) => T): T[] {
+    const done: T[] = [], deal = this.deal;
+    for (let i = 0; i < this.teams && deal === this.deal; i++) done.push(this.as(i, () => run(i)));
+    return done;
+  }
+  private partyOf(id: string) { return Math.max(0, this.each(() => this.members.includes(id)).indexOf(true)); }
+  /** Two parties need at least two people each. Left to itself, the game splits a crowd of six or more. */
+  private split(): string[][] {
+    const all = this.ctx.ids().filter(id => id !== this.hider), want = Number(this.ctx.settings.parties ?? 0);
+    if (all.length < 4 || want === 1 || (!want && all.length < 6)) return [all];
+    const mixed = this.ctx.rng.shuffle(all), half = Math.ceil(mixed.length / 2);
+    return [mixed.slice(0, half), mixed.slice(half)];
+  }
+  private dealParties() {
+    const [mine, ...rest] = this.split(), host = this as unknown as BotHost;
+    this.deal++;
+    this.at = 0;
+    this.members = mine;
+    const same = this as unknown as Record<string, unknown>;
+    this.parties = !rest.length ? [] : [{}, ...rest.map(members => {
+      const easyBrain = new SeekerBrain(host);
+      easyBrain.options.ignorePhotos = true;
+      return { ...Object.fromEntries(PARTY.map(k => [k, same[k]])), members, inspected: new Set(), inspectedTowns: new Map(), curses: [], annotations: [], notesBy: new Map(),
+        votes: { move: new Map(), question: new Map(), investigate: new Map() }, botVisited: new Set(), botTowns: new Set(), seekerBrain: new SeekerBrain(host), easyBrain };
+    })];
+  }
+  /** Everyone back in one party, on the screen of whoever is loaded. */
+  private joinParties() {
+    if (this.parties.length) {
+      this.members = [...this.members, ...this.parties.flatMap((p, i) => (i === this.at ? [] : p.members as string[]))];
+      this.parties = [];
+      this.at = 0;
+    }
+    this.deal++;
+  }
   private get needed() { return Math.floor(this.seekers.length / 2) + 1; }
   private get local() { return this.phase === 'local' || this.phase === 'reveal'; }
   private get sites(): Site[] { return this.local && this.visit ? this.visit.blocks : this.atlas.cells; }
@@ -246,18 +326,20 @@ export class Seektopia implements Game {
     this.seekerBrain = new SeekerBrain(host);
     this.easyBrain = new SeekerBrain(host);
     this.easyBrain.options.ignorePhotos = true;
-    this.hiderBrain = new HiderBrain(host, this.seekerBrain);
+    this.hiderBrain = new HiderBrain(host);
+    this.dealParties();
     this.note(this.ctx.name(this.hider) + ' is planning a route from ' + this.atlas.cells[this.start].name + '.');
   }
 
   private startHiding(now: number) {
-    this.phase = 'hiding';
-    this.phaseSeq++;
-    this.stageStart = this.roundStart = now;
+    this.each(() => { this.phase = 'hiding'; this.phaseSeq++; this.stageStart = now; });
+    this.roundStart = now;
     this.timerEnd = now + this.hidingSeconds;
     this.reachable = this.reachFrom(this.start, now);
     this.reachChecked = now;
     this.note('The head start has begun.');
+    this.ctx.sfx('whoosh');
+    this.ctx.narrate(this.ctx.name(this.hider) + ' is off! The head start has begun.', true);
   }
 
   private canHide(id: number) { return id !== this.start && !!this.atlas.cells[id]?.eligible; }
@@ -276,13 +358,14 @@ export class Seektopia implements Game {
         this.atlas.cells.filter(c => this.canHide(c.id)).sort((a, b) => hexDistance(a, this.atlas.cells[this.start]) - hexDistance(b, this.atlas.cells[this.start]))[0].id;
       this.lock(fallback, reached?.mode ?? 'walk');
     }
-    this.phase = 'regional';
-    this.phaseSeq++;
-    this.searchStart = this.stageStart = now;
+    this.each(() => { this.phase = 'regional'; this.phaseSeq++; this.stageStart = now; });
+    this.searchStart = now;
     this.timerEnd = null;
     this.cap = this.roundLimit ? now + this.roundLimit : null;
     this.note('The search is on. The dispatch desk is open.');
-    this.checkVotes(now);
+    this.ctx.sfx('start');
+    this.ctx.narrate('The search is on!', true);
+    this.each(() => this.checkVotes(now));
   }
   private freezeHider() {
     if (this.chosen !== null && this.town!.blocks[this.chosen]?.hiding) return;
@@ -337,6 +420,7 @@ export class Seektopia implements Game {
       this.entered = now;
     }
     this.note('Entered ' + this.visit.name + ' at ' + this.visit.blocks[this.position].name + '.');
+    this.ctx.sfx('open');
     if (this.inHidingTown && this.position === this.chosen) this.reveal(now, true);
   }
   private leaveTown(now: number) {
@@ -357,6 +441,7 @@ export class Seektopia implements Game {
   }
   private reveal(now: number, found: boolean) {
     this.freezeHider();
+    const finders = this.members, party = this.at, split = this.teams > 1, everyone = this.each(() => this.members).flat();
     if (!this.inHidingTown) {
       this.visit = this.town;
       this.visitCell = this.settlement;
@@ -382,8 +467,11 @@ export class Seektopia implements Game {
     const bonus = this.hand.filter(c => c.kind === 'time').map(c => c.seconds === undefined ? { ...c, seconds: DICE_STEP * (this.ctx.rng.int(6) + 1) } : c);
     const score = hiding + total + bonus.reduce((sum, c) => sum + c.seconds!, 0);
     this.result = { hider: this.hider, settlement: this.town!.name, spot: this.town!.blocks[this.chosen!].name, spotId: this.chosen!,
-      hiding, regional: total - local, local, total, bonus, score, found };
-    this.roundsLog.push({ result: this.result, metrics: this.metrics, duration: now - this.roundStart });
+      hiding, regional: total - local, local, total, bonus, score, found,
+      ...(split && found ? { party, finders, finderBonus: FINDER_BONUS } : {}),
+    };
+    this.joinParties();
+    this.roundsLog.push({ result: this.result, metrics: this.metrics, duration: now - this.roundStart, seekers: everyone });
     const log = this.ctx.playtest;
     log?.record('hiding-round', {
       round: this.round + 1, hiderSeat: log.seat(this.hider), atlasSeed: this.atlas.seed,
@@ -393,7 +481,31 @@ export class Seektopia implements Game {
       bonusSeconds: score - hiding - total, score, found, metrics: this.metrics,
     });
     this.ctx.addScore(this.hider, score);
+    this.payFinders();
+    this.ctx.sfx(found ? 'win' : 'lose');
+    this.ctx.narrate(found ? 'Found! ' + this.ctx.name(this.hider) + ' was hiding at ' + this.result.spot + ', in ' + this.result.settlement + '.' :
+      'Nobody found ' + this.ctx.name(this.hider) + '! They were at ' + this.result.spot + ', in ' + this.result.settlement + '.', true);
     this.note(found ? 'Found at ' + this.result.spot + '!' : 'Time ran out. The hider slipped the net.');
+  }
+  /**
+   * When some players only seek, a round pays its seekers as far above the usual hide as its hider fell below it (and the other way
+   * round), so a turn at either is worth about the same. "Usual" is what this match's other hiders managed, helped along by PAR.
+   */
+  private payFinders() {
+    const rounds = this.roundsLog, finds = rounds.filter(r => r.result.found), sum = finds.reduce((t, r) => t + r.result.score, 0), due = new Map<string, number>();
+    const prior = PAR[Math.min(PAR.length, this.order.length) - 1], weight = 0.5;
+    for (const { result, seekers } of rounds) {
+      if (this.someSeek && result.found) {
+        const usual = (prior * weight + sum - result.score) / (weight + finds.length - 1);
+        result.seekerPoints = Math.max(0, Math.round(2 * usual - result.score));
+      }
+      for (const id of seekers) due.set(id, (due.get(id) ?? 0) + (result.seekerPoints ?? 0) + (result.finders?.includes(id) ? FINDER_BONUS : 0));
+    }
+    for (const [id, points] of due) {
+      const more = points - (this.paid.get(id) ?? 0);
+      if (more) this.ctx.addScore(id, more);
+      this.paid.set(id, points);
+    }
   }
   private nextRound() {
     if (this.settlement !== null) this.start = this.settlement;
@@ -410,8 +522,10 @@ export class Seektopia implements Game {
     this.dispose();
     const completed = this.roundsLog.filter(({ result }) => this.ctx.ids().includes(result.hider));
     if (!completed.length) return void this.ctx.cancelGame?.();
-    const best = Math.max(...completed.map(({ result }) => result.score));
-    const winners = completed.filter(({ result }) => result.score === best).map(({ result }) => result.hider);
+    const totals = this.ctx.ids().map(id => ({ id, score: this.ctx.scores.get(id) ?? 0 }));
+    const best = Math.max(...totals.map(t => t.score));
+    const winners = totals.filter(t => t.score === best).map(t => t.id);
+    const found = (id: string) => completed.filter(({ result }) => result.hider !== id && result.found).length;
     const achievements = Object.fromEntries(this.ctx.ids().map(id => {
       const earned: EarnedAchievement[] = [];
       if (this.roundsLog.length > 1 && winners.includes(id)) earned.push('sk_win');
@@ -423,13 +537,15 @@ export class Seektopia implements Game {
     }));
     this.ctx.finish({
       headline: winners.map(id => this.ctx.name(id)).join(' & ') + (winners.length === 1 ? ' wins Seektopia!' : ' share the win!'),
-      verdict: 'Scores count one point per second from the head start to the find, plus retained time bonuses.',
+      verdict: this.someSeek ? 'Hiders score a point for every second they lasted. Seekers score more the sooner they find someone.' :
+        'Scores count one point per second from the head start to the find, plus retained time bonuses.',
       awards: [],
       achievements,
-      stats: Object.fromEntries(this.roundsLog.map(({ result }) => [result.hider, [
+      stats: Object.fromEntries([...this.ctx.ids().filter(id => !this.roundsLog.some(r => r.result.hider === id)).map(id =>
+        [id, [{ label: 'Hiders found', value: found(id) }, { label: 'Rounds spent seeking', value: completed.length }]]), ...this.roundsLog.map(({ result }) => [result.hider, [
         { label: 'Hiding score', value: result.score }, { label: 'Head start seconds', value: result.hiding }, { label: 'Regional seconds', value: result.regional },
         { label: 'Local seconds', value: result.local }, { label: 'Hiding place', value: result.spot + ', ' + result.settlement },
-      ]])),
+      ]])]),
     });
   }
 
@@ -517,9 +633,11 @@ export class Seektopia implements Game {
   }
   private startQuestion(question: Question, origin: number, now: number, reward: number, rerolled = false) {
     const walking = question.rule === 'warmer';
-    this.pending = { question, origin, expires: walking ? Infinity : now + this.answerSeconds(question), walking, reward, rerolled };
+    this.pending = { party: this.at, question, origin, expires: walking ? Infinity : now + this.answerSeconds(question), walking, reward, rerolled };
     if (!walking) this.startAnswer(now);
     else this.resumeDraw(now);
+    this.ctx.sfx('select');
+    if (!walking) this.ctx.sfx('open', this.hider);
     if (question.rule === 'name-rhyme') {
       const candidates = this.atlas.cells.filter(cell => cell.eligible && cell.id !== this.start);
       const offer = makeRhymeOffer(this.hiddenSite(), candidates, this.ctx.rng);
@@ -581,6 +699,7 @@ export class Seektopia implements Game {
     }
     if (!vetoed) this.draws.push(pending.reward);
     this.pending = null;
+    this.ctx.sfx(vetoed ? 'buzz' : 'correct');
     this.tentative.answer = this.tentative.crop = undefined;
     this.resumeDraw(now);
     this.nextDraw(now);
@@ -741,13 +860,13 @@ export class Seektopia implements Game {
         return q.text;
       }
       case 'cancel':
-        check(this.pending?.walking, 'There is no distance survey to abandon.');
+        check(this.pending?.walking && this.pending.party === this.at, 'There is no distance survey to abandon.');
         return 'Abandon the distance survey';
       case 'enter': {
         const here = this.atlas.cells[early ? this.journey?.route.to ?? this.position : this.position];
         check(!this.local && here?.eligible && (early || this.phase === 'regional' && !this.journey), 'Stop in a settlement that could hide someone first.');
         if (early) return 'Enter ' + here.name;
-        check(!this.pending, 'Finish the current question first.');
+        check(this.pending?.party !== this.at, 'Finish the current question first.');
         check(!this.errand, 'Finish the errand walk first.');
         check(now >= this.gateLock, 'The gate is stuck. Try again shortly.');
         return 'Enter ' + here.name;
@@ -755,7 +874,7 @@ export class Seektopia implements Game {
       case 'leave':
         check(this.phase === 'local' && (early || !this.journey), 'Stop walking first.');
         if (early) return 'Leave ' + this.visit!.name;
-        check(!this.pending, 'Finish the current question first.');
+        check(this.pending?.party !== this.at, 'Finish the current question first.');
         check(now >= this.gateLock, 'The gate is stuck. Try again shortly.');
         return 'Leave ' + this.visit!.name;
       case 'objective':
@@ -812,6 +931,7 @@ export class Seektopia implements Game {
         // As in the show, a local question asked outside the hiding zone is rejected unanswered and the time is lost.
         // The hider still draws, so asking in every town on spec is costly.
         this.rejectedTowns.add(this.visitCell!);
+        this.ctx.sfx('wrong');
         this.coolDown(now, reward, true);
         count(this.metrics.questions, 'rejected');
         this.draws.push(reward);
@@ -857,14 +977,19 @@ export class Seektopia implements Game {
         continue;
       }
       p.waiting = !this.searching;
-      if (p.waiting) continue;
+      if (p.waiting) { delete p.passAt; continue; }
       try { this.validate(p.decision, now); }
       catch (e) {
         if (!(e instanceof GameError)) throw e;
         p.waiting = true;
+        delete p.passAt;
         continue;
       }
-      if (p.voters.length < this.needed) continue;
+      if (p.voters.length < this.needed) {
+        if ([...this.votes[channel].values()].some(o => o !== p && o.voters.some(id => seekers.includes(id)))) { delete p.passAt; continue; }
+        p.passAt ??= now + UNOPPOSED;
+        if (now < p.passAt) continue;
+      }
       if (p.decision.kind === 'ask') this.ctx.playtest?.record('question-choice', {
         round: this.round + 1, town: this.visitCell, origin: this.position, selected: p.decision.id,
         available: this.pool.filter(q => this.questionAllowed(q)).map(q => q.id),
@@ -1002,7 +1127,7 @@ export class Seektopia implements Game {
     if (card.kind === 'curse') {
       const def = CURSES.find(c => c.id === card.key)!;
       if (def.effect.type === 'dice-speed' && (this.curseWalk || this.localJourney)) return 'Finish your current walk first.';
-      return this.cursePlan(def, now).problem ?? null;
+      return this.curseProblem(def, now);
     }
     if (this.phase !== 'regional' && this.phase !== 'local') return 'Play during the search.';
     if (card.key === 'veto') return this.pending && !this.pending.walking ? null : 'Wait for a question response window.';
@@ -1022,7 +1147,6 @@ export class Seektopia implements Game {
     let add: Card[] = [];
     if (card.kind === 'curse') {
       const def = CURSES.find(c => c.id === card.key)!;
-      const plan = this.cursePlan(def, now);
       check(costs.length === (def.cost ?? 0) + (def.timeCost ? 1 : 0), 'Select the requested casting cost.');
       check(!def.timeCost || costs.some(c => c.kind === 'time' && cardFloor(c) >= def.timeCost!), 'Select a sufficient time bonus.');
       pay = [...pay, ...costs];
@@ -1031,7 +1155,7 @@ export class Seektopia implements Game {
       } else if (def.gamble && this.ctx.rng.int(6) < 2) {
         count(this.metrics.curses, def.id + ':fizzled');
         this.note(def.name + ' · the roll failed and the curse fizzled.');
-      } else this.activateCurse(def, plan, now);
+      } else this.cast(def, now);
     } else if (card.key === 'copy') {
       check(costs.length === 1 && copyable(costs[0]), 'Select one other card to copy.');
       add = [{ ...costs[0], uid: ++this.cardSerial }];
@@ -1058,6 +1182,18 @@ export class Seektopia implements Game {
     this.checkVotes(now);
   }
 
+  /** A curse lands on every party it can. It is only refused when it could touch none of them. */
+  private curseProblem(def: CurseDef, now: number): string | null {
+    const problems = this.each(() => this.cursePlan(def, now).problem);
+    return problems.some(p => !p) ? null : problems[0]!;
+  }
+  private cast(def: CurseDef, now: number) {
+    const hit = this.each(() => { const plan = this.cursePlan(def, now); if (!plan.problem) this.activateCurse(def, plan, now); return !plan.problem; });
+    if (!hit.includes(true)) return;
+    count(this.metrics.curses, def.id + ':cast');
+    this.note('Curse cast · ' + def.name + '.');
+    this.ctx.sfx('sting');
+  }
   private activateCurse(def: CurseDef, plan: ReturnType<Seektopia['cursePlan']>, now: number) {
     if (def.effect.type === 'disembark') {
       if (now < this.journey!.route.depart) this.journey = null;
@@ -1065,8 +1201,6 @@ export class Seektopia implements Game {
     } else {
       this.curses.push({ def, expires: now + plan.duration, targets: plan.targets, completed: new Set(), bridge: plan.bridge });
     }
-    count(this.metrics.curses, def.id + ':cast');
-    this.note('Curse cast · ' + def.name + '.');
   }
 
   private startCurseWalk(def: CurseDef, now: number) {
@@ -1094,11 +1228,12 @@ export class Seektopia implements Game {
   }
   private completeSurvey(now: number) {
     const p = this.pending;
-    if (!p?.walking || this.distance(this.sites[this.position], this.sites[p.origin]) < p.question.range!) return;
+    if (!p?.walking || p.party !== this.at || this.distance(this.sites[this.position], this.sites[p.origin]) < p.question.range!) return;
     p.walking = false;
     p.later = this.position;
     p.expires = now + this.answerSeconds(p.question);
     this.startAnswer(now);
+    this.ctx.sfx('open', this.hider);
   }
   private tick(now: number) {
     if (this.phase === 'planning') {
@@ -1109,14 +1244,17 @@ export class Seektopia implements Game {
     }
     let changed = this.questionLock > 0 && now >= this.questionLock;
     if (changed) { this.questionLock = 0; this.lockReason = ''; }
-    if (this.gateLock > 0 && now >= this.gateLock) { this.gateLock = 0; changed = true; }
     let privateChanged = false;
-    const key = this.seekers.join('/');
-    if (this.lastNeeded !== this.needed || this.lastSeekerKey !== key) {
-      this.lastNeeded = this.needed;
-      this.lastSeekerKey = key;
-      this.checkVotes(now);
-      changed = true;
+    // The last few seconds of the head start tick down out loud.
+    if (this.phase === 'hiding') {
+      const left = Math.ceil(this.timerEnd! - now);
+      if (left <= 5 && left > 0 && left !== this.counted) this.ctx.sfx(left <= 3 ? 'tock' : 'tick');
+      this.counted = left;
+    }
+    const deal = this.deal;
+    for (let i = 0; i < this.teams; i++) {
+      changed = this.as(i, () => this.partyChanges(now)) || changed;
+      if (deal !== this.deal) return true;
     }
     if (this.hidingJourney) {
       const j = this.hidingJourney;
@@ -1160,13 +1298,55 @@ export class Seektopia implements Game {
       }
       if (journey.next === journey.route.legs.length) {
         this.curseWalk = null;
-        const plan = this.cursePlan(def, now);
-        if (!plan.problem && (this.cap === null || now < this.cap)) {
-          this.activateCurse(def, plan, now);
+        if (this.cap === null || now < this.cap) {
+          this.cast(def, now);
           changed = true;
         }
       }
     }
+    this.each(() => { for (const c of this.curses.filter(c => now >= c.expires)) { this.endCurse(c, now, 'expired'); changed = true; } });
+    if (this.draw && this.draw.pausedAt === undefined && now >= this.draw.until) { this.autoKeep(now); privateChanged = true; }
+    else if (!this.draw && !this.pending && this.draws.length) { this.nextDraw(now); privateChanged = true; }
+    if (this.phase === 'hiding' && now >= this.timerEnd!) { this.startRegional(now); return true; }
+    if (this.phase === 'reveal' && now >= this.timerEnd!) { this.nextRound(); return true; }
+    for (let i = 0; i < this.teams; i++) {
+      changed = this.as(i, () => this.partyMoves(now)) || changed;
+      if (deal !== this.deal) return true;
+    }
+    if (this.cap !== null && now >= this.cap) { this.reveal(this.cap, false); return true; }
+    // Arriving at an outstanding objective checks in automatically: no vote needed.
+    this.each(() => {
+      if ((this.phase === 'regional' || this.phase === 'local') && this.objectiveHere()) {
+        this.execute({ kind: 'objective' }, now);
+        changed = true;
+      }
+    });
+    if (this.pending && now >= this.pending.expires) this.as(this.pending.party, () => {
+      // A smart hider bot gives the least telling true answer; people who let the window run out send the first.
+      const bot = this.ctx.isBot(this.hider) && !botDumb(this.ctx.global);
+      const options = this.answerChoices();
+      const picked = this.tentative.answer && options.includes(this.tentative.answer) ? this.tentative.answer : undefined;
+      this.finishPending(null, now, (bot ? this.hiderBrain.answer() : picked) ?? options[0], bot ? undefined : this.tentative.crop);
+      changed = true;
+    });
+    if (changed) for (let i = 0; i < this.teams; i++) {
+      this.as(i, () => this.checkVotes(now));
+      if (deal !== this.deal) return true;
+    }
+    if (!changed && privateChanged) this.ctx.update(this.hider);
+    return changed;
+  }
+  /** Things that run out or finish for one party while it stands still. */
+  private partyChanges(now: number) {
+    let changed = false;
+    if (this.gateLock > 0 && now >= this.gateLock) { this.gateLock = 0; changed = true; }
+    const key = this.seekers.join('/');
+    if (this.lastNeeded !== this.needed || this.lastSeekerKey !== key) {
+      this.lastNeeded = this.needed;
+      this.lastSeekerKey = key;
+      this.checkVotes(now);
+      changed = true;
+    } else if (channels.some(c => [...this.votes[c].values()].some(p => p.passAt !== undefined && now >= p.passAt))) changed = true;
     if (this.errand && !this.errand.counted && now >= this.errand.done) {
       this.errand.counted = true;
       const active = this.activeCurse;
@@ -1182,11 +1362,11 @@ export class Seektopia implements Game {
       this.errand = null;
       changed = true;
     }
-    for (const c of this.curses.filter(c => now >= c.expires)) { this.endCurse(c, now, 'expired'); changed = true; }
-    if (this.draw && this.draw.pausedAt === undefined && now >= this.draw.until) { this.autoKeep(now); privateChanged = true; }
-    else if (!this.draw && !this.pending && this.draws.length) { this.nextDraw(now); privateChanged = true; }
-    if (this.phase === 'hiding' && now >= this.timerEnd!) { this.startRegional(now); return true; }
-    if (this.phase === 'reveal' && now >= this.timerEnd!) { this.nextRound(); return true; }
+    return changed;
+  }
+  /** One party travels on. Walking onto the hider's block ends the round. */
+  private partyMoves(now: number) {
+    let changed = false;
     if (this.journey) {
       const j = this.journey;
       while (j.route.legs[j.next]?.end <= Math.min(now, this.cap ?? Infinity)) {
@@ -1217,28 +1397,13 @@ export class Seektopia implements Game {
           });
           this.journey = null;
           this.note('Arrived at ' + this.sites[this.position].name + '.');
+          this.ctx.sfx('pop');
           break;
         }
         this.rollTownTurn(j, leg);
         this.rollWalkSpeed(j);
       }
     }
-    if (this.cap !== null && now >= this.cap) { this.reveal(this.cap, false); return true; }
-    // Arriving at an outstanding objective checks in automatically: no vote needed.
-    if ((this.phase === 'regional' || this.phase === 'local') && this.objectiveHere()) {
-      this.execute({ kind: 'objective' }, now);
-      changed = true;
-    }
-    if (this.pending && now >= this.pending.expires) {
-      // A smart hider bot gives the least telling true answer; people who let the window run out send the first.
-      const bot = this.ctx.isBot(this.hider) && !botDumb(this.ctx.global);
-      const options = this.answerChoices();
-      const picked = this.tentative.answer && options.includes(this.tentative.answer) ? this.tentative.answer : undefined;
-      this.finishPending(null, now, (bot ? this.hiderBrain.answer() : picked) ?? options[0], bot ? undefined : this.tentative.crop);
-      changed = true;
-    }
-    if (changed) this.checkVotes(now);
-    else if (privateChanged) this.ctx.update(this.hider);
     return changed;
   }
 
@@ -1275,16 +1440,23 @@ export class Seektopia implements Game {
     }
   }
   action(id: string, type: string, data: any) {
-    check(this.order.includes(id) && !this.dead, 'The game is over.');
+    check(this.ctx.ids().includes(id) && !this.dead, 'The game is over.');
     const now = this.time();
     if (this.tick(now)) this.ctx.update();
     check(!this.dead && this.phase !== 'reveal', 'The round is over.');
     if (id === this.hider) {
-      this.hiderAction(type, data, now);
-      return ['play', 'sendSketch', 'sendAnswer', 'sendPhoto'].includes(type) ? undefined : 'private';
+      this.as(this.pending?.party ?? 0, () => this.hiderAction(type, data, now));
+      return ['play', 'sendSketch', 'sendAnswer', 'sendPhoto', 'hideReady'].includes(type) ? undefined : 'private';
     }
+    return this.as(this.partyOf(id), () => this.seekerAction(id, type, data, now));
+  }
+  private seekerAction(id: string, type: string, data: any, now: number) {
     if (type === 'annotate') { this.annotate(id, data); return; }
-    if (type === 'vote') this.vote(id, data, now);
+    if (type === 'vote') {
+      this.vote(id, data, now);
+      // What one party just did (asking a question, say) can settle what the other was voting on.
+      if (this.teams > 1) this.each(() => this.checkVotes(now));
+    }
     else if (type === 'withdraw') {
       const channel = channels.find(c => c === data?.channel);
       check(channel, 'Unknown decision channel.');
@@ -1294,6 +1466,12 @@ export class Seektopia implements Game {
   }
   private hiderAction(type: string, data: any, now: number) {
     check(this.phase !== 'planning', 'Travel opens when the head start begins.');
+    if (type === 'hideReady') {
+      // Settled in with time to spare: the search can start now.
+      check(this.phase === 'hiding' && this.settlement !== null, 'Pick your hiding town first.');
+      this.startRegional(now);
+      return;
+    }
     if (type === 'hideLeave') {
       check(this.phase === 'hiding' && this.town && this.timerEnd !== null && now < this.timerEnd, 'The head start is over.');
       this.settlement = this.town = this.localJourney = this.chosen = null;
@@ -1376,13 +1554,24 @@ export class Seektopia implements Game {
     } else throw new GameError('The hider cannot vote or change settlements during the search.');
   }
 
+  /** The TV follows every party. */
   screenView(): PublicView {
+    const [view, ...split] = this.each(() => this.partyView());
+    return split.length ? { ...view, split } : view;
+  }
+  /** Where the other parties are, for the map: in a town, that's the town. */
+  private otherParties() {
+    const mine = this.at, all = this.each(party => ({ party, seekers: this.seekers, position: this.visitCell ?? this.position, travel: this.local ? null : this.journey?.route ?? null }));
+    return all.filter((_, i) => i !== mine);
+  }
+  private partyView(): PublicView {
     const fog = this.curses.map(c => c.def.effect).find((e): e is Effect<'fog'> => e.type === 'fog');
     const walkingEffect = this.curses.map(c => c.def.effect).find((e): e is Effect<'dice-speed' | 'dice-turn'> => e.type === 'dice-speed' || e.type === 'dice-turn');
-    const times = targetTimes[this.order.length - 2];
+    const times = targetTimes[this.scale - 2];
     const now = this.time();
     return {
       phase: this.phase, phaseSeq: this.phaseSeq, round: this.round + 1, rounds: this.order.length, hider: this.hider, seekers: this.seekers, needed: this.needed,
+      ...(this.teams > 1 ? { party: this.at, others: this.otherParties() } : {}),
       atlas: this.atlas, ...(this.local && this.visit ? { town: this.visit } : {}), position: this.position, travel: this.journey?.route ?? null,
       stopping: !!this.journey?.stopping, now, rate: this.rate, phaseStarted: this.stageStart, deadline: this.timerEnd, cap: this.cap,
       ...(this.phase === 'planning' ? { hidingDeadline: this.timerEnd! + this.hidingSeconds } : {}),
@@ -1394,7 +1583,7 @@ export class Seektopia implements Game {
       askedHere: this.pool.filter(q => this.answeredShared.has(q.id) || this.asked.has(this.askKey(q))).map(q => q.id),
       pending: this.pending ? {
         question: this.pending.question, until: Number.isFinite(this.pending.expires) ? this.pending.expires : null,
-        walking: this.pending.walking, at: this.askedLocation(this.pending.origin),
+        walking: this.pending.walking, at: this.as(this.pending.party, () => this.askedLocation(this.pending!.origin)), ...(this.pending.party !== this.at ? { other: true } : {}),
       } : null,
       clues: this.clues, proposals: { move: [...this.votes.move.values()], question: [...this.votes.question.values()], investigate: [...this.votes.investigate.values()] },
       curses: this.curses.map(c => ({ name: c.def.name, text: c.def.text, expires: c.expires, targets: c.targets, completed: [...c.completed], bridge: c.bridge,
@@ -1408,7 +1597,10 @@ export class Seektopia implements Game {
     };
   }
   playerView(id: string): SeektopiaView {
-    const view = this.screenView();
+    return this.as(id === this.hider ? this.pending?.party ?? 0 : this.partyOf(id), () => this.viewFor(id));
+  }
+  private viewFor(id: string): SeektopiaView {
+    const view = this.partyView();
     if (id !== this.hider || this.phase === 'reveal') return view;
     const now = view.now;
     const personal: HiderView = {
@@ -1424,8 +1616,14 @@ export class Seektopia implements Game {
     return { ...view, private: personal };
   }
 
+  /** Host "Skip ahead": straight to whatever comes next. During a search that ends the round, with the hider safe. */
   advance() {
+    const now = this.time();
     if (this.phase === 'reveal') this.nextRound();
+    else if (this.phase === 'planning') this.startHiding(now);
+    else if (this.phase === 'hiding') this.startRegional(now);
+    else this.reveal(now, false);
+    if (!this.dead) this.ctx.update();
   }
   extendTime(seconds: number) {
     const now = this.time();
@@ -1444,27 +1642,55 @@ export class Seektopia implements Game {
     else if (id === this.hider && this.phase !== 'reveal') {
       this.nextRound();
       if (!this.dead) this.note('The hider left. The next round has started.');
-    } else this.checkVotes(this.time());
+    } else {
+      // A party whose last member has gone leaves the search to the other.
+      if (this.teams > 1) {
+        this.each(() => { this.members = this.members.filter(m => m !== id); });
+        const empty = this.each(() => this.members.length).indexOf(0);
+        if (empty >= 0) this.dropParty(empty);
+      }
+      this.each(() => this.checkVotes(this.time()));
+    }
+  }
+  private dropParty(gone: number) {
+    if (this.pending?.party === gone) this.as(gone, () => this.finishPending('The party that asked has left.', this.time()));
+    const stay = gone === 0 ? 1 : 0;
+    if (this.at !== stay) this.load(stay);
+    this.parties = [];
+    this.at = 0;
+    this.deal++;
+    if (this.pending) this.pending.party = 0;
+    this.note('The other party has left the search.');
   }
   botAct(id: string) {
     if (botDumb(this.ctx.global)) { this.dumbBotAct(id); return; }
     const now = this.time();
     if (this.phase === 'reveal' || this.phase === 'planning') return;
     if (id === this.hider) {
-      try { this.hiderBrain.act(now); } catch (e) { if (!(e instanceof GameError)) throw e; }
+      try { this.as(this.pending?.party ?? this.nearest(), () => this.hiderBrain.act(now)); } catch (e) { if (!(e instanceof GameError)) throw e; }
       return;
     }
-    if (this.phase === 'hiding') return;
+    if (this.phase !== 'hiding') this.as(this.partyOf(id), () => this.botSeek(id, now));
+  }
+  elsewhere() { return this.teams < 2 ? [] : this.otherParties().map(o => o.travel?.to ?? o.position); }
+  /** The party a hider would worry about: one already in the hiding town, or whichever is closest. */
+  private nearest() {
+    if (this.teams < 2 || this.settlement === null) return 0;
+    const far = this.each(() => (this.inHidingTown ? -1 : hexDistance(this.atlas.cells[this.visitCell ?? this.position], this.atlas.cells[this.settlement!])));
+    return far.indexOf(Math.min(...far));
+  }
+  private botSeek(id: string, now: number) {
     // Back a proposal a teammate already made; otherwise vote for the team plan.
     const agreed = channels.flatMap(c => [...this.votes[c].values()]).filter(p => p.voters.length && !p.voters.includes(id)).sort((a, b) => b.voters.length - a.voters.length)[0];
-    if (agreed) { this.vote(id, agreed.decision, now); return; }
+    if (agreed) { try { this.vote(id, agreed.decision, now); } catch (e) { if (!(e instanceof GameError)) throw e; } return; }
     const decision = this.seekerBrain.decide(now);
     if (decision && !channels.some(c => [...this.votes[c].values()].some(p => p.voters.includes(id) && p.key === JSON.stringify(decision)))) {
       try { this.vote(id, decision, now); } catch (e) { if (!(e instanceof GameError)) throw e; }
     }
   }
   /** The original seat-filler bots, kept for the "dumb" bot setting. */
-  private dumbBotAct(id: string) {
+  private dumbBotAct(id: string) { this.as(id === this.hider ? 0 : this.partyOf(id), () => this.dumbBot(id)); }
+  private dumbBot(id: string) {
     const now = this.time();
     if (this.phase === 'planning') return;
     if (this.phase === 'hiding') {
@@ -1528,7 +1754,7 @@ export class Seektopia implements Game {
     } else if (command === 'restart') this.begin();
     else if (command === 'seed') {
       check(Number.isSafeInteger(data), 'Enter an integer seed.');
-      this.atlas = makeAtlas(data, this.order.length, this.topology, this.density);
+      this.atlas = makeAtlas(data, this.scale, this.topology, this.density);
       this.start = this.atlas.start;
       this.begin();
     } else if (command === 'card') {

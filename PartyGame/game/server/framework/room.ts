@@ -114,6 +114,8 @@ export class Room {
   private helloNext = false;
   /** Developer tool: the final round being tried out on its own. Playing it again keeps it; the lobby clears it. */
   trial: Trial | null = null;
+  /** Seektopia: who the host picked to hide, in turn. Only people still here count. */
+  private hiders: string[] = [];
   /** Forced roles for developer testing, keyed by player id. */
   forcedRoles: Record<string, string> = {};
   forcedTeams: Record<string, number> = {};
@@ -345,11 +347,16 @@ export class Room {
       playtest: this.playtest,
       profiles: room.profiles,
       used: (key) => room.used_(key),
+      hiders: room.hidersHere(),
       forcedRoles: room.dev ? { ...room.forcedRoles } : {},
       forcedTeams: room.dev ? { ...room.forcedTeams } : {},
       trial: room.dev && room.trial?.game === room.gameId ? room.trial.id : undefined,
       teamHistory: room.teamHistory,
     };
+  }
+
+  private hidersHere() {
+    return this.hiders.filter((id) => this.players.has(id));
   }
 
   /** Remember what this group has been asked, so it doesn't come up again on another night. */
@@ -527,8 +534,15 @@ export class Room {
         if (this.stage === 'playing') throw new GameError('Change settings in the lobby.');
         this.settings.set(this.gameId, sanitizeSettings(this.gameId, data, this.settings.get(this.gameId)));
         break;
+      case 'setHiders': {
+        if (this.stage === 'playing') throw new GameError('Change settings in the lobby.');
+        const ids: unknown[] = Array.isArray(data?.ids) ? data.ids : [];
+        this.hiders = [...new Set(ids)].filter((id): id is string => typeof id === 'string' && this.players.has(id));
+        break;
+      }
       case 'resetSettings':
         this.settings.set(this.gameId, defaultSettings(this.gameId));
+        if (this.gameId === 'seektopia') this.hiders = [];
         // Sound belongs to the TV, not the game settings: a reset keeps the host's volume and mute.
         this.global = { rating: 'mature', timerScale: 1, botSpeed: 'normal', botSkill: 'smart', rules: 'first', volume: this.global.volume, muted: this.global.muted };
         break;
@@ -665,7 +679,7 @@ export class Room {
   }
 
   /** Commands a VIP phone may use (no kicking, no settings while hidden roles exist). */
-  static VIP_COMMANDS = new Set<HostCommand>(['selectGame', 'setSettings', 'start', 'pause', 'resume', 'advance', 'skipNarration', 'lobby', 'restart', 'pickNext', 'playlist', 'setPace', 'extend']);
+  static VIP_COMMANDS = new Set<HostCommand>(['selectGame', 'setSettings', 'setHiders', 'start', 'pause', 'resume', 'advance', 'skipNarration', 'lobby', 'restart', 'pickNext', 'playlist', 'setPace', 'extend']);
 
   action(p: PlayerRec, type: string, data: any) {
     this.touch();
@@ -808,7 +822,8 @@ export class Room {
       players: this.order.map((id) => this.info(this.players.get(id)!)),
       stage: this.stage,
       gameId: this.gameId,
-      settings: this.settings.get(this.gameId)!,
+      settings: this.gameId === 'seektopia' && this.hidersHere().length ? { ...this.settings.get(this.gameId)!, hiderPicks: this.hidersHere().length } : this.settings.get(this.gameId)!,
+      hiders: this.gameId === 'seektopia' ? this.hidersHere() : undefined,
       global: this.global,
       paused: this.scheduler.paused,
       locked: this.locked,
