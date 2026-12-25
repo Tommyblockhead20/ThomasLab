@@ -5,7 +5,6 @@ import { activePieces, cellsOf, layoutProblem, span, COLS, ROWS, type Piece } fr
 import { getNet } from '../../net';
 import { PerkIcon } from './Items';
 import { Tomorrow } from './Break';
-import './layout.css';
 
 type Props = { v: FactoryView; names: Record<string, string>; time: string; lag?: number };
 type Spot = { c: number; r: number };

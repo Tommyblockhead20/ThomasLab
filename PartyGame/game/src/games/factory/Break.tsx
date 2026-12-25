@@ -8,7 +8,6 @@ import { CountUp } from '../../ui/fx';
 import { MachineIcon, Toy } from './FloorView';
 import { PerkIcon } from './Items';
 import { PerkCards } from './Layout';
-import './break.css';
 
 /** Counts up from zero as the card lands. */
 function Rise({ to }: { to: number }) {

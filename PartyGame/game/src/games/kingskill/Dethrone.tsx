@@ -5,7 +5,6 @@ import type { PlayerInfo } from '../../../shared/types';
 import { COSMETIC_BY_ID } from '../../../shared/cosmetics';
 import { playSfx } from '../../audio';
 import { useCharacterPic } from '../../ui/character';
-import './dethrone.css';
 
 const TEXT: Record<string, string> = {
   crown: 'Crown knocked clean off!',

@@ -1,7 +1,7 @@
 // King of the Skill TV screen.
 import { useEffect, useState } from 'react';
 import { GAME_BY_ID } from '../../../shared/games';
-import { CATEGORY_ICONS, CATEGORY_NAMES } from '../../../shared/kingskill-rules';
+import { CATEGORY_ICONS, CATEGORY_NAMES } from '../../../shared/kingskill-names';
 import { Avatar, Star, usePlayers } from '../../ui/common';
 import { callout } from '../../ui/fx';
 import type { GameViewProps } from '../index';

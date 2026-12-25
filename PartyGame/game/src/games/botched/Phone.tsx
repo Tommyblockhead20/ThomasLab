@@ -6,7 +6,6 @@ import { ErrorText, LookAtTV, Waiting, usePlayers, useSend } from '../../ui/comm
 import type { GameViewProps } from '../index';
 import { RobotPic } from './Robot';
 import { CourseArt, PartArt } from './WorkshopArt';
-import './botched.css';
 
 export function BotchedPhone({ snap, view }: GameViewProps) {
   const v = view ?? {};

@@ -14,10 +14,7 @@ import {
 } from '../../../shared/factory/sim';
 import { station, type Point } from '../../../shared/factory/travel';
 import { getNet } from '../../net';
-import './factory.css';
 import { FloorView, Toy, PartIcon, MachineIcon } from './FloorView';
-import './theatre.css';
-import './tasks.css';
 import { blueprint } from '../../../shared/factory/work';
 import { Tool } from './Tasks';
 import { WorkshopSetup, SkipVote } from './Layout';

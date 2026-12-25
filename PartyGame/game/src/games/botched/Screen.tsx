@@ -9,7 +9,6 @@ import type { GameViewProps } from '../index';
 import { RobotPic, RobotSide, lerpFrame, usePlayback } from './Robot';
 import { Robot3D, Stadium, loadStadium3D, type Fan } from './Stadium';
 import { CourseArt, PartArt } from './WorkshopArt';
-import './botched.css';
 
 type Get = ReturnType<typeof usePlayers>;
 const STAGE_NAME = { heat1: 'Heat 1', heat2: 'Heat 2', final: 'Final' } as const;

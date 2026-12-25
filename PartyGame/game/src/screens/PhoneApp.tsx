@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Character } from '../ui/character';
 import { useSavedLook, Wardrobe } from '../ui/Wardrobe';
 import { GAMES, GAME_BY_ID, timeLabel, roundsLabel } from '../../shared/games';
-import { ModeSwitch, NextUp, PickBadges, pickOf } from './HostApp';
+import { ModeSwitch, NextUp, PickBadges, pickOf } from '../ui/lobby';
 import { PackLogo } from '../ui/PackLogo';
 import { AccountPanel, GameStats, UnlockedBanner } from '../ui/GameStats';
 import { ACHIEVEMENTS } from '../../shared/achievements';
@@ -11,7 +11,7 @@ import type { Snapshot } from '../../shared/types';
 import { clearSession, getNet, lastName, loadSession, saveName, saveSession, serverUrl, useNet } from '../net';
 import { audioPrefs, playSfx, unlockAudio } from '../audio';
 import { Avatar, ErrorText, LookAtTV, Timer } from '../ui/common';
-import { CLIENT_GAMES } from '../games';
+import { useGame, useGameAhead } from '../games';
 import { ProfileForm } from '../games/whoknew/ProfileForm';
 import { GlobalOptions, SettingsPanel } from '../ui/settings';
 import { Backdrop, CountUp, FxLayer, phaseKey, sfxVisual, useSceneChange } from '../ui/fx';
@@ -197,12 +197,14 @@ function GotIt({ r }: { r: NonNullable<Snapshot['introReady']> }) {
 }
 
 function GamePhone({ snap }: { snap: Snapshot }) {
-  const G = CLIENT_GAMES[snap.gameId];
+  const Phone = useGame(snap.gameId, 'Phone');
   if (!snap.view || snap.view.phase === 'error') return <LookAtTV />;
-  return <G.Phone key={snap.gameSeq} snap={snap} view={snap.view} />;
+  if (!Phone) return <div className="look"><div className="dots" role="status" aria-label="Loading"><i /><i /><i /></div></div>;
+  return <Phone key={snap.gameSeq} snap={snap} view={snap.view} />;
 }
 
 function PhoneLobby({ snap }: { snap: Snapshot }) {
+  useGameAhead(snap.gameId, 'Phone');
   const you = snap.you!;
   const [picking, setPicking] = useState(false);
   const [profile, setProfile] = useState(false);

@@ -3,7 +3,6 @@ import { useEffect, useState } from 'react';
 import { Avatar, ChoiceList, ErrorText, LookAtTV, TextEntry, Waiting, usePlayers, useSend } from '../../ui/common';
 import { callout } from '../../ui/fx';
 import { BankAsk } from './Phone';
-import './shows.css';
 
 type Get = ReturnType<typeof usePlayers>;
 type Name = (id?: string) => string;

@@ -1,4 +1,5 @@
-// King of the Skill: question bank, answer matching and closeness scoring (shared by server and phones).
+// King of the Skill: question bank, answer matching and closeness scoring. Server only: importing this on a page would send every
+// phone the answers. Pages use kingskill-names.ts.
 import ancient from './king-of-the-skill/bank/ancient.json';
 import animals from './king-of-the-skill/bank/animals.json';
 import art from './king-of-the-skill/bank/art.json';
@@ -38,17 +39,7 @@ export type KQuestion =
 
 const FILES = [movies, tv, music, books, trends, games, childhood, food, art, culture, business, uspolitics, geography, ancient, medieval, modern, science, space, body, animals, plants, sports, language, math, transportation, tech] as unknown as { category: string; questions: KQuestion[] }[];
 
-export const CATEGORY_NAMES: Record<string, string> = {
-  movies: 'Movies', tv: 'TV', music: 'Music', books: 'Books', 'trends-2020s': '2020s Trends', games: 'Games', childhood: 'Childhood', food: 'Food & Drink',
-  art: 'Art & Design', culture: 'Culture', business: 'Business & Finance', 'us-politics': 'US Politics', geography: 'Geography', ancient: 'Ancient World & Myths',
-  medieval: 'Medieval & Renaissance', modern: 'Modern History', science: 'Science', space: 'Space', body: 'Human Body', animals: 'Animals', plants: 'Plants',
-  sports: 'Sports', language: 'Language', math: 'Math', transportation: 'Transportation', tech: 'Tech',
-};
-export const CATEGORY_ICONS: Record<string, string> = {
-  movies: '🎬', tv: '📺', music: '🎵', books: '📚', 'trends-2020s': '📱', games: '🎮', childhood: '🧸', food: '🍕', art: '🎨', culture: '🌍', business: '💼',
-  'us-politics': '🏛️', geography: '🗺️', ancient: '🏺', medieval: '🏰', modern: '📜', science: '🔬', space: '🚀', body: '🫀', animals: '🦁', plants: '🌿',
-  sports: '🏅', language: '🔤', math: '➗', transportation: '🚂', tech: '💻',
-};
+export { CATEGORY_NAMES } from './kingskill-names';
 
 export const BANK: Record<string, KQuestion[]> = Object.fromEntries(FILES.map((f) => [f.category, f.questions]));
 export const CATEGORIES = Object.keys(BANK);

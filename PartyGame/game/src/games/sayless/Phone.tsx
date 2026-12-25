@@ -4,7 +4,6 @@ import { useEffect, useMemo, useState } from 'react';
 import type { Bit } from '../../../shared/sayless-rules';
 import { ErrorText, LookAtTV, TextEntry, usePlayers, useSend } from '../../ui/common';
 import type { GameViewProps } from '../index';
-import './sayless.css';
 
 type Kind = 'open' | 'say' | 'compare' | 'guess' | 'finish';
 type Tpl = { id: string; text: string; kind: Kind; locked: string | null };

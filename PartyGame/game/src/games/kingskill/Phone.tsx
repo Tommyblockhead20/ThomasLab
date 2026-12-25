@@ -1,6 +1,6 @@
 // King of the Skill phone controller. Times every answer locally (ms since the question appeared).
 import { useEffect, useRef, useState } from 'react';
-import { CATEGORY_ICONS, CATEGORY_NAMES } from '../../../shared/kingskill-rules';
+import { CATEGORY_ICONS, CATEGORY_NAMES } from '../../../shared/kingskill-names';
 import { ErrorText, LookAtTV, NumberEntry, TextEntry, Waiting, useAtDeadline, usePlayers, useSend } from '../../ui/common';
 import type { GameViewProps } from '../index';
 import { WorldMap } from './WorldMap';

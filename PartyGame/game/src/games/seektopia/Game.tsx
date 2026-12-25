@@ -7,7 +7,6 @@ import type { Channel, Decision, HiderView, PublicCurse, PublicView, SeektopiaVi
 import type { GameViewProps } from '..';
 import { getNet } from '../../net';
 import { PhotoImage, PhotoPicker, SeekMap, SketchImage } from './Map';
-import './seektopia.css';
 
 const timestr = (seconds: number) => {
   const n = Math.max(0, Math.ceil(seconds));

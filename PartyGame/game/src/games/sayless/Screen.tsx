@@ -8,7 +8,6 @@ import { callout } from '../../ui/fx';
 import type { GameViewProps } from '../index';
 import { Bits, CAT_ICON } from './Phone';
 import { TalkShowStage, useTalkShow } from './TalkShow';
-import './sayless.css';
 
 type Get = ReturnType<typeof usePlayers>;
 interface Line { n: number; by: string; text: string; bits: Bit[] }
