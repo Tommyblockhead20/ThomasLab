@@ -4,7 +4,7 @@ import type { PlayerInfo } from '../../../shared/types';
 import { Avatar, Star, PlayerRow, Scoreboard, StandingsLine, usePlayers } from '../../ui/common';
 import { DrawingView } from '../../ui/drawing';
 import type { GameViewProps } from '../index';
-import { LineupStage, PlayerLineup, useLineup3D } from '../../ui/LineupStage';
+import { LineupStage, PlayerLineup, useFound, useLineup3D } from '../../ui/LineupStage';
 import { SuspectPortrait, traitPerson, type Traits } from './Portrait';
 
 const LOOK = { wall: '#35595f', stripe: '#cfd7c7', floor: '#172c32' };
@@ -18,7 +18,7 @@ type Get = (id: string) => PlayerInfo | undefined;
 export function SilentWitnessScreen({ snap, view }: GameViewProps) {
   const get = usePlayers(snap);
   const inGame = snap.players.filter((p) => p.inGame);
-  const v = view ?? {};
+  const v = view ?? {}, found = useFound(v.phase === 'accuseReveal');
   const suspects: Suspect[] = v.suspects ?? [];
   const roundChip = v.round ? `Round ${v.round} of ${v.rounds}` : '';
   let body;
@@ -162,11 +162,11 @@ export function SilentWitnessScreen({ snap, view }: GameViewProps) {
       const max = Math.max(1, ...Object.values(counts));
       body = (
         <div className="sw-stage">
-          <Header chip="The accusation" title={v.accused ? `The room accuses ${get(v.accused)?.name}` : ranked.length ? "It's a tie. Nobody is arrested." : 'Nobody voted.'} />
-          <PlayerLineup look={LOOK} height="44vh" players={inGame} guilty={v.accused ? [v.accused] : []} label={(p) => <b>{counts[p.id] ? `${counts[p.id]} vote${counts[p.id] === 1 ? '' : 's'}` : '–'}</b>} flat={
+          <Header chip="The accusation" title={!found ? 'The votes are in…' : v.accused ? `The room accuses ${get(v.accused)?.name}` : ranked.length ? "It's a tie. Nobody is arrested." : 'Nobody voted.'} />
+          <PlayerLineup look={LOOK} height="44vh" players={inGame} guilty={v.accused ? [v.accused] : []} label={(p) => <b>{!found ? '…' : counts[p.id] ? `${counts[p.id]} vote${counts[p.id] === 1 ? '' : 's'}` : '–'}</b>} flat={
           <div className="sw-bars">
             {ranked.map((p) => (
-              <div key={p.id} className={`sw-bar ${v.accused === p.id ? 'accused' : ''}`}>
+              <div key={p.id} className={`sw-bar ${found && v.accused === p.id ? 'accused' : ''}`}>
                 <Avatar p={p} size="sm" />
                 <div className="bar">
                   <div className="bar-fill" style={{ width: `${((counts[p.id] ?? 0) / max) * 100}%` }}>

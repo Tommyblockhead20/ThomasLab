@@ -2,7 +2,7 @@
 import { GAME_BY_ID } from '../../../shared/games';
 import { Avatar, Star, PlayerRow, Scoreboard, StandingsLine, usePlayers } from '../../ui/common';
 import { DrawingView } from '../../ui/drawing';
-import { PlayerLineup } from '../../ui/LineupStage';
+import { PlayerLineup, useFound } from '../../ui/LineupStage';
 import type { GameViewProps } from '../index';
 
 const LOOK = { wall: '#6b2c3e', stripe: '#e3b768', floor: '#331420' };
@@ -10,7 +10,7 @@ const LOOK = { wall: '#6b2c3e', stripe: '#e3b768', floor: '#331420' };
 export function SketchyAlibiScreen({ snap, view }: GameViewProps) {
   const get = usePlayers(snap);
   const inGame = snap.players.filter((p) => p.inGame);
-  const v = view ?? {};
+  const v = view ?? {}, found = useFound(v.phase === 'voteReveal');
   const cast: string[] = v.cast ?? [];
   const caseLabel = v.cases > 1 ? `Mystery ${v.caseNo} of ${v.cases}` : 'The mystery';
   let body;
@@ -157,13 +157,13 @@ export function SketchyAlibiScreen({ snap, view }: GameViewProps) {
       body = (
         <div className="sa-stage">
           <div className="sa-head">
-            <span className="sa-chip">{v.phase === 'runoff' ? 'Runoff vote' : v.tied?.length ? 'A tie!' : v.accused ? 'The accused' : 'No votes'}</span>
+            <span className="sa-chip">{v.phase === 'runoff' ? 'Runoff vote' : !found ? 'The votes are in…' : v.tied?.length ? 'A tie!' : v.accused ? 'The accused' : 'No votes'}</span>
             {v.phase === 'runoff' && <span className="hint">Pick one of the tied players. Still tied = nobody is arrested.</span>}
           </div>
-          <PlayerLineup look={LOOK} height="44vh" players={v.phase === 'runoff' ? ranked : inGame} guilty={v.phase !== 'runoff' && v.accused ? [v.accused] : []} label={(p) => <b>{counts[p.id] ? `${counts[p.id]} vote${counts[p.id] === 1 ? '' : 's'}` : '–'}</b>} flat={
+          <PlayerLineup look={LOOK} height="44vh" players={v.phase === 'runoff' ? ranked : inGame} guilty={v.phase !== 'runoff' && v.accused ? [v.accused] : []} label={(p) => <b>{v.phase === 'voteReveal' && !found ? '…' : counts[p.id] ? `${counts[p.id]} vote${counts[p.id] === 1 ? '' : 's'}` : '–'}</b>} flat={
           <div className="sa-bars">
             {ranked.map((p) => (
-              <div key={p.id} className={`sa-bar ${v.accused === p.id ? 'accused' : ''} ${v.tied?.includes(p.id) ? 'tied' : ''}`}>
+              <div key={p.id} className={`sa-bar ${found && v.accused === p.id ? 'accused' : ''} ${v.tied?.includes(p.id) ? 'tied' : ''}`}>
                 <Avatar p={p} size="sm" />
                 <div className="bar">
                   <div className="bar-fill" style={{ width: `${((counts[p.id] ?? 0) / max) * 100}%` }}>

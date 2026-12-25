@@ -20,7 +20,7 @@ import { botDumb, botWeighted } from '../framework/bots';
 import { nextBotStrokes } from '../framework/bot-doodles';
 import type { Rng } from '../../shared/rng';
 import { ACHIEVEMENT_TARGETS, type EarnedAchievement } from '../../shared/achievements';
-import { BaseGame, GameError, assignRoles, tally, type GameContext, type GameModule } from '../framework/game';
+import { BaseGame, FOUND_MS, GameError, assignRoles, tally, type GameContext, type GameModule } from '../framework/game';
 import { EVENTS, FIRST_PROMPT, MURDERER_FIRST_PROMPT, SECOND_PROMPTS, type AlibiEvent } from './alibi-content';
 
 const BRIEF_TIME = 20;
@@ -262,12 +262,12 @@ export class SketchyAlibi extends BaseGame {
     const r = voteResult(this.cur.votes.values());
     this.cur.tied = r.tied;
     this.cur.accused = r.top;
-    if (!r.top && !r.tied.length) {
-      this.cur.how = 'Nobody voted, so the trail went cold.';
-      this.ctx.narrate('Nobody voted!', true);
-    } else if (r.tied.length) this.ctx.narrate(`A tie between ${r.tied.map((id) => this.ctx.name(id)).join(' and ')}. Runoff!`, true);
-    else this.ctx.narrate(`The room accuses ${this.ctx.name(r.top!)}.`, true);
+    if (!r.top && !r.tied.length) this.cur.how = 'Nobody voted, so the trail went cold.';
+    this.ctx.narrate('The votes are in.', true);
     this.ctx.sfx('drum');
+    // The TV's spotlight takes its time finding them, so the name waits for it.
+    const said = r.top ? `The room accuses ${this.ctx.name(r.top)}.` : r.tied.length ? `A tie between ${r.tied.map((id) => this.ctx.name(id)).join(' and ')}. Runoff!` : 'Nobody voted!';
+    this.ctx.after(FOUND_MS, () => { if (this.phase === 'voteReveal') this.ctx.narrate(said); });
     this.go('voteReveal', 8, () => (this.cur.tied.length ? this.startRunoff() : this.judge()), { fixed: true });
   }
 

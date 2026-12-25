@@ -477,7 +477,12 @@ export class Room {
       }
     }
     this.startedAt = 0;
-    this.sfx('win');
+    // The podium comes up third, second, first: the fanfare is the winner's.
+    const shown = this.results;
+    if (standings.filter((s) => s.rank > 0).length > 1) {
+      this.sfx('drum');
+      this.scheduler.after(2300, () => { if (this.stage === 'results' && this.results === shown) this.sfx('win'); });
+    } else this.sfx('win');
     this.publish();
   }
 

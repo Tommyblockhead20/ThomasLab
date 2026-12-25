@@ -1224,8 +1224,8 @@ export class WhoKnew extends BaseGame {
   }
   private afterRound(): void {
     if (this.round >= ROUNDS) {
-      const want = this.ctx.settings.finale;
-      if (want === 'off' || want === false || this.ctx.ids().length < 3) return this.end();
+      // With no finale to come, a last scoreboard would only give the podium away.
+      if (!this.willFinish() || this.ctx.ids().length < 3) return this.end();
       this.ctx.narrate('That’s the last question. But there’s still the finale!');
       return this.go('scores', 8, () => this.startFinale(), { fixed: true });
     }

@@ -130,9 +130,7 @@ export function PhoneRoom({ snap, connected }: { snap: Snapshot; connected: bool
             +10s
           </button>
         )}
-        <span className="phone-score">
-          <CountUp value={you.score} />{snap.stage !== 'playing' && ' pts'}
-        </span>
+        <PhoneScore value={you.score} game={`${snap.gameSeq}`} hold={/^(accuse|vote)Reveal$/.test(snap.view?.phase ?? '') ? 2100 : 0} suffix={snap.stage !== 'playing' ? ' pts' : ''} />
         {snap.canHost && snap.stage !== 'lobby' && (
           <button className="menu-btn" onClick={() => setMenu(!menu)} aria-label="Host menu">
             ☰
@@ -160,6 +158,29 @@ export function PhoneRoom({ snap, connected }: { snap: Snapshot; connected: bool
         )}
       </main>
     </div>
+  );
+}
+
+/** Your score, with what you just won floating off it. `hold`: milliseconds to keep it quiet, while the TV builds up to a reveal. */
+function PhoneScore({ value, game, hold, suffix }: { value: number; game: string; hold: number; suffix: string }) {
+  const was = useRef({ value, game });
+  const [shown, setShown] = useState(value), [gain, setGain] = useState({ by: 0, n: 0 });
+  useEffect(() => {
+    const go = () => {
+      const by = was.current.game === game ? Math.round(value - was.current.value) : 0;
+      was.current = { value, game };
+      setShown(value);
+      if (by) setGain((g) => ({ by, n: g.n + 1 }));
+    };
+    if (!hold || was.current.value === value) return go();
+    const t = setTimeout(go, hold);
+    return () => clearTimeout(t);
+  }, [value, game, hold]);
+  return (
+    <span className="phone-score">
+      <CountUp value={shown} />{suffix}
+      {gain.n > 0 && <em key={gain.n} className={`phone-gain ${gain.by < 0 ? 'loss' : ''}`} aria-hidden>{gain.by > 0 ? '+' : '−'}{Math.abs(gain.by).toLocaleString()}</em>}
+    </span>
   );
 }
 

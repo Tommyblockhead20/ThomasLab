@@ -14,7 +14,7 @@ const KIND: Record<string, string> = { draw: 'Draw', write: 'Describe' };
 export function ChainScreen({ snap, view }: GameViewProps) {
   const get = usePlayers(snap);
   const inGame = snap.players.filter((p) => p.inGame);
-  const v = view ?? {};
+  const v = view ?? {}, found = useFound(v.phase === 'accuseReveal');
   let body;
   switch (v.phase) {
     case 'intro':
@@ -61,7 +61,7 @@ export function ChainScreen({ snap, view }: GameViewProps) {
       body = (
         <div className="cc-stage">
           <div className="cc-head">
-            <span className="cc-chip">{v.phase === 'accuse' ? 'Silent accusation. No talking!' : v.goodWon ? 'Solved!' : 'Not enough good votes'}</span>
+            <span className="cc-chip">{v.phase === 'accuse' ? 'Silent accusation. No talking!' : !found ? 'The votes are in…' : v.goodWon ? 'Solved!' : 'Not enough good votes'}</span>
             {v.phase === 'accuse' && <span className="hint">Vote on your phone.</span>}
           </div>
           <Lineup suspects={v.suspects} culprit={v.phase === 'accuseReveal' ? v.culprit : null} counts={v.counts} />
@@ -147,8 +147,8 @@ export function ChainScreen({ snap, view }: GameViewProps) {
             <span className="cc-chip">{v.phase === 'runoff' ? `Runoff: pick ${v.slots} of the tied players` : v.tied.length ? 'A tie!' : 'The accused'}</span>
           </div>
           <div className="cc-bars">
-            {ranked.map((p) => (
-              <div key={p.id} className={`cc-bar ${v.accused.includes(p.id) ? 'accused' : ''} ${v.tied.includes(p.id) ? 'tied' : ''}`}>
+            {ranked.map((p, i) => (
+              <div key={p.id} style={{ '--at': `${(ranked.length - 1 - i) * 0.18}s` } as React.CSSProperties} className={`cc-bar ${v.accused.includes(p.id) ? 'accused' : ''} ${v.tied.includes(p.id) ? 'tied' : ''}`}>
                 <Avatar p={p} size="sm" />
                 <div className="bar">
                   <div className="bar-fill" style={{ width: `${((v.counts[p.id] ?? 0) / max) * 100}%` }}>
@@ -225,14 +225,14 @@ export function SuspectCard({ s, big = false, mark }: { s: any; big?: boolean; m
 }
 
 function Lineup({ suspects, culprit, counts }: { suspects: any[]; culprit: number | null; counts?: number[] }) {
-  const solid = useLineup3D(), found = useFound(culprit !== null), known = solid ? found : culprit !== null;
+  const solid = useLineup3D(), known = useFound(culprit !== null);
   return (<>
     <LineupStage look={LOOK} height="33vh" row={suspects.map((s) => ({ id: String(s.i), suspect: suspectOf(s), state: culprit === s.i ? 'guilty' : 'in' }))} />
     <div className={`cc-lineup ${solid ? 'solid' : ''}`} style={solid ? { gridTemplateColumns: `repeat(${suspects.length}, minmax(0, 1fr))` } : undefined}>
       {suspects.map((s) => (
         <div key={s.i} className="cc-lineup-item">
           <SuspectCard s={s} mark={!known ? '' : culprit === s.i ? 'guilty' : 'cleared'} />
-          {counts && <span className="cc-votes">{counts[s.i]} {counts[s.i] === 1 ? 'vote' : 'votes'}</span>}
+          {counts && <span className="cc-votes">{known ? `${counts[s.i]} ${counts[s.i] === 1 ? 'vote' : 'votes'}` : '…'}</span>}
         </div>
       ))}
     </div>

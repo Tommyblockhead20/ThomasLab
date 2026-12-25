@@ -26,7 +26,7 @@ import { nextBotStrokes } from '../framework/bot-doodles';
 import { botDumb, botGood } from '../framework/bots';
 import { cleanText } from '../../shared/text';
 import type { Rng } from '../../shared/rng';
-import { BaseGame, GameError, assignRoles, tally, type GameContext, type GameModule } from '../framework/game';
+import { BaseGame, FOUND_MS, GameError, assignRoles, tally, type GameContext, type GameModule } from '../framework/game';
 import { CATEGORIES, CATEGORY_BY_KEY, CRIMES, SUSPECT_NAMES, narrowCategory, type AttrCategory } from './chain-content';
 
 export type ChainRole = 'murderer' | 'accomplice' | 'detective';
@@ -418,13 +418,14 @@ export class ChainOfCustody extends BaseGame {
     // Spotting the culprit is worth more the fewer teammates did: 300, +100 for each good player who missed.
     for (const id of right) this.award(id, 300 + 100 * (good.length - right.length));
     const name = this.suspects[this.culprit].name;
-    if (this.goodWonAccuse) {
-      this.ctx.narrate(`Most of the good team picked ${name}, and that's right! Case closed.`, true);
-      this.ctx.sfx('win');
-    } else {
-      this.ctx.narrate(`The ${this.villain} was ${name}. Not enough of the good team saw it.${this.ctx.settings.secondChance === false ? '' : ' Someone bent the evidence. Time to find out who.'}`, true);
-      this.ctx.sfx('buzz');
-    }
+    this.ctx.narrate('The votes are in.', true);
+    this.ctx.sfx('drum');
+    // The TV's spotlight takes its time finding them, so the name waits for it.
+    this.ctx.after(FOUND_MS, () => {
+      if (this.phase !== 'accuseReveal') return;
+      this.ctx.sfx(this.goodWonAccuse ? 'win' : 'buzz');
+      this.ctx.narrate(this.goodWonAccuse ? `Most of the good team picked ${name}, and that's right! Case closed.` : `The ${this.villain} was ${name}. Not enough of the good team saw it.${this.ctx.settings.secondChance === false ? '' : ' Someone bent the evidence. Time to find out who.'}`);
+    });
     this.go('accuseReveal', 10, () => this.afterAccuse(), { fixed: true });
   }
 

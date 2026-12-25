@@ -45,11 +45,11 @@ export function shake(strength: 'soft' | 'hard' = 'soft') {
 export type CalloutTone = 'gold' | 'hot' | 'cool';
 let calloutBusyUntil = 0;
 let lastCallout = { text: '', at: 0 };
-export function callout(text: string, opts: { sub?: string; tone?: CalloutTone; burst?: BurstKind } = {}) {
+export function callout(text: string, opts: { sub?: string; tone?: CalloutTone; burst?: BurstKind; /** Milliseconds to hold it back, for something on screen that has to land first. */ after?: number } = {}) {
   const now = Date.now();
   if (lastCallout.text === text && now - lastCallout.at < 6000) return;
   lastCallout = { text, at: now };
-  const wait = Math.max(0, calloutBusyUntil - now);
+  const wait = Math.max(opts.after ?? 0, calloutBusyUntil - now);
   calloutBusyUntil = now + wait + 2300;
   setTimeout(() => {
     const d = document.createElement('div');
@@ -64,7 +64,7 @@ export function callout(text: string, opts: { sub?: string; tone?: CalloutTone; 
       d.appendChild(sm);
     }
     document.body.appendChild(d);
-    if (opts.burst) burst(opts.burst, { count: 70 } as BurstOpts);
+    if (opts.burst) burst(opts.burst, { n: 70 });
     setTimeout(() => d.remove(), 2200);
   }, wait);
 }
@@ -283,32 +283,38 @@ export function phaseKey(view: any): string {
 
 // ---------------------------------------------------------------- numbers and lists
 
-/** A number that counts up (or down) to its new value. */
-export function CountUp({ value, ms = 900, format = (n: number) => Math.round(n).toLocaleString() }: { value: number; ms?: number; format?: (n: number) => string }) {
-  const [shown, setShown] = useState(value);
-  const from = useRef(value);
+/** A number that counts up (or down) to its new value. `from`: count to the first value too, from here. `wait`: milliseconds before it starts. */
+export function CountUp({ value, from: first, wait = 0, ms = 900, format = (n: number) => Math.round(n).toLocaleString() }: { value: number; from?: number; wait?: number; ms?: number; format?: (n: number) => string }) {
+  const [shown, setShown] = useState(first ?? value);
+  const from = useRef(first ?? value);
   const [bump, setBump] = useState(0);
   useEffect(() => {
     const a = from.current,
       b = value;
     if (a === b) return;
-    from.current = b;
     if (reduced()) {
+      from.current = b;
       setShown(b);
       return;
     }
-    setBump((x) => x + 1);
-    const t0 = performance.now();
     let raf = 0;
-    const step = (t: number) => {
-      const k = Math.min(1, (t - t0) / ms);
-      const e = 1 - Math.pow(1 - k, 3);
-      setShown(a + (b - a) * e);
-      if (k < 1) raf = requestAnimationFrame(step);
+    const start = window.setTimeout(() => {
+      setBump((x) => x + 1);
+      const t0 = performance.now();
+      const step = (t: number) => {
+        const k = Math.max(0, Math.min(1, (t - t0) / ms));
+        const e = 1 - Math.pow(1 - k, 3);
+        from.current = k < 1 ? a + (b - a) * e : b;
+        setShown(from.current);
+        if (k < 1) raf = requestAnimationFrame(step);
+      };
+      raf = requestAnimationFrame(step);
+    }, wait);
+    return () => {
+      clearTimeout(start);
+      cancelAnimationFrame(raf);
     };
-    raf = requestAnimationFrame(step);
-    return () => cancelAnimationFrame(raf);
-  }, [value, ms]);
+  }, [value, ms, wait]);
   return (
     <span className={`countup ${bump ? 'bump' : ''}`} key={bump}>
       {format(shown)}
@@ -325,15 +331,19 @@ export function useFlip(ref: React.RefObject<HTMLElement | null>, dep: unknown) 
     const items = Array.from(el.querySelectorAll<HTMLElement>('[data-flip]'));
     // Measured from the list itself, so the page resizing around it doesn't send every row sliding.
     const next = new Map<string, DOMRect>(), from = el.getBoundingClientRect();
+    // On a screen shrunk to fit, what we measure is already shrunk but what we set isn't.
+    const zoom = (el as { currentCSSZoom?: number }).currentCSSZoom || 1;
     for (const it of items) {
       const k = it.dataset.flip!;
       const at = it.getBoundingClientRect(), r = new DOMRect(at.x - from.x, at.y - from.y, at.width, at.height);
       next.set(k, r);
       const prev = last.current.get(k);
       if (prev && !reduced()) {
-        const dy = prev.top - r.top,
-          dx = prev.left - r.left;
-        if (Math.abs(dy) > 2 || Math.abs(dx) > 2) it.animate([{ transform: `translate(${dx}px,${dy}px)` }, { transform: 'none' }], { duration: 700, easing: 'cubic-bezier(.2,.9,.25,1.2)' });
+        const dy = (prev.top - r.top) / zoom,
+          dx = (prev.left - r.left) / zoom;
+        // Whoever is climbing passes in front of whoever is dropping.
+        const up = dy > 0 || (dy === 0 && dx > 0) || dx > 2, lift = up ? { zIndex: 2, scale: 1.04 } : { zIndex: 1, scale: 0.98 };
+        if (Math.abs(dy) > 2 || Math.abs(dx) > 2) it.animate([{ transform: `translate(${dx}px,${dy}px)`, scale: 1, zIndex: lift.zIndex }, { scale: lift.scale, zIndex: lift.zIndex, offset: 0.4 }, { transform: 'none', scale: 1, zIndex: lift.zIndex }], { duration: 800, easing: 'cubic-bezier(.3,.8,.3,1.05)' });
       }
     }
     last.current = next;

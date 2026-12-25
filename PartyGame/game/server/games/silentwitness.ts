@@ -23,7 +23,7 @@ import { nextBotStrokes } from '../framework/bot-doodles';
 import { botDumb, botGood } from '../framework/bots';
 import type { Rng } from '../../shared/rng';
 import { ACHIEVEMENT_TARGETS } from '../../shared/achievements';
-import { BaseGame, GameError, assignRoles, tally, type GameContext, type GameModule } from '../framework/game';
+import { BaseGame, FOUND_MS, GameError, assignRoles, tally, type GameContext, type GameModule } from '../framework/game';
 import { CATS, CAT_KEYS, CRIMES, valueOf, type TraitCat, type Traits } from './witness-content';
 
 const BRIEF_TIME = 25;
@@ -306,11 +306,11 @@ export class SilentWitness extends BaseGame {
     const lead = t.length ? t.filter((x) => x.count === t[0].count) : [];
     this.accused = lead.length === 1 ? lead[0].option : null;
     this.caught = this.accused === this.murderer;
-    this.ctx.narrate(
-      !t.length ? 'Nobody voted!' : !this.accused ? "It's a tie, so nobody is arrested." : `The room accuses ${this.ctx.name(this.accused)}.`,
-      true,
-    );
+    this.ctx.narrate('The votes are in.', true);
     this.ctx.sfx('drum');
+    // The TV's spotlight takes its time finding them, so the name waits for it.
+    const said = !t.length ? 'Nobody voted!' : !this.accused ? "It's a tie, so nobody is arrested." : `The room accuses ${this.ctx.name(this.accused)}.`;
+    this.ctx.after(FOUND_MS, () => { if (this.phase === 'accuseReveal') this.ctx.narrate(said); });
     this.go('accuseReveal', 8, () => (this.caught ? this.startLastChance() : this.verdict()), { fixed: true });
   }
 

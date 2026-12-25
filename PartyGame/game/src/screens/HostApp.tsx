@@ -8,7 +8,7 @@ import type { Snapshot } from '../../shared/types';
 import { clearHost, getNet, loadHost, saveHost, useNet } from '../net';
 import { NARRATOR_NAME, audioPrefs, narrate, onCaption, playSfx, skipNarration, unlockAudio } from '../audio';
 import { Character } from '../ui/character';
-import { Avatar, Modal, Presenter, ResultsView, Timer } from '../ui/common';
+import { Avatar, BOARD_SETTLE, Modal, Presenter, ResultsView, Timer } from '../ui/common';
 import { CLIENT_GAMES } from '../games';
 import { TIPS } from '../../shared/tips';
 import { BotOptions, GroupProfile, PlayOptions, SettingsPanel, hasBotOptions } from '../ui/settings';
@@ -147,9 +147,33 @@ export function HostApp() {
         <Finished snap={snap} />
       )}
       {snap.stage !== 'lobby' && <HostBar snap={snap} />}
+      <Curtain snap={snap} />
       {/* During a game it is in the pause menu. */}
       {snap.stage !== 'playing' && <SettingsFab snap={snap} />}
       {snap.dev && <DevPanel snap={snap} />}
+    </div>
+  );
+}
+
+/** Opens on the first screen of every game, in that game's colours. What's behind it holds still until then. */
+function Curtain({ snap }: { snap: Snapshot }) {
+  const [at, setAt] = useState<'shut' | 'open' | null>(null), was = useRef<string | null>(null);
+  const game = snap.stage === 'playing' ? String(snap.gameSeq) : '', meta = GAME_BY_ID[snap.gameId];
+  useLayoutEffect(() => {
+    const old = was.current;
+    was.current = game;
+    // Not when the TV is reloaded in the middle of a game.
+    if (old === null || old === game) return;
+    if (!game || document.documentElement.classList.contains('calm')) return setAt(null);
+    setAt('shut');
+    const open = setTimeout(() => setAt('open'), 900), gone = setTimeout(() => setAt(null), 1800);
+    return () => { clearTimeout(open); clearTimeout(gone); };
+  }, [game]);
+  if (!at) return null;
+  return (
+    <div className={`curtain ${at}`} aria-hidden>
+      <i /><i />
+      <div className="curtain-sign"><span>{meta.icon}</span><b>{meta.title}</b></div>
     </div>
   );
 }
@@ -420,8 +444,10 @@ function useStandingsCallouts(snap: Snapshot) {
     // Overlays are for the rare, earned moments only. Ties, runaways and ordinary lead changes are told by the
     // scoreboard title itself (useScoresTitle), so a scores screen never gets an overlay on top of its headline.
     let fired = true;
-    if (now.leader && now.leader !== was.leader && now.leader === wasLast && ps.length >= 3) callout('LAST TO FIRST', { sub: top.name, tone: 'hot', burst: 'confetti' });
-    else if (now.leader && was.leader && now.leader !== was.leader && snap.view?.phase !== 'scores') callout('NEW LEADER', { sub: top.name, tone: 'gold', burst: 'sparkle' });
+    // On a screen with a scoreboard, let its rows change places first.
+    const after = document.querySelector('.scoreboard') ? BOARD_SETTLE + 900 : 0;
+    if (now.leader && now.leader !== was.leader && now.leader === wasLast && ps.length >= 3) callout('LAST TO FIRST', { sub: top.name, tone: 'hot', burst: 'confetti', after });
+    else if (now.leader && was.leader && now.leader !== was.leader && snap.view?.phase !== 'scores') callout('NEW LEADER', { sub: top.name, tone: 'gold', burst: 'sparkle', after });
     else fired = false;
     if (fired) quietUntil.current = Date.now() + 45000;
   }, [key, snap.stage]);

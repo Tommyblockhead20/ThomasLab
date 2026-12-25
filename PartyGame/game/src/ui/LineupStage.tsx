@@ -81,7 +81,7 @@ export function PlayerLineup({ players, guilty = [], look, height = '34vh', mood
 }
 /** Whether the 3D lineup will be drawn, for screens that lay themselves out differently around it. */
 export const useLineup3D = () => !!useKit();
-/** True once the spotlight has had time to find whoever it is after. `on`: a reveal is running. */
+/** True once the spotlight has had time to find whoever it is after. `on`: a reveal is running. Without 3D it is a plain drum roll. */
 export function useFound(on: boolean, wait = 1900) {
   const [found, setFound] = useState(false);
   useEffect(() => {

@@ -320,26 +320,66 @@ export function TextEntry({ onSubmit, placeholder, max = 60, busy, label = 'Send
   );
 }
 
+/** A scoreboard's beats, in milliseconds: where everyone stood, then the points land, then the rows change places. */
+export const BOARD_COUNT = 800, BOARD_SETTLE = 2300;
+/** 0, 1 or 2: how far through those beats a screen is. Straight to the end in calm mode. */
+function useBoardBeat() {
+  const calm = document.documentElement.classList.contains('calm');
+  const [beat, setBeat] = useState(calm ? 2 : 0);
+  useEffect(() => {
+    if (calm) return;
+    const a = setTimeout(() => setBeat(1), BOARD_COUNT), b = setTimeout(() => setBeat(2), BOARD_SETTLE);
+    return () => { clearTimeout(a); clearTimeout(b); };
+  }, []);
+  return beat;
+}
+/** The scores the last scoreboard of this game ended on, so the next one can start from them. */
+const lastBoard = { game: '', scores: new Map<string, number>() };
+
 export function Scoreboard({ snap, deltas }: { snap: Snapshot; deltas?: Record<string, number> }) {
-  const ps = snap.players.filter((p) => p.inGame).slice().sort((a, b) => b.score - a.score);
-  const ref = useRef<HTMLOListElement>(null);
-  useFlip(ref, ps.map((p) => p.id).join());
+  const all = snap.players.filter((p) => p.inGame), game = `${snap.code}:${snap.gameSeq}`;
+  const [start] = useState(() => {
+    const known = lastBoard.game === game;
+    return { known: known || !!deltas, was: new Map(all.map((p) => [p.id, deltas ? p.score - (deltas[p.id] ?? 0) : known ? lastBoard.scores.get(p.id) ?? p.score : 0])) };
+  });
+  const before = (p: PlayerInfo) => start.was.get(p.id) ?? p.score;
+  const beat = useBoardBeat(), standing = beat === 2 ? (p: PlayerInfo) => p.score : before;
+  const ps = all.slice().sort((a, b) => standing(b) - standing(a)), order = ps.map((p) => p.id).join();
+  const rank = (p: PlayerInfo, by: (p: PlayerInfo) => number) => 1 + all.filter((o) => by(o) > by(p)).length;
+  // Nobody has climbed anywhere when everyone was level.
+  const ranked = start.known && all.some((p) => before(p) !== before(all[0]));
+  const ref = useRef<HTMLOListElement>(null), first = useRef(order);
+  useFlip(ref, order);
+  useEffect(() => {
+    if (first.current === order) return;
+    first.current = order;
+    playSfx('swoosh');
+  }, [order]);
+  const scores = all.map((p) => `${p.id}=${p.score}`).join();
+  useEffect(() => { lastBoard.game = game; lastBoard.scores = new Map(all.map((p) => [p.id, p.score])); }, [game, scores]);
   return (
-    <ol className={`scoreboard ${ps.length > 5 ? 'two' : ''}`} ref={ref} style={{ '--rows': Math.ceil(ps.length / 2) } as React.CSSProperties}>
-      {ps.map((p, i) => (
-        <li key={p.id} data-flip={p.id} className={p.score === ps[0].score && p.score > 0 ? 'lead' : ''} style={{ animationDelay: `${i * 60}ms` }}>
-          <span className="sb-rank">{1 + ps.filter((o) => o.score > p.score).length}</span>
-          <Avatar p={p} size="sm" showName={false} />
-          <span className="sb-name">{p.name}</span>
-          {deltas?.[p.id] ? <span className="sb-delta">+{Math.round(deltas[p.id])}</span> : null}
-          <span className="sb-score">
-            <CountUp value={p.score} ms={1400} />
-          </span>
-        </li>
-      ))}
+    <ol className={`scoreboard beat${beat} ${ps.length > 5 ? 'two' : ''}`} ref={ref} style={{ '--rows': Math.ceil(ps.length / 2) } as React.CSSProperties}>
+      {ps.map((p, i) => {
+        const gain = Math.round(p.score - before(p)), climbed = ranked && beat === 2 ? rank(p, before) - rank(p, standing) : 0;
+        return (
+          <li key={p.id} data-flip={p.id} className={`${standing(p) === standing(ps[0]) && standing(p) > 0 ? 'lead' : ''} ${climbed > 0 ? 'climbed' : ''}`} style={{ animationDelay: `${i * 60}ms` }}>
+            {climbed !== 0 && <em className={`sb-move ${climbed > 0 ? 'up' : 'down'}`} aria-label={`${climbed > 0 ? 'up' : 'down'} ${Math.abs(climbed)}`}>{climbed > 0 ? '▲' : '▼'}{Math.abs(climbed)}</em>}
+            <span className="sb-rank">{rank(p, standing)}</span>
+            <Avatar p={p} size="sm" showName={false} />
+            <span className="sb-name">{p.name}</span>
+            {start.known && gain !== 0 ? <span className={`sb-delta ${gain < 0 ? 'loss' : ''}`}>{gain > 0 ? '+' : '−'}{Math.abs(gain).toLocaleString()}</span> : null}
+            <span className="sb-score">
+              <CountUp value={beat ? p.score : before(p)} ms={1300} />
+            </span>
+          </li>
+        );
+      })}
     </ol>
   );
 }
+
+/** When each step of the podium comes up, by place: third, second, then the winner. The 3D one (three/party.ts) keeps the same time. */
+const PODIUM_AT = [0, 2300, 1200, 300];
 
 export function ResultsView({ snap, results }: { snap: Snapshot; results: Results }) {
   const get = usePlayers(snap);
@@ -350,12 +390,12 @@ export function ResultsView({ snap, results }: { snap: Snapshot; results: Result
   const flatPodium = (
     <div className="podium">
     {podium.map((s, i) => (
-      <div key={s.id} className={`podium-step p${s.rank}`} style={{ animationDelay: `${(2 - i) * 300}ms` }}>
+      <div key={s.id} className={`podium-step p${s.rank}`} style={{ animationDelay: `${PODIUM_AT[s.rank]}ms` }}>
         {s.rank === 1 && <div className="crown" aria-hidden>👑</div>}
         <Character p={get(s.id)} size={i === 0 ? 190 : 160} mood={s.rank === 1 ? 'cheer' : 'idle'} />
         <div className="avatar-name">{get(s.id)?.name}</div>
         <div className="podium-score">
-          <CountUp value={s.score} ms={1800} />
+          <CountUp value={s.score} from={0} wait={PODIUM_AT[s.rank] + 300} ms={1500} />
         </div>
         <div className="podium-block">{s.rank}</div>
       </div>
@@ -363,21 +403,21 @@ export function ResultsView({ snap, results }: { snap: Snapshot; results: Result
   </div>
   );
   return (
-    <div className="results">
+    <div className={`results ${podium.length > 1 ? 'ranked' : ''}`}>
       <div className="results-rays" aria-hidden />
-      <h1 className="results-title">{meta.title}: final results</h1>
+      <h1 className="results-title">{meta.title}{/[?!]$/.test(meta.title) ? ' Final' : ': final'} results</h1>
       {results.verdict && <div className="verdict">{results.verdict}</div>}
       <p className="results-headline">{results.headline}</p>
       {podium.length > 0 && (
         <PartyStage mode="podium" accent={meta.palette.accent} flat={flatPodium} guests={ranked.flatMap((s) => { const p = get(s.id); return p ? [{ p, rank: s.rank }] : []; })} label={(p) => {
           const s = ranked.find((x) => x.id === p.id)!;
-          return <><div className="avatar-name" style={{ '--pc': p.color } as React.CSSProperties}>{p.name}</div>{s.rank <= 3 && <div className="podium-score"><CountUp value={s.score} ms={1800} /></div>}</>;
+          return <><div className="avatar-name" style={{ '--pc': p.color } as React.CSSProperties}>{p.name}</div>{s.rank <= 3 && <div className="podium-score"><CountUp value={s.score} from={0} wait={PODIUM_AT[s.rank] + 300} ms={1500} /></div>}</>;
         }} />
       )}
       {below.length > 0 && (
         <ol className="rest">
-          {below.map((s) => (
-            <li key={s.id}>
+          {below.map((s, i) => (
+            <li key={s.id} style={{ animationDelay: `${200 + i * 70}ms` }}>
               <b>{s.rank}.</b> {get(s.id)?.name}: {s.score.toLocaleString()}
             </li>
           ))}
@@ -386,7 +426,7 @@ export function ResultsView({ snap, results }: { snap: Snapshot; results: Result
       {results.awards.length > 0 && (
         <div className="awards">
           {results.awards.map((a, i) => (
-            <div className="award" key={i} style={{ animationDelay: `${800 + i * 250}ms` }}>
+            <div className="award" key={i} style={{ animationDelay: `${(podium.length > 1 ? 3300 : 800) + i * 250}ms` }}>
               <div className="award-icon">{a.icon ?? '🏅'}</div>
               <div>
                 <b>{a.title}</b>
@@ -405,7 +445,7 @@ export function ResultsView({ snap, results }: { snap: Snapshot; results: Result
             // Everyone gets Warm-Up on their first night, and the server can't tell which pack ones a guest already has: phones only.
             if (!def || def.id === 'pk_first_game' || (u.note === 'guest' && def.game === 'pack')) return null;
             return (
-              <div className="award ach-tv-card" key={`${u.playerId}-${u.achievementId}`} style={{ animationDelay: `${1000 + i * 220}ms` }}>
+              <div className="award ach-tv-card" key={`${u.playerId}-${u.achievementId}`} style={{ animationDelay: `${(podium.length > 1 ? 3600 : 1000) + i * 220}ms` }}>
                 <div className="award-icon">{def.icon}</div>
                 <div>
                   <b>🏆 {def.title}</b>
@@ -565,6 +605,12 @@ export function useScoresTitle(snap: Snapshot, round: number, rounds: number, de
     lastLeader.id = tieAtTop ? null : top?.id ?? null;
   }
   return title.current!;
+}
+
+/** The headline over a between-rounds scoreboard. It waits for the rows to settle, or it would give the new leader away. */
+export function ScoresTitle(p: { snap: Snapshot; round: number; rounds: number; deltas?: Record<string, number> }) {
+  const news = useScoresTitle(p.snap, p.round, p.rounds, p.deltas), plain = `After round ${p.round} of ${p.rounds}`, on = useBoardBeat() === 2;
+  return <h1 key={on ? 'news' : 'plain'} className={`screen-title ${on && news !== plain ? 'scores-news' : ''}`}>{on ? news : plain}</h1>;
 }
 
 /** One situational standings line ("Mia takes the lead · case 2 of 3") for screens whose headline is already taken. */

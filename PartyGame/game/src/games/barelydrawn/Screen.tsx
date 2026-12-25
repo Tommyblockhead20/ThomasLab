@@ -2,7 +2,7 @@
 import { GAME_BY_ID } from '../../../shared/games';
 import { useEffect, useState } from 'react';
 import { playSfx } from '../../audio';
-import { Avatar, PlayerRow, Scoreboard, usePlayers, useScoresTitle } from '../../ui/common';
+import { Avatar, PlayerRow, Scoreboard, ScoresTitle, usePlayers } from '../../ui/common';
 import { DrawingView } from '../../ui/drawing';
 import type { GameViewProps } from '../index';
 
@@ -450,6 +450,3 @@ function WrongGuesses({ guesses, approved = [], get }: { guesses: Record<string,
   );
 }
 
-function ScoresTitle({ snap, round, rounds, deltas }: { snap: GameViewProps['snap']; round: number; rounds: number; deltas?: Record<string, number> }) {
-  return <h1 className="screen-title">{useScoresTitle(snap, round, rounds, deltas)}</h1>;
-}

@@ -7,6 +7,9 @@ import type { PlaytestContext } from './playtest';
 /** A user-facing rejection. Its message is shown to the player. */
 export class GameError extends Error {}
 
+/** How long the TV's spotlight hunts along a lineup before it finds the accused (HUNT in src/ui/three/lineup.ts). Say nothing that gives it away before then. */
+export const FOUND_MS = 2000;
+
 export interface FinishInfo {
   headline: string;
   awards: Award[];

@@ -1,7 +1,7 @@
 // Who Knew? presentation screen.
 import { useEffect } from 'react';
 import { GAME_BY_ID } from '../../../shared/games';
-import { Avatar, PlayerRow, Scoreboard, usePlayers, useScoresTitle } from '../../ui/common';
+import { Avatar, PlayerRow, Scoreboard, ScoresTitle, usePlayers } from '../../ui/common';
 import { callout } from '../../ui/fx';
 import type { GameViewProps } from '../index';
 import { BetTable } from './Bets';
@@ -345,8 +345,4 @@ function TeamMeter({ total, max, gain, both }: { total: number; max: number; gai
       <div className="wk-team-pct">{pct}% of the best possible</div>
     </div>
   );
-}
-
-function ScoresTitle({ snap, round, rounds, deltas }: { snap: GameViewProps['snap']; round: number; rounds: number; deltas?: Record<string, number> }) {
-  return <h1 className="screen-title">{useScoresTitle(snap, round, rounds, deltas)}</h1>;
 }
