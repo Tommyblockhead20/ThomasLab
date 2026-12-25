@@ -47,7 +47,7 @@ function board(k: Kit, index: number, v0: FactoryView) {
   sun.castShadow = true;
   Object.assign(sun.shadow.camera, { left: -12, right: 12, top: 12, bottom: -12, near: 1, far: 30 });
   sun.shadow.camera.updateProjectionMatrix();
-  sun.shadow.mapSize.set(1024, 1024);
+  sun.shadow.mapSize.setScalar(v0.floors.length > 2 ? 640 : 1024);
   sun.shadow.bias = -0.00045;
   sun.shadow.normalBias = 0.038;
   sun.shadow.intensity = 0.55;
@@ -349,7 +349,7 @@ function board(k: Kit, index: number, v0: FactoryView) {
       const moving = !!job && step > 0 && step < 1 && from.distanceTo(to) > 0.1;
       if (job) w.root.position.lerpVectors(from, to, step);
       else w.root.position.set(f.positions[f.ids[n]][0], 0, f.positions[f.ids[n]][1]);
-      w.root.position.x += (n - 1) * 0.34;
+      w.root.position.x += (n - (floor.ids.length - 1) / 2) * 0.34;
       const heading = Math.atan2(to.x - from.x, to.z - from.z);
       let target = moving ? heading : w.root.rotation.y;
       const stride = moving && !reduced ? Math.sin(time * 16) : 0;

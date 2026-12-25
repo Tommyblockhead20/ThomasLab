@@ -2,6 +2,7 @@ import { useRef, useState, type PointerEvent } from 'react';
 import type { FactoryView } from '../../../server/games/factory';
 import { direction, layoutKey, readLayout, machinesFor, name, type Layout } from '../../../shared/factory/sim';
 import { activePieces, cellsOf, layoutProblem, span, COLS, ROWS, type Piece } from '../../../shared/factory/travel';
+import { CREWS, crewLabel } from '../../../shared/factory/crews';
 import { getNet } from '../../net';
 import { Shop } from './Shop';
 import { Tomorrow } from './Break';
@@ -35,12 +36,12 @@ function moved(plan: Layout, tools: readonly string[], piece: Piece, c: number, 
 function MapView({
   plan,
   tools,
-  copper,
+  crew,
   edit,
 }: {
   plan: Layout;
   tools: readonly string[];
-  copper: boolean;
+  crew: number;
   edit?: (next: Layout) => void;
 }) {
   const [selected, select] = useState<Piece>();
@@ -113,7 +114,7 @@ function MapView({
     if (held?.moved) place(held.piece, c - held.grab, r);
     else if (!held && selected && edit) place(selected, c, r); // tap an open square to move the selected piece there
   }
-  const tint = copper ? '#ff9461' : '#57e4c5';
+  const tint = CREWS[crew].light;
   const targets: Spot[] = [];
   if (edit && selected)
     for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) if (moved(plan, tools, selected, c, r)) targets.push({ c, r });
@@ -300,17 +301,17 @@ export function WorkshopSetup({ v, names, time, lag }: Props) {
         <strong>{voting ? 'Choose a layout' : v.phase === 'break' ? `After day ${v.round}` : 'Your workshop'}</strong>
         <b>{time}</b>
       </header>
-      <div className="tw-design-crews">
+      <div className={'tw-design-crews tw-n' + v.floors.length}>
         {v.floors.map((f, n) => {
-          const copper = (v.crewIndex ?? n) === 1;
+          const crew = v.crewIndex ?? n;
           const plan = readLayout(key ?? layoutKey(f));
-          const map = (p: Layout) => <MapView plan={p} tools={machinesFor(f.set)} copper={copper} />;
+          const map = (p: Layout) => <MapView plan={p} tools={machinesFor(f.set)} crew={crew} />;
           const change = (next: Layout) => send(layoutKey(next));
           const options = v.ballots[n];
           return (
             <div key={f.ids[0]}>
-              <strong style={{ color: copper ? '#ffab79' : '#74e1bf' }}>
-                {copper ? '◆ Copper' : '● Mint'}
+              <strong style={{ color: CREWS[crew].light }}>
+                {crewLabel(crew)}
                 {v.phase === 'break' ? ' · ' + f.score + ' revenue' : ''}
               </strong>
               {v.phase === 'break' && !host && (
@@ -339,7 +340,7 @@ export function WorkshopSetup({ v, names, time, lag }: Props) {
                   {options.length < 2 && <small>Waiting for the other crew</small>}
                 </div>
               ) : (
-                <MapView plan={plan} tools={machinesFor(f.set)} copper={copper} edit={host ? undefined : change} />
+                <MapView plan={plan} tools={machinesFor(f.set)} crew={crew} edit={host ? undefined : change} />
               )}
             </div>
           );

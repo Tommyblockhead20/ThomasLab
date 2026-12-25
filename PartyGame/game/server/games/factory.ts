@@ -1,4 +1,5 @@
 import { buyPerk, refundPerk, stillReady, wages } from '../../shared/factory/upgrades';
+import { CREWS, split } from '../../shared/factory/crews';
 import { factoryTour, type TourStep } from '../../shared/factory/tour';
 import type { NarrationCue } from '../../shared/types';
 import { journey } from '../../shared/factory/travel';
@@ -142,7 +143,7 @@ export class Factory extends BaseGame {
   private tourAt = -1;
   private errands = new Map<string, string[]>();
   private startTour() {
-    this.tour = factoryTour(this.days);
+    this.tour = factoryTour(this.days, this.teams(0).length);
     this.floors = this.teams(0).map((ids) => {
       const f = floor(ids, 1, 0, true, 1000);
       f.nextOrder = Infinity;
@@ -205,7 +206,7 @@ export class Factory extends BaseGame {
   }
 
   // ---------- commentary ----------
-  private crew = (f: Floor) => (this.floors.indexOf(f) ? 'Copper' : 'Mint');
+  private crew = (f: Floor) => CREWS[this.floors.indexOf(f)].name;
   private leader: Floor | null = null;
   private sold = false;
   private quietUntil = 0;
@@ -227,8 +228,8 @@ export class Factory extends BaseGame {
       if (f.missed > was.missed) news.push(() => this.say(`${this.crew(f)} lost a customer.${lateCost(f) ? ` That’s ${lateCost(f)} off.` : ''}`, 'nobody'));
       this.seen.set(f, { shipped: f.shipped.length, missed: f.missed });
     }
-    const [a, b] = this.floors, ahead = a.score === b.score ? null : a.score > b.score ? a : b;
-    if (ahead && this.leader && ahead !== this.leader) news.unshift(() => this.say(`${this.crew(ahead)} takes the lead, ${ahead.score} to ${Math.min(a.score, b.score)}!`));
+    const [first, second] = [...this.floors].sort((a, b) => b.score - a.score), ahead = first.score === second.score ? null : first;
+    if (ahead && this.leader && ahead !== this.leader) news.unshift(() => this.say(`${this.crew(ahead)} takes the lead, ${ahead.score} to ${second.score}!`));
     if (ahead) this.leader = ahead;
     if (this.now() >= this.quietUntil) news[0]?.();
   }
@@ -307,11 +308,18 @@ export class Factory extends BaseGame {
     return this.ctx.now!();
   }
   private isBot(id: string) {
-    return id === reliefBot || this.ctx.isBot(id);
+    return id.startsWith(reliefBot) || this.ctx.isBot(id);
+  }
+  /** Everyone's seat, crew by crew, with a relief bot on the last bench of a crew that is one short. */
+  private get roster() {
+    const { crews, size, bots } = split(this.ids.length, this.ctx.settings.crews), people = [...this.ids];
+    return Array.from({ length: crews }, (_, c) => Array.from({ length: size }, (_, s) => {
+      const nth = crews - 1 - c;
+      return s === size - 1 && nth < bots ? reliefBot + (nth ? '-' + (nth + 1) : '') : people.shift()!;
+    })).flat();
   }
   private teams(round: number) {
-    const roster = this.ids.length === 5 ? [...this.ids, reliefBot] : this.ids;
-    return lanes(roster, roster.length / 2, this.ctx.settings.mode === 'rotate', round);
+    return lanes(this.roster, split(this.ids.length, this.ctx.settings.crews).size, this.ctx.settings.mode === 'rotate', round);
   }
   private reset() {
     this.match = randomUUID();
@@ -471,9 +479,9 @@ export class Factory extends BaseGame {
           this.openShops();
         }
         if (this.manual) {
-          const [a, b] = this.floors.map((f) => this.shift.get(f)!.gained);
-          const how = a === b ? `Both crews made ${a}.` : `${a > b ? 'Mint' : 'Copper'} made ${Math.max(a, b)}, and ${a > b ? 'Copper' : 'Mint'} made ${Math.min(a, b)}.`;
-          this.ctx.narrate?.(`Closing time! ${how}${overnight ? ' Now the shop is open. Spend your gears!' : ''}`, true, overnight ? 'build' : a === b ? 'tie' : 'win');
+          const day = this.floors.map((f) => ({ who: this.crew(f), made: this.shift.get(f)!.gained })).sort((a, b) => b.made - a.made), tied = day[0].made === day[1].made;
+          const how = day.every((d) => d.made === day[0].made) ? `Every crew made ${day[0].made}.` : `${list(day.map((d, i) => (i ? `${d.who} ${d.made}` : `${d.who} made ${d.made}`)))}.`;
+          this.ctx.narrate?.(`Closing time! ${how}${overnight ? ' Now the shop is open. Spend your gears!' : ''}`, true, overnight ? 'build' : tied ? 'tie' : 'win');
         }
         this.timed('break', overnight ? NIGHT : 12, () => {
           if (!overnight) return next();
@@ -692,7 +700,7 @@ export class Factory extends BaseGame {
       days: this.days,
       shift: this.phase === 'break' || this.phase === 'vote' ? floors.map((f) => this.shift.get(f)) : [],
       tomorrow: this.phase === 'break' && this.round + 1 < this.count ? rotationFor(this.round + 1, this.ctx.settings.difficulty) : undefined,
-      seats: this.ids.length === 5 ? [...this.ids, reliefBot] : this.ids,
+      seats: this.roster,
       held: id ? (this.manual ? floors[0]?.held[id] : projected?.held[id]) : undefined,
       location: id ? floors[0]?.locations[id] : undefined,
       destinations: id && floors[0] ? destinations(floors[0]) : [],

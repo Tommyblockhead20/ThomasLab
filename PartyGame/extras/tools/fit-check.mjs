@@ -7,7 +7,7 @@ import { chromium } from 'playwright-core';
 
 const [page0, server, dir, ...only] = process.argv.slice(2);
 mkdirSync(dir, { recursive: true });
-const SIZES = { botched: [2, 12], barelydrawn: [2, 16], kingskill: [2, 10], sayless: [3, 10], seektopia: [2, 10], whoknew: [2, 16], chain: [4, 12], sketchyalibi: [4, 12], plothand: [2, 16], factory: [4, 6], mordred: [5, 11] };
+const SIZES = { botched: [2, 12], barelydrawn: [2, 16], kingskill: [2, 10], sayless: [3, 10], seektopia: [2, 10], whoknew: [2, 16], chain: [4, 12], sketchyalibi: [4, 12], plothand: [2, 16], factory: [4, 6, 8, 9, 12, 16], mordred: [5, 11] };
 const SETTINGS = { factory: { mode: 'days', minutes: 3, matches: 3 } };
 const browser = await chromium.launch({ executablePath: 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe', headless: true, args: ['--use-angle=d3d11', '--enable-gpu'] });
 

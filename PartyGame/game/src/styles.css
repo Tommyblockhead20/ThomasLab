@@ -1689,4 +1689,4 @@ html:has(.host.stage-playing) { scrollbar-width: none; }
 @media (min-width: 1800px) { .host.game-botched .stage-main:is(.phase-build, .phase-modify, .phase-lobby, .phase-vote, .phase-heat, .phase-results) .bt-stage { zoom: 1.28; } }
 .host .bt-round small { font-size: .95rem; } .host .bt-event-history .bt-chip.dim { font-size: .9rem; } .host .bt-pts small { font-size: .85rem; }
 .party-stage.ps-podium .avatar-name { max-width: 170px; }
-@media (max-height: 850px) { .host .bd-options:has(.bd-option:nth-child(14)) { gap: 4px; } .host .bd-options:has(.bd-option:nth-child(14)) .bd-option { font-size: .74rem; padding: 1px 7px; line-height: 1.1; } }
+@media (max-height: 850px) { .host .bd-options:has(.bd-option:nth-child(14)) { gap: 2px; } .host .bd-options:has(.bd-option:nth-child(14)) .bd-option { font-size: .72rem; padding: 0 7px; line-height: 1.1; } }

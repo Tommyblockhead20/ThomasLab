@@ -5,10 +5,10 @@ export const factoryMeta: GameMeta = {
   id: 'factory',
   title: 'Toy Works',
   icon: '🏭',
-  players: [4, 6],
-  ideal: [4, 6],
+  players: [4, 16],
+  ideal: [4, 12],
   minutes: [10, 27],
-  tagline: 'Two crews. Two workshops. Ship the most toys!',
+  tagline: 'Rival crews, side by side. Ship the most toys!',
   blurb: 'Run your own toy factory with a teammate.',
   genres: ['Teams', 'Strategy'],
   rules: [
@@ -32,6 +32,13 @@ export const factoryMeta: GameMeta = {
     },
     { key: 'minutes', label: 'Minutes per match', default: 4, options: lengths },
     { key: 'matches', label: 'Matches', default: 3, options: lengths },
+    {
+      key: 'crews',
+      label: 'Crews',
+      default: 'auto',
+      options: [{ value: 'auto', label: 'Fit the group' }, { value: 2, label: '2' }, { value: 3, label: '3' }, { value: 4, label: '4' }],
+      help: 'Crews have two to four people. Relief bots fill any empty spot.',
+    },
     {
       key: 'mode',
       label: 'Series',

@@ -82,3 +82,32 @@
 .tw-tour p { margin: 0; font-size: 1.25rem; line-height: 1.4; }
 :root.calm :is(.tw-theatre, .tw-shop, .tb-day, .tb-closing, .tw-tour) * { animation: none !important; }
 .tw-sign .tw-part { width: 1.5em; height: 1.2em; margin-left: .3em; }
+
+/* ---------- three and four crews, up to sixteen workers ---------- */
+.tw-color-6 { --cap: #f4f1ea; } .tw-color-7 { --cap: #3fd9c4; } .tw-color-8 { --cap: #ff6a6a; } .tw-color-9 { --cap: #c6d64e; } .tw-color-10 { --cap: #98a2ff; } .tw-color-11 { --cap: #e59a5a; } .tw-color-12 { --cap: #ff8bee; } .tw-color-13 { --cap: #9fd8c4; } .tw-color-14 { --cap: #e3c39a; } .tw-color-15 { --cap: #74adff; } 
+.tw-theatre .tw-team-2 { --crew: #d5a9ff; background: linear-gradient(#4b3564, #2a2540); box-shadow: inset 0 0 0 2px #c08cff75, 0 .22em #0b1726; }
+.tw-theatre .tw-team-3 { --crew: #8fc8ff; background: linear-gradient(#28466b, #1c2b44); box-shadow: inset 0 0 0 2px #7fbcff75, 0 .22em #0b1726; }
+:is(.tb-crew, .tb-day section).crew2 { --crew: #d5a9ff; } :is(.tb-crew, .tb-day section).crew3 { --crew: #8fc8ff; }
+.tw-theatre .tw-trip strong { display: block; }
+/* three side by side */
+.tw-theatre.tw-n3 { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 .7vw; --tw-ui: min(1.12vw, 2.1vh); font-size: var(--tw-ui); }
+.tw-n3 .tw-orders { grid-template-columns: 1fr 1fr; } .tw-n3 .tw-needs > span > span { display: none; }
+/* four: two rows, with each crew's orders beside its workshop instead of below */
+.tw-theatre.tw-n4 { grid-template-rows: 5.5vh repeat(2, minmax(0, 1fr)); gap: .8vh .7vw; --tw-ui: min(1vw, 1.8vh); font-size: var(--tw-ui); }
+.tw-n4 .tw-floor { grid-template-columns: minmax(0, 1fr) 27%; grid-template-rows: auto minmax(0, 1fr); gap: 0 .5em; padding: .35em .5em; }
+.tw-n4 .tw-floor > .tw-crew { grid-column: 1 / -1; }
+.tw-n4 .tw-orders { grid-template-columns: 1fr; align-content: start; } .tw-n4 .tw-needs > span > span { display: none; }
+.tw-n4 .tw-people { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .4em; }
+.tw-n4 .tw-floor.tw-closed { grid-template-columns: minmax(0, 1fr) 56%; }
+.tw-n4 .tw-shelf button > span:not(.tw-perk-icon) { display: none; }
+.tw-n4 .tw-shelf button { padding: .35em .5em; } .tw-n4 .tw-purse small { display: none; }
+.tw-n4 .tw-marquee b { font-size: 1.9em; }
+/* closing time, results and a new day */
+.tb-n3 .tb-crews, .tw-design.is-tv .tw-design-crews.tw-n3 { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: calc(var(--u, 1vw) * 1.2); }
+.tb-n3 { --u: min(.78vw, 1.5vh); } .tb-n4 { --u: min(.74vw, 1.12vh); }
+.tb-n3 .tb-crew { grid-template-columns: 1fr; grid-template-areas: 'head' 'people' 'money' 'sold' 'foot'; }
+.tb-day:is(.tb-n3, .tb-n4) > div { flex-wrap: wrap; justify-content: center; gap: calc(var(--u) * 1.6); } .tb-day.tb-n4 section { width: calc(var(--u) * 52); }
+.tb-day.tb-n3 section { width: calc(var(--u) * 38); }
+.tb .tb-people .character { max-width: 100%; }
+:is(.tb-n3, .tb-n4) .tb-people .character { zoom: .7; }
+.tw-n4 .tw-shelf button > b { padding-right: 0; } .tw-n4 .tw-cost, .tw-n4 .tw-shelf button em { top: auto; bottom: .35em; }

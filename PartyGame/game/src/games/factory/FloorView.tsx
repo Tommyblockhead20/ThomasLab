@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { FactoryView } from '../../../server/games/factory';
+import { crewLabel } from '../../../shared/factory/crews';
 import { Owned, Shop, lateText } from './Shop';
 import {
   parts,
@@ -303,7 +304,7 @@ function Panel({ view: v, names, i }: { view: FactoryView; names: Record<string,
   return (
     <section className={'tw-floor tw-team-' + i + (v.phase === 'break' ? ' tw-closed' : '')}>
       <div className="tw-crew">
-        <b>{i ? '◆ Copper' : '● Mint'}</b>
+        <b>{crewLabel(i)}</b>
         <div className="tw-people">
           {f.ids.map((id, n) => {
             const job = f.trips[id];
@@ -311,7 +312,7 @@ function Panel({ view: v, names, i }: { view: FactoryView; names: Record<string,
               <div key={id} className="tw-trip">
                 <strong>
                   <em className={'tw-color-' + v.seats.indexOf(id)}>{v.seats.indexOf(id) + 1}</em>
-                  {names[id]}
+                  {names[id] ?? 'Relief bot'}
                 </strong>
                 <span>
                   {v.phase === 'layout'
@@ -447,7 +448,7 @@ export function FloorView({ view, paused, stamp, names, time, fallback }: Props)
   }, [failed]);
   if (failed) return fallback;
   return (
-    <div ref={shell} className={'tw tw-theatre phase-' + view.phase + (view.tour ? ' tour-' + view.tour.at : '')} style={{ '--sun': view.phase === 'shift' ? Math.max(0, Math.min(1, view.slot / view.limit)) : view.phase === 'break' ? 1 : 0.1 } as React.CSSProperties}>
+    <div ref={shell} className={'tw tw-theatre tw-n' + view.floors.length + ' phase-' + view.phase + (view.tour ? ' tour-' + view.tour.at : '')} style={{ '--sun': view.phase === 'shift' ? Math.max(0, Math.min(1, view.slot / view.limit)) : view.phase === 'break' ? 1 : 0.1 } as React.CSSProperties}>
       <div className="tw-marquee">
         <em>{view.tour ? 'How to play' : <>{view.days ? 'Day' : 'Match'} {view.round} / {view.count}</>}</em> <b>{view.tour ? view.tour.title : time}</b>
         <span>
@@ -462,7 +463,7 @@ export function FloorView({ view, paused, stamp, names, time, fallback }: Props)
               : '★ Oldest first +1'}
         </span>
       </div>
-      {!failed && <canvas aria-label="Two toy workshops" ref={canvas} />}
+      {!failed && <canvas aria-label="The toy workshops" ref={canvas} />}
       {view.floors.map((_, i) => (
         <Panel key={i} view={view} names={names} i={i} />
       ))}

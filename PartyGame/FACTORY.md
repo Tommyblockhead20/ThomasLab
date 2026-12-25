@@ -1,6 +1,6 @@
 # Toy Works
 
-Toy Works is available in the party pack picker for four to six players. Four players play 2v2. Five players play 3v3 with a relief bot in the sixth seat. Six players play 3v3. With rotating teams, the bot changes crews along with the human players. The normal settings support three to five matches at three to five minutes each.
+Toy Works is available in the party pack picker for four to sixteen players, in two to four crews of two to four: Mint, Copper, Plum and Sky. Left to itself the game makes two crews up to seven people, then 4 × 2 for eight, 3 × 3 for nine, 4 × 3 up to twelve and 4 × 4 up to sixteen. The Crews setting asks for a number of crews instead. Empty spots go to relief bots, never more than one to a crew, and with rotating teams they change crews along with everyone else. Crews of four get orders faster and always have at least two open. The rules are in `game/shared/factory/crews.ts`. The normal settings support three to five matches at three to five minutes each.
 
 ## Manual controls
 

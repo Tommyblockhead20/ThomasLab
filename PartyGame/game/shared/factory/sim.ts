@@ -186,6 +186,8 @@ function ticketFor(seed: number, set: number, index: number, ticket: number, bor
       : new Rng(seed + Math.floor(index / toys.length)).shuffle(toys);
   return { ticket, product: deck[index % deck.length], born };
 }
+/** A crew always has at least this many orders to work on. */
+const openOrders = (f: Pick<Floor, 'ids'>) => (f.ids.length >= 4 ? 2 : 1);
 export const lateFee = 2;
 /** What an expired order costs this crew. */
 export const lateCost = (f: Pick<Floor, 'perks'>) => (hasPerk(f, 'cover') ? 0 : lateFee);
@@ -202,7 +204,8 @@ function releaseOrder(f: Floor, slot: number) {
   const lifetime =
     [24, 23, 21, 20, 19][f.set] + (recipes[product].needs.length === 3 ? 4 : 0) + (hasPerk(f, 'patience') ? 5 : 0) - (hasPerk(f, 'bell') ? 5 : 0);
   f.orders.push({ ticket: ++f.lastTicket, product, born: slot, due: slot + lifetime });
-  f.nextOrder = slot + orderGap[f.set] + new Rng(f.seed + index * 37).int(3);
+  // Four pairs of hands need more to do.
+  f.nextOrder = slot + Math.round((orderGap[f.set] + new Rng(f.seed + index * 37).int(3)) * (f.ids.length >= 4 ? 0.6 : 1));
 }
 export function floor(ids: string[], seed: number, set = 0, manual = false, limit = Infinity): Floor {
   const f: Floor = {
@@ -239,7 +242,7 @@ export function floor(ids: string[], seed: number, set = 0, manual = false, limi
     priority: 0,
   };
   f.positions = Object.fromEntries(ids.map((id, i) => [id, spawn(f, i)]));
-  if (manual) releaseOrder(f, 0);
+  if (manual) for (let n = 0; n < openOrders(f); n++) releaseOrder(f, 0);
   return f;
 }
 /** Puts a chosen layout in place (repaired for this floor's tools) and steps the crew back onto open floor. */
@@ -724,7 +727,7 @@ function ship(f: Floor, id: string, product: Product, slot: number, last: number
   f.shipped.push({ product, paid: reward, by: id });
   if (!f.manual) f.orders.push(ticketFor(f.seed, f.set, f.dealt++, ++f.lastTicket, slot));
   // A crew that clears the board gets the next order now instead of waiting for the schedule.
-  else if (!f.orders.length) releaseOrder(f, slot);
+  else if (f.orders.length < openOrders(f)) releaseOrder(f, slot);
   f.feedback[id] = 'Shipped +' + reward;
 }
 
@@ -817,7 +820,7 @@ export function arrive(f: Floor, slot: number) {
   f.running = f.running.filter((r) => r.ready > slot);
   if (f.manual) automate(f, slot);
   // Scheduled orders stop near closing, but a crew with nothing to do always gets one.
-  if (f.manual && ((slot >= f.nextOrder && slot <= f.limit - 13) || !f.orders.length)) releaseOrder(f, slot);
+  if (f.manual && ((slot >= f.nextOrder && slot <= f.limit - 13) || f.orders.length < openOrders(f))) releaseOrder(f, slot);
 }
 // Practice workers plan from physical stock. No ticket assignments are sent to human players.
 export function botChoice(f: Floor, slot: number) {

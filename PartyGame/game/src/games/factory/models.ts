@@ -1,5 +1,6 @@
 import * as T from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
+import { CREWS, WORKERS } from '../../../shared/factory/crews';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
 export const ink = 0x263449,
@@ -7,9 +8,9 @@ export const ink = 0x263449,
   ivory = 0xfff3cd,
   gold = 0xffba27,
   coral = 0xf24d39;
-export const paint = [0x16bcab, 0xff7138],
-  trim = [0x067c82, 0xbe4029];
-export const helmets = [0xffbf17, 0xb192ff, 0x56caff, 0xff79a6, 0x8ce368, 0xff9164];
+export const paint = CREWS.map((c) => c.main),
+  trim = CREWS.map((c) => c.dark);
+export const helmets = WORKERS;
 export const pi = Math.PI;
 export function group(parent: T.Object3D, x = 0, y = 0, z = 0) {
   const g = new T.Group();
@@ -297,7 +298,7 @@ export function person(k: Kit, parent: T.Object3D, crew: number, index: number) 
   const head = group(body, 0, 1.48, 0.06);
   head.rotation.x = -0.43;
   const face = k.make(head);
-  face.box(index ? 0xb8704e : 0xffc186, 0, 0, 0, 1.04, 0.92, 0.92, 0.21);
+  face.box([0xffc186, 0xb8704e, 0xe5a272, 0x8a5338][index % 4], 0, 0, 0, 1.04, 0.92, 0.92, 0.21);
   for (const sign of [-1, 1]) {
     face.box(ink, sign * 0.21, 0.02, 0.46, 0.12, 0.22, 0.06, 0.03);
     face.ball(ink, sign * 0.5, 0, 0, 0.17);

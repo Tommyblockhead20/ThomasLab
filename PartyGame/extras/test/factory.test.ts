@@ -1,3 +1,4 @@
+import { split } from '../../game/shared/factory/crews';
 import { blueprint, checkWork } from '../../game/shared/factory/work';
 const proof = (key: string) => blueprint(key, 1)?.marks.join('');
 import { test } from 'node:test';
@@ -55,7 +56,7 @@ const A = K({ rack: [3, 4], rev: [true, false] }),
   S = K({ swap: true });
 test('factory is in the regular picker with manual controls by default', () => {
   const meta = GAMES.find((g) => g.id === 'factory');
-  assert.deepEqual(meta?.players, [4, 6]);
+  assert.deepEqual(meta?.players, [4, 16]);
 });
 test('every partnership in three matches, complete lineups through 16 seats', () => {
   const pairs = new Set<string>();
@@ -894,4 +895,14 @@ test('the shift report lists what sold and starts empty the next day', () => {
   assert.equal(f.shipped[0].by, 'a');
   nextDay(f, 40, 1);
   assert.deepEqual(f.shipped, []);
+});
+
+test('crews: every group from four to sixteen splits into equal crews of two to four, with at most one relief bot each', () => {
+  for (let n = 4; n <= 16; n++)
+    for (const want of ['auto', 2, 3, 4]) {
+      const s = split(n, want);
+      assert(s.crews >= 2 && s.crews <= 4 && s.size >= 2 && s.size <= 4 && s.bots >= 0 && s.bots <= s.crews && s.crews * s.size === n + s.bots, `${n} ${want}`);
+    }
+  assert.deepEqual([4, 5, 6, 8, 9, 12, 16].map((n) => split(n)).map((s) => s.crews + 'x' + s.size), ['2x2', '2x3', '2x3', '4x2', '3x3', '4x3', '4x4']);
+  assert.equal(split(8, 2).size, 4, 'a host can ask for two big crews');
 });

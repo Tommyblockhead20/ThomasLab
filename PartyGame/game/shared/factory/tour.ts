@@ -2,7 +2,7 @@
 // in that step ("walk>place", then pick, place, run, build or deliver), and `at` is what the TV lights up.
 export type TourSpot = 'orders' | 'timber' | 'saw' | 'belt' | 'dock' | 'crews' | 'phones';
 export interface TourStep { at: TourSpot; title: string; say: string; secs: number; act?: string[][] }
-export function factoryTour(days: boolean): TourStep[] {
+export function factoryTour(days: boolean, crews = 2): TourStep[] {
   return [
     { at: 'orders', title: 'Take an order', secs: 13, say: 'Customers want toys. This one wants a sled, and the card shows every part it needs.' },
     { at: 'phones', title: 'Walk', secs: 5, say: 'Tap a place on your phone, and your worker walks there.', act: [['walk>Timber', 'pick>Timber']] },
@@ -12,6 +12,6 @@ export function factoryTour(days: boolean): TourStep[] {
     { at: 'orders', title: 'Don’t be late', secs: 6, say: 'If an order runs out of time, it costs you two. So talk to each other!' },
     days
       ? { at: 'crews', title: 'Every night, the shop opens', secs: 8, say: 'After each day you spend gears on upgrades, and you keep them. The richest crew at the end wins!' }
-      : { at: 'crews', title: 'Mint against Copper', secs: 6, say: 'Both crews get the same orders. Whoever earns more wins the match!' },
+      : { at: 'crews', title: crews > 2 ? 'Every crew for itself' : 'Mint against Copper', secs: 6, say: `${crews > 2 ? 'Every crew gets' : 'Both crews get'} the same orders. Whoever earns the most wins the match!` },
   ];
 }

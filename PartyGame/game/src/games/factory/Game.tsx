@@ -1,3 +1,4 @@
+import { crewLabel } from '../../../shared/factory/crews';
 import { useEffect, useRef, useState } from 'react';
 import type { GameViewProps } from '..';
 import type { FactoryView } from '../../../server/games/factory';
@@ -139,7 +140,7 @@ function Workshop({ p, f, i }: { p: Props; f: Floor; i: number }) {
   return (
     <article className={'tw-floor crew' + i}>
       <header>
-        <span>{i ? '◆ Copper' : '● Mint'}</span>
+        <span>{crewLabel(i)}</span>
         <b>{f.score}</b>
       </header>
       <div className="tw-stations">
