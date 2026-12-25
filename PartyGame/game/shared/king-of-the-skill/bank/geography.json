@@ -424,7 +424,8 @@
       "q": "What is the name of the strait separating Spain and Morocco?",
       "answers": [
         "Strait of Gibraltar",
-        "Gibraltar Strait"
+        "Gibraltar Strait",
+        "Gibraltar"
       ],
       "exact": false
     },
@@ -840,7 +841,8 @@
       "q": "What is the name of the channel that separates Madagascar from the African mainland?",
       "answers": [
         "Mozambique Channel",
-        "Mozambique Strait"
+        "Mozambique Strait",
+        "Mozambique"
       ],
       "exact": false
     },

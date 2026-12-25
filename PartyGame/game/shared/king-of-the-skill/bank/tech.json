@@ -424,7 +424,10 @@
         "Fiber optics",
         "Fibre optics",
         "Optical fiber",
-        "Optical fibre"
+        "Optical fibre",
+        "Fiber",
+        "Fibre",
+        "Fiber optic cable"
       ],
       "exact": false
     },
@@ -844,7 +847,12 @@
       "q": "What is the name for a stylus-controlled input surface used for digital drawing?",
       "answers": [
         "Graphics tablet",
-        "Drawing tablet"
+        "Drawing tablet",
+        "Pen tablet",
+        "Digitizer",
+        "Drawing pad",
+        "Tablet",
+        "Wacom tablet"
       ],
       "exact": false
     },

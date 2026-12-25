@@ -106,7 +106,7 @@ keep?,notes,id,category,difficulty,type,question,answer,wrong options / extra
 ,,animals-029,animals,medium,typed,What name is given to a bird's regular replacement of its feathers?,Molting,also accepts: Moulting | Molt | Moult
 ,,animals-030,animals,medium,typed,What is the term for a group of fish swimming together in the same direction?,School,also accepts: School of fish
 ,,animals-031,animals,medium,typed,Which long-necked dinosaur had its front legs longer than its hind legs and a name meaning 'arm lizard'?,Brachiosaurus,also accepts: 
-,,animals-032,animals,medium,typed,"What is the name for the spiny, egg-laying mammal sometimes called a spiny anteater?",Echidna,also accepts: Spiny anteater | Echidnas
+,,animals-032,animals,medium,typed,"Which spiny mammal lays eggs and licks up ants with a long, sticky tongue?",Echidna,also accepts: Spiny anteater | Echidnas
 ,,animals-033,animals,medium,choice,Which reddish Asian mammal with a ringed tail eats mostly bamboo?,Red panda,Coati | Giant panda | Raccoon dog | Raccoon | Red fox
 ,,animals-034,animals,medium,closest/number,How many hearts does an octopus have?,3 hearts,slider 0–12
 ,,animals-035,animals,easy,closest/number,How many large claws does a typical American lobster have?,2 claws,slider 0–12
@@ -120,7 +120,7 @@ keep?,notes,id,category,difficulty,type,question,answer,wrong options / extra
 ,,animals-043,animals,hard,choice,What group includes all egg-laying mammals?,Monotremes,Placental mammals | Lagomorphs | Marsupials
 ,,animals-044,animals,hard,typed,What is the name of the critically endangered porpoise found only in the northern Gulf of California?,Vaquita,also accepts: 
 ,,animals-045,animals,hard,typed,Which nearly hairless rodent lives in underground colonies in eastern Africa?,Naked mole-rat,also accepts: Naked mole rat
-,,animals-046,animals,medium,typed,What is the name for the relationship when clownfish and their host anemones both benefit?,Mutualism,also accepts: 
+,,animals-046,animals,medium,typed,Clownfish and their host anemones both benefit from living together. What is that type of symbiosis called?,Mutualism,
 ,Specified the species and exactly which appendages to exclude. https://home.nps.gov/gate/learn/nature/upload/nature_horseshoe_crab.pdf,animals-047,animals,hard,closest/number,"How many walking legs does an Atlantic horseshoe crab have, excluding its first pair of small feeding pincers?",10 legs,slider 0–25
 ,,animals-048,animals,medium,closest/number,How many toes are on one ostrich foot?,2 toes,slider 0–12
 ,,animals-049,animals,hard,closest/number,"To the nearest 10 meters, how long can blue whales in Antarctic waters grow?",30 meters,slider 0–75
@@ -139,7 +139,7 @@ keep?,notes,id,category,difficulty,type,question,answer,wrong options / extra
 ,,animals-062,animals,medium,choice,Which seabird uses its brightly colored bill to carry several small fish at once to its burrow?,Puffin,Flamingo | Gannet | Kingfisher | Frigatebird | Pelican
 ,,animals-063,animals,medium,choice,Which African carnivore is especially known for living in clans led by females?,Spotted hyena,Leopard | Serval | Cheetah | Lion | African wild dog
 ,,animals-064,animals,medium,choice,Which reptile is known to shed its tail to escape predators and later grow a replacement?,Leopard gecko,King cobra | Green sea turtle | Komodo dragon | Aldabra giant tortoise | Nile crocodile
-,,animals-065,animals,easy,typed,What term describes the sound-based navigation that dolphins and many bats use?,Echolocation,also accepts: 
+,,animals-065,animals,easy,typed,What term describes the sound-based navigation that dolphins and many bats use?,Echolocation,also accepts: Sonar | Biosonar
 ,,animals-066,animals,medium,typed,What name does the caterpillar of a silk moth go by?,Silkworm,also accepts: Silk worm
 ,,animals-067,animals,medium,typed,"What group of mammals includes kangaroos, koalas and wombats?",Marsupials,also accepts: Marsupial
 ,,animals-068,animals,hard,closest/number,How many arms and tentacles does a typical cuttlefish have in total?,10 appendages,slider 0–24
@@ -207,7 +207,7 @@ keep?,notes,id,category,difficulty,type,question,answer,wrong options / extra
 ,,art-053,art,easy,choice,What tool lets a painter mix different colors before applying them to a canvas?,Palette,Chisel | Easel | Burnisher | Loom | T-square
 ,,art-054,art,easy,choice,Which fashion designer is known for shoes with bright red soles?,Christian Louboutin,Salvatore Ferragamo | Jimmy Choo | Giuseppe Zanotti | Manolo Blahnik | Stuart Weitzman
 ,,art-055,art,easy,typed,Who painted the water lilies in a series inspired by his garden at Giverny?,Claude Monet,also accepts: Monet
-,,art-056,art,easy,typed,What curved structure can support the weight of a wall over a doorway?,Arch,also accepts: 
+,,art-056,art,easy,typed,What curved structure can support the weight of a wall over a doorway?,Arch,also accepts: Archway
 ,,art-057,art,easy,closest/number,How many sculpted presidential faces are on Mount Rushmore?,4 faces,slider 0–15
 ,,art-058,art,medium,closest/location,Pin the Petronas Twin Towers in Malaysia.,"Petronas Twin Towers, Kuala Lumpur, Malaysia","3.158, 101.712"
 ,,art-059,art,medium,closest/order,Order these drawing pencils from the hardest lead to the softest.,2H → H → HB → 2B,
@@ -225,7 +225,7 @@ keep?,notes,id,category,difficulty,type,question,answer,wrong options / extra
 ,,art-071,art,hard,choice,Which architect is credited with designing the Barcelona chair for the German Pavilion at the 1929 exhibition?,Ludwig Mies van der Rohe,Alvar Aalto | Marcel Breuer | Le Corbusier | Eero Saarinen | Walter Gropius
 ,,art-072,art,medium,choice,Who photographed the 1936 image known as Migrant Mother?,Dorothea Lange,Gordon Parks | Walker Evans | Cindy Sherman | Berenice Abbott | Margaret Bourke-White
 ,,art-073,art,hard,typed,"Which sculptor created the tall, slender bronze called Walking Man I in 1960?",Alberto Giacometti,also accepts: Giacometti
-,,art-074,art,hard,typed,What is the name of the Indian miniature painting tradition that flourished under Emperor Akbar's court?,Mughal painting,also accepts: Mughal miniature
+,,art-074,art,hard,typed,What is the name of the Indian miniature painting tradition that flourished under Emperor Akbar's court?,Mughal painting,also accepts: Mughal miniature | Mughal | Mughal art
 ,,art-075,art,hard,closest/location,Pin the Cambodian temple complex whose silhouette appears on the country's national flag.,"Angkor Wat, Cambodia","13.412, 103.867"
 ,,art-076,art,medium,typed,Which printmaking technique uses oil and water to keep ink on the drawn parts of a flat limestone surface?,Lithography,also accepts: 
 ,,art-077,art,hard,choice,In which US state did the Gee's Bend quilting tradition develop?,Alabama,Mississippi | Georgia | Louisiana | South Carolina | Tennessee
@@ -240,7 +240,7 @@ keep?,notes,id,category,difficulty,type,question,answer,wrong options / extra
 ,,body-009,body,easy,choice,What color is oxygen-rich human blood?,Red,Colorless | Green | Blue | Purple | Yellow
 ,,body-010,body,easy,typed,Which organ is mainly responsible for thinking and forming memories?,Brain,also accepts: 
 ,,body-011,body,easy,typed,What is the name of the liquid that fills your mouth and moistens food?,Saliva,also accepts: Spit
-,,body-012,body,easy,typed,What is the column of stacked bones down the middle of your back called?,Spine,also accepts: Spinal column | Vertebral column | Backbone
+,,body-012,body,easy,typed,What is the column of stacked bones down the middle of your back called?,Spine,also accepts: Spinal column | Vertebral column | Backbone | Vertebrae
 ,,body-013,body,easy,typed,What common name is given to the first set of teeth a child normally grows?,Baby teeth,also accepts: Milk teeth | Primary teeth | Deciduous teeth
 ,,body-014,body,easy,typed,What is the name for the organ covering the outside of the body?,Skin,also accepts: Human skin
 ,,body-015,body,easy,closest/number,How many toes are on a typical human foot?,5 toes,slider 0–14
@@ -283,7 +283,7 @@ keep?,notes,id,category,difficulty,type,question,answer,wrong options / extra
 ,,body-052,body,easy,choice,Which part of the body holds food after you swallow it and mixes it with gastric juices?,Stomach,Kidney | Gallbladder | Heart | Liver | Pancreas
 ,Replaced a broad hinge analogy with a leg-specific clue.,body-053,body,easy,choice,Which leg joint primarily bends and straightens like a door hinge?,Knee,Joint between the top two neck bones | Shoulder | Hip | Thumb base | Lower jaw
 ,,body-054,body,easy,choice,Which type of tissue changes length to move bones when you walk?,Skeletal muscle,Blood | Skin | Fat | Enamel | Cartilage
-,,body-055,body,easy,typed,What sense lets you detect the scent of a rose?,Smell,also accepts: Olfaction
+,,body-055,body,easy,typed,What sense lets you detect the scent of a rose?,Smell,also accepts: Olfaction | Sense of smell | Olfactory
 ,,body-056,body,easy,typed,What do we call the colored ring around the pupil of the eye?,Iris,also accepts: 
 ,,body-057,body,easy,closest/number,How many kidneys are most people born with?,2 kidneys,slider 0–12
 ,,body-058,body,easy,closest/number,How many main blood groups make up the ABO system?,4 blood groups,slider 0–14
@@ -293,7 +293,7 @@ keep?,notes,id,category,difficulty,type,question,answer,wrong options / extra
 ,,body-062,body,easy,choice,Which component of blood is made up of small cell fragments that help start clot formation?,Platelets,Bone cells | Red blood cells | Plasma proteins | Antibodies | White blood cells
 ,,body-063,body,medium,choice,Which inner-ear structures use fluid movement to detect rotation of the head?,Semicircular canals,Sinuses | Salivary glands | Ear canal | Eardrum | Cornea
 ,,body-064,body,medium,choice,Which is the jawbone that moves when you chew?,Mandible,Maxilla | Zygomatic bone | Nasal bone | Occipital bone | Frontal bone
-,,body-065,body,hard,typed,What term means the sense of knowing where your limbs are without looking at them?,Proprioception,also accepts: 
+,,body-065,body,hard,typed,What term means the sense of knowing where your limbs are without looking at them?,Proprioception,also accepts: Kinesthesia | Kinaesthesia
 ,,body-066,body,hard,typed,What structure surrounds the heart and contains a small amount of lubricating fluid?,Pericardium,also accepts: Pericardial sac
 ,,body-067,body,medium,typed,What protein gives red blood cells much of their color and carries oxygen?,Hemoglobin,also accepts: Haemoglobin
 ,,body-068,body,medium,closest/percent,About what percentage of whole blood is liquid plasma in the usual textbook estimate?,55,slider 0–100
@@ -437,7 +437,7 @@ keep?,notes,id,category,difficulty,type,question,answer,wrong options / extra
 ,,business-052,business,easy,choice,What does it mean if a retailer offers a refund?,It returns money already paid,It changes its opening hours | It puts an item on hold | It raises the price | It offers free shipping | It extends a warranty
 ,,business-053,business,easy,choice,Which company introduced the first generation of the Xbox console?,Microsoft,Nintendo | Sega | Atari | Panasonic | Sony
 ,,business-054,business,easy,choice,What kind of card usually spends money directly from a checking account?,Debit card,Store charge card | Prepaid travel card | Credit card | Loyalty card | Gift card
-,,business-055,business,easy,typed,Which currency is used in the United Kingdom?,Pound sterling,also accepts: British pound | Pound
+,,business-055,business,easy,typed,Which currency is used in the United Kingdom?,Pound sterling,also accepts: British pound | Pound | Sterling | GBP | Pounds sterling
 ,,business-056,business,medium,typed,Which company makes the Cheerios cereal brand?,General Mills,also accepts: 
 ,,business-057,business,easy,closest/number,How many dollars are represented by four US bills each bearing the portrait of Alexander Hamilton?,40 dollars,slider 0–130
 ,,business-058,business,easy,closest/percent,"If $200 earns $16 in interest after one year without compounding, what was the annual interest rate in percent?",8,slider 0–30
@@ -447,7 +447,7 @@ keep?,notes,id,category,difficulty,type,question,answer,wrong options / extra
 ,,business-062,business,easy,choice,Which British entrepreneur first made the Virgin name famous through a record label and music stores?,Richard Branson,Philip Green | Alan Sugar | Bernie Ecclestone | Clive Sinclair | James Dyson
 ,,business-063,business,medium,choice,What term describes producing more units at a lower average cost per unit as production grows?,Economies of scale,Market saturation | Price discrimination | Asset depreciation | Vertical integration | Opportunity cost
 ,,business-064,business,medium,choice,Which Latin American company began as an online marketplace and built a payments platform called Mercado Pago?,Mercado Libre,Nubank | Globant | Magazine Luiza | Despegar | Rappi
-,,business-065,business,easy,typed,What is money left over when a business's total revenue is greater than its total costs called?,Profit,also accepts: Net profit | Net income
+,,business-065,business,easy,typed,What is money left over when a business's total revenue is greater than its total costs called?,Profit,also accepts: Net profit | Net income | Surplus | Earnings
 ,,business-066,business,hard,typed,"Which manufacturer built the first Android phone, sold as the T-Mobile G1 in the US?",HTC,also accepts: HTC Corporation | High Tech Computer Corporation
 ,,business-067,business,medium,typed,Which Italian fashion house is represented by two interlocking Gs in its logo?,Gucci,also accepts: 
 ,,business-068,business,medium,closest/year,In what year did Netflix begin offering its streaming service to US subscribers?,2007,slider 1850–2030
@@ -456,7 +456,7 @@ keep?,notes,id,category,difficulty,type,question,answer,wrong options / extra
 ,,business-071,business,easy,choice,Which French luxury group was formed in 1987 through the merger of Louis Vuitton and Moët Hennessy?,LVMH,Richemont | Chanel | L'Oréal | Hermès | Kering
 ,,business-072,business,medium,choice,Which company acquired IBM's personal computer division in 2005?,Lenovo,HP | Asus | Fujitsu | Acer | Dell
 ,Anchored to the founding. https://www.riksbank.se/en-gb/about-the-riksbank/history/historical-timeline/1600-1699/sveriges-riksbank-is-founded/,business-073,business,hard,typed,In which country was the central bank known as the Riksbank founded in 1668?,Sweden,also accepts: 
-,,business-074,business,medium,typed,What is the term for periods in which the overall price level for goods and services falls?,Deflation,also accepts: 
+,,business-074,business,medium,typed,What is the term for periods in which the overall price level for goods and services falls?,Deflation,never accepts: Inflation
 ,,business-075,business,hard,closest/year,In what year did PayPal become a publicly traded company independent of eBay after their split?,2015,slider 1925–2030
 ,,business-076,business,medium,choice,"Which financial statement shows a company's assets, liabilities and equity as of a specific date?",Balance sheet,Cash flow statement | Income statement | Sales forecast | Audit opinion | Statement of retained earnings
 ,,business-077,business,medium,closest/percent,A store pays $40 for an item and sells it for $50. What is the gross profit margin as a percentage of sales?,20,slider 0–100
@@ -488,7 +488,7 @@ keep?,notes,id,category,difficulty,type,question,answer,wrong options / extra
 ,,childhood-026,childhood,medium,choice,What kind of animals are the cartoon pair Chip 'n Dale?,Chipmunks,Prairie dogs | Mice | Hamsters | Gerbils | Squirrels
 ,,childhood-027,childhood,easy,choice,What kind of candy commonly comes in a dispenser topped with a flip-up character head?,Pez,Runts | Nerds | Tic Tac | Pop Rocks | Smarties
 ,,childhood-028,childhood,easy,choice,Which orange cartoon cat has a dog named Odie in his household?,Garfield,Felix | Heathcliff | Hobbes | Top Cat | Sylvester
-,,childhood-029,childhood,medium,typed,What were the popular 1980s dolls that came with adoption papers called?,Cabbage Patch Kids,also accepts: Cabbage Patch Kid
+,,childhood-029,childhood,medium,typed,What were the popular 1980s dolls that came with adoption papers called?,Cabbage Patch Kids,also accepts: Cabbage Patch Kid | Cabbage Patch | Cabbage Patch Dolls
 ,,childhood-030,childhood,medium,typed,What water toy brand did engineer Lonnie Johnson invent?,Super Soaker,also accepts: 
 ,,childhood-031,childhood,medium,typed,Who is the villain with a skull face in He-Man and the Masters of the Universe?,Skeletor,also accepts: 
 ,,childhood-032,childhood,medium,typed,Which breakfast cereal does Toucan Sam advertise?,Froot Loops,also accepts: Fruit Loops
@@ -514,7 +514,7 @@ keep?,notes,id,category,difficulty,type,question,answer,wrong options / extra
 ,,childhood-052,childhood,easy,choice,Which toy makes pictures by pressing colored pegs into a lighted board?,Lite-Brite,Mr. Potato Head | Spirograph | Etch A Sketch | Tamagotchi | View-Master
 ,,childhood-053,childhood,easy,choice,Which fictional girl explores with a talking monkey named Boots?,Dora,Angelica | Peppa | Lizzie McGuire | Blossom | Bluey
 ,,childhood-054,childhood,easy,choice,Which cartoon character speeds away from Wile E. Coyote?,Road Runner,Speedy Gonzales | Bugs Bunny | Tweety | Porky Pig | Daffy Duck
-,,childhood-055,childhood,easy,typed,"Which children's franchise has talking engines named Thomas, Percy and James?",Thomas & Friends,also accepts: Thomas and Friends
+,,childhood-055,childhood,easy,typed,"Which children's franchise has talking engines named Percy, James and Gordon?",Thomas & Friends,also accepts: Thomas and Friends | Thomas the Tank Engine | Thomas the Tank | Thomas the Train | Thomas
 ,,childhood-056,childhood,easy,typed,What is the name of the cop in the 1980s cartoon who could say 'Go Go' to extend mechanical arms?,Inspector Gadget,also accepts: Gadget
 ,,childhood-057,childhood,easy,closest/number,How many human mystery solvers make up Scooby-Doo's original group of friends?,4 people,slider 0–14
 ,,childhood-058,childhood,medium,closest/year,What year did the animated film The LEGO Movie first open in US theaters?,2014,slider 1850–2030
@@ -565,7 +565,7 @@ keep?,notes,id,category,difficulty,type,question,answer,wrong options / extra
 ,,culture-027,culture,easy,choice,"In Vesak traditions, which figure's life and enlightenment are commemorated?",The Buddha,Krishna | Laozi | Mahavira | Confucius | Guru Nanak
 ,,culture-028,culture,medium,choice,The formal tea ceremony called chanoyu is from where?,Japan,India | Thailand | South Korea | Sri Lanka | China
 ,,culture-029,culture,medium,typed,What is the name of the Māori greeting that involves pressing noses?,Hongi,also accepts: 
-,,culture-030,culture,medium,typed,Which saint's day is marked in parts of Scandinavia with a crown of candles and white robes?,Saint Lucia,also accepts: St. Lucia | Saint Lucy | St Lucy
+,,culture-030,culture,medium,typed,Which saint's day is marked in parts of Scandinavia with a crown of candles and white robes?,Saint Lucia,also accepts: St. Lucia | Saint Lucy | St Lucy | Santa Lucia | Lucia | Lucy | St Lucys Day | Saint Lucias Day
 ,,culture-031,culture,medium,typed,What is the Thai New Year water festival called?,Songkran,also accepts: 
 ,,culture-032,culture,medium,typed,What is the Jewish spinning top used in a traditional Hanukkah game called?,Dreidel,also accepts: Dreidl
 ,,culture-033,culture,hard,typed,"What is the name for a Welsh festival of competitive poetry, music and other arts?",Eisteddfod,also accepts: 
@@ -622,7 +622,7 @@ keep?,notes,id,category,difficulty,type,question,answer,wrong options / extra
 ,,food-009,food,easy,choice,Which cheese is a common topping for a margherita pizza?,Mozzarella,Cheddar | Gorgonzola | Brie | Fontina | Gouda
 ,,food-010,food,easy,typed,What vegetable is traditionally the main ingredient in hash browns?,Potato,also accepts: Potatoes
 ,,food-011,food,easy,typed,"What red condiment is commonly made from tomatoes, vinegar, sugar and spices?",Ketchup,also accepts: Catsup | Tomato ketchup
-,,food-012,food,easy,typed,What kind of food is brioche?,Bread,also accepts: Enriched bread | French bread | Brioche bread
+,,food-012,food,easy,typed,What kind of food is brioche?,Bread,also accepts: Enriched bread | French bread | Brioche bread | Pastry | Sweet bread | Bun | Bread roll
 ,,food-013,food,easy,typed,What long French loaf gets its name from a word for a stick or wand?,Baguette,also accepts: 
 ,,food-014,food,easy,typed,What meat is traditionally used to make Italian prosciutto?,Pork,also accepts: Ham | Pig | Pork leg
 ,,food-015,food,easy,closest/number,How many eggs would you get in a baker's dozen?,13 eggs,slider 0–32
@@ -700,7 +700,7 @@ keep?,notes,id,category,difficulty,type,question,answer,wrong options / extra
 ,,games-011,games,easy,typed,Which word game has Premium Squares marked Triple Word Score?,Scrabble,also accepts: 
 ,,games-012,games,easy,typed,"In Wii Sports bowling, what is it called when all the pins fall on your first roll?",Strike,also accepts: 
 ,,games-013,games,easy,typed,"In Minecraft, what green mob creeps up and explodes near a player?",Creeper,also accepts: 
-,,games-014,games,medium,typed,Which 2007 rhythm game subtitled Legends of Rock featured Through the Fire and Flames?,Guitar Hero III,also accepts: Guitar Hero 3
+,,games-014,games,medium,typed,Which 2007 rhythm game subtitled Legends of Rock featured Through the Fire and Flames?,Guitar Hero III,also accepts: Guitar Hero 3 | Guitar Hero
 ,,games-015,games,easy,closest/number,How many spaces make up a standard chessboard?,64 squares,slider 0–150
 ,,games-016,games,easy,closest/number,How many dice are rolled at the start of a standard Yahtzee turn?,5 dice,slider 0–16
 ,,games-017,games,easy,closest/number,What total is a blackjack hand trying to reach without going over?,21 points,slider 0–55
@@ -795,7 +795,7 @@ keep?,notes,id,category,difficulty,type,question,answer,wrong options / extra
 ,,geography-030,geography,medium,typed,"Which large African lake is bordered by Tanzania, Uganda and Kenya?",Lake Victoria,also accepts: Victoria
 ,,geography-031,geography,medium,typed,What is the capital of Sweden?,Stockholm,also accepts: 
 ,,geography-032,geography,medium,typed,What is the capital of Argentina?,Buenos Aires,also accepts: 
-,,geography-033,geography,medium,typed,What is the name of the strait separating Spain and Morocco?,Strait of Gibraltar,also accepts: Gibraltar Strait
+,,geography-033,geography,medium,typed,What is the name of the strait separating Spain and Morocco?,Strait of Gibraltar,also accepts: Gibraltar Strait | Gibraltar
 ,,geography-034,geography,medium,closest/number,"How long is Earth's equator, in kilometers to the nearest thousand?",40000 kilometers,slider 0–80000
 ,,geography-035,geography,easy,closest/number,How many Great Lakes are on the US–Canada border or within the US?,5 lakes,slider 0–15
 ,,geography-036,geography,hard,closest/location,Pin the Indian Ocean island nation of Mauritius.,Mauritius,"-20.276, 57.565"
@@ -828,7 +828,7 @@ keep?,notes,id,category,difficulty,type,question,answer,wrong options / extra
 ,,geography-063,geography,medium,choice,Which river passes through Baghdad?,Tigris,Orontes | Nile | Jordan | Euphrates | Indus
 ,,geography-064,geography,hard,choice,Which sovereign country has the smallest area on the South American mainland?,Suriname,Venezuela | Guyana | Paraguay | Ecuador | Uruguay
 ,,geography-065,geography,medium,typed,What is the capital of the Philippines?,Manila,also accepts: 
-,,geography-066,geography,medium,typed,What is the name of the channel that separates Madagascar from the African mainland?,Mozambique Channel,also accepts: Mozambique Strait
+,,geography-066,geography,medium,typed,What is the name of the channel that separates Madagascar from the African mainland?,Mozambique Channel,also accepts: Mozambique Strait | Mozambique
 ,,geography-067,geography,medium,typed,Which Sudanese city lies where the Blue Nile joins the White Nile?,Khartoum,also accepts: Al Khartum | Khartum
 ,,geography-068,geography,medium,closest/percent,About what percentage of Earth's land area is Antarctica? Round to the nearest ten percentage points.,10,slider 0–100
 ,,geography-069,geography,medium,closest/location,Pin the Atacama Desert in northern Chile.,"Atacama Desert, Chile","-23.5, -69.25"
@@ -1004,7 +1004,7 @@ keep?,notes,id,category,difficulty,type,question,answer,wrong options / extra
 ,,medieval-007,medieval,easy,choice,What name was given to England's civil wars between the houses of York and Lancaster?,Wars of the Roses,English Civil War | Hundred Years' War | The Glorious Revolution | Anglo-Dutch Wars | Wars of the Three Kingdoms
 ,,medieval-008,medieval,easy,choice,What was the name of the great plague that swept through Europe in the mid-1300s?,Black Death,Great Plague of London | Great Famine | Great Fire | Little Ice Age | Spanish flu
 ,,medieval-009,medieval,easy,choice,Which country's rulers backed Columbus's 1492 voyage?,Spain,France | Portugal | Republic of Genoa | Republic of Venice | England
-,,medieval-010,medieval,easy,typed,What name is given to the Norse raiders and traders who traveled in longships?,Vikings,also accepts: Viking
+,,medieval-010,medieval,easy,typed,What name is given to the Norse raiders and traders who traveled in longships?,Vikings,also accepts: Viking | Norsemen
 ,,medieval-011,medieval,easy,typed,Which Italian city was ruled by the Medici family during much of the Renaissance?,Florence,also accepts: Firenze
 ,,medieval-012,medieval,easy,typed,Which 1215 charter put limits on the English king's power?,Magna Carta,also accepts: 
 ,,medieval-013,medieval,easy,typed,Which French king is known as the Sun King?,Louis XIV,also accepts: Louis the Fourteenth
@@ -1116,7 +1116,7 @@ keep?,notes,id,category,difficulty,type,question,answer,wrong options / extra
 ,,modern-041,modern,hard,choice,Which treaty ended the Russo-Japanese War in 1905?,Treaty of Portsmouth,Treaty of Versailles | Treaty of Trianon | Treaty of San Francisco | Treaty of Brest-Litovsk | Treaty of Shimonoseki
 ,,modern-042,modern,hard,choice,Which territory voted to leave the European Economic Community in a 1982 referendum?,Greenland,Gibraltar | Faroe Islands | Canary Islands | Åland | Isle of Man
 ,,modern-043,modern,medium,choice,What Polish dockyard electrician became the first leader of Solidarity?,Lech Wałęsa,Adam Michnik | Jacek Kuroń | Bronisław Geremek | Wojciech Jaruzelski | Tadeusz Mazowiecki
-,,modern-044,modern,hard,typed,What empire was broken up by the treaties of Saint-Germain and Trianon after World War I?,Austria-Hungary,also accepts: Austro-Hungary
+,,modern-044,modern,hard,typed,What empire was broken up by the treaties of Saint-Germain and Trianon after World War I?,Austria-Hungary,also accepts: Austro-Hungary | Austro-Hungarian | Austro-Hungarian Empire | Habsburg Empire | Hapsburg Empire
 ,,modern-045,modern,hard,typed,"Which city gave its name to the 1955 conference of Asian and African states, hosted by Indonesia?",Bandung,also accepts: 
 ,,modern-046,modern,hard,closest/year,In what year was Algeria granted independence from France?,1962,slider 1800–2025
 ,,modern-047,modern,hard,closest/year,"In what year did the Treaty of Maastricht take effect, formally creating the European Union?",1993,slider 1800–2025
@@ -1137,7 +1137,7 @@ keep?,notes,id,category,difficulty,type,question,answer,wrong options / extra
 ,,modern-062,modern,medium,choice,Which conflict led to the adoption of Mexico's 1917 constitution?,Mexican Revolution,Treaty of Guadalupe Hidalgo | Cristero War | The Pastry War | Reform War | Mexican War of Independence
 ,,modern-063,modern,medium,choice,Which country was the first self-governing country to grant women the right to vote in national elections in 1893?,New Zealand,United Kingdom | Australia | United States | Finland | Norway
 ,,modern-064,modern,medium,choice,Which movement organized boycotts and strikes led by César Chávez and Dolores Huerta?,Farmworker labor movement,Railroad labor movement | Temperance movement | Women's suffrage movement | Populist movement | Anti-apartheid movement
-,,modern-065,modern,medium,typed,What is the name of the 1884–85 conference that set rules for European colonial claims in Africa?,Berlin Conference,also accepts: Berlin West Africa Conference | Congo Conference
+,,modern-065,modern,medium,typed,What is the name of the 1884–85 conference that set rules for European colonial claims in Africa?,Berlin Conference,also accepts: Berlin West Africa Conference | Congo Conference | Berlin
 ,,modern-066,modern,medium,typed,What name is given to the postwar US program that sent substantial economic aid to Western Europe?,Marshall Plan,also accepts: European Recovery Program | ERP
 ,,modern-067,modern,medium,typed,Who became the first provisional president of the Republic of China in 1912?,Sun Yat-sen,also accepts: Sun Yat Sen | Sun Zhongshan
 ,,modern-068,modern,hard,closest/year,What year saw both the first printing of the Communist Manifesto and popular upheavals across much of Europe?,1848,slider 1760–2000
@@ -1146,7 +1146,7 @@ keep?,notes,id,category,difficulty,type,question,answer,wrong options / extra
 ,,modern-071,modern,hard,choice,Which country overthrew Cambodia's Khmer Rouge government by taking Phnom Penh in 1979?,Vietnam,Thailand | Indonesia | Malaysia | Laos | China
 ,,modern-072,modern,hard,choice,Which 1916 wartime agreement outlined British and French spheres of influence in former Ottoman lands?,Sykes–Picot Agreement,Treaty of Sèvres | Treaty of Lausanne | Balfour Declaration | Treaty of Rapallo | San Remo Resolution
 ,,modern-073,modern,hard,typed,What surname belongs to the Czech playwright who became president after the 1989 Velvet Revolution?,Havel,also accepts: Václav Havel | Vaclav Havel
-,,modern-074,modern,easy,typed,What name is given to the US era of rebuilding the South and redefining citizenship after the Civil War?,Reconstruction,also accepts: 
+,,modern-074,modern,easy,typed,What name is given to the US era of rebuilding the South and redefining citizenship after the Civil War?,Reconstruction,also accepts: Reconstruction Era
 ,,modern-075,modern,hard,closest/number,"How many union republics were in the Soviet Union in 1989, before its breakup began?",15 republics,slider 0–38
 ,,modern-076,modern,medium,choice,"Which country, whose capital is Luanda, gained independence from Portugal in 1975?",Angola,Mozambique | Cabo Verde | Guinea-Bissau | Timor-Leste | São Tomé and Príncipe
 ,,modern-077,modern,hard,closest/year,In what year did Ghana gain independence from Britain under Kwame Nkrumah?,1957,slider 1880–2000
@@ -1214,7 +1214,7 @@ keep?,notes,id,category,difficulty,type,question,answer,wrong options / extra
 ,,movies-062,movies,medium,choice,"What subject are Peter, Ray and Egon researching at Columbia before they start Ghostbusters?",Parapsychology,Criminology | Marine biology | Astronomy | Archaeology | Economics
 ,,movies-063,movies,medium,choice,Which film made Hattie McDaniel the first Black person to win a competitive Oscar?,Gone with the Wind,The Little Colonel | Jezebel | Show Boat | Alice Adams | Since You Went Away
 ,,movies-064,movies,hard,choice,"Which Brazilian film follows Rocket, an aspiring photographer growing up in Rio?",City of God,Pixote | The Second Mother | Bacurau | Central Station | Elite Squad
-,,movies-065,movies,medium,typed,What is the name of the hit man played by Samuel L. Jackson in Pulp Fiction?,Jules Winnfield,also accepts: Jules
+,,movies-065,movies,medium,typed,What is the name of the hit man played by Samuel L. Jackson in Pulp Fiction?,Jules Winnfield,also accepts: Jules | Winnfield
 ,,movies-066,movies,medium,typed,Who plays the title character in the 2001 French film Amélie?,Audrey Tautou,also accepts: Tautou
 ,,movies-067,movies,medium,typed,"Which 2016 film follows Chiron through childhood, adolescence and adulthood in Miami?",Moonlight,also accepts: 
 ,,movies-068,movies,medium,closest/number,How many theatrical Harry Potter films star Daniel Radcliffe as Harry?,8 films,slider 0–18
@@ -1303,7 +1303,7 @@ keep?,notes,id,category,difficulty,type,question,answer,wrong options / extra
 ,,music-073,music,hard,typed,"What musical term asks a player to take a passage at a free, flexible tempo?",Rubato,also accepts: Tempo rubato
 ,,music-074,music,hard,closest/number,How many movements make up the symphony by Beethoven that ends with the Ode to Joy?,4 movements,slider 0–14
 ,,music-075,music,hard,closest/year,What year did Maria Callas make her Metropolitan Opera debut as Norma?,1956,slider 1890–2026
-,,music-076,music,medium,typed,What name fills the blank in the title of Johnny Cash's live album At ___ Prison?,Folsom,also accepts: 
+,,music-076,music,medium,typed,What name fills the blank in the title of Johnny Cash's live album At ___ Prison?,Folsom,also accepts: Folsom State | Folsom Prison
 ,,plants-001,plants,easy,choice,Which part of a typical plant takes up water from the soil?,Roots,Flowers | Fruit | Leaf | Stem | Pollen
 ,,plants-002,plants,easy,choice,Which gas supplies the carbon plants use in photosynthesis?,Carbon dioxide,Helium | Argon | Methane | Nitrogen | Oxygen
 ,,plants-003,plants,easy,choice,Which tree gives us acorns?,Oak,Birch | Maple | Beech | Elm | Sweet chestnut
@@ -1315,7 +1315,7 @@ keep?,notes,id,category,difficulty,type,question,answer,wrong options / extra
 ,,plants-009,plants,easy,choice,Which tree is most commonly associated with making maple syrup?,Sugar maple,White birch | Eastern hemlock | Douglas fir | White oak | Black walnut
 ,,plants-010,plants,easy,typed,What is the green pigment plants use to capture light for photosynthesis?,Chlorophyll,also accepts: 
 ,,plants-011,plants,easy,typed,What prickly desert plant group includes saguaros and prickly pears?,Cacti,also accepts: Cactus
-,,plants-012,plants,easy,typed,What term describes a young plant grown from seed after it has germinated?,Seedling,also accepts: 
+,,plants-012,plants,easy,typed,What term describes a young plant grown from seed after it has germinated?,Seedling,also accepts: Sprout
 ,,plants-013,plants,easy,typed,Which tart stalk is often baked with strawberries in a pie?,Rhubarb,also accepts: 
 ,,plants-014,plants,easy,typed,"Which tall grass with hollow, jointed stems is used for scaffolding and paper?",Bamboo,also accepts: 
 ,,plants-015,plants,medium,closest/location,"Pin Saguaro National Park's eastern district, just outside Tucson.","Saguaro National Park East, Arizona, USA","32.182, -110.731"
@@ -1359,7 +1359,7 @@ keep?,notes,id,category,difficulty,type,question,answer,wrong options / extra
 ,,plants-053,plants,easy,choice,What structure contains an apple tree's seeds once they have developed?,Fruit,Leaf | Root | Bud scale | Bark | Stem
 ,,plants-054,plants,easy,choice,Which part of celery is most often called a stalk in the grocery store?,Leaf stalk,Seed pod | Underwater stem | Taproot | Fruit | Flower
 ,,plants-055,plants,easy,typed,What thorny shrub produces a flower popularly given on Valentine's Day?,Rose,also accepts: Rose bush
-,,plants-056,plants,easy,typed,What do botanists call the process when a dormant seed starts to grow?,Germination,also accepts: Germinating
+,,plants-056,plants,easy,typed,What do botanists call the process when a dormant seed starts to grow?,Germination,also accepts: Germinating | Sprouting
 ,Fixed the unit. https://plants.ces.ncsu.edu/plants/mentha-x-piperita/common-name/peppermints/,plants-057,plants,medium,closest/number,How many sides does a typical peppermint stem have in cross-section?,4 sides,slider 0–10
 ,,plants-058,plants,easy,closest/percent,"If 7 of 20 sunflower seeds sprout, what percentage germinated?",35,slider 0–100
 ,,plants-059,plants,medium,closest/location,"Pin the Białowieża Forest, the old-growth woodland on the Poland–Belarus border.","Białowieża Forest, Poland–Belarus border","52.737, 23.892"
@@ -1392,7 +1392,7 @@ keep?,notes,id,category,difficulty,type,question,answer,wrong options / extra
 ,,science-010,science,easy,typed,What element does the symbol O represent on the periodic table?,Oxygen,also accepts: 
 ,,science-011,science,easy,typed,What is the usual name for water in its solid state?,Ice,also accepts: 
 ,,science-012,science,easy,typed,What lab instrument uses lenses to magnify samples on a slide?,Microscope,also accepts: Light microscope | Optical microscope | Compound microscope
-,,science-013,science,easy,typed,What is the positive particle inside an atom's nucleus called?,Proton,also accepts: 
+,,science-013,science,easy,typed,What is the positive particle inside an atom's nucleus called?,Proton,never accepts: Photon
 ,,science-014,science,easy,typed,What is the name of the force that slows a sliding book along a tabletop?,Friction,also accepts: Kinetic friction | Sliding friction | Dynamic friction
 ,,science-015,science,easy,closest/number,How many atoms are in one molecule of water?,3 atoms,slider 0–12
 ,,science-016,science,easy,closest/number,How many poles does a simple bar magnet have?,2 poles,slider 0–10
@@ -1411,7 +1411,7 @@ keep?,notes,id,category,difficulty,type,question,answer,wrong options / extra
 ,,science-029,science,medium,typed,What is the process in which water vapor cools into liquid droplets?,Condensation,also accepts: 
 ,,science-030,science,medium,typed,What SI unit measures force?,Newton,also accepts: N
 ,,science-031,science,medium,typed,What property is calculated by dividing mass by volume?,Density,also accepts: 
-,,science-032,science,medium,typed,What is the bend of light at a boundary between water and air called?,Refraction,also accepts: 
+,,science-032,science,medium,typed,What is the bend of light at a boundary between water and air called?,Refraction,never accepts: Reflection | Diffraction
 ,,science-033,science,medium,typed,Which element has the symbol Fe?,Iron,also accepts: 
 ,,science-034,science,medium,closest/number,How many protons are in the nucleus of a carbon atom?,6 protons,slider 0–20
 ,,science-035,science,medium,closest/number,"In thousands of kilometers per second, how fast does light travel in a vacuum? Round to a whole number.",300 thousand km/s,slider 0–700
@@ -1423,7 +1423,7 @@ keep?,notes,id,category,difficulty,type,question,answer,wrong options / extra
 ,,science-041,science,medium,choice,Which layer of the atmosphere lies between the troposphere and the mesosphere?,Stratosphere,Thermosphere | Exosphere | Ionosphere
 ,,science-042,science,hard,choice,Which scientist proposed a continental drift theory in the early 1900s?,Alfred Wegener,Charles Lyell | Marie Tharp | James Hutton | Harry Hess | Charles Darwin
 ,,science-043,science,hard,choice,What quantity is measured in the SI unit called the candela?,Luminous intensity,Radiant power | Luminance | Irradiance | Luminous flux | Illuminance
-,,science-044,science,hard,typed,Which particle carries the electromagnetic force in quantum theory?,Photon,also accepts: 
+,,science-044,science,hard,typed,Which particle carries the electromagnetic force in quantum theory?,Photon,never accepts: Proton
 ,,science-045,science,medium,typed,What alloy of copper and zinc is used to make many trumpets and trombones?,Brass,also accepts: Brass alloy
 ,,science-046,science,hard,typed,Which mineral defines hardness 9 on the Mohs scale?,Corundum,also accepts: 
 ,,science-047,science,hard,closest/number,"What is the approximate acceleration of gravity near sea level on Earth, to the nearest m/s²?",10 m/s²,slider 0–25
@@ -1435,7 +1435,7 @@ keep?,notes,id,category,difficulty,type,question,answer,wrong options / extra
 ,,science-053,science,easy,choice,What makes a glass of lemonade acidic rather than alkaline?,It has a pH below 7,It has zero density | It lacks water | It contains oxygen gas | It has a pH above 7 | It contains baking soda
 ,,science-054,science,easy,choice,Which kind of energy is stored in a stretched rubber band?,Elastic potential energy,Kinetic energy | Thermal radiation | Nuclear energy | Sound energy | Light energy
 ,,science-055,science,easy,typed,What natural ground-shaking event is measured using seismometers?,Earthquake,also accepts: Earthquakes
-,,science-056,science,easy,typed,What force resists the downward motion of a skydiver through air?,Air resistance,also accepts: Drag
+,,science-056,science,easy,typed,What force resists the downward motion of a skydiver through air?,Air resistance,also accepts: Drag | Wind resistance | Air friction
 ,,science-057,science,easy,closest/number,"At what temperature does pure water freeze at standard pressure, in degrees Fahrenheit?",32 degrees Fahrenheit,slider -20–100
 ,,science-058,science,easy,closest/number,"How many colors, including indigo, are traditionally named in a rainbow?",7 colors,slider 0–20
 ,,science-059,science,medium,closest/location,"Pin Mount St. Helens, the Washington State volcano that erupted in 1980.","Mount St. Helens, Washington, USA","46.191, -122.194"
@@ -1444,7 +1444,7 @@ keep?,notes,id,category,difficulty,type,question,answer,wrong options / extra
 ,,science-062,science,easy,choice,Which scientist is most closely associated with inheritance experiments using pea plants?,Gregor Mendel,Charles Darwin | Jane Goodall | Carl Linnaeus | Robert Hooke | Louis Pasteur
 ,,science-063,science,medium,choice,Which process happens when a solid changes directly into a gas?,Sublimation,Melting | Precipitation | Condensation | Freezing | Deposition
 ,,science-064,science,easy,choice,Which dissolved gas makes carbonated water bubble when you open the bottle?,Carbon dioxide,Oxygen | Helium | Hydrogen | Argon | Nitrogen
-,,science-065,science,medium,typed,What type of plate boundary forms where two tectonic plates slide past each other?,Transform boundary,also accepts: Transform fault
+,,science-065,science,medium,typed,What type of plate boundary forms where two tectonic plates slide past each other?,Transform boundary,also accepts: Transform fault | Transform | Transform plate boundary | Conservative | Conservative boundary
 ,,science-066,science,medium,typed,What type of chemical bond forms when atoms share electron pairs?,Covalent bond,also accepts: Covalent
 ,,science-067,science,medium,typed,What is the name for the distance between two successive crests of a wave?,Wavelength,also accepts: 
 ,,science-068,science,medium,closest/number,How many protons does a neutral gold atom's nucleus contain?,79 protons,slider 0–170
@@ -1524,7 +1524,7 @@ keep?,notes,id,category,difficulty,type,question,answer,wrong options / extra
 ,,space-064,space,medium,choice,What distinguishes a pulsar from an ordinary-looking star when viewed with sensitive equipment?,It sends regular pulses of radiation,It has no magnetic field | It is moving toward the Sun | It only reflects visible light | It has rings made of ice | It stays fixed above Earth's north pole
 ,Identified the spacecraft’s historical country and accepted the original spelling. https://airandspace.si.edu/amp-stories/space-race/index.html,space-065,space,medium,typed,What was the name of the dog that orbited Earth aboard the Soviet spacecraft Sputnik 2?,Laika,also accepts: Layka | Лайка
 ,,space-066,space,medium,typed,What is the name of the largest moon in the solar system?,Ganymede,also accepts: 
-,,space-067,space,medium,typed,What term means the glow that results when artificial light scatters across the night sky?,Skyglow,also accepts: Sky glow | Urban skyglow
+,,space-067,space,medium,typed,What term means the glow that results when artificial light scatters across the night sky?,Skyglow,also accepts: Sky glow | Urban skyglow | Light pollution
 ,,space-068,space,hard,closest/duration,"How many minutes did Yuri Gagarin's Vostok 1 flight last, to the nearest ten minutes?",110,slider 0–235
 ,,space-069,space,medium,closest/number,About how many thousand kilometers is the average distance between Earth and the Moon?,384 thousand kilometers,slider 0–850
 ,,space-070,space,medium,closest/order,"Order these stages of a Sun-like star's life, earliest first.",Protostar → Main-sequence star → Red giant → White dwarf,
@@ -1548,7 +1548,7 @@ keep?,notes,id,category,difficulty,type,question,answer,wrong options / extra
 ,,sports-010,sports,easy,typed,What is the name of the object slid across the ice in curling?,Stone,also accepts: Curling stone | Rock | Curling rock
 ,,sports-011,sports,easy,choice,The Super Bowl is the championship game in which sport?,American football,Canadian football | Baseball | Association football | Basketball | Rugby union
 ,,sports-012,sports,easy,typed,What is the name for achieving three goals in the same soccer match?,Hat-trick,also accepts: Hat trick | Hattrick
-,,sports-013,sports,easy,typed,"Which Olympic event combines swimming, cycling and running in one race?",Triathlon,also accepts: 
+,,sports-013,sports,easy,typed,"Which Olympic event combines swimming, cycling and running in one race?",Triathlon,never accepts: Biathlon
 ,,sports-014,sports,easy,typed,Which Grand Slam tennis tournament is played on grass courts in London?,Wimbledon,also accepts: The Championships Wimbledon | Wimbledon Championships
 ,,sports-015,sports,easy,closest/number,"When a batter hits a home run, how many bases must that batter touch to score, counting home plate?",4 bases,slider 0–14
 ,,sports-016,sports,easy,closest/number,How many colored rings are on the Olympic symbol?,5 rings,slider 0–15
@@ -1645,7 +1645,7 @@ keep?,notes,id,category,difficulty,type,question,answer,wrong options / extra
 ,,tech-029,tech,medium,typed,Who created the World Wide Web while working at CERN?,Tim Berners-Lee,also accepts: Tim Berners Lee | Berners-Lee
 ,,tech-030,tech,medium,typed,What is the name of the programming language first released by Guido van Rossum in 1991?,Python,also accepts: 
 ,,tech-031,tech,medium,typed,"What is a computer's main circuit board, which connects the processor to other components, called?",Motherboard,also accepts: Mainboard | System board
-,,tech-032,tech,medium,typed,What technology carries data as pulses of light through thin strands of glass?,Fiber optics,also accepts: Fibre optics | Optical fiber | Optical fibre
+,,tech-032,tech,medium,typed,What technology carries data as pulses of light through thin strands of glass?,Fiber optics,also accepts: Fibre optics | Optical fiber | Optical fibre | Fiber | Fibre | Fiber optic cable
 ,,tech-033,tech,medium,typed,What component replaced vacuum tubes in many electronic switches and amplifiers?,Transistor,also accepts: 
 ,,tech-034,tech,medium,closest/number,"In decimal storage units, how many megabytes are in one gigabyte?",1000 megabytes,slider 0–2500
 ,,tech-035,tech,medium,closest/number,How many characters from the basic GSM alphabet fit in one standard SMS text?,160 characters,slider 0–380
@@ -1679,7 +1679,7 @@ keep?,notes,id,category,difficulty,type,question,answer,wrong options / extra
 ,,tech-063,tech,medium,choice,Which machine converts shaft rotation into electrical power?,Generator,Capacitor | Transformer | Resistor | Electric motor | Amplifier
 ,,tech-064,tech,medium,choice,Which company made the original ThinkPad laptops before selling its PC business to Lenovo?,IBM,Hewlett-Packard | Toshiba | Dell | Acer | Compaq
 ,,tech-065,tech,medium,typed,What three-letter abbreviation identifies the process of turning a scan of printed words into editable text?,OCR,also accepts: Optical character recognition
-,,tech-066,tech,medium,typed,What is the name for a stylus-controlled input surface used for digital drawing?,Graphics tablet,also accepts: Drawing tablet
+,,tech-066,tech,medium,typed,What is the name for a stylus-controlled input surface used for digital drawing?,Graphics tablet,also accepts: Drawing tablet | Pen tablet | Digitizer | Drawing pad | Tablet | Wacom tablet
 ,,tech-067,tech,medium,typed,What device combines the functions of a modulator and a demodulator?,Modem,also accepts: 
 ,,tech-068,tech,medium,closest/year,In what year did Google launch the Chrome browser?,2008,slider 1850–2030
 ,,tech-069,tech,hard,closest/number,What is the USB Full-Speed signaling rate in megabits per second?,12 megabits per second,slider 0–50
@@ -1691,7 +1691,7 @@ keep?,notes,id,category,difficulty,type,question,answer,wrong options / extra
 ,,tech-075,tech,hard,closest/year,In what year did IBM's Deep Blue win a six-game chess match against Garry Kasparov?,1997,slider 1700–2030
 ,,tech-076,tech,hard,typed,What English-like business programming language from Grace Hopper's team was originally called B-0?,FLOW-MATIC,also accepts: FLOW MATIC | FLOWMATIC
 ,,tech-077,tech,easy,choice,Which device uses a semiconductor to convert sunlight directly into electricity?,Photovoltaic cell,Solar water heater | Incandescent lamp | Wind turbine | Lead-acid battery | Thermocouple
-,,transportation-001,transportation,easy,choice,Which pedal in a manual car do you press to change gears?,Clutch,Brake | Accelerator
+,,transportation-001,transportation,easy,choice,Which pedal in a manual car do you press to change gears?,Clutch,also accepts: The clutch | Clutch pedal; Brake | Accelerator
 ,,transportation-002,transportation,easy,choice,What does a red octagonal sign mean to a US driver?,Stop,One way | Railroad crossing | No entry | Speed limit | Yield
 ,,transportation-003,transportation,easy,choice,Which small vehicle carries a rider on two wheels and is usually moved by pedals?,Bicycle,Skateboard | Unicycle | Tricycle | Scooter | Motorcycle
 ,,transportation-004,transportation,easy,choice,What is the name for a commercial plane's room where the pilots sit?,Cockpit,Galley | Cabin | Avionics bay | Cargo hold | Passenger lavatory
@@ -1703,7 +1703,7 @@ keep?,notes,id,category,difficulty,type,question,answer,wrong options / extra
 ,,transportation-010,transportation,easy,typed,What kind of aircraft can hover over a fixed point using a large rotor above the cabin?,Helicopter,also accepts: Chopper | Helicopters
 ,,transportation-011,transportation,easy,typed,What device measures the total distance a car has traveled?,Odometer,also accepts: 
 ,,transportation-012,transportation,easy,typed,"Which maker produced the Beetle, sometimes nicknamed the Bug?",Volkswagen,also accepts: VW
-,,transportation-013,transportation,easy,typed,What circular intersection design requires entering drivers to yield to traffic already in the circle?,Roundabout,also accepts: Modern roundabout
+,,transportation-013,transportation,easy,typed,What circular intersection design requires entering drivers to yield to traffic already in the circle?,Roundabout,also accepts: Modern roundabout | Rotary | Traffic circle
 ,,transportation-014,transportation,easy,typed,What kind of vehicle is used to push or pull larger ships in tight spaces?,Tugboat,also accepts: Tug boat | Tug
 ,,transportation-015,transportation,easy,closest/number,"How many wheels does a standard passenger car use to drive along the road, excluding the spare?",4 wheels,slider 0–12
 ,,transportation-016,transportation,easy,closest/number,How many passenger decks does an original London Routemaster bus have?,2 levels,slider 0–10
@@ -1746,7 +1746,7 @@ keep?,notes,id,category,difficulty,type,question,answer,wrong options / extra
 ,,transportation-053,transportation,easy,choice,What device tracks a car's engine revolutions per minute?,Tachometer,Altimeter | Thermometer | Odometer | Speedometer | Barometer
 ,,transportation-054,transportation,easy,choice,Which type of airship uses internal pressure to hold its shape without a rigid frame?,Blimp,Helicopter | Gyrocopter | Glider | Hot-air balloon | Quadcopter
 ,,transportation-055,transportation,easy,typed,What do you call the paved strip aircraft use to take off and land at an airport?,Runway,also accepts: Airstrip | Landing strip | Takeoff runway
-,,transportation-056,transportation,easy,typed,What are the crosspieces under railroad rails called?,Railroad ties,also accepts: Ties | Sleepers
+,,transportation-056,transportation,easy,typed,What are the crosspieces under railroad rails called?,Railroad ties,also accepts: Ties | Sleepers | Crossties | Cross ties
 ,,transportation-057,transportation,medium,closest/number,How many axles does a conventional US 18-wheeler with a tandem tractor and tandem trailer have?,5 axles,slider 0–16
 ,,transportation-058,transportation,easy,closest/number,"In a single-joint 'bendy bus,' how many main passenger sections are linked by the joint?",2 sections,slider 0–12
 ,,transportation-059,transportation,easy,closest/location,Pin the Gare du Nord railway station in Paris.,"Gare du Nord, Paris, France","48.881, 2.356"
@@ -1755,9 +1755,9 @@ keep?,notes,id,category,difficulty,type,question,answer,wrong options / extra
 ,,transportation-062,transportation,easy,choice,"In the classic name 'four-wheel drive,' what does the 'four' count?",Wheels that can receive engine power,Engine cylinders | Forward gears | Turns of the steering wheel | Axles | Drive cycles per minute
 ,,transportation-063,transportation,medium,choice,Which vessel design is named for the underwater lifting surfaces that raise its hull as it moves?,Hydrofoil,Flat-bottomed barge | Trawler | Dhow | Clipper | Sternwheeler
 ,,transportation-064,transportation,hard,choice,Which company introduced the Jeep-branded original Cherokee as a production SUV in the 1970s?,American Motors,Toyota | Ford | Studebaker | Nissan | General Motors
-,,transportation-065,transportation,medium,typed,What is the raised walkway called that connects an airport gate to a boarding airplane?,Jet bridge,also accepts: Jetway | Boarding bridge | Airbridge | Air bridge
+,,transportation-065,transportation,medium,typed,What is the raised walkway called that connects an airport gate to a boarding airplane?,Jet bridge,also accepts: Jetway | Boarding bridge | Airbridge | Air bridge | Gangway | Skybridge | Sky bridge
 ,,transportation-066,transportation,medium,typed,What type of early bicycle had a very large front wheel and a much smaller rear wheel?,Penny-farthing,also accepts: Penny farthing | High-wheeler | High wheeler | High-wheel bicycle
-,,transportation-067,transportation,medium,typed,What is the forward end of a boat or ship called?,Bow,also accepts: Ship’s bow | The boat’s bow
+,,transportation-067,transportation,medium,typed,What is the forward end of a boat or ship called?,Bow,also accepts: Ship’s bow | The boat’s bow | Prow
 ,,transportation-068,transportation,medium,closest/number,How many seconds did the Wright brothers' first powered flight last?,12 seconds,slider 0–60
 ,Anchored the duration to the flight date and airports. https://www.guinnessworldrecords.com/world-records/fastest-flight-across-the-atlantic-in-a-commercial-aircraft,transportation-069,transportation,hard,closest/duration,"How many minutes, to the nearest minute, did the Concorde flight from New York JFK to London Heathrow take on February 7, 1996?",173,slider 0–360
 ,,transportation-070,transportation,medium,closest/year,"In what year did the first aircraft fly nonstop across the Atlantic, with Alcock and Brown?",1919,slider 1850–2030
@@ -1922,7 +1922,7 @@ keep?,notes,id,category,difficulty,type,question,answer,wrong options / extra
 ,,tv-074,tv,medium,typed,What was the surname of Katey Sagal's character Peg on Married... with Children?,Bundy,also accepts: 
 ,,tv-075,tv,hard,closest/year,"In what year did the miniseries Roots, based on Alex Haley's book, first air on ABC?",1977,slider 1850–2030
 ,,tv-076,tv,medium,choice,Who plays Roger Sterling on Mad Men?,John Slattery,Jon Hamm | Robert Morse | Vincent Kartheiser | Aaron Staton | Rich Sommer
-,,us-politics-001,us-politics,easy,choice,Which branch of the US federal government does the president lead?,Executive,Judicial | Legislative
+,,us-politics-001,us-politics,easy,choice,Which branch of the US federal government does the president lead?,Executive,also accepts: Executive branch | The executive; Judicial | Legislative
 ,,us-politics-002,us-politics,easy,choice,Which two chambers together make up the US Congress?,House and Senate,Senate and Supreme Court | House and Cabinet | House and Supreme Court | Senate and Cabinet | Cabinet and Supreme Court
 ,,us-politics-003,us-politics,easy,typed,What collective name is given to the first ten amendments to the US Constitution?,Bill of Rights,also accepts: 
 ,,us-politics-004,us-politics,easy,closest/number,How many years are in one US presidential term?,4 years,slider 0–15

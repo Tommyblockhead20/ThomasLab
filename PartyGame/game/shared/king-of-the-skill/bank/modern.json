@@ -561,7 +561,11 @@
       "q": "What empire was broken up by the treaties of Saint-Germain and Trianon after World War I?",
       "answers": [
         "Austria-Hungary",
-        "Austro-Hungary"
+        "Austro-Hungary",
+        "Austro-Hungarian",
+        "Austro-Hungarian Empire",
+        "Habsburg Empire",
+        "Hapsburg Empire"
       ],
       "exact": false
     },
@@ -826,7 +830,8 @@
       "answers": [
         "Berlin Conference",
         "Berlin West Africa Conference",
-        "Congo Conference"
+        "Congo Conference",
+        "Berlin"
       ],
       "exact": false
     },
@@ -935,7 +940,8 @@
       "type": "typed",
       "q": "What name is given to the US era of rebuilding the South and redefining citizenship after the Civil War?",
       "answers": [
-        "Reconstruction"
+        "Reconstruction",
+        "Reconstruction Era"
       ],
       "exact": false
     },

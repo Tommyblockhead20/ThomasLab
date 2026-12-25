@@ -92,7 +92,7 @@ function Question({ v, send, busy, error }: { v: any; send: ReturnType<typeof us
         ))}
       </div>
     );
-  else if (q.type === 'typed') input = lockLeft > 100 ? null : <TextEntry max={20} busy={blocked} onSubmit={(t) => void go(t)} label="Buzz in" />;
+  else if (q.type === 'typed') input = lockLeft > 100 ? null : <TextEntry max={30} busy={blocked} onSubmit={(t) => void go(t)} label="Buzz in" />;
   else if (q.kind === 'location') input = <PinInput onSubmit={go} busy={busy} />;
   else if (q.run) input = <RunInput q={q} t0={t0.current} send={send} busy={busy} />;
   else if (q.kind === 'order') input = <OrderInput items={q.items} onSubmit={go} busy={busy} />;

@@ -175,7 +175,10 @@
       "answers": [
         "Triathlon"
       ],
-      "exact": false
+      "exact": false,
+      "not": [
+        "Biathlon"
+      ]
     },
     {
       "id": "sports-014",

@@ -697,7 +697,10 @@
       "answers": [
         "Pound sterling",
         "British pound",
-        "Pound"
+        "Pound",
+        "Sterling",
+        "GBP",
+        "Pounds sterling"
       ],
       "exact": false
     },
@@ -825,7 +828,9 @@
       "answers": [
         "Profit",
         "Net profit",
-        "Net income"
+        "Net income",
+        "Surplus",
+        "Earnings"
       ],
       "exact": false
     },
@@ -933,7 +938,10 @@
       "answers": [
         "Deflation"
       ],
-      "exact": false
+      "exact": false,
+      "not": [
+        "Inflation"
+      ]
     },
     {
       "id": "business-075",

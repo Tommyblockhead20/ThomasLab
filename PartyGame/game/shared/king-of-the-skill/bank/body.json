@@ -164,7 +164,8 @@
         "Spine",
         "Spinal column",
         "Vertebral column",
-        "Backbone"
+        "Backbone",
+        "Vertebrae"
       ],
       "exact": false
     },
@@ -698,7 +699,9 @@
       "q": "What sense lets you detect the scent of a rose?",
       "answers": [
         "Smell",
-        "Olfaction"
+        "Olfaction",
+        "Sense of smell",
+        "Olfactory"
       ],
       "exact": false
     },
@@ -826,7 +829,9 @@
       "type": "typed",
       "q": "What term means the sense of knowing where your limbs are without looking at them?",
       "answers": [
-        "Proprioception"
+        "Proprioception",
+        "Kinesthesia",
+        "Kinaesthesia"
       ],
       "exact": false
     },

@@ -721,7 +721,8 @@
       "type": "typed",
       "q": "What curved structure can support the weight of a wall over a doorway?",
       "answers": [
-        "Arch"
+        "Arch",
+        "Archway"
       ],
       "exact": false
     },
@@ -948,7 +949,9 @@
       "q": "What is the name of the Indian miniature painting tradition that flourished under Emperor Akbar's court?",
       "answers": [
         "Mughal painting",
-        "Mughal miniature"
+        "Mughal miniature",
+        "Mughal",
+        "Mughal art"
       ],
       "exact": false
     },

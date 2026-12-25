@@ -163,7 +163,8 @@
       "type": "typed",
       "q": "What term describes a young plant grown from seed after it has germinated?",
       "answers": [
-        "Seedling"
+        "Seedling",
+        "Sprout"
       ],
       "exact": false
     },
@@ -711,7 +712,8 @@
       "q": "What do botanists call the process when a dormant seed starts to grow?",
       "answers": [
         "Germination",
-        "Germinating"
+        "Germinating",
+        "Sprouting"
       ],
       "exact": false
     },

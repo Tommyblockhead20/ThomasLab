@@ -383,7 +383,9 @@
       "q": "What were the popular 1980s dolls that came with adoption papers called?",
       "answers": [
         "Cabbage Patch Kids",
-        "Cabbage Patch Kid"
+        "Cabbage Patch Kid",
+        "Cabbage Patch",
+        "Cabbage Patch Dolls"
       ],
       "exact": false
     },
@@ -691,10 +693,14 @@
       "id": "childhood-055",
       "difficulty": "easy",
       "type": "typed",
-      "q": "Which children's franchise has talking engines named Thomas, Percy and James?",
+      "q": "Which children's franchise has talking engines named Percy, James and Gordon?",
       "answers": [
         "Thomas & Friends",
-        "Thomas and Friends"
+        "Thomas and Friends",
+        "Thomas the Tank Engine",
+        "Thomas the Tank",
+        "Thomas the Train",
+        "Thomas"
       ],
       "exact": false
     },

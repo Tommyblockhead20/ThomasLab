@@ -166,7 +166,11 @@
         "Bread",
         "Enriched bread",
         "French bread",
-        "Brioche bread"
+        "Brioche bread",
+        "Pastry",
+        "Sweet bread",
+        "Bun",
+        "Bread roll"
       ],
       "exact": false
     },

@@ -33,7 +33,7 @@ export type ClosestKind = 'number' | 'year' | 'percent' | 'duration' | 'location
 interface QBase { id: string; difficulty: Difficulty; q: string }
 export type KQuestion =
   | (QBase & { type: 'choice'; options: string[]; answer: number })
-  | (QBase & { type: 'typed'; answers: string[]; exact?: boolean })
+  | (QBase & { type: 'typed'; answers: string[]; exact?: boolean; not?: string[] })
   | (QBase & { type: 'closest'; kind: Exclude<ClosestKind, 'location' | 'order' | 'hilo'>; answer: number; min: number; max: number; unit?: string })
   | (QBase & { type: 'closest'; kind: 'location'; answer: { lat: number; lng: number }; label?: string })
   | (QBase & { type: 'closest'; kind: 'order'; items: string[] })
@@ -86,16 +86,18 @@ function lev(a: string, b: string) {
   }
   return d[b.length];
 }
-/** Listed aliases, plus typo forgiveness (1 typo from 5 letters, 2 from 9) unless the question is an exact-spelling one. */
-export function typedMatches(q: { answers: string[]; exact?: boolean }, guess: string) {
+/** Listed aliases, plus typo forgiveness (1 typo from 5 letters, 2 from 9) unless the question is an exact-spelling one.
+ *  `not`: wrong answers that look like a typo of the right one (inflation for deflation), and misspellings of those. */
+export function typedMatches(q: { answers: string[]; exact?: boolean; not?: string[] }, guess: string) {
   const g = normalize(guess);
   if (!g) return false;
+  const wrong = Math.min(Infinity, ...(q.not ?? []).map((w) => lev(normalize(w), g)));
   return q.answers.some((a) => {
     const n = normalize(a);
     if (n === g || n.replace(/ /g, '') === g.replace(/ /g, '')) return true;
     if (q.exact) return false;
     const allow = n.length >= 9 ? 2 : n.length >= 5 ? 1 : 0;
-    return allow > 0 && lev(n, g) <= allow;
+    return allow > 0 && lev(n, g) <= allow && lev(n, g) < wrong;
   });
 }
 

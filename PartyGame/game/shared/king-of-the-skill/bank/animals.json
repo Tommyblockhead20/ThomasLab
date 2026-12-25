@@ -411,7 +411,7 @@
       "id": "animals-032",
       "difficulty": "medium",
       "type": "typed",
-      "q": "What is the name for the spiny, egg-laying mammal sometimes called a spiny anteater?",
+      "q": "Which spiny mammal lays eggs and licks up ants with a long, sticky tongue?",
       "answers": [
         "Echidna",
         "Spiny anteater",
@@ -583,7 +583,7 @@
       "id": "animals-046",
       "difficulty": "medium",
       "type": "typed",
-      "q": "What is the name for the relationship when clownfish and their host anemones both benefit?",
+      "q": "Clownfish and their host anemones both benefit from living together. What is that type of symbiosis called?",
       "answers": [
         "Mutualism"
       ],
@@ -830,7 +830,9 @@
       "type": "typed",
       "q": "What term describes the sound-based navigation that dolphins and many bats use?",
       "answers": [
-        "Echolocation"
+        "Echolocation",
+        "Sonar",
+        "Biosonar"
       ],
       "exact": false
     },

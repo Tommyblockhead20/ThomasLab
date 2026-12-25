@@ -953,7 +953,9 @@
       "type": "typed",
       "q": "What name fills the blank in the title of Johnny Cash's live album At ___ Prison?",
       "answers": [
-        "Folsom"
+        "Folsom",
+        "Folsom State",
+        "Folsom Prison"
       ],
       "exact": false
     }

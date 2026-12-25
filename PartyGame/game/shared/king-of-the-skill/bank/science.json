@@ -173,7 +173,10 @@
       "answers": [
         "Proton"
       ],
-      "exact": false
+      "exact": false,
+      "not": [
+        "Photon"
+      ]
     },
     {
       "id": "science-014",
@@ -412,7 +415,11 @@
       "answers": [
         "Refraction"
       ],
-      "exact": false
+      "exact": false,
+      "not": [
+        "Reflection",
+        "Diffraction"
+      ]
     },
     {
       "id": "science-033",
@@ -552,7 +559,10 @@
       "answers": [
         "Photon"
       ],
-      "exact": false
+      "exact": false,
+      "not": [
+        "Proton"
+      ]
     },
     {
       "id": "science-045",
@@ -698,7 +708,9 @@
       "q": "What force resists the downward motion of a skydiver through air?",
       "answers": [
         "Air resistance",
-        "Drag"
+        "Drag",
+        "Wind resistance",
+        "Air friction"
       ],
       "exact": false
     },
@@ -816,7 +828,11 @@
       "q": "What type of plate boundary forms where two tectonic plates slide past each other?",
       "answers": [
         "Transform boundary",
-        "Transform fault"
+        "Transform fault",
+        "Transform",
+        "Transform plate boundary",
+        "Conservative",
+        "Conservative boundary"
       ],
       "exact": false
     },

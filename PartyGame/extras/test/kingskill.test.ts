@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { BANK, CATEGORIES, hiloTruth, typedMatches } from '../../game/shared/kingskill-rules';
+import { BANK, CATEGORIES, hiloTruth, normalize, typedMatches } from '../../game/shared/kingskill-rules';
 import { STEPS, TOPICS, deal, fits, topicsFor, type Level } from '../../game/shared/king-of-the-skill/runs';
 import { KingSkill } from '../../game/server/games/kingskill';
 import { Rng } from '../../game/shared/rng';
@@ -21,6 +21,22 @@ test('typed answers: aliases, typos, exact spelling', () => {
   assert.ok(typedMatches(cat, 'ねこ'));
   assert.ok(typedMatches(cat, '猫'));
   assert.ok(!typedMatches(cat, '犬'));
+});
+
+test('typed answers: a wrong answer one letter from the right one is still wrong', () => {
+  const at = (id: string) => Object.values(BANK).flat().find((q) => q.id === id) as any;
+  for (const [id, wrong, right] of [['business-074', 'inflation', 'deflaton'], ['science-032', 'reflection', 'refracton'], ['science-013', 'photon', 'protn'], ['science-044', 'proton', 'photn'], ['sports-013', 'biathlon', 'triathalon']]) {
+    assert.ok(!typedMatches(at(id), wrong), `${id} took ${wrong}`);
+    assert.ok(typedMatches(at(id), right), `${id} refused ${right}`);
+  }
+});
+
+test('typed answers: every one fits the box on the phone, and none is given away by its own question', () => {
+  for (const q of Object.values(BANK).flat()) {
+    if (q.type !== 'typed') continue;
+    assert.ok(Math.min(...q.answers.map((a) => a.length)) <= 30, q.id);
+    for (const a of q.answers) assert.ok(!` ${normalize(q.q)} `.includes(` ${normalize(a)} `), `${q.id}: “${a}” is in the question`);
+  }
 });
 
 for (const n of [3, 6, 10]) {
