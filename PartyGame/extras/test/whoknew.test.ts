@@ -6,6 +6,8 @@ import { cleanProfile } from '../../game/server/games/whoknew-profile';
 import { numberCredit, questionTopic, rankCredit } from '../../game/server/games/whoknew';
 import { MAX_SLOTS, makeSlots, settle, stakeLimit, winningSlot } from '../../game/shared/whoknew-bets';
 import { cleanDay, hourAt, whereAt } from '../../game/shared/whoknew-day';
+import { BANK, bankKey } from '../../game/shared/whoknew-bank';
+import { evenness, fits, makeClues, makeFinale, spotPays, tellsOf } from '../../game/server/games/whoknew-finales';
 import { layout, lightPays, makeSpecial } from '../../game/server/games/whoknew-specials';
 import { findKey, runGame } from './harness';
 
@@ -163,11 +165,11 @@ for (const [n, bets] of [[2, false], [5, true], [16, true]] as const) {
   });
 }
 
-for (const [id, n] of [['dollhouse', 3], ['dollhouse', 12], ['map', 4], ['map', 16], ['forgery', 3], ['forgery', 14]] as const) {
+for (const [id, n] of [['dollhouse', 3], ['dollhouse', 12], ['map', 4], ['map', 16], ['forgery', 3], ['forgery', 14], ['line', 4], ['line', 12], ['split', 4], ['split', 16], ['seats', 4], ['seats', 9], ['prove', 3], ['prove', 10]] as const) {
   test(`special round ${id} with ${n} players: plays, pays and keeps its secrets`, () => {
     const seen: string[] = [], leaks: string[] = [], paid: number[] = [];
     const res = runGame({
-      game: 'whoknew', players: n, seed: 90 + n, settings: { finale: id }, actRate: n <= 4 || id === 'forgery' ? 1 : 0.6,
+      game: 'whoknew', players: n, seed: 90 + n, settings: { finale: id }, actRate: ['dollhouse', 'map'].includes(id) && n > 4 ? 0.6 : 1,
       setup: (room, ps) => { const r = new Rng(9); for (const p of ps) room.profiles.set(p.id, randomProfile(r, 1)); },
       inspect: ({ room, phase, screen, players }) => {
         const g = room.game as any;
@@ -179,11 +181,16 @@ for (const [id, n] of [['dollhouse', 3], ['dollhouse', 12], ['map', 4], ['map', 
         // Who is who, what is real and who said what stay hidden until the reveal.
         if (phase === 'dayWatch') for (const s of views) if (s.view.special.shadows.some((x: any) => 'who' in x)) leaks.push('shadow');
         if (phase === 'mapAsk') for (const s of views) if (['right', 'picks', 'rates', 'ties'].some((k) => findKey(s.view, k)) || s.view.special.spots.some((x: any) => x.letter === s.view.special.ask.letter && x.who)) leaks.push('map');
+        if (phase === 'lineAsk') for (const s of views) if ('right' in s.view.special || s.view.special.stand.includes(s.view.special.up)) leaks.push('line');
+        if (phase === 'splitAnswer' || phase === 'splitCall') for (const s of views) if (findKey(s.view.special, 'by') || findKey(s.view.special, 'yes')) leaks.push('split');
+        if (phase === 'seatPlan') for (const s of views) if (findKey(s.view.special, 'stand') || findKey(s.view.special, 'about')) leaks.push('seats');
+        if (phase === 'proveBet') for (const s of views) if (findKey(s.view.special, 'bets')) leaks.push('prove');
         if (phase === 'forgeVote') for (const s of views) if (s.view.special.card.options.some((o: any) => 'real' in o || 'by' in o)) leaks.push('forgery');
       },
     });
     assert.deepEqual(res.errors, []);
     assert.deepEqual(leaks, []);
+    if (id === 'line' || id === 'split') assert.ok(paid.some((x) => x > 0));
     assert.ok(seen.length >= 3, `played: ${seen}`);
     if (id === 'map' || id === 'forgery') assert.ok(paid.some((x) => x > 0));
   });
@@ -280,9 +287,9 @@ test('Social map: one light at a time, and whoever it is gets the average', () =
   assert.equal(phase, 'mapReveal');
 });
 
-test('the finale rotates: a group sees all four before any repeats, one a game', () => {
+test('the finale rotates: a group sees all eight before any repeats, one a game', () => {
   const used = new Map<string, Set<string>>(), seen: string[] = [];
-  for (let i = 0; i < 8; i++) {
+  for (let i = 0; i < 16; i++) {
     const kinds = new Set<string>();
     const res = runGame({
       game: 'whoknew', players: 6, seed: 300 + i,
@@ -293,6 +300,60 @@ test('the finale rotates: a group sees all four before any repeats, one a game',
     assert.equal(kinds.size, 1, 'one finale a game');
     seen.push([...kinds][0]);
   }
-  assert.equal(new Set(seen.slice(0, 4)).size, 4, seen.join());
-  assert.equal(new Set(seen.slice(4)).size, 4, seen.join());
+  assert.equal(new Set(seen.slice(0, 8)).size, 8, seen.join());
+  assert.equal(new Set(seen.slice(8)).size, 8, seen.join());
+});
+
+test('The Lineup: which gaps a number fits', () => {
+  assert.deepEqual(fits([3, 5, 9], 1), [0]);
+  assert.deepEqual(fits([3, 5, 9], 6), [2]);
+  assert.deepEqual(fits([3, 5, 9], 5), [1, 2], 'a tie goes on either side');
+  assert.deepEqual(fits([5, 5], 5), [0, 1, 2]);
+  assert.ok(spotPays(5) > spotPays(2));
+});
+
+test('Down the middle: how even a split is', () => {
+  assert.equal(evenness(3, 3), 1);
+  assert.equal(evenness(3, 4), 1, 'as even as seven can be');
+  assert.equal(evenness(6, 0), 0);
+  assert.ok(evenness(4, 2) > evenness(5, 1));
+  assert.equal(evenness(1, 0), 0);
+});
+
+test('Seating plan: every set of clues is true and leaves exactly one table', () => {
+  const nums = BANK.filter((q) => q.kind === 'num' && !q.city && q.top).slice(0, 14), r = new Rng(5);
+  const all = (ids: string[]): string[][] => (ids.length < 2 ? [ids] : ids.flatMap((x, i) => all([...ids.slice(0, i), ...ids.slice(i + 1)]).map((o) => [x, ...o])));
+  for (const n of [4, 5, 6]) for (let k = 0; k < 8; k++) {
+    const guests = Array.from({ length: n }, (_, i) => ({ id: `p${i}`, name: `P${i}`, p: Object.fromEntries(nums.map((q) => [bankKey(q.id), (q.min ?? 0) + r.int(60)])) as any }));
+    const seats = r.shuffle(guests.map((g) => g.id)), clues = makeClues(seats, tellsOf(guests, BANK), (id) => id.toUpperCase(), r)!;
+    assert.ok(clues, `${n} guests`);
+    assert.ok(clues.every((c) => c.ok(seats)));
+    assert.equal(all(seats).filter((o) => clues.every((c) => c.ok(o))).length, 1);
+    assert.ok(clues.length <= n + 3, `${clues.length} clues for ${n}`);
+    assert.ok(clues.every((c) => c.about.length > 0), 'every clue needs something you know');
+  }
+});
+
+test('Prove it: only the referee counts, and they and the performer cannot bet', () => {
+  let phase = '', next = () => {};
+  const ids = ['a', 'b', 'c', 'd', 'e'], got: Record<string, number> = {}, special = makeFinale('prove', {
+    ctx: { rng: new Rng(4), ids: () => ids, name: (x: string) => x, narrate() {}, sfx() {}, after: () => () => {}, used: () => new Set(), global: {} } as any,
+    people: () => [], now: () => 0, phase: () => phase, go: (p, _s, f) => { phase = p; next = f; }, allIn: () => false, pay: (id, n) => { got[id] = n; }, stop() {}, bank: () => [], weight: 1,
+  });
+  special.start();
+  const { who, ref } = special.view() as any, [x, y] = ids.filter((id) => id !== who && id !== ref), dare = (special.mine(who) as any).dares[0];
+  assert.throws(() => special.act(x, 'dare', { id: dare.id, level: 1 }), /their dare/);
+  special.act(who, 'dare', { id: dare.id, level: 1 });
+  assert.throws(() => special.act(who, 'bet', { yes: true }), /doing it/);
+  assert.throws(() => special.act(ref, 'bet', { yes: true }), /Referees/);
+  special.act(x, 'bet', { yes: true });
+  special.act(y, 'bet', { yes: false });
+  next();
+  next();
+  assert.throws(() => special.act(x, 'count', {}), /referee/);
+  for (let i = 0; i < dare.targets[1]; i++) special.act(ref, 'count', {});
+  special.act(ref, 'count', { undo: true });
+  next();
+  assert.equal((special.view() as any).did, false, 'one short');
+  assert.deepEqual(got, { [y]: 75, [ref]: 38 });
 });

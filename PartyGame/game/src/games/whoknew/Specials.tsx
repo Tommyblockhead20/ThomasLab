@@ -6,13 +6,14 @@ import { getNet } from '../../net';
 import { Avatar, ChoiceList, ErrorText, LookAtTV, TextEntry, Waiting, useNow, usePlayers, useSend } from '../../ui/common';
 import { callout } from '../../ui/fx';
 import { stageSet } from '../../ui/StageSet';
+import { FinalePhone, FinaleScreen } from './Finales';
 import type { HouseState } from './three/house';
 
 type Get = ReturnType<typeof usePlayers>;
 const kit = () => import('./three/house');
 const Home = stageSet<Awaited<ReturnType<typeof kit>>, HouseState>('dollhouse', kit, (k, el) => new k.House(el));
 /** These fill the page themselves, so the game-show stage steps aside. */
-export const wholePage = (v: any) => ['dayWatch', 'dayReveal', 'mapAsk', 'mapTell', 'mapReveal'].includes(v.phase);
+export const wholePage = (v: any) => ['dayWatch', 'dayReveal', 'mapAsk', 'mapTell', 'mapReveal', 'seatPlan'].includes(v.phase);
 
 // ---------- on the TV ----------
 export function SpecialScreen({ snap, v, get, studio }: { snap: Snapshot; v: any; get: Get; studio: boolean }) {
@@ -41,7 +42,7 @@ export function SpecialScreen({ snap, v, get, studio }: { snap: Snapshot; v: any
     case 'capReveal':
       return <Capsule key={s.n} s={s} phase={v.phase} get={get} nm={nm} studio={studio} />;
     default:
-      return null;
+      return <FinaleScreen v={v} get={get} studio={studio} />;
   }
 }
 
@@ -219,7 +220,7 @@ export function SpecialPhone({ snap, v }: { snap: Snapshot; v: any }) {
     case 'capReveal':
       return <LookAtTV text={s.gains[v.you] ? `Called it! +${s.gains[v.you]}` : s.who === v.you ? 'You surprised them all' : 'Didn’t see that coming'} />;
     default:
-      return <LookAtTV />;
+      return <FinalePhone v={v} nm={nm} />;
   }
 }
 function Pick({ label, s, send, busy, error }: { label: string; s: any; send: (t: string, d: unknown) => Promise<boolean>; busy: boolean; error: string | null }) {

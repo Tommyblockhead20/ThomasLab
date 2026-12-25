@@ -201,7 +201,7 @@ export class GameShow extends StageSet<Show> {
       d.yaw = -sx * 0.22;
       const up = 0.05 + (s.rise?.[p.id] ?? 0) * 0.95, at = s.middle.indexOf(p.id);
       if (at >= 0) {
-        const m = s.middle.length, apart = Math.min(1.7, 3.9 / Math.max(1, m - 1));
+        const m = s.middle.length, apart = Math.min(1.7, (m > 4 ? 5 : 3.9) / Math.max(1, m - 1));
         this.folk.send(p.id, (at - (m - 1) / 2) * apart, 0.45, m === 2 ? (at ? -0.3 : 0.3) : 0, 0.225);
       } else this.folk.send(p.id, d.x - Math.sin(d.yaw) * 0.42, d.z - 0.4, d.yaw, up);
       if (!this.started) d.up = up;

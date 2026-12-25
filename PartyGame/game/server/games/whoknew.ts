@@ -22,7 +22,8 @@ import { LANDMARKS, miles, type Place } from '../places';
 import { BANK_GENERATORS, botBankAnswer, cleanBankAnswer, fmtNum, hasBankAnswer, opt } from './whoknew-bankgen';
 import { OPINIONS } from './whoknew-content';
 import { makeBets } from './whoknew-bets';
-import { BENCHED, FINALES, makeSpecial, type FinaleId, type Host, type Special } from './whoknew-specials';
+import { makeFinale } from './whoknew-finales';
+import { BENCHED, FINALES, type FinaleId, type Host, type Special } from './whoknew-specials';
 import { BETS, makeSlots, settle, stakeLimit, winningSlot, type Bet, type Settled, type Slot } from '../../shared/whoknew-bets';
 import type { Profile } from './whoknew-profile';
 
@@ -1267,7 +1268,7 @@ export class WhoKnew extends BaseGame {
       // As much as the last round's questions.
       weight: ROUND_WEIGHT[ROUNDS - 1],
     };
-    const special = id === 'bets' ? null : makeSpecial(id, host);
+    const special = id === 'bets' ? null : makeFinale(id, host);
     this.special = special;
     this.ctx.sfx('sting');
     this.ctx.narrate(`The finale: ${FINALES[id].name}! ${FINALES[id].rules}`, true);

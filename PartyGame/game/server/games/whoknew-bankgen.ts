@@ -59,7 +59,7 @@ export function statement(q: BankQ, name: string, v: number | string, city: stri
   return `${fillCity(q.short, city)}: ${name} said “${v}”.`;
 }
 const cmpOf = (q: BankQ, city: string | null) => fillCity(q.kind === 'scale' ? `rated ${q.rate} higher` : q.cmp, city);
-const topOf = (q: BankQ, city: string | null, low: boolean) => fillCity(q.kind === 'scale' ? `rated ${q.rate} the ${low ? 'lowest' : 'highest'}` : low ? q.low : q.top, city);
+export const topOf = (q: BankQ, city: string | null, low: boolean) => fillCity(q.kind === 'scale' ? `rated ${q.rate} the ${low ? 'lowest' : 'highest'}` : low ? q.low : q.top, city);
 /** "Is this difference big enough to be a fair question?" */
 function distinct(q: BankQ, a: number, b: number): boolean {
   if (a === b) return false;

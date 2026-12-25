@@ -138,7 +138,7 @@ function MultiPick({ options, count, busy, onSubmit }: { options: { value: strin
 }
 
 /** One question about yourself, from the in-game question bank. */
-function BankAsk({ q, n, total, skipsLeft, busy, error, onSend }: { q: any; n: number; total: number; skipsLeft: number; busy: boolean; error: string | null; onSend: (value: unknown) => void }) {
+export function BankAsk({ q, n, total, skipsLeft, busy, error, onSend }: { q: any; n: number; total: number; skipsLeft: number; busy: boolean; error: string | null; onSend: (value: unknown) => void }) {
   return (
     <div className="phone-task">
       <p className="phone-label">

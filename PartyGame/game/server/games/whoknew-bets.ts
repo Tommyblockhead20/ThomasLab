@@ -8,7 +8,7 @@ const nice = (n: number) => n.toLocaleString('en-US');
 /** Up to `count` of them, all about different things, never ones in `used`. */
 export function makeBets(people: Person[], bank: BankQ[], rng: Rng, today: Date, count: number, used: Set<string>): Question[] {
   const need = Math.max(3, Math.ceil(people.length * 0.6)), out: { q: Question; basic: boolean }[] = [];
-  const who = (n: number) => (n === people.length ? 'everyone here' : `the ${n} of you who said`), from = (n: number) => (n === people.length ? 'everyone here' : `${n} of you`);
+  const who = (n: number) => (n === people.length ? 'everyone here' : `the ${n} of you who answered`), from = (n: number) => (n === people.length ? 'everyone here' : `${n} of you`);
   const nums = (key: string) => people.flatMap((x) => (typeof x.p[key] === 'number' ? [{ x, v: x.p[key] as number }] : []));
   const add = (basic: boolean, key: string, text: string, total: number, unit: string, max: number, fact: string, parts: { x: Person; v: number }[], show = (v: number) => nice(v)) => {
     if (used.has(key)) return;
@@ -21,7 +21,7 @@ export function makeBets(people: Person[], bank: BankQ[], rng: Rng, today: Date,
     const b = x.p.birthday as { m: number; d: number } | undefined, before = b && (today.getMonth() + 1 < b.m || (today.getMonth() + 1 === b.m && today.getDate() < b.d));
     return { x, v: today.getFullYear() - v - (before ? 1 : 0) };
   });
-  if (ages.length >= need) add(true, 'bet-ages', `How old is ${who(ages.length)}, all added together?`, sum(ages), 'years', 2000, `${nice(sum(ages))} years between you.`, ages);
+  if (ages.length >= need) add(true, 'bet-ages', `How old ${ages.length === people.length ? 'is' : 'are'} ${who(ages.length)}, all added together?`, sum(ages), 'years', 2000, `${nice(sum(ages))} years between you.`, ages);
   const tall = nums('height');
   if (tall.length >= need) add(true, 'bet-height', `If ${who(tall.length)} lay down head to toe, how many feet long would the line be?`, sum(tall) / 30.48, 'feet', 400, `${nice(Math.round(sum(tall) / 30.48))} feet of people.`, tall.map(({ x, v }) => ({ x, v: Math.round((v / 30.48) * 10) / 10 })), (v) => `${v} ft`);
   const trips = people.flatMap((x) => (x.p.birthplace && x.p.home ? [{ x, v: Math.round(miles(x.p.birthplace as Place, x.p.home as Place)) }] : []));

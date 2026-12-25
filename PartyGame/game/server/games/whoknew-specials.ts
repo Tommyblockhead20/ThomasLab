@@ -1,6 +1,6 @@
 // Who Knew?'s finales. Every game ends on one of them, in rotation. Each is a little game of its own that the main game
-// (whoknew.ts) hands the floor to: Dollhouse, Social map and Forgery (Time capsule is benched). The fourth, the bets, needs the
-// scores and lives in whoknew.ts itself. Each pays roughly 300 to someone who does well, times `Host.weight`.
+// (whoknew.ts) hands the floor to: Dollhouse, Social map and Forgery (Time capsule is benched), with four more in whoknew-finales.ts. The bets need the
+// scores and live in whoknew.ts itself. Each pays roughly 300 to someone who does well, times `Host.weight`.
 import { adultOk } from '../../shared/types';
 import { cleanText } from '../../shared/text';
 import { blockedWord } from '../../shared/plothand-words';
@@ -14,11 +14,15 @@ import type { Person } from './whoknew';
 
 export type SpecialId = 'dollhouse' | 'map' | 'forgery' | 'capsule';
 /** Everything a game can end on. */
-export type FinaleId = SpecialId | 'bets';
+export type FinaleId = SpecialId | 'line' | 'split' | 'seats' | 'prove' | 'bets';
 export const FINALES: Record<FinaleId, { name: string; min: number; rules: string }> = {
   dollhouse: { name: 'Dollhouse', min: 3, rules: 'Everyone’s typical day plays out in one house, but only as shadows. Work out who is who. The sooner you’re right, the more it pays.' },
   map: { name: 'Social map', min: 4, rules: 'Everyone is a light on a map. The closer two lights are, the closer those two people are, in one way or another. One light at a time: who is it?' },
   forgery: { name: 'Forgery', min: 3, rules: 'One person answers honestly. Everyone else forges an answer in their name. Spot the real one, and fool people with yours.' },
+  line: { name: 'The Lineup', min: 4, rules: 'One question, one line, from least to most. People join it one at a time: where does each of them fit?' },
+  split: { name: 'Down the middle', min: 4, rules: 'Write a yes or no question for the others. You want exactly half of them to say yes, and the closer you get, the more it pays.' },
+  seats: { name: 'Seating plan', min: 4, rules: 'A dinner party with very fussy guests. The clues come from things you’ve said about yourselves. Work out who sits where, and be quick.' },
+  prove: { name: 'Prove it', min: 3, rules: 'Pick a dare and how far you’ll go. Everyone else bets on whether you can. Then you do it, right here, right now.' },
   bets: { name: 'Place your bets', min: 3, rules: 'Everyone guesses a number about this room. Then bet on whoever’s guess you trust. The closest one that isn’t too high wins, and long shots pay more.' },
   capsule: { name: 'Time capsule', min: 3, rules: 'Seal in what you think someone will say. Then they answer for real, in front of everyone.' },
 };
@@ -43,7 +47,7 @@ export interface Host {
 const LETTERS = 'ABCDEFGHIJKLMNOP';
 
 export abstract class Special {
-  abstract readonly id: SpecialId;
+  abstract readonly id: FinaleId;
   /** What everyone has made from this special so far. */
   readonly points = new Map<string, number>();
   /** From the latest reveal alone. */
