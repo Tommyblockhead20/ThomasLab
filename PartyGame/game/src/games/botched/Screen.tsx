@@ -30,7 +30,8 @@ export function BotchedScreen({ snap, view }: GameViewProps) {
     snap.players.filter((p) => p.inGame).map((p) => ({ p, at: runIds.findIndex((id) => id === p.id || teams[id]?.includes(p.id)) }));
   const live = v.phase === 'run' || (v.phase === 'fight' && v.sim) ? EVENT_BY_ID[v.sim.event as 'drag'] : v.phase === 'live' ? EVENT_BY_ID.manual : undefined;
   const completed: string[] = (v.done ?? []).filter((event: string) => event !== live?.id);
-  const top = (
+  /** One strip along the top: which competition, what is going on, and what has been run. */
+  const top = (title?: React.ReactNode) => (
     <header className="bt-top">
       <div className="bt-round">
         <b>Competition {Math.max(1, v.round)} / {v.total}</b>
@@ -40,6 +41,7 @@ export function BotchedScreen({ snap, view }: GameViewProps) {
         <CourseArt event={live.id} size={69} /> {live.name}
         {(v.sim ?? v.live)?.stage && <span className={`bt-stage-tag ${(v.sim ?? v.live).stage}`}>{STAGE_NAME[(v.sim ?? v.live).stage as 'final']}</span>}
       </h2>}
+      {title && <h2 className="bt-sub bt-title">{title}</h2>}
       {!!completed.length && <div className="bt-event-history">{completed.map(e => (
         <span key={e} className="bt-chip dim">
           {EVENT_BY_ID[e as 'drag'].name}
@@ -64,8 +66,7 @@ export function BotchedScreen({ snap, view }: GameViewProps) {
     case 'modify':
       return (
         <div className="bt-stage bt-pit-stage">
-          {top}
-          <h2 className="bt-sub">{v.phase === 'build' ? 'Robots under construction' : v.crown ? 'One robot, all three courses' : 'Last-minute tinkering'}</h2>
+          {top(v.phase === 'build' ? 'Robots under construction' : v.crown ? 'One robot, all three courses' : 'Last-minute tinkering')}
           {v.phase === 'modify' && <Candidates list={v.candidates} />}
             <div className="bt-ready" aria-label="Builder status">
             {ids.map((id) => (
@@ -82,16 +83,15 @@ export function BotchedScreen({ snap, view }: GameViewProps) {
     case 'vote':
       return (
         <div className="bt-stage">
-          {top}
+          {top(v.crown ? 'Triple Crown: vote for two. The top three all run!' : v.phase === 'lobby' ? 'Negotiate! Which event should it be?' : 'Vote on your phone')}
           <Candidates list={v.candidates} />
-          <h2 className="bt-sub">{v.crown ? 'Triple Crown: vote for two. The top three all run!' : v.phase === 'lobby' ? 'Negotiate! Which event should it be?' : 'Vote on your phone'}</h2>
           <Gallery robots={v.robots} get={get} ready={v.phase === 'vote' ? v.ready : undefined} changed={v.changed} />
         </div>
       );
     case 'run':
       return (
         <div className="bt-stage bt-run" data-event={v.sim.event}>
-          {top}
+          {top()}
           <Playback sim={v.sim} robots={v.robots} get={get} crowd={crowdFor(v.sim.ids)} />
           {!!Object.keys(v.tally ?? {}).length && <small className="bt-tally">Votes · {Object.entries(v.tally as Record<string, number>).map(([e, n]) => `${EVENT_BY_ID[e as 'drag'].name} ${n}`).join(' · ')}</small>}
         </div>
@@ -99,7 +99,7 @@ export function BotchedScreen({ snap, view }: GameViewProps) {
     case 'fight':
       return (
         <div className="bt-stage bt-run" data-event={v.sim?.event}>
-          {top}
+          {top()}
           {v.sim && <FightLive key={`${v.round}-${v.sim.event}-${v.sim.stage ?? ''}`} sim={v.sim} robots={v.robots} get={get} crowd={crowdFor(v.sim.ids)} />}
           {v.sim && <small className="bt-tally">Driving by phone · {v.sim.drivers.map((id: string) => get(id)?.name).join(' · ')}</small>}
         </div>
@@ -107,22 +107,19 @@ export function BotchedScreen({ snap, view }: GameViewProps) {
     case 'live':
       return (
         <div className="bt-stage bt-run" data-event="manual">
-          {top}
+          {top()}
           {v.live && <ManualLive live={v.live} get={get} />}
         </div>
       );
     case 'heat':
       return (
         <div className="bt-stage">
-          {top}
-          <h2 className="bt-sub">
-            {EVENT_BY_ID[v.event as 'drag'].name} <span className={`bt-stage-tag ${v.stage}`}>{STAGE_NAME[v.stage as 'final']}</span>
-          </h2>
+          {top(<>{EVENT_BY_ID[v.event as 'drag'].name} <span className={`bt-stage-tag ${v.stage}`}>{STAGE_NAME[v.stage as 'final']}</span></>)}
           <ol className="bt-places bt-heat">
             {v.rows.map((r: any, k: number) => (
               <li key={r.id} className={r.through ? 'through' : 'out'} style={{ animationDelay: `${0.15 + k * 0.12}s` }}>
                 <b>{r.place}.</b> <Avatar p={get(r.id)} size="sm" showName={false} /> <span>{get(r.id)?.name}</span>
-                <Robot3D robot={v.robots[r.id]} color={get(r.id)?.color ?? '#888'} size={70} />
+                <Robot3D robot={v.robots[r.id]} color={get(r.id)?.color ?? '#888'} size={v.rows.length > 6 ? 70 : 100} />
                 <small>{r.label}</small>
                 {r.through && <span className="bt-through">Into the final</span>}
               </li>
@@ -134,23 +131,23 @@ export function BotchedScreen({ snap, view }: GameViewProps) {
     case 'results':
       return (
         <div className="bt-stage">
-          {top}
-          <h2 className="bt-sub">{EVENT_BY_ID[v.event as 'drag'].name} results</h2>
-          <div className="bt-results">
+          {top(`${EVENT_BY_ID[v.event as 'drag'].name} results`)}
+          <div className={`bt-results${v.results.length > 6 ? ' many' : ''}`}>
             <ol className="bt-places">
               {v.results.map((r: any) => (
                 <li key={r.id}>
                   <b>{r.place}.</b> <Avatar p={get(r.id)} size="sm" showName={false} /> <span>{get(r.id)?.name}</span>
-                  <Robot3D robot={v.robots[r.id]} color={get(r.id)?.color ?? '#888'} size={v.results.length > 6 ? 62 : 90} />
+                  <Robot3D robot={v.robots[r.id]} color={get(r.id)?.color ?? '#888'} size={v.results.length > 8 ? 54 : v.results.length > 6 ? 66 : 110} />
                   <small>{r.label}</small>
                   <span className="bt-pts">+{Math.round(r.points)}{!!r.sponsor && <small>sponsor +{r.sponsor}</small>}</span>
                 </li>
               ))}
             </ol>
             <div>
-              <PartyStage mode="podium" className="bt-podium" flat={null} guests={v.results.flatMap((r: any) => { const p = get(r.id); return p ? [{ p, rank: r.place }] : []; })}
-                label={(p) => <div className="avatar-name" style={{ ['--pc' as any]: p.color }}>{p.name}</div>} />
-              {v.notes.slice(0, v.results.length > 8 ? 3 : 5).map((n: string) => (
+              {/* With this many, the list says it all, and it has to be read from the sofa. */}
+              {v.results.length <= 8 && <PartyStage mode="podium" className="bt-podium" flat={null} guests={v.results.flatMap((r: any) => { const p = get(r.id); return p ? [{ p, rank: r.place }] : []; })}
+                label={(p) => <div className="avatar-name" style={{ ['--pc' as any]: p.color }}>{p.name}</div>} />}
+              {v.notes.slice(0, v.results.length > 8 ? 1 : v.results.length > 6 ? 2 : 4).map((n: string) => (
                 <p key={n} className="bt-note">
                   {n}
                 </p>
@@ -188,7 +185,7 @@ function Candidates({ list = [] }: { list: EventDef[] }) {
     <div className="bt-cands">
       {list.map((c) => (
         <div key={c.id} className="bt-cand" data-event={c.id}>
-          <CourseArt event={c.id} size={90} />
+          <CourseArt event={c.id} size={150} />
           <b>{c.name}</b>
           <small>{c.blurb}</small>
         </div>
@@ -201,7 +198,7 @@ function Gallery({ robots, get, ready, changed = {} }: { robots: Record<string, 
   const ids = Object.keys(robots);
   const size = ids.length > 10 ? 100 : ids.length > 8 ? 120 : ids.length > 4 ? 160 : 235;
   return (
-    <div className="bt-gallery">
+    <div className="bt-gallery" style={ids.length > 5 ? { gridTemplateColumns: `repeat(${Math.ceil(ids.length / 2)}, minmax(0, 1fr))` } : undefined}>
       {ids.map((id) => (
         <div key={id} className={`bt-card ${ready && !ready.includes(id) ? 'dim' : ''}`} style={{ borderTopColor: get(id)?.color }}>
           <div className="bt-robot-display"><Robot3D robot={robots[id]} color={get(id)?.color ?? '#888'} size={size} /></div>

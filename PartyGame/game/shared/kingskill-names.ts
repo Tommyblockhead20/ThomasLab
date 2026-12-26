@@ -7,6 +7,6 @@ export const CATEGORY_NAMES: Record<string, string> = {
 };
 export const CATEGORY_ICONS: Record<string, string> = {
   movies: '🎬', tv: '📺', music: '🎵', books: '📚', 'trends-2020s': '📱', games: '🎮', childhood: '🧸', food: '🍕', art: '🎨', culture: '🌍', business: '💼',
-  'us-politics': '🏛️', geography: '🗺️', ancient: '🏺', medieval: '🏰', modern: '📜', science: '🔬', space: '🚀', body: '🫀', animals: '🦁', plants: '🌿',
+  'us-politics': '🏛️', geography: '🗺️', ancient: '🏺', medieval: '🏰', modern: '📜', science: '🔬', space: '🚀', body: '🦴', animals: '🦁', plants: '🌿',
   sports: '🏅', language: '🔤', math: '➗', transportation: '🚂', tech: '💻',
 };

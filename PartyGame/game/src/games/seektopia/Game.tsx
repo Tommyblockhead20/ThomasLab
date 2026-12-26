@@ -1,3 +1,4 @@
+import { biggest } from '../../ui/fit';
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { Snapshot } from '../../../shared/types';
 import { BIOME_NAMES, blockDistance, boardingTag, continueWalk, footOnlyPasses, walkingLeg, hexDistance, laterStops, MODES, regionalModeSpeed, routeTable, serviceDeparture, serviceLegs, servicePhase, STREET_WIDTH_LABEL, townRoute, type Mode, type Route } from '../../../shared/seektopia-atlas';
@@ -354,18 +355,18 @@ function Search({ first, boards, snap }: { first: PublicView; boards: PublicView
   const view = boards.find(v => v.town) ?? first;
   const now = useClock(first, snap.paused, PAGE_FPS);
   const latest = view.clues[0];
-  // Nobody can scroll the TV, so the question list shrinks until all of it shows.
+  // Nobody can scroll the TV, so the question list is as big as it can be with all of it showing.
   const side = useRef<HTMLElement>(null);
   useEffect(() => {
     const fit = () => {
       const el = side.current, wall = el?.querySelector<HTMLElement>('.sk-question-wall, .sk-end');
       if (!el || !wall) return;
-      let size = 1;
-      wall.style.zoom = '1';
-      while (el.scrollHeight > el.clientHeight + 2 && size > .46) wall.style.zoom = String(size -= .04);
+      let size = (wall.matches('.sk-end') ? 1 : 1.25) * biggest();
+      wall.style.zoom = String(size);
+      while ((el.scrollHeight > el.clientHeight + 2 || el.scrollWidth > el.clientWidth + 1 || wall.scrollWidth > wall.clientWidth + 1) && size > .46) wall.style.zoom = String(size -= .04);
     };
     fit();
-    const t = setInterval(fit, 1500);
+    const t = setInterval(fit, 700);
     window.addEventListener('resize', fit);
     return () => { clearInterval(t); window.removeEventListener('resize', fit); };
   }, [latest?.id, !!view.pending, view.curses.length, view.phase, boards.length]);

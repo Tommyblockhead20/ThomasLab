@@ -14,7 +14,7 @@ export function SketchyAlibiPhone({ snap, view }: GameViewProps) {
       return (
         <div className="phone-task">
           <Secret v={v} open />
-          {v.ready ? <p className="hint">Ready!</p> : <button className="btn" onClick={() => send('ready')} disabled={busy}>Got it</button>}
+          {v.ready ? <p className="hint">Ready!</p> : <button className="btn dock" onClick={() => send('ready')} disabled={busy}>Got it</button>}
           <ErrorText error={error} />
         </div>
       );

@@ -93,7 +93,7 @@ function showOf(snap: Snapshot, v: any, category: Record<string, string>): Show 
 export function GameShowStage({ snap, v, category }: { snap: Snapshot; v: any; category: Record<string, string> }) {
   const show = showOf(snap, v, category);
   return (
-    <Studio.Stage cast state={show} height={HEIGHT[v.phase] ?? 36}
+    <Studio.Stage cast state={show} height={v.phase === 'scores' && !v.team && show.players.length > 8 ? 27 : HEIGHT[v.phase] ?? 36}
       tags={show.players.map((p) => ({ id: p.id, node: <div className="avatar-name" style={{ '--pc': p.color } as React.CSSProperties}>{p.name}</div> }))} />
   );
 }

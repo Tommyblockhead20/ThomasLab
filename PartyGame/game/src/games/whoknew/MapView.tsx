@@ -51,11 +51,14 @@ export function MapView({ points, lines = [], colorOf }: { points: Pt[]; lines?:
         return <line key={i} x1={x(p.lon)} y1={y(p.lat)} x2={x(q.lon)} y2={y(q.lat)} className="wk-line" style={{ animationDelay: `${0.3 + i * 0.4}s` }} />;
       })}
       {points.map((p, i) => (
-        <g key={i} className="wk-pin" style={{ animationDelay: `${i * 0.15}s` }} transform={`translate(${x(p.lon)},${y(p.lat)})`}>
-          <circle r={p.player ? 11 : 9} fill={p.player ? colorOf(p.player) : '#fff'} stroke="#1b1b2f" strokeWidth={3} />
-          <text y={-18} textAnchor="middle">
-            {p.label}
-          </text>
+        // The place and the drop are on two layers: an animated transform replaces the one that says where.
+        <g key={i} transform={`translate(${x(p.lon)},${y(p.lat)})`}>
+          <g className="wk-pin" style={{ animationDelay: `${i * 0.15}s` }}>
+            <circle r={p.player ? 13 : 11} fill={p.player ? colorOf(p.player) : '#fff'} stroke="#1b1b2f" strokeWidth={3} />
+            <text y={-20} textAnchor="middle">
+              {p.label}
+            </text>
+          </g>
         </g>
       ))}
     </svg>

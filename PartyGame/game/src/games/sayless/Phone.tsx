@@ -18,7 +18,13 @@ const DEAL = 5;
 
 /** A sentence with its chosen words picked out. */
 export function Bits({ bits }: { bits: Bit[] }) {
-  return <>{bits.map((b, i) => (b.k === 'text' ? <span key={i}>{b.t}</span> : b.k === 'gap' ? <i key={i} className="sl-gap" /> : <b key={`${i}${b.t}`} className={`sl-bit ${b.k}`}>{b.t}</b>))}</>;
+  // A comma or full stop stays on the line of the word before it.
+  const marks = (i: number) => (bits[i]?.k === 'text' && i > 0 && bits[i - 1].k !== 'text' && (bits[i - 1].t ?? '').length < 24 ? /^[.,!?;:]+/.exec(bits[i].t ?? '')?.[0] ?? '' : '');
+  return <>{bits.map((b, i) => {
+    if (b.k === 'text') return <span key={i}>{b.t.slice(marks(i).length)}</span>;
+    const word = b.k === 'gap' ? <i key={i} className="sl-gap" /> : <b key={`${i}${b.t}`} className={`sl-bit ${b.k}`}>{b.t}</b>, end = marks(i + 1);
+    return end ? <span key={`${i}${b.t}`} style={{ whiteSpace: 'nowrap' }}>{word}{end}</span> : word;
+  })}</>;
 }
 
 /** The rest of your team. */

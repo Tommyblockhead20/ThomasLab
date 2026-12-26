@@ -53,7 +53,7 @@ export function whereAt(d: Day, at: number): { room: Room; icon: string; what: s
   const h = ((at % 24) + 24) % 24, up = (h - d.wake + 24) % 24, awake = (d.bed - d.wake + 24) % 24;
   const be = (t: Thing) => ({ room: t.room, icon: t.icon, what: t.key });
   if (up >= awake) return { room: 'bed', icon: '😴', what: 'sleep' };
-  if (awake - up <= 0.5) return { room: 'bath', icon: '🪥', what: 'teeth' };
+  if (awake - up <= 0.5) return { room: 'bath', icon: '🦷', what: 'teeth' };
   if (d.work !== 'none' && within(h, d.from, d.to)) return be(WORK.find((x) => x.key === d.work)!);
   if (up < 1.25) return be(MORNINGS.find((x) => x.key === d.morning)!);
   if (h >= 12.5 && h < 13.25) return { room: 'kitchen', icon: '🥪', what: 'lunch' };

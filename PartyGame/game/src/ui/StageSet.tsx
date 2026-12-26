@@ -35,7 +35,8 @@ export function stageSet<Kit, S>(what: string, get: () => Promise<Kit>, make: (k
         for (const tag of el.querySelectorAll<HTMLElement>('[data-guest]')) {
           const at = s.spot(tag.dataset.guest!);
           tag.style.opacity = at?.on ? '1' : '0';
-          if (at) tag.style.transform = `translate(-50%, 0) translate(${at.x.toFixed(1)}px, ${at.y.toFixed(1)}px)`;
+          // Never half under the bottom edge.
+          if (at) tag.style.transform = `translate(-50%, 0) translate(${at.x.toFixed(1)}px, ${Math.min(at.y, el.clientHeight - tag.offsetHeight - 2).toFixed(1)}px)`;
         }
       };
       const stop = runLoop(what, tick, () => { broken = true; setFailed(true); });

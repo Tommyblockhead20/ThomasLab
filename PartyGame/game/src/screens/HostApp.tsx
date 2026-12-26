@@ -1,5 +1,5 @@
 // The presentation screen: lobby, game stage, results and host controls.
-import { useFit } from '../ui/fit';
+import { useEntrances, useFit } from '../ui/fit';
 import { TRIALS } from '../../shared/trials';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import QRCode from 'qrcode';
@@ -201,6 +201,7 @@ function Curtain({ snap }: { snap: Snapshot }) {
 function Finished({ snap }: { snap: Snapshot }) {
   const wrap = useRef<HTMLDivElement>(null);
   useFit(wrap, `results${snap.results!.gameId}`);
+  useEntrances(wrap, 'results');
   return <div className="results-wrap" ref={wrap}><ResultsView snap={snap} results={snap.results!} /></div>;
 }
 
@@ -269,10 +270,11 @@ type ShelfFit = 'one' | 'two' | 'list';
 function useShelfFit(count: number) {
   const ref = useRef<HTMLElement>(null);
   const [width, setWidth] = useState(0);
-  // The fit is kept with the width and count it was measured at; anything else starts over from one row.
+  // The fit is kept with the width and count it was measured at; anything else starts over: from one row, or two if one would be tiny.
+  const start: ShelfFit = count > 8 ? 'two' : 'one';
   const key = `${width}:${count}`;
   const [measured, setMeasured] = useState<{ key: string; fit: ShelfFit }>({ key: '', fit: 'one' });
-  const fit = measured.key === key ? measured.fit : 'one';
+  const fit = measured.key === key ? measured.fit : start;
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
@@ -292,6 +294,8 @@ function useShelfFit(count: number) {
 }
 
 function Lobby({ snap }: { snap: Snapshot }) {
+  const page = useRef<HTMLDivElement>(null);
+  useFit(page, `lobby${snap.players.length > 0}`);
   useGameAhead(snap.gameId, 'Screen');
   const [qr, setQr] = useState<string>('');
   const [err, setErr] = useState<string | null>(null);
@@ -360,7 +364,7 @@ function Lobby({ snap }: { snap: Snapshot }) {
       </div>
   );
   return (
-    <div className="lobby2">
+    <div className="lobby2" ref={page}>
       <header className="lobby2-top">
         <span aria-hidden />
         <Logo big />
@@ -520,6 +524,7 @@ function Stage({ snap }: { snap: Snapshot }) {
   useSceneChange(phaseKey(snap.view), main, true);
   // These two size themselves, and one has a map to tap.
   useFit(main, phaseKey(snap.view), 56, snap.gameId === 'factory' || snap.gameId === 'seektopia');
+  useEntrances(main, phaseKey(snap.view));
   useStandingsCallouts(snap);
   const [drawn, redraw] = useRedraw(), trouble = useTrouble(snap, main, redraw);
   return (

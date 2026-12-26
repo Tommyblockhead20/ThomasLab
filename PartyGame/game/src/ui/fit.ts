@@ -1,16 +1,19 @@
-// Nobody can scroll a TV. Whatever is taller than the room left for it shrinks until it fits.
+// Nobody can scroll a TV, or lean in to read it. Whatever is taller than the room left for it shrinks until it fits, and whatever
+// leaves room to spare grows into it.
 import { useEffect } from 'react';
 
 /** Smaller than this can't be read from a sofa, so it stops here. */
 const SMALLEST = 0.6;
+/** Screens are laid out for a small laptop (1366 x 768); this is how much bigger they may get on the one in use. */
+export const biggest = () => Math.max(1, Math.min(2.6, 1.2 * Math.min(window.innerWidth / 1366, window.innerHeight / 768)));
 
 /** `key` changes with every new screen, which starts again at full size. `bar`: pixels kept free at the bottom. */
 export function useFit(ref: React.RefObject<HTMLElement | null>, key: string, bar = 56, off = false) {
   useEffect(() => {
     const el = ref.current;
     if (!el || off) return;
-    let size = 1, stuck = false;
-    el.style.zoom = '';
+    let size = 1, stuck = false, cut = 0;
+    el.style.zoom = ''; el.style.removeProperty('--fit');
     const tall = () => lowest(el) * size;
     const fit = () => {
       const room = window.innerHeight - bar - (window.scrollY + el.getBoundingClientRect().top), had = tall();
@@ -23,13 +26,54 @@ export function useFit(ref: React.RefObject<HTMLElement | null>, key: string, ba
     };
     // Things keep arriving on a screen (scores, late pictures), so look again now and then. It measures afresh once everything
     // has loaded; after that it only shrinks, because a screen that breathed in and out would be worse than a slightly small one.
-    const again = () => { for (let i = 0; i < 4; i++) fit(); };
+    const again = () => {
+      for (let i = 0; i < 4; i++) fit();
+      if (size === 1) grow();
+    };
+    /** The biggest size at which nothing leaves the screen, and no name or box gets cut that was whole before. */
+    const grow = () => {
+      const room = window.innerHeight - bar - (window.scrollY + el.getBoundingClientRect().top), most = biggest();
+      cut = clipped(el);
+      if (room < 200 || most < 1.04) return;
+      const good = (z: number) => {
+        size = z;
+        el.style.zoom = String(z);
+        // Scenery stays the size it was, so the room goes to the words.
+        el.style.setProperty('--fit', String(z));
+        return tall() <= room + 3 && clipped(el) <= cut + 6;
+      };
+      if (good(most)) return;
+      let lo = 1, hi = most;
+      for (let i = 0; i < 5; i++) { const z = (lo + hi) / 2; if (good(z)) lo = z; else hi = z; }
+      good(lo);
+    };
     again();
-    const resized = () => { size = 1; stuck = false; el.style.zoom = ''; again(); };
-    const t = setInterval(fit, 400), once = setTimeout(resized, 1100);
+    const resized = () => { size = 1; stuck = false; el.style.zoom = ''; el.style.removeProperty('--fit'); again(); };
+    /** A sentence that got longer after its screen grew must not slide under something: give some of the growth back. */
+    const watch = () => {
+      fit();
+      while (size > 1 && clipped(el) > cut + 6) {
+        size = Math.max(1, size * 0.93);
+        el.style.zoom = String(size);
+        el.style.setProperty('--fit', String(size));
+      }
+    };
+    const t = setInterval(watch, 400), once = setTimeout(resized, 1100);
     window.addEventListener('resize', resized);
-    return () => { clearInterval(t); clearTimeout(once); window.removeEventListener('resize', resized); el.style.zoom = ''; };
+    return () => { clearInterval(t); clearTimeout(once); window.removeEventListener('resize', resized); el.style.zoom = ''; el.style.removeProperty('--fit'); };
   }, [ref, key, bar, off]);
+}
+/** How far things stick out sideways or don't fit inside their own box, all added up. */
+function clipped(el: HTMLElement) {
+  let sum = Math.max(0, el.scrollWidth - el.clientWidth);
+  for (const x of el.querySelectorAll<HTMLElement>('*')) {
+    // Inline text has no box, and a character's or a robot's picture may hang out of its frame.
+    if (!x.clientWidth || !x.clientHeight || !x.textContent) continue;
+    const wide = x.scrollWidth - x.clientWidth, tall = x.scrollHeight - x.clientHeight;
+    if (wide > 1) sum += wide;
+    if (tall > 4) sum += tall;
+  }
+  return sum;
 }
 /**
  * How far down the contents go, by the layout alone: entrances and idle wobbles move things about without needing any room.
@@ -44,4 +88,21 @@ function lowest(el: HTMLElement) {
     low = Math.max(low, y);
   }
   return low;
+}
+
+/**
+ * An entrance waits, invisible, for the browser to get round to starting it. A computer busy with 3D can leave it waiting for
+ * seconds, which is a blank screen. Any still waiting after a moment is put where it should have got to by now.
+ */
+export function useEntrances(ref: React.RefObject<HTMLElement | null>, key: string) {
+  useEffect(() => {
+    const from = performance.now();
+    const start = () => {
+      const now = document.timeline.currentTime;
+      if (now === null) return;
+      for (const a of ref.current?.getAnimations?.({ subtree: true }) ?? []) if (a.pending && a.playState === 'running') a.startTime = Number(now) - Math.max(0, performance.now() - from - 300);
+    };
+    const timers = [500, 900, 1500, 2500, 4000].map((ms) => setTimeout(start, ms));
+    return () => timers.forEach(clearTimeout);
+  }, [ref, key]);
 }

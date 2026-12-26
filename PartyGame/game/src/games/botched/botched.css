@@ -30,17 +30,18 @@
 }
 .bt-round { display: grid; text-align: left; margin: .15rem 0; gap: .12rem; font-size: clamp(.92rem, 1.5vw, 1.2rem); }
 .bt-round > b { color: var(--bt-amber); }
-.bt-round small { color: var(--bt-muted); font: 550 .76rem/1.12 system-ui, sans-serif; }
+.bt-round small { color: var(--bt-muted); font: 550 1rem/1.12 system-ui, sans-serif; }
+.game-botched .bt-stage .bt-title { flex: 1; font-size: clamp(1.4rem, 2.2vw, 2.4rem); }
 .bt-event-history { margin-left: auto; display: flex; justify-content: flex-end; flex-wrap: wrap; gap: .24rem; }
-.bt-event-history .bt-chip.dim { opacity: 1; color: var(--bt-muted); font-size: .73rem; border: 1px solid #526a6c; background: #1b3135; }
+.bt-event-history .bt-chip.dim { opacity: 1; color: var(--bt-muted); font-size: .95rem; border: 1px solid #526a6c; background: #1b3135; }
 .game-botched .bt-stage .bt-sub { color: var(--bt-ink); letter-spacing: .025em; font-size: clamp(1.4rem, 3vw, 2.6rem); line-height: 1.05; margin: .1rem 0; }
 .bt-intro .bt-rules { color: #ecede0; background: #1b3035; border: 1px solid #627d7c; border-left: 4px solid #ffc263; padding: .8rem 1.6rem; border-radius: .65rem; }
 .game-botched .bt-pit-stage { text-align: center; }
-.bt-pit-stage .bt-ready { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(10rem, 100%), 1fr)); gap: .55rem; width: min(100%, 67rem); margin: .15rem 0; }
+.bt-pit-stage .bt-ready { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(14rem, 100%), 1fr)); gap: .55rem; width: min(100%, 67rem); margin: .15rem 0; }
 .bt-pit-player { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto auto; gap: .2rem .55rem; align-items: center; padding: .6rem; text-align: left; border: 1px solid #435d60; border-radius: .55rem; background: linear-gradient(125deg, #294147, #1a2b30); }
 .bt-pit-player > :first-child { grid-row: span 2; }
-.bt-pit-player b { overflow-wrap: anywhere; }
-.bt-pit-player small { color: var(--bt-muted); font-size: .74rem; }
+.bt-pit-player b { overflow-wrap: break-word; }
+.bt-pit-player b { font-size: 1.15rem; } .bt-pit-player small { color: var(--bt-muted); font-size: 1rem; }
 .bt-pit-player[data-ready=true] { border-color: #6baf9c; }
 .bt-pit-player[data-ready=true] small { color: var(--bt-green); }
 :is(.bt-stage, .bt-cand)[data-event=drag] { --bt-event-color: #f8ba62; }
@@ -51,7 +52,7 @@
 :is(.bt-stage, .bt-cand)[data-event=tug] { --bt-event-color: #f1cf88; }
 :is(.bt-stage, .bt-cand)[data-event=sumo] { --bt-event-color: #f0a489; }
 :is(.bt-stage, .bt-cand)[data-event=battle] { --bt-event-color: #f397a5; }
-.bt-stage .bt-cands { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(13rem, 100%), 1fr)); gap: .6rem; width: min(100%, 62rem); }
+.bt-stage .bt-cands { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(13rem, 100%), 1fr)); gap: .8rem; width: 100%; }
 .game-botched .bt-stage .bt-cand {
   width: auto; display: grid; grid-template-columns: auto 1fr; grid-template-rows: auto auto; gap: .15rem .72rem;
   text-align: left; padding: .68rem .8rem; align-items: center;
@@ -65,12 +66,13 @@
 .bt-stage .bt-cand .bt-course-art { grid-row: span 2; }
 .bt-part-art { display: block; }
 .bt-legend-row span, .bt-cands-mini span { display: inline-flex; align-items: center; gap: .25rem; }
+.bt-stage .bt-cand b { font-size: 1.5rem; align-self: end; } .bt-stage .bt-cand small { font-size: 1.15rem; align-self: start; }
 .bt-cand b { color: var(--bt-event-color, var(--bt-amber)); line-height: 1.1; }
 .bt-cand small { line-height: 1.2; color: #e0e7df; }
-.bt-stage .bt-gallery { width: min(100%, 75rem); display: grid; grid-template-columns: repeat(auto-fit, minmax(min(10.5rem, 100%), 1fr)); gap: .6rem; }
+.bt-stage .bt-gallery { width: 100%; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(10.5rem, 100%), 1fr)); gap: .6rem; }
 .game-botched .bt-stage .bt-card { max-width: none; min-width: 0; background: #1b2e33; border: 1px solid #506970; border-top: 3px solid var(--bt-amber); border-radius: .55rem; box-shadow: 0 .45rem 1rem #09181a68; gap: .32rem; animation: none; }
-.bt-card .bt-card-name { font-weight: 750; font-size: .98rem; overflow-wrap: anywhere; }
-.bt-card .bt-card-parts { opacity: 1; color: var(--bt-muted); line-height: 1.2; padding-bottom: .2rem; }
+.bt-card .bt-card-name { font-weight: 750; font-size: 1.15rem; overflow-wrap: anywhere; }
+.bt-card .bt-card-parts { opacity: 1; font-size: 1rem; color: var(--bt-muted); line-height: 1.2; padding-bottom: .2rem; }
 .bt-robot-display, .bt-phone-pane .bt-workbench {
   box-sizing: border-box;
   width: 100%;
@@ -84,11 +86,14 @@
 .bt-robot-display canvas { max-width: 100%; height: auto; }
 .bt-run .bt-canvas { box-sizing: border-box; width: min(100%, 1350px, calc(max(12rem, 100dvh - 260px) * 1000 / 560)); border-radius: .65rem; border: 2px solid var(--bt-event-color, var(--bt-amber)); box-shadow: 0 1rem 2.4rem #07171b9c; }
 .game-botched .bt-run .bt-event-title { display: flex; align-items: center; gap: .45rem; margin-left: auto; color: var(--bt-event-color, var(--bt-ink)); font-size: clamp(1.35rem, 2.5vw, 2.45rem); }
-.bt-run .bt-tally { color: var(--bt-muted); opacity: 1; font-size: .8rem; }
+.bt-run .bt-tally { color: var(--bt-muted); opacity: 1; font-size: 1.1rem; }
 .bt-stage .bt-results { grid-template-columns: minmax(0, 1.35fr) minmax(15rem, 1fr); gap: 1rem; }
 .bt-stage .bt-places li { margin-bottom: .35rem; padding: .35rem .65rem; background: linear-gradient(120deg, #2a4147, #1a2f35); border: 1px solid #48656b; border-radius: .55rem; }
 .bt-stage .bt-places li > b:first-child { color: var(--bt-amber); font-size: 1.15rem; }
-.bt-stage .bt-places small { opacity: 1; color: var(--bt-muted); }
+.bt-stage .bt-places { font-size: 1.25rem; } .bt-stage .bt-results.many .bt-places { font-size: 1.1rem; }
+.bt-stage .bt-results.many { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); }
+.bt-stage .bt-results.many .bt-places li { margin-bottom: .2rem; padding-block: .1rem; }
+.bt-stage .bt-places small { font-size: .9em; opacity: 1; color: var(--bt-muted); }
 .bt-stage .bt-pts { color: var(--bt-green); font-variant-numeric: tabular-nums; }
 
 .bt-phone-pane { margin-inline: auto; width: min(100%, 35rem); gap: .55rem; }

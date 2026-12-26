@@ -65,7 +65,7 @@
 .sl-desks { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(3, 1fr); grid-auto-rows: minmax(0, 1fr); gap: 12px; }
 .sl-desks.few { grid-template-columns: repeat(2, 1fr); }
 .sl-desk { position: relative; display: flex; flex-direction: column; justify-content: center; gap: 4px; min-height: 0; overflow: hidden; padding: 8px 18px; border-radius: 20px; background: #fff8f1; color: #3a1230; border-left: 10px solid var(--pc, #ff5d8f); font-weight: 800; line-height: 1.2; font-size: clamp(1.05rem, 1.75vw, 1.85rem); animation: popin .35s both; }
-.sl-desks.many .sl-desk { font-size: clamp(.9rem, 1.35vw, 1.4rem); padding: 4px 14px; }
+.sl-desks.many .sl-desk { font-size: clamp(.9rem, 1.28vw, 1.7rem); padding: 4px 14px; }
 .sl-desk small { font-size: .62em; opacity: .7; }
 .sl-desk .was { font-size: .72em; opacity: .55; }
 .sl-desk .sl-bit { color: #e0245e; }

@@ -17,7 +17,7 @@ export function SayLessScreen({ snap, view }: GameViewProps) {
   // The pot as it stands this moment, by the same sum the server pays out with.
   const left = snap.timer ? (snap.timer.remaining ?? snap.timer.endsAt - now) : 0;
   const pot = v.phase === 'talk' ? potAt((v.sentences ?? []).length, (snap.timer?.total ?? 0) - left, v.turnMs ?? 1) : v.phase === 'reveal' ? 0 : 500;
-  const height: Record<string, number> = { intro: 38, pick: 52, talk: 37, reveal: 46, hotwrite: 50, hot: 34, hotreveal: 32 };
+  const height: Record<string, number> = { intro: 38, pick: 52, talk: 37, reveal: 46, hotwrite: 50, hot: (v.desks?.length ?? 0) > 6 ? 23 : 34, hotreveal: 32 };
   if (!v.phase || !(v.phase in height)) return null;
   return (
     <div className={`sl-show ${studio ? 'studio' : ''}`}>

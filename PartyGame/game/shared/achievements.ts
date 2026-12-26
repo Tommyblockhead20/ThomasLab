@@ -107,7 +107,7 @@ export const ACHIEVEMENTS: AchievementDef[] = [
   { id: 'pk_first_game', game: 'pack', title: 'Warm-Up', hint: 'See one through to the end.', desc: 'Finish your first game.', icon: '🎈', tier: 1 },
   { id: 'pk_last', game: 'pack', title: 'Wooden Spoon', hint: 'Somebody has to be.', desc: `Finish dead last with ${T.pk_last_room}+ players. It happens.`, icon: '🥄', tier: 1 },
   { id: 'pk_ten', game: 'pack', title: 'Regular', hint: 'Keep coming back.', desc: `Finish ${T.pk_regular_games} games.`, icon: '🎟️', tier: 2 },
-  { id: 'pk_big', game: 'pack', title: 'Life of the Party', hint: 'Win over a packed room.', desc: `Win a game with ${T.pk_big_room}+ players.`, icon: '🪩', tier: 3 },
+  { id: 'pk_big', game: 'pack', title: 'Life of the Party', hint: 'Win over a packed room.', desc: `Win a game with ${T.pk_big_room}+ players.`, icon: '🎊', tier: 3 },
   { id: 'pk_ten_wins', game: 'pack', title: 'Trophy Cabinet', hint: 'Make winning a habit.', desc: `Win ${T.pk_total_wins} games.`, icon: '🏆', tier: 3 },
   { id: 'pk_streak', game: 'pack', title: 'On Fire', hint: 'Don’t let it go out.', desc: `Win ${T.pk_streak_wins} ranked games in a row.`, icon: '🔥', tier: 3 },
   { id: 'pk_fifty', game: 'pack', title: 'Party Animal', hint: 'Never go home.', desc: `Finish ${T.pk_veteran_games} games.`, icon: '🛸', tier: 3 },
@@ -138,7 +138,7 @@ export const ACHIEVEMENTS: AchievementDef[] = [
   { id: 'sa_escape', game: 'sketchyalibi', title: 'Airtight Alibi', hint: 'Get away with it.', desc: `Escape as the culprit with at most ${T.sa_escape_max_votes} vote against you.`, icon: '🎭', tier: 2 },
   { id: 'sa_detective', game: 'sketchyalibi', title: 'Not Buying It', hint: 'See through the lies more than once.', desc: `Vote for the true culprit in ${T.sa_detective_cases} or more cases in a single game.`, icon: '🔎', tier: 2 },
   { id: 'sa_hotseat', game: 'sketchyalibi', title: 'Cleared in the Hot Seat', hint: 'Be above suspicion.', desc: 'Be innocent, draw zero votes, and see the culprit caught.', icon: '😇', tier: 2 },
-  { id: 'sa_win', game: 'sketchyalibi', title: 'Smooth Talker', hint: 'Win a game.', desc: `Win Sketchy Alibi (${T.win_min_players}+ players).`, icon: '🥸', tier: 1 },
+  { id: 'sa_win', game: 'sketchyalibi', title: 'Smooth Talker', hint: 'Win a game.', desc: `Win Sketchy Alibi (${T.win_min_players}+ players).`, icon: '🎭', tier: 1 },
 
   // Silent Witness
   { id: 'sw_hero', game: 'silentwitness', title: 'Code of Silence', hint: 'Tell the truth without being caught at it.', desc: 'Win as the True Witness without the culprit uncovering you.', icon: '🤐', tier: 2 },

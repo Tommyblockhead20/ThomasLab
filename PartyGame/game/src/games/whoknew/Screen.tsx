@@ -215,13 +215,16 @@ function Reveal({ v, get, studio }: { v: any; get: Get; /** The points are on th
       <div className={`wk-opts ${q.options.length <= 2 ? 'duo' : ''} ${(q.category === 'fibs' || q.category === 'facts') && q.options.length <= 6 ? 'stack' : ''}`}>
         {q.options.map((o: any) => {
           const voters = Object.keys(answers).filter((id) => (q.input === 'multi' ? answers[id]?.includes(o.value) : answers[id] === o.value));
+          // With a big group ticking several names each, everyone's face would bury the names.
+          const shown = q.options.length > 8 && voters.length > 5 ? 4 : voters.length;
           return (
             <div key={o.value} className={`wk-opt ${right.includes(o.value) ? 'right' : 'dim'}`}>
               {o.player ? <Avatar p={get(o.player)} size={q.options.length <= 2 ? 'lg' : 'md'} /> : <b>{o.label}</b>}
               <div className="wk-voters">
-                {voters.map((id) => (
+                {voters.slice(0, shown).map((id) => (
                   <Avatar key={id} p={get(id)} size="sm" showName={false} />
                 ))}
+                {voters.length > shown && <b className="wk-more">+{voters.length - shown}</b>}
               </div>
             </div>
           );

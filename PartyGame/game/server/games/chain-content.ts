@@ -30,7 +30,7 @@ const cat = (key: string, name: string, clue: string, families: AttrOption[][]):
 export const CATEGORIES: AttrCategory[] = [
   cat('hat', 'Hat', '{Who} was wearing {v}.', [
     [o('tophat', 'a top hat', '🎩'), o('bowler', 'a round bowler hat', '🎩'), o('cowboy', 'a cowboy hat', '🤠'), o('sunhat', 'a floppy sun hat', '👒'), o('fedora', 'a fedora', '🕵️')],
-    [o('cap', 'a baseball cap', '🧢'), o('beanie', 'a bobble beanie', '🧶'), o('beret', 'a beret', '🎨'), o('buckethat', 'a bucket hat', '🪣'), o('helmet', 'a bike helmet', '⛑️')],
+    [o('cap', 'a baseball cap', '🧢'), o('beanie', 'a bobble beanie', '🧶'), o('beret', 'a beret', '🎨'), o('buckethat', 'a bucket hat', '👒'), o('helmet', 'a bike helmet', '⛑️')],
     [o('partycone', 'a cone party hat', '🎉'), o('wizardhat', 'a wizard hat', '🧙'), o('witchhat', 'a witch hat', '🧹'), o('gnomehat', 'a floppy gnome hat', '🍄')],
     [o('crown', "a king’s crown", '👑'), o('jester', "a jester hat with bells", '🃏'), o('viking', "a horned viking helmet", '🐂'), o('antlers', "a pair of antlers", '🦌'), o('bunnyears', "a headband with bunny ears", '🐰')],
     [o('chefhat', "a tall chef’s hat", '👨‍🍳'), o('gradcap', "a square graduation cap", '🎓'), o('hardhat', "a hard hat with a lamp", '👷'), o('nightcap', "a droopy nightcap", '😴')],
@@ -39,14 +39,14 @@ export const CATEGORIES: AttrCategory[] = [
     [o('glasses', 'round glasses', '👓'), o('squareglasses', 'square glasses', '🤓'), o('heartglasses', 'heart-shaped glasses', '😍'), o('starglasses', 'star-shaped glasses', '🤩')],
     [o('shades', 'dark sunglasses', '🕶️'), o('goggles', 'ski goggles', '🥽'), o('swimgoggles', 'swimming goggles', '🏊'), o('heromask', 'a superhero eye mask', '🦸')],
     [o('patch', 'an eye patch', '🏴‍☠️'), o('monocle', 'a monocle', '🧐'), o('wink', 'one eye winking shut', '😉'), o('blackeye', 'a black eye', '🤕')],
-    [o('threed', "red and blue 3D glasses", '🎬'), o('cateye', "pointy cat-eye glasses", '😼'), o('halfmoon', "half-moon reading glasses", '🌙'), o('nosepiece', "joke glasses with a big fake nose", '🥸')],
+    [o('threed', "red and blue 3D glasses", '🎬'), o('cateye', "pointy cat-eye glasses", '😼'), o('halfmoon', "half-moon reading glasses", '🌙'), o('nosepiece', "joke glasses with a big fake nose", '👃')],
   ]),
   cat('carry', 'Carrying', '{Who} was carrying {v}.', [
     [o('guitar', 'a guitar', '🎸'), o('violin', 'a violin', '🎻'), o('ukulele', 'a ukulele', '🪕'), o('banjo', 'a banjo', '🪕')],
     [o('trumpet', 'a trumpet', '🎺'), o('saxophone', 'a saxophone', '🎷'), o('trombone', 'a trombone', '🎺'), o('tuba', 'a tuba', '📯')],
     [o('umbrella', 'an umbrella', '☂️'), o('cane', 'a walking cane', '🦯'), o('broom', 'a broom', '🧹'), o('rod', 'a fishing rod', '🎣'), o('mop', 'a mop', '🧽')],
-    [o('hammer', 'a hammer', '🔨'), o('wrench', 'a wrench', '🔧'), o('saw', 'a saw', '🪚'), o('axe', 'an axe', '🪓')],
-    [o('suitcase', "a suitcase", '🧳'), o('bucket', "a bucket", '🪣'), o('basket', "a picnic basket", '🧺'), o('birdcage', "a birdcage", '🪺'), o('lantern', "a lantern", '🏮')],
+    [o('hammer', 'a hammer', '🔨'), o('wrench', 'a wrench', '🔧'), o('saw', 'a saw', '⚙️'), o('axe', 'an axe', '🪓')],
+    [o('suitcase', "a suitcase", '🧳'), o('bucket', "a bucket", '🛢️'), o('basket', "a picnic basket", '🧺'), o('birdcage', "a birdcage", '🐦'), o('lantern', "a lantern", '🏮')],
     [o('racket', "a tennis racket", '🎾'), o('bat', "a baseball bat", '⚾'), o('golfclub', "a golf club", '⛳'), o('hockeystick', "a hockey stick", '🏒'), o('pan', "a frying pan", '🍳')],
   ]),
   cat('pet', 'Pet', '{Who} had {v} along.', [
@@ -59,14 +59,14 @@ export const CATEGORIES: AttrCategory[] = [
   ]),
   cat('shoes', 'Shoes', '{Who} was wearing {v}.', [
     [o('boots', 'cowboy boots', '👢'), o('rainboots', 'rain boots', '🥾'), o('hikingboots', 'hiking boots', '🥾'), o('kneeboots', 'knee-high boots', '👢')],
-    [o('sneakers', 'sneakers', '👟'), o('heels', 'high heels', '👠'), o('sandals', 'strappy sandals', '👡'), o('flipflops', 'flip-flops', '🩴')],
-    [o('skates', 'ice skates', '⛸️'), o('rollers', 'roller skates', '🛼'), o('flippers', 'swim flippers', '🤿'), o('clownshoes', 'giant clown shoes', '🤡'), o('slippers', 'bunny slippers', '🐰')],
+    [o('sneakers', 'sneakers', '👟'), o('heels', 'high heels', '👠'), o('sandals', 'strappy sandals', '👡'), o('flipflops', 'flip-flops', '🏖️')],
+    [o('skates', 'ice skates', '⛸️'), o('rollers', 'roller skates', '🛹'), o('flippers', 'swim flippers', '🤿'), o('clownshoes', 'giant clown shoes', '🤡'), o('slippers', 'bunny slippers', '🐰')],
     [o('barefeet', "no shoes at all", '🦶'), o('stripedsocks', "striped socks and no shoes", '🧦'), o('ballet', "ballet slippers with ribbons", '🩰'), o('clogs', "wooden clogs", '👞')],
   ]),
   cat('face', 'Face', '{Who} had {v}.', [
-    [o('beard', 'a long beard', '🧔'), o('mustache', 'a curly mustache', '🥸'), o('goatee', 'a pointy goatee', '🐐'), o('stubble', 'scruffy stubble', '🧔'), o('sideburns', 'bushy sideburns', '🦁')],
+    [o('beard', 'a long beard', '🧔'), o('mustache', 'a curly mustache', '👨'), o('goatee', 'a pointy goatee', '🐐'), o('stubble', 'scruffy stubble', '🧔'), o('sideburns', 'bushy sideburns', '🦁')],
     [o('clown', 'a red clown nose', '🔴'), o('cheekstar', 'a star painted on one cheek', '⭐'), o('freckles', 'lots of freckles', '🟤'), o('mole', 'a big mole on the chin', '⚫'), o('scar', 'a scar across one cheek', '🩹')],
-    [o('fangs', "vampire fangs", '🧛'), o('tongue', "their tongue sticking out", '😛'), o('gaptooth', "a missing front tooth", '🦷'), o('bubblegum', "a big bubble of gum", '🫧')],
+    [o('fangs', "vampire fangs", '🧛'), o('tongue', "their tongue sticking out", '😛'), o('gaptooth', "a missing front tooth", '🦷'), o('bubblegum', "a big bubble of gum", '🍬')],
   ]),
   cat('ride', 'Ride', '{Who} got away on {v}.', [
     [o('bike', 'a bicycle', '🚲'), o('tricycle', 'a tricycle', '🚲'), o('unicycle', 'a unicycle', '🎪'), o('tandem', 'a tandem bike', '🚴')],
