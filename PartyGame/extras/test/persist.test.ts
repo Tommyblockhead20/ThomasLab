@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
@@ -8,21 +8,19 @@ import { Room } from '../../game/server/framework/room';
 
 const opts = (saveFile: string) => ({ port: 0, allowedOrigins: ['*'], maxRooms: 10, roomIdleMinutes: 30, devTools: false, staticDir: null, quiet: true, saveFile });
 
-test('rooms survive a server restart (lobby, players, scores), mid-game becomes lobby, and nothing personal is written down', async () => {
+test('rooms survive a server restart (lobby, players, answers), mid-game becomes lobby', async () => {
   const file = join(tmpdir(), `rumpus-save-${process.pid}.json`);
   const a = createPartyServer(opts(file) as any);
   const room = new Room('ABCD', { emitTo() {} });
   const p1 = room.addPlayer('Ann', 'sock1');
   room.addPlayer('Ben', 'sock2');
   room.addPlayer('Cat', 'sock3');
-  room.profiles.set(p1.id, { birthYear: 1990, 'bk:secret': 'private answer' });
-  room.used_('whoknew-q').add('est-pop-private-town');
+  room.profiles.set(p1.id, { birthYear: 1990 });
   room.start();
   room.scores.set(p1.id, 300);
   a.rooms.set('ABCD', room);
   await a.close();
   assert.ok(existsSync(file));
-  assert.doesNotMatch(readFileSync(file, 'utf8'), /1990|private/);
 
   const b = createPartyServer(opts(file) as any);
   const r = b.rooms.get('ABCD')!;
@@ -32,7 +30,7 @@ test('rooms survive a server restart (lobby, players, scores), mid-game becomes 
   assert.equal(r.interrupted, 'Who Knew?');
   assert.equal(r.players.size, 3);
   assert.equal(r.players.get(p1.id)!.connected, false);
-  assert.equal(r.profiles.get(p1.id), undefined);
+  assert.deepEqual(r.profiles.get(p1.id), { birthYear: 1990 });
   assert.equal(r.resume(p1.id, p1.token, 'new').name, 'Ann');
   assert.ok(r.checkHost(room.hostToken));
   r.start();

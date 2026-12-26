@@ -61,7 +61,7 @@ Run `npm run playtest:report` from this folder for a summary. Set `PARTY_PLAYTES
 - Guests still have phone-local history. Optional player accounts add server-local match history and achievements. To offer password sign-in, run the server directly with `PARTY_TLS_KEY` and `PARTY_TLS_CERT` pointing to a certificate trusted by the phones, and set `ACCOUNTS_FILE` to a private local path such as `.accounts.json`. HTTP games continue to use guest play. Keep the account file outside the served web directory.
 
 - The server sends each phone only that player's view; hidden roles, other players' answers and unrevealed drawings never leave the server early.
-- Rooms, answers, drawings and names live in memory and are deleted when the room has been idle for `ROOM_IDLE_MINUTES` (default 30). So a restart doesn't end a party, open rooms (players and scores; never Who Knew? answers or lobby profiles, and not drawings or a game in progress) are also saved to `SAVE_ROOMS` every 20 s and on shutdown. The file only holds rooms that haven't expired, is owner-readable only, and is deleted once read back. `SAVE_ROOMS=off` turns this off.
+- Rooms, answers, drawings and names live in memory and are deleted when the room has been idle for `ROOM_IDLE_MINUTES` (default 30). So a restart doesn't end a party, open rooms (players, Who Knew? answers, room history; not drawings or a game in progress) are also saved to `SAVE_ROOMS` every 20 s and on shutdown. The file only holds rooms that haven't expired, is owner-readable only, and is deleted once read back. `SAVE_ROOMS=off` turns this off.
 - Location questions ask for a city at most.
 - Developer tools are off unless `ALLOW_DEV_TOOLS=1`.
 
