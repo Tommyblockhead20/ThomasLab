@@ -140,7 +140,8 @@ body { overflow-x: hidden; text-rendering: optimizeLegibility; -webkit-font-smoo
 .scoreboard.beat1 > li, .scoreboard.beat2 > li, .scoreboard.beat2 .sb-delta, .scoreboard.beat2 .countup { animation: none; }
 .scoreboard.beat2 > li.climbed { animation: climbed 1.6s .5s ease-out backwards; }
 @keyframes climbed { 0%, 100% { box-shadow: var(--shadow-lg); } 25% { box-shadow: 0 0 0 3px #06d6a0, 0 0 26px #06d6a0aa; } }
-.sb-move { position: absolute; left: -14px; top: 50%; translate: 0 -50%; z-index: 1; padding: 1px 7px; border-radius: 99px; background: #06d6a0; color: #06281f; font: 900 .85rem/1.35 system-ui, sans-serif; box-shadow: 0 2px 0 #0006; animation: popin .4s .55s var(--ease-pop) both; }
+/* On the corner of the row, clear of the place number. */
+.sb-move { position: absolute; left: -10px; top: 0; translate: 0 -60%; z-index: 1; padding: 0 6px; border-radius: 99px; background: #06d6a0; color: #06281f; font: 900 .85rem/1.35 system-ui, sans-serif; box-shadow: 0 2px 0 #0006; animation: popin .4s .55s var(--ease-pop) both; }
 .sb-move.down { background: #e8e4f0; color: #4a3f63; }
 .scores-news { animation: standings-in .5s var(--ease-pop) both; }
 @keyframes delta-pop { 0% { opacity: 0; transform: translateY(10px) scale(.5); } 30% { opacity: 1; transform: translateY(-6px) scale(1.3); } 100% { transform: none; } }
