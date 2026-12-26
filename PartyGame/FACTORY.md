@@ -46,7 +46,7 @@ Use **SuperPack.bat** in this `PartyGame` folder as the permanent launcher for t
 
 Keep dated playable ZIPs in the backup folder. The ZIPs preserve earlier versions and are separate from the working copy. To play one, extract it and run **Play Party Pack.bat**. The TV screen opens by itself in Edge; scan its QR code with phones on the same network. Keep the launcher open during play. The package includes the Windows runtime, server, and browser files. It runs locally without Git or an npm installation.
 
-To package the full lobby and all current games, run `node extras/tools/factory-portable.mjs NAME --pack` from the repository root after installing the development dependencies. ZIP the resulting folder in `backups/`. Pick a fresh name for each snapshot.
+To package the full lobby and all current games, run `node extras/tools/factory-portable.mjs NAME --pack` from the repository root after installing the development dependencies. ZIP the resulting folder in `backups/`. Add `--small` for a ZIP under 3 MB that fits in chat apps: it fetches Node from nodejs.org on its first start. Pick a fresh name for each snapshot.
 
 ## Workshop layout and development
 

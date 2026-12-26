@@ -2,10 +2,13 @@
 import { build as web } from 'vite';
 import react from '@vitejs/plugin-react';
 import { build as bundle } from 'esbuild';
-import { copyFile, mkdir, writeFile } from 'node:fs/promises';
+import { copyFile, mkdir, readFile, writeFile } from 'node:fs/promises';
+import { createHash } from 'node:crypto';
 import { resolve } from 'node:path';
 const label = process.argv[2];
 const pack = process.argv.includes('--pack');
+// --small leaves out node.exe (nearly all of the size, too big for chat apps): the launcher fetches that same file from nodejs.org once.
+const small = pack && process.argv.includes('--small');
 const title = pack ? 'Party Pack' : 'Toy Works';
 if (process.platform !== 'win32' || !/^[a-z0-9][a-z0-9-]+$/i.test(label ?? ''))
   throw Error('Run on Windows with a new snapshot name.');
@@ -112,14 +115,43 @@ if (pack) {
   await copyFile('game/server/data/us-places.json', resolve(app, 'data/us-places.json'));
   await copyFile('node_modules/word-list/words.txt', resolve(app, 'words.txt'));
 }
-await copyFile(process.execPath, resolve(app, 'node.exe'));
+const hash = createHash('sha256').update(await readFile(process.execPath)).digest('hex');
+if (!small) await copyFile(process.execPath, resolve(app, 'node.exe'));
+const fetchNode = String.raw`
+if exist app\node.exe goto play
+echo.
+echo   First time only: downloading Node.js, the program that runs the pack (about 86 MB, from nodejs.org).
+echo.
+curl.exe -L --fail --retry 3 -o app\node.part https://nodejs.org/dist/${process.version}/win-${process.arch}/node.exe
+if errorlevel 1 goto nonode
+certutil -hashfile app\node.part SHA256 | findstr /i ${hash} >nul
+if errorlevel 1 goto nonode
+move /y app\node.part app\node.exe >nul
+goto play
+:nonode
+if exist app\node.part del app\node.part
+echo.
+echo   The download did not work. Check the internet connection and run this again.
+pause
+exit /b 1
+:play`;
 await writeFile(
   resolve(dir, 'Play ' + title + '.bat'),
-  '@echo off\r\ntitle ' + title + '\r\ncd /d "%~dp0"\r\nif not exist app\\node.exe (echo Extract the whole ZIP first: right-click it and choose Extract All.& pause& exit /b 1)\r\n"app\\node.exe" "app\\server.cjs"\r\nif errorlevel 1 pause\r\n',
+  String.raw`@echo off
+title ${title}
+cd /d "%~dp0"
+if exist app\server.cjs goto ready
+echo Extract the whole ZIP first: right-click it and choose Extract All.
+pause
+exit /b 1
+:ready${small ? fetchNode : ''}
+"app\node.exe" "app\server.cjs"
+if errorlevel 1 pause
+`.replaceAll('\n', '\r\n'),
 );
 await writeFile(
   resolve(dir, 'Read me.txt'),
-  pack ? [
+  (pack ? [
     'Thomas’s Complete Super Pack | Windows ' + process.arch + ' | ' + label,
     '',
     '1. Extract the whole ZIP (right-click it, Extract All).',
@@ -134,7 +166,7 @@ await writeFile(
     'Phones cannot join? Check they are on the same Wi-Fi as this computer, not mobile data or a guest network.',
     'Then check that Windows treats the Wi-Fi as Private: Settings > Network & internet > the Wi-Fi > Private.',
     '',
-    'Nothing else needs installing (Node ' + process.version + ' is inside). Group profiles are kept in the saves folder.',
+    (small ? 'The first start downloads Node.js (about 86 MB) from nodejs.org, so it needs internet once. Nothing gets installed.' : 'Nothing else needs installing (Node ' + process.version + ' is inside).') + ' Group profiles are kept in the saves folder.',
   ] : [
     title + ' | Windows ' + process.arch + ' | ' + label,
     'Extract the whole folder, then double-click Play ' + title + '.bat.',
@@ -143,6 +175,6 @@ await writeFile(
     'For Toy Works, use four to six seats. With one phone, choose Settings > +3 bots.',
     'Keep the terminal open while playing. Press Ctrl+C to stop. Rooms are temporary.',
     'This copy includes Node ' + process.version + ' and runs without Git, npm or the project folder.',
-  ].join('\r\n'),
+  ]).join('\r\n'),
 );
 console.log(dir);
