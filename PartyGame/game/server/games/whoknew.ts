@@ -24,6 +24,7 @@ import { far as milesText, KM_PER_MILE, metric, tall as height, type Units } fro
 import { BANK_GENERATORS, botBankAnswer, cleanBankAnswer, fmtNum, formatsFor, hasBankAnswer, opt, rawAnswer } from './whoknew-bankgen';
 import { OPINIONS } from './whoknew-content';
 import { makeBets } from './whoknew-bets';
+import { anonymous } from '../framework/playtest';
 import { makeFinale } from './whoknew-finales';
 import { FINALES, READY, type FinaleId, type Host, type Special } from './whoknew-specials';
 import { BETS, makeSlots, settle, stakeLimit, winningSlot, type Bet, type Settled, type Slot } from '../../shared/whoknew-bets';
@@ -1095,6 +1096,7 @@ export class WhoKnew extends BaseGame {
   startRound() {
     if (this.ctx.trial) return this.startFinale();
     this.round++;
+    this.logAnswers();
     const size = this.sizes[this.round - 1];
     this.questions = this.planRound(size);
     this.qi = -1;
@@ -1259,6 +1261,22 @@ export class WhoKnew extends BaseGame {
     if (!isAge(q)) return true;
     const kind = q.key.includes('grp-tailor-') ? 'anchored' : topicsOf(q).some((t) => BANK_BY_ID[t] && asksAge(BANK_BY_ID[t])) ? 'firsts' : 'plain';
     return kind === this.ageKind;
+  }
+
+  private loggedBank = new Set<string>();
+  /** For the playtest log: what people said to each question about themselves, with nothing to show who (see anonymous). Never the
+   *  birthday, height or places, never a question about their city, and never a bot's made-up answer. */
+  private logAnswers() {
+    const log = this.ctx.playtest;
+    if (!log) return;
+    const people = this.people().filter((x) => !this.ctx.isBot(x.id)), names = this.ctx.ids().map((id) => this.ctx.name(id));
+    const questions = [...this.askedBank].filter((id) => !this.loggedBank.has(id)).flatMap((id) => {
+      this.loggedBank.add(id);
+      const q = BANK_BY_ID[id], said = people.map((x) => x.p[bankKey(id)]).filter((v): v is number | string => v !== undefined);
+      if (!q || q.city || !said.length) return [];
+      return [{ id, kind: q.kind, unit: q.unit, answers: anonymous(said.filter((v) => v !== SKIP && v !== NA), names), skipped: said.filter((v) => v === SKIP).length, na: said.filter((v) => v === NA).length }];
+    });
+    if (questions.length) log.record('trivia-answers', { round: this.round, questions });
   }
 
   /** For the playtest log: what was picked, and what became of every question people answered about themselves. No names or answers. */
@@ -1541,7 +1559,7 @@ export class WhoKnew extends BaseGame {
     const mult = ROUND_WEIGHT[this.round - 1] ?? 1;
     this.ctx.playtest?.record('trivia-question', {
       round: this.round, category: q.category, input: q.input, submitted: this.answers.size,
-      basePoints: Object.values(points), subjects: q.about.length,
+      basePoints: Object.values(points), subjects: q.about.length, about: topicsOf(q), right: Object.values(points).filter((p) => p > 0).length,
     });
     let team: Outcome['team'];
     if (this.coop) {

@@ -24,6 +24,7 @@
 import { botDumb } from '../framework/bots';
 import { seen } from '../seen';
 import { BANK, CATEGORIES, CATEGORY_NAMES, answerText, closestError, dealRun, describeMiss, hiloMarks, hiloQuestion, hiloTruth, inUnits, km, topicsFor, typedMatches, type Difficulty, type HiLo, type KQuestion } from '../../shared/kingskill-rules';
+import { anonymous } from '../framework/playtest';
 import { ACHIEVEMENT_TARGETS, type EarnedAchievement } from '../../shared/achievements';
 import { GRACE_MS } from '../framework/scheduler';
 import { BaseGame, GameError, clampInt, type GameContext, type GameModule } from '../framework/game';
@@ -381,7 +382,7 @@ export class KingSkill extends BaseGame {
       }
       if (!soloOk && !firstMob && !this.isDon && !this.redrawn.has(LADDER[this.step])) {
         // Nobody got it: same level, new question (once per level, never on double-or-nothing).
-        this.ctx.playtest?.record('skill-question', { kind: q.type, level: LADDER[this.step], submitted: this.answers.size, outcome: 'redraw' });
+        this.ctx.playtest?.record('skill-question', { id: q.id, kind: q.type, level: LADDER[this.step], submitted: this.answers.size, outcome: 'redraw', wrong: this.wrongAnswers() });
         this.redrawn.add(LADDER[this.step]);
         this.outcome = { kind: 'redraw', text: 'Nobody got it! Redraw at the same level.' };
         for (const r of this.results) if (r.points) this.ctx.addScore(r.id, r.points);
@@ -413,7 +414,7 @@ export class KingSkill extends BaseGame {
     }
     for (const r of this.results) if (r.points) this.ctx.addScore(r.id, r.points);
     this.ctx.playtest?.record('skill-question', {
-      kind: q.type, level: LADDER[this.step], submitted: this.answers.size, mobSize: mob.length,
+      id: q.id, kind: q.type, level: LADDER[this.step], submitted: this.answers.size, mobSize: mob.length, wrong: this.wrongAnswers(),
       outcome: survived ? 'survived' : 'lost', doubleOrNothing: this.isDon,
       answers: [...this.answers.values()].map(({ correct, ms, tap, iced, err }) => ({ correct, ms, tap, frozen: !!iced, error: err })),
     });
@@ -482,6 +483,13 @@ export class KingSkill extends BaseGame {
     }
     this.isDon = true;
     this.ask('hard');
+  }
+
+  /** For the playtest log: what people wrongly picked or typed, with nothing to show who. A right answer that was refused turns up here. */
+  private wrongAnswers() {
+    const q = this.q!;
+    if (q.type === 'closest') return undefined;
+    return anonymous([...this.answers].filter(([id, a]) => !a.correct && !this.ctx.isBot(id)).map(([, a]) => this.show(a.value).slice(0, 40)), this.ctx.ids().map((id) => this.ctx.name(id)));
   }
 
   private show(v: any): string {

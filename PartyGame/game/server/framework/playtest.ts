@@ -14,6 +14,14 @@ const trackedActions = new Set([
   'answer', 'step', 'drawPick', 'place', 'play', 'ready', 'runoff', 'sendAnswer', 'sendPhoto', 'spot', 'trust', 'vote', 'withdraw', 'write',
 ]);
 
+/** What people answered, with nothing left to say who: in order of size or alphabet, never of who said it, and with anyone's name
+ *  taken out of what they typed. */
+export function anonymous(values: (number | string)[], names: string[] = []): (number | string)[] {
+  const real = names.map((n) => n.trim()).filter((n) => n.length > 1).sort((a, b) => b.length - a.length).map((n) => n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+  const any = real.length ? new RegExp(`(?<![\\p{L}\\p{N}])(?:${real.join('|')})(?![\\p{L}\\p{N}])`, 'giu') : null;
+  return values.map((v) => (typeof v === 'string' && any ? v.replace(any, '[player]') : v)).sort((a, b) => (typeof a === 'number' && typeof b === 'number' ? a - b : String(a).localeCompare(String(b))));
+}
+
 /** One append-only journal per game. Only explicitly selected game metrics go here. */
 export class PlaytestLog implements PlaytestContext {
   private readonly seats = new Map<string, number>();

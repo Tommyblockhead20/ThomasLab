@@ -11,6 +11,7 @@ if (!files.length) {
 const totals = new Map();
 const events = new Map();
 let triviaRounds = 0, triviaOpinions = 0, triviaWanted = 0;
+const said = new Map(), skill = new Map();
 const fates = new Map(), problems = new Map(), refused = new Map();
 let hidingRounds = 0;
 let found = 0;
@@ -73,6 +74,16 @@ for (const file of files) {
       triviaOpinions += row.data.opinions;
       triviaWanted += row.data.wanted;
       for (const q of row.data.asked) lastWord.set(q.id, q.why);
+    } else if (row?.event === 'trivia-answers') {
+      for (const q of row.data.questions) {
+        const x = said.get(q.id) ?? { id: q.id, kind: q.kind, answers: [], skipped: 0, na: 0 };
+        said.set(q.id, x);
+        x.answers.push(...q.answers); x.skipped += q.skipped; x.na += q.na;
+      }
+    } else if (row?.event === 'skill-question' && row.data.id && row.data.kind !== 'closest') {
+      const x = skill.get(row.data.id) ?? { id: row.data.id, asked: 0, answers: 0, wrong: [] };
+      skill.set(row.data.id, x);
+      x.asked++; x.answers += row.data.submitted; x.wrong.push(...(row.data.wrong ?? []));
     } else if (row?.event === 'screen-problem') {
       const key = `${row.data.on} | ${start.game} ${row.data.phase ?? ''} | ${row.data.kind}`;
       problems.set(key, { times: (problems.get(key)?.times ?? 0) + 1, detail: row.data.detail });
@@ -105,6 +116,16 @@ if (triviaRounds) {
   console.log(`Who Knew?: ${triviaOpinions} of ${triviaWanted} questions were opinion votes. What became of the questions people answered about themselves:`);
   console.table([...fates.values()].sort((a, b) => b.questions - a.questions).map(({ ids, ...x }) => ({ ...x, examples: [...ids].slice(0, 6).join(', ') })));
 }
+const common = (list) => { const n = new Map(); for (const v of list) { const k = String(v).trim().toLowerCase(); n.set(k, (n.get(k) ?? 0) + 1); } return [...n].sort((a, b) => b[1] - a[1]).slice(0, 4).map(([v, times]) => times > 1 ? `${v} (${times})` : v).join(', '); };
+if (said.size) {
+  console.log('Who Knew?: what people said, by question (nobody can be told apart):');
+  console.table([...said.values()].sort((a, b) => b.answers.length - a.answers.length).map((q) => ({
+    question: q.id, answers: q.answers.length, skipped: q.skipped, 'not for me': q.na, different: new Set(q.answers.map((v) => String(v).trim().toLowerCase())).size,
+    middle: typeof q.answers[0] === 'number' ? [...q.answers].sort((a, b) => a - b)[q.answers.length >> 1] : '', 'most common': common(q.answers),
+  })));
+}
+const hard = [...skill.values()].filter((q) => q.wrong.length).sort((a, b) => b.wrong.length - a.wrong.length);
+if (hard.length) { console.log('King of the Skill: wrong answers, by question (a right one in here means the question should accept it):'); console.table(hard.map((q) => ({ question: q.id, asked: q.asked, answers: q.answers, wrong: q.wrong.length, 'they said': common(q.wrong) }))); }
 if (refused.size) { console.log('Taps that did not count:'); console.table([...refused].map(([where, x]) => ({ where, times: x.times, 'within 3 s of a new screen': x.late }))); }
 if (problems.size) { console.log('Things that broke on a screen:'); console.table([...problems].map(([where, x]) => ({ where, times: x.times, detail: String(x.detail).slice(0, 120) }))); }
 if (skippedRows) console.warn(`Skipped ${skippedRows} unreadable journal rows.`);

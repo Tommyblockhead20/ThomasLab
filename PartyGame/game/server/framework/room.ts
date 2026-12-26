@@ -1030,7 +1030,8 @@ export class Room {
   }
 
   // ---------- saving across a server restart ----------
-  /** Everything needed to bring the room back after a restart. A game in progress is not saved: the room comes back in the lobby with its players, scores history and answers. */
+  /** Everything needed to bring the room back after a restart. A game in progress is not saved: the room comes back in the lobby with its players and scores.
+   *  Nothing personal goes to disk (owner's rule): no profile, no Who Knew answers, and no list of them from the results screen. */
   save() {
     return {
       v: 1,
@@ -1048,10 +1049,11 @@ export class Room {
       wins: [...this.wins],
       gameSeq: this.gameSeq,
       scores: [...this.scores],
-      results: this.stage === 'results' ? this.results : null,
-      profiles: [...this.profiles],
+      results: this.stage === 'results' && this.results ? { ...this.results, recap: undefined } : null,
+      profiles: [...this.profiles].filter(([id]) => this.players.get(id)?.bot),
       teamHistory: [...this.teamHistory],
-      used: [...this.used].map(([k, v]) => [k, [...v]] as const),
+      // Which Who Knew questions came up can name a home town.
+      used: [...this.used].filter(([k]) => k !== 'whoknew-q').map(([k, v]) => [k, [...v]] as const),
       lastActivity: this.lastActivity,
       botBaseYear: this.botBaseYear,
       interrupted: this.stage === 'playing' ? GAME_BY_ID[this.gameId].title : null,
@@ -1075,7 +1077,7 @@ export class Room {
     r.gameSeq = d.gameSeq;
     r.scores = new Map(d.scores);
     r.results = d.results;
-    r.profiles = new Map(d.profiles);
+    r.profiles = new Map(d.profiles.filter(([id]) => r.players.get(id)?.bot));
     r.teamHistory = new Map(d.teamHistory);
     r.used = new Map(d.used.map(([k, v]) => [k, new Set(v)]));
     r.groupId = d.groupId && io.accounts?.groupName(d.groupId) ? d.groupId : null;
