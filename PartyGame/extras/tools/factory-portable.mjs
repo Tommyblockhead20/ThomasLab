@@ -31,7 +31,8 @@ await web({
       },
     },
   ],
-  define: { 'import.meta.env.VITE_PARTY_SERVER_URL': JSON.stringify('') },
+  // The whole pack talks to the computer it came from and puts that computer's Wi-Fi address in the QR code, as SuperPack.bat does.
+  define: { 'import.meta.env.VITE_PARTY_SERVER_URL': JSON.stringify(''), ...(pack ? { 'import.meta.env.VITE_SEEKTOPIA_LOCAL': JSON.stringify('1') } : {}) },
   build: { outDir: resolve(app, 'web'), emptyOutDir: false },
 });
 await bundle({
@@ -45,15 +46,45 @@ await bundle({
     import {Factory} from './game/server/games/factory';
     import {MODULES} from './game/server/games';
     import {join} from 'node:path';
+    import {existsSync,mkdirSync} from 'node:fs';
+    import {spawn} from 'node:child_process';
     ${pack ? '' : 'registerLab(); MODULES.factory={id:"factory",create:ctx=>new Factory(ctx)};'}
     const port=Number(process.env.FACTORY_PORT||${pack ? 3302 : 3299});
     const allowedOrigins=[...lanAddresses(),'localhost','127.0.0.1'].map(h=>'http://'+h+':'+port);
-    const server=createPartyServer({port,allowedOrigins,maxRooms:8,roomIdleMinutes:30,devTools:false,allowBots:true,staticDir:join(__dirname,'web'),initialGame:${pack ? 'undefined' : "'factory'"}});
+    ${pack ? `
+    const saves=join(__dirname,'..','saves');
+    mkdirSync(saves,{recursive:true});
+    const server=createPartyServer({port,allowedOrigins,maxRooms:8,roomIdleMinutes:30,devTools:false,allowBots:true,staticDir:join(__dirname,'web'),
+      localAtlas:true,wholePack:true,lanHost:lanAddresses()[0],accountsFile:join(saves,'accounts.json'),storiesFile:join(saves,'host-stories.json')});
+    const tv='http://localhost:'+port+'/party/#host';
+    /** Edge has the natural narrator voices; without it, the usual browser. */
+    const openTv=()=>{
+      if(process.env.PARTY_NO_OPEN==='1')return;
+      const edge=[process.env['ProgramFiles(x86)'],process.env.ProgramFiles].some(d=>d&&existsSync(join(d,'Microsoft','Edge','Application','msedge.exe')));
+      spawn('cmd',['/c','start','',edge?'microsoft-edge:'+tv:tv],{stdio:'ignore',detached:true}).unref();
+    };
+    server.listen().then(()=>{
+      console.log('');
+      console.log('  The TV screen is opening in your browser. Phones on the same Wi-Fi scan its QR code.');
+      console.log('  If it did not open, go to '+tv);
+      console.log('');
+      console.log('  KEEP THIS WINDOW OPEN while you play. Close it to stop.');
+      console.log('');
+      if(!lanAddresses().length)console.log('  No Wi-Fi or network found: connect this computer, close this window and start again.');
+      openTv();
+    }).catch(async e=>{
+      if(e?.code!=='EADDRINUSE')throw e;
+      const mine=await fetch('http://localhost:'+port+'/health').then(r=>r.json()).then(r=>r.ok===true,()=>false);
+      console.log(mine?'The pack is already running in another window. Opening the TV screen again.':'Another program is using port '+port+'. Restart the computer and try again.');
+      if(mine)openTv();
+      setTimeout(()=>process.exit(mine?0:1),1500);
+    });` : `
+    const server=createPartyServer({port,allowedOrigins,maxRooms:8,roomIdleMinutes:30,devTools:false,allowBots:true,staticDir:join(__dirname,'web'),initialGame:'factory'});
     server.listen().then(()=>{
       console.log('${title} | Open the first Wi-Fi or Ethernet link on the TV computer.');
       for(const url of allowedOrigins)console.log(url+'/party/#host');
       console.log('Keep this window open. Press Ctrl+C to stop.');
-    });
+    });`}
   `,
   },
   platform: 'node',
@@ -84,11 +115,27 @@ if (pack) {
 await copyFile(process.execPath, resolve(app, 'node.exe'));
 await writeFile(
   resolve(dir, 'Play ' + title + '.bat'),
-  '@echo off\r\ncd /d "%~dp0"\r\n"app\\node.exe" "app\\server.cjs"\r\nif errorlevel 1 pause\r\n',
+  '@echo off\r\ntitle ' + title + '\r\ncd /d "%~dp0"\r\nif not exist app\\node.exe (echo Extract the whole ZIP first: right-click it and choose Extract All.& pause& exit /b 1)\r\n"app\\node.exe" "app\\server.cjs"\r\nif errorlevel 1 pause\r\n',
 );
 await writeFile(
   resolve(dir, 'Read me.txt'),
-  [
+  pack ? [
+    'Thomas’s Complete Super Pack | Windows ' + process.arch + ' | ' + label,
+    '',
+    '1. Extract the whole ZIP (right-click it, Extract All).',
+    '2. Double-click Play Party Pack.bat.',
+    '   If Windows says it protected your PC: More info, then Run anyway.',
+    '   If the firewall asks: allow it on private networks, or phones cannot join.',
+    '3. The TV screen opens in Edge. Put it on the big screen.',
+    '4. Phones on the same Wi-Fi scan the QR code.',
+    '',
+    'Keep the black window open while you play. Close it to stop.',
+    '',
+    'Phones cannot join? Check they are on the same Wi-Fi as this computer, not mobile data or a guest network.',
+    'Then check that Windows treats the Wi-Fi as Private: Settings > Network & internet > the Wi-Fi > Private.',
+    '',
+    'Nothing else needs installing (Node ' + process.version + ' is inside). Group profiles are kept in the saves folder.',
+  ] : [
     title + ' | Windows ' + process.arch + ' | ' + label,
     'Extract the whole folder, then double-click Play ' + title + '.bat.',
     'Open the printed Wi-Fi or Ethernet link ending in /party/#host in Edge or Chrome.',

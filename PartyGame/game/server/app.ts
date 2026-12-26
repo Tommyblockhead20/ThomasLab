@@ -417,7 +417,7 @@ export function createPartyServer(opts: ServerOptions) {
     http,
     io,
     rooms,
-    listen: () => new Promise<number>((resolve) => http.listen(opts.port, () => resolve((http.address() as { port: number }).port))),
+    listen: () => new Promise<number>((resolve, reject) => { http.once('error', reject); http.listen(opts.port, () => resolve((http.address() as { port: number }).port)); }),
     close: async () => {
       clearInterval(sweep);
       clearInterval(saver);
