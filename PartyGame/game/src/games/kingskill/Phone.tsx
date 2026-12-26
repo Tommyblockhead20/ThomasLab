@@ -5,7 +5,10 @@ import { getNet } from '../../net';
 import { Avatar, ErrorText, LookAtTV, NumberEntry, RankList, TextEntry, Waiting, useAtDeadline, usePlayers, useSend } from '../../ui/common';
 import type { GameViewProps } from '../index';
 import { points } from './Screen';
-import { WorldMap } from './WorldMap';
+import { GeoMap, loadWorld } from '../../ui/GeoMap';
+
+// Before anyone asks for it: a phone on a weak connection shouldn't wait for its map with the clock running.
+void loadWorld().catch(() => {});
 
 export function KingPhone({ snap, view }: GameViewProps) {
   const v = view ?? {};
@@ -186,9 +189,9 @@ function PinInput({ onSubmit, busy }: { onSubmit: (p: { lat: number; lng: number
   useAtDeadline(lock); // a dropped pin counts even if time runs out before "Lock in"
   return (
     <>
-      <WorldMap onPin={setPin} pin={pin} />
+      <GeoMap className="tall" onPin={setPin} pin={pin} />
       <button className="btn big" disabled={!pin || busy} onClick={() => ((sent.current = false), lock())}>
-        Lock in pin
+        {pin ? 'Lock in pin' : 'Drop a pin'}
       </button>
     </>
   );

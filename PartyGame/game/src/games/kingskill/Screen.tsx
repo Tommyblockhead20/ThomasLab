@@ -8,7 +8,7 @@ import { callout } from '../../ui/fx';
 import type { GameViewProps } from '../index';
 import { Dethrone } from './Dethrone';
 import { ThroneRoom, useThrone } from './ThroneRoom';
-import { WorldMap } from './WorldMap';
+import { GeoMap } from '../../ui/GeoMap';
 
 /** Points won or lost. */
 export const points = (n?: number) => (n ? (n > 0 ? `+${n}` : `−${-n}`) : '');
@@ -160,7 +160,7 @@ function KingBody({ snap, view: v, throne }: { snap: GameViewProps['snap']; view
           {o?.note && <p className="ks-froze">❄️ {o.note}</p>}
           {/* Map and results sit side by side so the whole reveal fits on one screen. */}
           <div className={v.answerPt ? 'ks-revealgrid' : undefined}>
-          {v.answerPt && <WorldMap answer={v.answerPt} pins={v.pins} colorOf={(id) => get(id)?.color ?? '#ccc'} />}
+          {v.answerPt && <GeoMap names least={24} pins={[...v.pins.map((p: any) => ({ lat: p.lat, lon: p.lng, color: get(p.id)?.color, label: get(p.id)?.name })), { lat: v.answerPt.lat, lon: v.answerPt.lng, label: String(v.answer).length < 30 ? v.answer : undefined, star: true }]} lines={v.pins.map((_: any, i: number) => [i, v.pins.length])} />}
           <table className="ks-results">
             <tbody>
               {v.results.map((r: any) => (

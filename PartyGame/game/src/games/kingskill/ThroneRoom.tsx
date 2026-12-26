@@ -60,7 +60,7 @@ export function ThroneRoom({ snap, v, short }: { snap: Snapshot; v: any; /** The
       for (const tag of el.querySelectorAll<HTMLElement>('[data-guest]')) {
         const s = r.spot(tag.dataset.guest!);
         tag.style.opacity = s?.on ? '1' : '0';
-        if (s) tag.style.transform = `translate(-50%, 0) translate(${s.x.toFixed(1)}px, ${s.y.toFixed(1)}px)`;
+        if (s) tag.style.transform = `translate(-50%, 0) translate(${s.x.toFixed(1)}px, ${Math.min(s.y, el.clientHeight - tag.offsetHeight - 2).toFixed(1)}px)`;
       }
     };
     const stop = runLoop('throne room', tick, () => setFailed(true));
@@ -70,7 +70,7 @@ export function ThroneRoom({ snap, v, short }: { snap: Snapshot; v: any; /** The
   useEffect(() => room.current?.set(live.current), [key]);
   if (failed) return null;
   return (
-    <div className="throne-room" style={{ height: `${short ? 21 : (HEIGHT[v.phase] ?? 34)}vh` }} ref={host} aria-hidden>
+    <div className="throne-room" style={{ height: `${short ? 18 : (HEIGHT[v.phase] ?? 34)}vh` }} ref={host} aria-hidden>
       {court.players.map((p) => (
         <div key={p.id} data-guest={p.id} className="party-tag">
           <div className={`avatar-name ${v.wrong?.includes(p.id) ? 'icy' : v.phase === 'question' && v.answered?.includes(p.id) ? 'done' : ''}`} style={{ '--pc': p.color, maxWidth: p.id === court.king ? 'none' : undefined } as React.CSSProperties}>{p.id === court.king ? '👑 ' : ''}{p.name}</div>

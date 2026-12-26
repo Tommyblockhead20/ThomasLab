@@ -906,3 +906,18 @@ test('crews: every group from four to sixteen splits into equal crews of two to 
   assert.deepEqual([4, 5, 6, 8, 9, 12, 16].map((n) => split(n)).map((s) => s.crews + 'x' + s.size), ['2x2', '2x3', '2x3', '4x2', '3x3', '4x3', '4x4']);
   assert.equal(split(8, 2).size, 4, 'a host can ask for two big crews');
 });
+test('skip ahead closes the shift early, charges nobody, and the next one runs its full length', (t) => {
+  t.mock.timers.enable({ apis: ['Date', 'setTimeout', 'setInterval'], now: 10000 });
+  const { room, view } = setup(4);
+  t.mock.timers.tick(18000 + 20000);
+  assert.equal(view().phase, 'shift');
+  const full = view().limit, scores = view().floors.map((f) => f.score);
+  room.host('advance', {});
+  assert.equal(view().phase, 'break');
+  assert.deepEqual(view().floors.map((f) => f.score), scores);
+  for (let i = 0; i < 90 && view().phase !== 'shift'; i++) t.mock.timers.tick(1000);
+  assert.equal(view().phase, 'shift');
+  assert.equal(view().limit, full);
+  assert.ok(view().remaining > (full - 3) * 6000);
+  room.dispose();
+});

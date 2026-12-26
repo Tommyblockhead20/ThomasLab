@@ -383,9 +383,9 @@ function Panel({ view: v, names, i }: { view: FactoryView; names: Record<string,
           </div>
         ))}
         {f.bays.map((b, n) => (
-          <div key={n} className={'tw-sign tw-sign-location tw-bench-' + n + (f.driver === n ? ' tw-fast' : '')}>
+          <div key={n} className={'tw-sign tw-sign-location tw-bench-' + n + (f.driver === n ? ' tw-fast' : '') + (b.ready !== null && b.ready > v.slot ? ' working' : '')}>
             {name(f, n)}
-            {b.ready !== null ? (b.ready <= v.slot ? ' · Ready' : ' · Working') : null}
+            {b.ready !== null && b.ready <= v.slot ? ' ✓' : null}
           </div>
         ))}
         {[0, 1].map((n) =>

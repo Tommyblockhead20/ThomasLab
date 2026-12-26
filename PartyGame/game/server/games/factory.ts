@@ -326,8 +326,11 @@ export class Factory extends BaseGame {
     this.plans.clear();
     this.botTargets.clear();
     const workshop = this.manual ? rotationFor(this.round, this.ctx.settings.difficulty) : this.round;
+    // The day just gone may have been closed early.
+    const lasted = this.limit;
+    this.limit = this.ctx.settings.minutes * 10;
     if (this.days && this.round > 0) {
-      for (const f of this.floors) nextDay(f, this.limit, workshop);
+      for (const f of this.floors) nextDay(f, lasted, workshop);
     } else
       this.floors = this.teams(this.round).map((ids) =>
         floor(ids, this.seed + this.round * 100, workshop, this.manual, this.limit),
@@ -433,6 +436,13 @@ export class Factory extends BaseGame {
           f.notes = notes;
         }
       }
+  }
+  /** The host's Skip ahead closes the shift where it is: nobody is charged for time that wasn't played. */
+  advance() {
+    if (this.phase !== 'shift') return;
+    this.limit = Math.max(1, this.slot + 1);
+    this.start = this.now() - this.limit * step;
+    this.advanceDue();
   }
   private advanceDue() {
     while (this.phase === 'shift' && this.now() >= this.start + (this.slot + 1) * step) {

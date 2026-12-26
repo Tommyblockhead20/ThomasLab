@@ -6,8 +6,10 @@ import { callout } from '../../ui/fx';
 import type { GameViewProps } from '../index';
 import { BetTable } from './Bets';
 import { GameShowStage, useStudio } from './GameShow';
-import { MapView } from './MapView';
+import { GeoMap, loadWorld } from '../../ui/GeoMap';
 import { SpecialScreen, wholePage } from './Specials';
+
+void loadWorld().catch(() => {});
 
 const CATEGORY: Record<string, string> = {
   head2head: 'Head to head',
@@ -287,7 +289,7 @@ function Reveal({ v, get, studio }: { v: any; get: Get; /** The points are on th
       <h2 className="wk-qtext small">{q.text}</h2>
       {q.sub && <p className="wk-sub">“{q.sub}”</p>}
       <BrakeResult b={v.brake} get={get} />
-      <div className="wk-reveal-body">
+      <div className={`wk-reveal-body ${q.map ? 'mapped' : ''}`}>
         <div className="wk-reveal-main">
           {main}
           {q.fact && <p className="wk-fact">{q.fact}</p>}
@@ -295,7 +297,7 @@ function Reveal({ v, get, studio }: { v: any; get: Get; /** The points are on th
         {(q.map || q.chart) && (
           <div className="wk-reveal-side">
             {q.map ? (
-              <MapView points={q.map.points} lines={q.map.lines} colorOf={colorOf} />
+              <GeoMap names pins={q.map.points.map((p: any) => ({ lat: p.lat, lon: p.lon, label: p.label, color: colorOf(p.player) }))} lines={q.map.lines} />
             ) : (
               <div className="bar-chart">
                 {q.chart.map((c: any) => (

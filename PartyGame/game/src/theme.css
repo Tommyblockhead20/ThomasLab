@@ -325,10 +325,6 @@ body { overflow-x: hidden; text-rendering: optimizeLegibility; -webkit-font-smoo
 .game-whoknew .wk-voters .avatar { animation: popin .4s var(--ease-pop) both; }
 .game-whoknew .wk-order li { animation: rise .6s var(--ease-pop) both; }
 .game-whoknew .wk-order li:nth-child(2) { animation-delay: .15s; } .game-whoknew .wk-order li:nth-child(3) { animation-delay: .3s; } .game-whoknew .wk-order li:nth-child(4) { animation-delay: .45s; } .game-whoknew .wk-order li:nth-child(n+5) { animation-delay: .6s; }
-.game-whoknew .wk-line { stroke-dasharray: 2000; stroke-dashoffset: 2000; animation: map-line 1.5s var(--ease-out) forwards; }
-@keyframes map-line { to { stroke-dashoffset: 0; } }
-.game-whoknew .wk-pin { animation: pin-drop .6s var(--ease-pop) both; transform-box: fill-box; transform-origin: 50% 100%; }
-@keyframes pin-drop { from { opacity: 0; transform: translateY(-60px); } to { opacity: 1; transform: none; } }
 .phone.game-whoknew:not(.stage-lobby) .choice { background: linear-gradient(180deg, rgba(120,60,210,.55), rgba(50,20,110,.65)); border-color: #ffd16666; }
 .phone.game-whoknew:not(.stage-lobby) .choice.on { background: linear-gradient(180deg, #fff1b8, #ffd166); }
 
@@ -746,17 +742,9 @@ body { overflow-x: hidden; text-rendering: optimizeLegibility; -webkit-font-smoo
 .poster.pick-barelydrawn b, .poster.pick-zoning b { text-shadow: 0 1px 0 rgba(255,255,255,.6); }
 
 /* --- Animation pass 2026-12-15: King of the Skill map/reveal, phone content, witness portrait --- */
-@keyframes ks-pin-drop { 0% { transform: translateY(-40px) scale(.4); opacity: 0; } 70% { transform: translateY(3px) scale(1.15); opacity: 1; } 100% { transform: none; opacity: 1; } }
-@keyframes ks-pin-pulse { 0%,100% { stroke-width: 3; } 50% { stroke-width: 7; } }
-@keyframes ks-line-draw { from { stroke-dashoffset: 1; opacity: 0; } to { stroke-dashoffset: 0; opacity: .7; } }
-@keyframes ks-star-spin { 0% { transform: scale(0) rotate(-180deg); } 70% { transform: scale(1.4) rotate(15deg); } 100% { transform: scale(1) rotate(0); } }
 @keyframes rise-in { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
 @keyframes stamp-in { 0% { opacity: 0; transform: scale(1.8); } 60% { opacity: 1; transform: scale(.94); } 100% { transform: scale(1); } }
 @keyframes sw-breathe { 0%,100% { transform: translateY(0) scale(1); } 50% { transform: translateY(-1.5px) scale(1.012); } }
-.ks-pin { transform-box: fill-box; transform-origin: center bottom; animation: ks-pin-drop .55s var(--ease-pop, ease-out) both; }
-.ks-pin-answer { animation: ks-pin-drop .55s var(--ease-pop, ease-out) both, ks-pin-pulse 1.4s 1.3s ease-in-out infinite; }
-.ks-pinline { stroke-width: 2; stroke-dasharray: 1; opacity: 0; animation: ks-line-draw .6s 1s ease-out forwards; }
-.ks-star { transform-box: fill-box; transform-origin: center; animation: ks-star-spin .7s .8s var(--ease-pop, ease-out) both; }
 .ks-answer-in { animation: stamp-in .5s .2s var(--ease-pop, ease-out) both; }
 .ks-row, .ks-chip-in, .ks-opt-in { animation: rise-in .4s var(--ease-out, ease-out) both; }
 .phone-main > * > :is(h1, h2, h3, p, .btn, .choice, button, input, textarea, ul, ol, .card):nth-child(-n+8) { animation: rise-in .35s var(--ease-out, ease-out) both; }
@@ -765,14 +753,9 @@ body { overflow-x: hidden; text-rendering: optimizeLegibility; -webkit-font-smoo
 .sw-portrait { transform-origin: 50% 100%; animation: sw-breathe 3.6s ease-in-out infinite; }
 .sw-portrait:nth-of-type(2n) { animation-duration: 4.1s; } .sw-portrait:nth-of-type(3n) { animation-duration: 3.2s; }
 /* calm mode (in-game Motion setting) */
-:root.calm .ks-pin, :root.calm .ks-pin-answer, :root.calm .ks-pinline, :root.calm .ks-star, :root.calm .ks-answer-in, :root.calm .ks-row, :root.calm .ks-chip-in, :root.calm .ks-opt-in, :root.calm .sw-portrait, :root.calm .phone-main > * > * { animation: none !important; opacity: 1 !important; }
+:root.calm .ks-answer-in, :root.calm .ks-row, :root.calm .ks-chip-in, :root.calm .ks-opt-in, :root.calm .sw-portrait, :root.calm .phone-main > * > * { animation: none !important; opacity: 1 !important; }
 
 /* Detailed cartoon world map (Natural Earth outlines): soft colours per country, chunky borders. */
-.wk-land { stroke: #3f6e3a; stroke-width: 1.6; stroke-linejoin: round; paint-order: stroke; }
-.wk-land.c0 { fill: #a8d98f; } .wk-land.c1 { fill: #f2d98a; } .wk-land.c2 { fill: #f4b49a; }
-.wk-land.c3 { fill: #b9c8f0; } .wk-land.c4 { fill: #d8b8e8; }
-.wk-border { fill: none; stroke: #3f6e3a; stroke-width: 1.1; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: none; opacity: .75; }
-.wk-sea { fill: #3d8fc4; }
 
 
 /* ================================================================ polish v2 (2026-12-16)

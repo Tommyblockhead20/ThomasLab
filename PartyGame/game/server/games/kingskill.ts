@@ -488,7 +488,7 @@ export class KingSkill extends BaseGame {
     const q = this.q!;
     if (q.type === 'choice') return q.options[v] ?? '?';
     if (q.type === 'typed') return String(v);
-    if (q.kind === 'location') return `${(+v.lat).toFixed(1)}, ${(+v.lng).toFixed(1)}`;
+    if (q.kind === 'location') return '📍';
     if (q.kind === 'order') return (v as number[]).map((i) => q.items[i]).join(' → ');
     if (q.kind === 'hilo') return describeMiss(q, v);
     return String(v);
