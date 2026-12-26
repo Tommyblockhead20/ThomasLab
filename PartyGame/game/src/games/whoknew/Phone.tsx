@@ -1,6 +1,6 @@
 // Who Knew? phone controller.
 import { useState } from 'react';
-import { ChoiceList, ErrorText, LookAtTV, NumberEntry, RankList, TextEntry, Waiting, useAtDeadline, useSend } from '../../ui/common';
+import { ChoiceList, ErrorText, LookAtTV, NumberEntry, RankList, TextEntry, Waiting, useAtDeadline, useSend, PickMany } from '../../ui/common';
 import type { GameViewProps } from '../index';
 import { BetPhone } from './Bets';
 import { SpecialPhone } from './Specials';
@@ -67,7 +67,7 @@ function Answer({ q, me, busy, onSend }: { q: any; me?: string; busy: boolean; o
     const [top, bottom] = String(q.unit ?? 'first to last').split(' to ');
     return <RankList items={q.options.map((o: any) => ({ value: o.value, label: o.player === me ? `${o.label} (you)` : o.label }))} top={top} bottom={bottom} busy={busy} onSubmit={(order) => onSend({ order })} />;
   }
-  if (q.input === 'multi') return <MultiPick options={q.options.map((o: any) => ({ value: o.value, label: o.player === me ? `${o.label} (you)` : o.label }))} count={q.pickCount} busy={busy} onSubmit={(values) => onSend({ values })} />;
+  if (q.input === 'multi') return <PickMany options={q.options.map((o: any) => ({ value: o.value, label: o.player === me ? `${o.label} (you)` : o.label }))} count={q.pickCount} busy={busy} onSubmit={(values) => onSend({ values })} />;
   if (q.input === 'match') return <MatchEntry left={q.left} right={q.right} busy={busy} onSubmit={(pairs) => onSend({ pairs })} />;
   const decimals = q.category === 'math'; // counts, hours and miles are whole numbers; close guesses still score
   return <NumberEntry key={q.n} unit={q.unit} min={q.min} max={q.max} step={decimals ? 0.1 : 1} busy={busy} onSubmit={(value) => onSend({ value })} />;
@@ -89,7 +89,6 @@ function MatchEntry({ left, right, busy, onSubmit }: { left: { value: string; la
   const done = left.every((l) => pairs[l.value]);
   return (
     <div className="wk-matchentry">
-      <p className="hint">Tap a player, then their answer.</p>
       <div className="choices">
         {left.map((l) => (
           <button key={l.value} className={`choice ${sel === l.value ? 'on' : ''}`} onClick={() => setSel(l.value)}>
@@ -98,40 +97,15 @@ function MatchEntry({ left, right, busy, onSubmit }: { left: { value: string; la
           </button>
         ))}
       </div>
-      <div className="pf-choices">
+      <div className={`pf-choices ${sel ? 'asking' : ''}`}>
         {right.map((r) => (
           <button key={r.value} className={`choice ${used.has(r.value) ? 'used' : ''}`} disabled={!sel} onClick={() => pickRight(r.value)}>
             {r.label}
           </button>
         ))}
       </div>
-      <button className="btn big" disabled={!done || busy} onClick={() => onSubmit(pairs)}>
-        Lock in matches
-      </button>
-    </div>
-  );
-}
-
-/** Toggle players on and off, then lock in. With a count, exactly that many. */
-function MultiPick({ options, count, busy, onSubmit }: { options: { value: string; label: string }[]; count?: number; busy: boolean; onSubmit: (values: string[]) => void }) {
-  const [on, setOn] = useState<string[]>([]);
-  const toggle = (v: string) => setOn((o) => (o.includes(v) ? o.filter((x) => x !== v) : count && o.length >= count ? [...o.slice(1), v] : [...o, v]));
-  const ok = count ? on.length === count : true;
-  return (
-    <div>
-      <p className="hint">{count ? `Pick ${count}.` : 'Tap everyone who fits.'}</p>
-      <div className="choices">
-        {options.map((o) => (
-          <button key={o.value} className={`choice ${on.includes(o.value) ? 'on' : ''}`} onClick={() => toggle(o.value)}>
-            <span>
-              {on.includes(o.value) ? '✓ ' : ''}
-              {o.label}
-            </span>
-          </button>
-        ))}
-      </div>
-      <button className="btn big" disabled={!ok || busy} onClick={() => onSubmit(on)}>
-        Lock in{count ? '' : ` (${on.length})`}
+      <button className="btn big dock" disabled={!done || busy} onClick={() => onSubmit(pairs)}>
+        {done ? 'Lock in' : `${left.filter((l) => !pairs[l.value]).length} to go`}
       </button>
     </div>
   );

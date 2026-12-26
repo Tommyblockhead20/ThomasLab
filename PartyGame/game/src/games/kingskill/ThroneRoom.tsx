@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { Snapshot } from '../../../shared/types';
 import type { Mood } from '../../ui/character-models';
 import { useClassic } from '../../ui/graphics';
+import { goSimple, runLoop } from '../../ui/health';
 import type { Court, ThroneRoom as Room } from './three/throne';
 
 type Kit = typeof import('./three/throne');
@@ -46,15 +47,14 @@ export function ThroneRoom({ snap, v, short }: { snap: Snapshot; v: any; /** The
   useEffect(() => {
     if (!kit || !host.current) return;
     const el = host.current;
-    let raf = 0, last = performance.now();
+    let last = performance.now();
     try {
       room.current = new kit.ThroneRoom(el);
       room.current.set(live.current);
-    } catch (e) { console.warn('The 3D throne room could not start.', e); setFailed(true); return; }
+    } catch (e) { console.warn('The 3D throne room could not start.', e); setFailed(true); goSimple('throne room', e); return; }
     const tick = (now: number) => {
       const r = room.current;
       if (!r) return;
-      raf = requestAnimationFrame(tick);
       r.draw(Math.min(0.1, (now - last) / 1000), document.documentElement.classList.contains('calm'));
       last = now;
       for (const tag of el.querySelectorAll<HTMLElement>('[data-guest]')) {
@@ -63,8 +63,8 @@ export function ThroneRoom({ snap, v, short }: { snap: Snapshot; v: any; /** The
         if (s) tag.style.transform = `translate(-50%, 0) translate(${s.x.toFixed(1)}px, ${s.y.toFixed(1)}px)`;
       }
     };
-    raf = requestAnimationFrame(tick);
-    return () => { cancelAnimationFrame(raf); room.current?.dispose(); room.current = null; };
+    const stop = runLoop('throne room', tick, () => setFailed(true));
+    return () => { stop(); room.current?.dispose(); room.current = null; };
   }, []);
   const key = JSON.stringify([court.king, court.mood, court.streak, court.risky, court.payday, court.players.map((p) => [p.id, p.avatar, p.color, p.look])]);
   useEffect(() => room.current?.set(live.current), [key]);
@@ -73,7 +73,7 @@ export function ThroneRoom({ snap, v, short }: { snap: Snapshot; v: any; /** The
     <div className="throne-room" style={{ height: `${short ? 21 : (HEIGHT[v.phase] ?? 34)}vh` }} ref={host} aria-hidden>
       {court.players.map((p) => (
         <div key={p.id} data-guest={p.id} className="party-tag">
-          <div className={`avatar-name ${v.phase === 'question' && v.answered?.includes(p.id) ? 'done' : ''}`} style={{ '--pc': p.color, maxWidth: p.id === court.king ? 'none' : undefined } as React.CSSProperties}>{p.id === court.king ? '👑 ' : ''}{p.name}</div>
+          <div className={`avatar-name ${v.wrong?.includes(p.id) ? 'icy' : v.phase === 'question' && v.answered?.includes(p.id) ? 'done' : ''}`} style={{ '--pc': p.color, maxWidth: p.id === court.king ? 'none' : undefined } as React.CSSProperties}>{p.id === court.king ? '👑 ' : ''}{p.name}</div>
         </div>
       ))}
     </div>

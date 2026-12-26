@@ -134,7 +134,7 @@ export class Room {
     seed?: number,
   ) {
     this.rng = new Rng(seed);
-    this.scheduler = new Scheduler((e) => console.error(`[room ${code}]`, e));
+    this.scheduler = new Scheduler((e) => this.crashed(e));
     this.pads = new Pads((id, owner) => {
       this.game?.onPadChange?.(id, owner);
       const update = { id, v: this.pads.get(id)!.v };
@@ -752,7 +752,7 @@ export class Room {
     this.publishQueued = true;
     setImmediate(() => {
       this.publishQueued = false;
-      this.flush();
+      try { this.flush(); } catch (e) { this.crashed(e); }
     });
   }
 
@@ -814,7 +814,9 @@ export class Room {
       try {
         view = forPlayer ? (forPlayer.inGame ? this.game.playerView(forPlayer.id) : { phase: 'waiting' }) : this.game.screenView();
       } catch (e) {
-        console.error(`[room ${this.code}] view error`, e);
+        const text = `view: ${(e as Error)?.message ?? e} ${((e as Error)?.stack ?? '').split('\n')[1]?.trim() ?? ''}`;
+        // It is asked for again with every update, so once is enough.
+        if (!this.troubles.at(-1)?.endsWith(text)) console.error(`[room ${this.code}] view error`, e), this.trouble(text);
         view = { phase: 'error' };
       }
       this.grantFrom(forPlayer ? forPlayer.id : 'screen', view);
@@ -912,6 +914,47 @@ export class Room {
   problem(what: { on: string; kind: string; detail: string; device: string }) {
     console.warn(`[${this.code}] ${what.on}: ${what.kind}: ${what.detail}`);
     this.playtest?.record('screen-problem', { ...what, phase: (this.game as { phase?: string } | null)?.phase });
+  }
+  /** The last things that went wrong, for the Fix it panel's report. */
+  private troubles: string[] = [];
+  private trouble(detail: string) {
+    const g = this.game as { phase?: string } | null;
+    this.troubles = [...this.troubles, `${new Date().toISOString()} ${this.gameId} ${g?.phase ?? ''}: ${detail}`].slice(-20);
+    this.playtest?.record('server-problem', { phase: g?.phase, detail });
+  }
+  /**
+   * A step of the game threw an error, which usually means the clock that would have moved it on is gone. Give it a moment, then push it to the
+   * next step; if even that goes nowhere, stop the game where it stands and keep the scores.
+   */
+  private crashed(e: unknown) {
+    console.error(`[room ${this.code}]`, e);
+    const err = e as Error, game = this.game as (Game & { phaseSeq?: number }) | null, seq = game?.phaseSeq;
+    this.trouble(`${err?.message ?? e} | ${(err?.stack ?? '').split('\n').slice(1, 4).map((x) => x.trim()).join(' | ')}`.slice(0, 600));
+    if (this.stage !== 'playing' || !game) return;
+    const stuck = () => this.stage === 'playing' && this.game === game && game.phaseSeq === seq && !this.scheduler.phase && !this.scheduler.paused;
+    setTimeout(() => {
+      if (!stuck()) return;
+      for (const way of [() => (game.skip ? game.skip() : game.advance?.()), () => game.carryOn?.()]) if (stuck()) try { way(); } catch (again) { console.error(`[room ${this.code}] could not move on`, again); }
+      this.publish();
+      setTimeout(() => {
+        if (!stuck()) return;
+        this.narrate('That one broke. Here’s how it stood.', true);
+        this.finish({ headline: 'That game broke, so it ends here', awards: [], unranked: true });
+      }, 1500).unref();
+    }, 1500).unref();
+  }
+  fixScreens(what: string) {
+    this.playtest?.record('fix-used', { what, phase: (this.game as { phase?: string } | null)?.phase });
+    for (const s of this.screens) this.io.emitTo(s, 'fix', { what });
+  }
+  /** What the server knows about this room, without names or answers. */
+  diagnose() {
+    const g = this.game as (Game & { phase?: string; phaseSeq?: number }) | null, t = this.scheduler.phaseView();
+    return {
+      stage: this.stage, game: this.gameId, phase: g?.phase, phaseSeq: g?.phaseSeq, settings: this.settings.get(this.gameId), paused: this.scheduler.paused,
+      timer: t && { secondsLeft: Math.round((t.endsAt - Date.now()) / 1000), label: t.label }, screens: this.screens.size,
+      players: [...this.players.values()].map((p, i) => ({ seat: i + 1, bot: p.bot, inGame: p.inGame, connected: p.connected, quietSeconds: Math.round((Date.now() - p.lastSeen) / 1000) })), troubles: this.troubles,
+    };
   }
   private late = { seq: -1, given: 0 };
   /** The TV has lost `seconds` of this playback so far: end it that much later, 40 s at most. */

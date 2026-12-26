@@ -242,10 +242,9 @@ function Talker({ v, nm, hot, helping }: { v: any; nm: Name; hot?: string; helpi
       <ErrorText error={error} />
       {!tpl && reply == null && guesses.length > 0 && (
         <div className="sl-feed">
-          <p className="hint">Tap a guess to answer it</p>
           {guesses.map((g) => (
             <div key={g.gid} className={`sl-guess ${g.warm ? 'warm' : ''}`}>
-              <button onClick={() => setReply(g.text)}><span>{nm(g.by)}</span> {g.text}</button>
+              <button onClick={() => setReply(g.text)}><span>{nm(g.by)}</span> {g.text}<i aria-label="Answer it">↩</i></button>
               {!hot && !helping && <button className="sl-warm" disabled={g.warm || busy} aria-label={`Mark ${g.text} warm`} onClick={() => send('warm', { gid: g.gid })}>🔥</button>}
             </div>
           ))}

@@ -46,6 +46,8 @@ function MapView({
 }) {
   const [selected, select] = useState<Piece>();
   const [ghost, setGhost] = useState<Spot>();
+  /** Until something has been moved, everything sits a little loose, to show that it can be. */
+  const [touched, setTouched] = useState(false);
   const [rejected, setRejected] = useState(false);
   const drag = useRef<{ piece: Piece; x: number; y: number; grab: number; moved: boolean } | undefined>(undefined);
   const svg = useRef<SVGSVGElement>(null);
@@ -88,6 +90,7 @@ function MapView({
         const at = point(e);
         if (!at) return;
         select(piece);
+        setTouched(true);
         setRejected(false);
         drag.current = { piece, x: at.x, y: at.y, grab: cellOf(at.x, at.y).c - plan.place[piece][0], moved: false };
         e.currentTarget.setPointerCapture(e.pointerId);
@@ -162,7 +165,7 @@ function MapView({
   return (
     <>
       <svg
-        className={'tw-map' + (edit ? ' tw-map-edit' : '')}
+        className={'tw-map' + (edit ? ' tw-map-edit' : '') + (edit && !touched ? ' tw-loose' : '')}
         ref={svg}
         onPointerMove={move}
         onPointerUp={drop}
@@ -225,7 +228,7 @@ function MapView({
               ? 'Blocked: every station needs an open square beside it, all joined by a walkway.'
               : selected
                 ? pieceName(plan, selected) + ' selected · Drag it or tap a marked square.'
-                : 'Tap or drag anything to move it.'}
+                : ''}
           </small>
           {(selected === 'belt0' || selected === 'belt1') && (
             <button

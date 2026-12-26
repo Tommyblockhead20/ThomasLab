@@ -57,6 +57,9 @@ const server = createPartyServer({
   playtestDir: process.env.PARTY_PLAYTEST_DIR && process.env.PARTY_PLAYTEST_DIR !== 'off' ? resolve(process.env.PARTY_PLAYTEST_DIR) : undefined,
 });
 
+// One room's bug must not take everyone else down, so a stray error is written out and the server carries on.
+for (const kind of ['uncaughtException', 'unhandledRejection'] as const) process.on(kind, (e) => console.error(`[${kind}]`, e));
+
 server.listen().then((port) => {
   console.log(`${PACK.name} server on ${protocol}localhost:${port}${devTools ? '  (DEVELOPER TOOLS ON)' : allowBots ? '  (bots allowed)' : ''}`);
   if (localAtlas) console.log('Seektopia host screen: ' + protocol + (lanHost ?? 'localhost') + ':' + port + '/party/#host');

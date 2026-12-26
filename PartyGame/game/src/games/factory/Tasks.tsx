@@ -84,7 +84,6 @@ export function Tool({
             </button>
           ))}
         </div>
-        <small>Tap each section to change its width. Wrong profile costs one trip.</small>
         <div className="tw-control">
           <button onClick={onClose}>Back</button>
           <button disabled={!open || profile.includes(0)} onClick={() => onCommit(profile.join(''))}>
@@ -145,7 +144,7 @@ export function Tool({
       </div>
       {saw && (
         <div>
-          <small>{picked.length !== pattern.marks.length ? 'Mark the cuts, then saw.' : back ? '← Pull the saw back' : 'Push the saw forward →'}</small>
+          <small>{picked.length !== pattern.marks.length ? '' : back ? '← Pull the saw back' : 'Push the saw forward →'}</small>
           <Lever
             label={back ? 'Pull the saw back' : 'Push the saw forward'}
             value={stroke}

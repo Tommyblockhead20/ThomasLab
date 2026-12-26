@@ -313,7 +313,6 @@ export const GAMES: GameMeta[] = [
     rules: [
       'On your turn, pick a category. Five questions, getting harder.',
       'Stay on the hill by being right and faster than everyone else.',
-      'Don’t guess! You get one try, and a wrong pick freezes the whole mob.',
       'Five in a row: bank the jackpot or go double or nothing.',
     ],
     settings: [

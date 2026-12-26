@@ -291,6 +291,24 @@ export function createPartyServer(opts: ServerOptions) {
       const text = (v: unknown, n: number) => String(v ?? '').slice(0, n);
       st.room?.problem({ on: st.screen ? 'TV' : 'phone', kind: text(d.kind, 120), detail: text(d.detail, 600), device: text(d.device, 200) });
     }, 2);
+    // The VIP's phone can fix a TV nobody has a mouse for.
+    handle('screen:fix', (d) => {
+      if (!st.room || !(st.screen || (st.player?.socketId === socket.id && st.player.vip))) throw new GameError('Only the host can do that.');
+      if (!['redraw', 'simple', 'full', 'reload'].includes(d.what)) throw new GameError('Unknown fix.');
+      st.room.fixScreens(d.what);
+    }, 2);
+    handle('screen:diagnose', () => {
+      if (!st.room || !st.screen) throw new GameError('Only the host screen can do that.');
+      return { ...st.room.diagnose(), rooms: rooms.size, node: process.version, upMinutes: Math.round(process.uptime() / 60), memoryMB: Math.round(process.memoryUsage().rss / 1e6) };
+    }, 2);
+    // Saved next to the playtest logs, so one folder has everything.
+    handle('screen:report', (d) => {
+      if (!st.room || !st.screen) throw new GameError('Only the host screen can do that.');
+      if (!opts.playtestDir) return {};
+      const file = join(opts.playtestDir, `report-${new Date().toISOString().slice(0, 19).replace(/[:.]/g, '-')}.txt`);
+      writeFileSync(file, String(d.text ?? '').slice(0, 45_000), { mode: 0o600 });
+      return { file };
+    }, 5);
     // A TV that froze for a while while loading a race asks for that time back.
     handle('screen:late', (d) => { if (st.screen) st.room?.screenLate(Number(d.seconds)); });
 

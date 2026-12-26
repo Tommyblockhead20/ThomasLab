@@ -2,6 +2,7 @@
 // Classic graphics, `use` says so and the screen keeps its flat layout.
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useClassic } from './graphics';
+import { goSimple, runLoop } from './health';
 import type { StageSet } from './three/stageset';
 
 export interface Tag { id: string; node: ReactNode }
@@ -21,15 +22,14 @@ export function stageSet<Kit, S>(what: string, get: () => Promise<Kit>, make: (k
     useEffect(() => {
       const el = host.current;
       if (!kit || !el) return;
-      let raf = 0, last = performance.now();
+      let last = performance.now();
       try {
         set.current = make(kit, el);
         set.current.set(live.current);
-      } catch (e) { console.warn(`The 3D ${what} could not start.`, e); broken = true; setFailed(true); return; }
+      } catch (e) { console.warn(`The 3D ${what} could not start.`, e); broken = true; setFailed(true); goSimple(what, e); return; }
       const tick = (now: number) => {
         const s = set.current;
         if (!s) return;
-        raf = requestAnimationFrame(tick);
         s.draw(Math.min(0.1, (now - last) / 1000), document.documentElement.classList.contains('calm'));
         last = now;
         for (const tag of el.querySelectorAll<HTMLElement>('[data-guest]')) {
@@ -38,8 +38,8 @@ export function stageSet<Kit, S>(what: string, get: () => Promise<Kit>, make: (k
           if (at) tag.style.transform = `translate(-50%, 0) translate(${at.x.toFixed(1)}px, ${at.y.toFixed(1)}px)`;
         }
       };
-      raf = requestAnimationFrame(tick);
-      return () => { cancelAnimationFrame(raf); set.current?.dispose(); set.current = null; };
+      const stop = runLoop(what, tick, () => { broken = true; setFailed(true); });
+      return () => { stop(); set.current?.dispose(); set.current = null; };
     }, []);
     const key = JSON.stringify(state);
     useEffect(() => set.current?.set(live.current), [key]);

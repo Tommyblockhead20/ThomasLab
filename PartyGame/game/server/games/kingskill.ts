@@ -241,6 +241,8 @@ export class KingSkill extends BaseGame {
     } else {
       // +1 s on top of the reading estimate before the mob can answer.
       this.readMs = Math.min(7000, Math.max(2000, 1200 + 40 * q.q.length + (q.type === 'choice' ? 120 * q.options.join(' ').length / 10 : 0))) + 1000 + extra;
+      // The mob can type while it waits, so it waits a little longer.
+      if (q.type === 'typed') this.readMs += 1200;
       this.readEst = this.readMs;
       // Grace mode: no read lock; the mob's handicap is the time added to their answers instead.
       if (this.graceMode) this.readMs = 0;
@@ -249,7 +251,7 @@ export class KingSkill extends BaseGame {
     // Choice/typed: the first right answer (king or mob) settles who holds the hill, but the question stays open until
     // the mob has had windowMs after the read and LAST_CALL_MS after that answer. With nobody right it runs to openMs.
     this.openMs = q.type === 'closest' ? this.windowMs : Math.max(this.windowMs, this.s('openTime', 15) * 1000);
-    this.ctx.narrate(q.type === 'closest' && q.kind === 'hilo' ? `Higher or lower, ${q.items.length - 1} in a row. ${q.q} Compare each one with the card to its left.` : q.q, true);
+    this.ctx.narrate(q.type === 'closest' && q.kind === 'hilo' ? `Higher or lower, ${q.items.length - 1} in a row. ${q.q}` : q.q, true);
     this.go('question', Math.ceil((this.readMs + this.openMs) / 1000) + 1, () => this.resolve(), { fixed: true, label: this.isDon ? 'Double or nothing' : 'Answer' });
     this.armBots();
   }
@@ -636,8 +638,8 @@ export class KingSkill extends BaseGame {
           question.marks = hiloMarks(q, picks);
         }
         // Freeze windows (phone ms) caused by wrong mob answers so the phone can grey out.
-        const freezes = id === this.solo || this.q?.type !== 'choice' ? [] : [...this.answers].filter(([o, a]) => o !== this.solo && o !== id && !a.correct).map(([, a]) => a.ms);
-        return { ...base, question, answered: !!mine, mine: mine ? this.show(mine.value) : null, freezes, freezeMs: FREEZE_MS };
+        const freezes = id === this.solo || this.q?.type !== 'choice' ? [] : [...this.answers].filter(([o, a]) => o !== this.solo && o !== id && !a.correct && !a.void).map(([by, a]) => ({ ms: a.ms, by }));
+        return { ...base, question, kingIn: this.answers.has(this.solo!), froze: id !== this.solo && this.q?.type === 'choice' && !!mine && !mine.correct && !mine.void, answered: !!mine, mine: mine ? this.show(mine.value) : null, freezes, freezeMs: FREEZE_MS };
       }
       case 'reveal':
       case 'retired': {

@@ -20,6 +20,9 @@ import { PackLogo } from '../ui/PackLogo';
 import { graphics, useClassic } from '../ui/graphics';
 import { PartyStage } from '../ui/PartyStage';
 import { Cast } from '../ui/Cast';
+import { Guard } from '../ui/Guard';
+import { watchRoom } from '../ui/health';
+import { Broken, doFix, FixIt, Offline, onFixIt, openFixIt, useRedraw, useTrouble, type Fix } from '../ui/FixIt';
 import { Backdrop, FxLayer, callout, phaseKey, sfxVisual, useSceneChange } from '../ui/fx';
 
 export function joinUrl(code: string, lanHost?: string) {
@@ -121,6 +124,8 @@ export function HostApp() {
       }
     };
     net.onReconnect = () => void connect();
+    watchRoom();
+    net.socket.on('fix', (d: { what: Fix }) => doFix(d.what));
     if (net.socket.connected) void connect();
   }, []);
 
@@ -155,7 +160,7 @@ export function HostApp() {
       <Backdrop game={snap.gameId} lobby={snap.stage === 'lobby'} />
       <FxLayer />
       {!started && <div className="audio-hint">Click anywhere to turn on sound</div>}
-      {!connected && <div className="banner warn">Reconnecting to the server…</div>}
+      {!connected && <Offline />}
       {snap.stage === 'lobby' && <Lobby snap={snap} />}
       {snap.stage === 'playing' && <Stage snap={snap} />}
       {snap.stage === 'results' && snap.results && (
@@ -516,6 +521,7 @@ function Stage({ snap }: { snap: Snapshot }) {
   // These two size themselves, and one has a map to tap.
   useFit(main, phaseKey(snap.view), 56, snap.gameId === 'factory' || snap.gameId === 'seektopia');
   useStandingsCallouts(snap);
+  const [drawn, redraw] = useRedraw(), trouble = useTrouble(snap, main, redraw);
   return (
     <div className="stage">
       <header className="stage-top">
@@ -529,7 +535,14 @@ function Stage({ snap }: { snap: Snapshot }) {
         <Timer timer={snap.timer} big tick />
       </header>
       <Cast snap={snap} main={main} />
-      <main className={`stage-main scene phase-${snap.view?.phase ?? 'none'}`} ref={main}>{snap.view?.phase === 'error' ? <p>This screen broke. The game is fine; the next screen will load.</p> : Screen && <Screen snap={snap} view={snap.view} />}</main>
+      <main className={`stage-main scene phase-${snap.view?.phase ?? 'none'}`} ref={main}>
+        {snap.view?.phase === 'error' || trouble === 'blank' ? <Broken again={redraw} /> : Screen && (
+          <Guard key={drawn} name={`${snap.gameId} screen`} at={`${snap.gameSeq}|${phaseKey(snap.view)}`} broken={(again) => <Broken again={again} />}>
+            <Screen snap={snap} view={snap.view} />
+          </Guard>
+        )}
+      </main>
+      {trouble === 'stuck' && <div className="fix-nudge" role="alert">Stuck? <button className="btn" onClick={() => void getNet().host('advance').catch(() => {})}>Skip ahead</button><button className="btn ghost" onClick={openFixIt}>More fixes</button></div>}
     </div>
   );
 }
@@ -538,6 +551,8 @@ function Stage({ snap }: { snap: Snapshot }) {
 function HostBar({ snap }: { snap: Snapshot }) {
   const playing = snap.stage === 'playing', tip = usePhaseTip(snap), opening = playing && snap.view?.phase === 'intro', robbed = useRobbed(snap);
   useAudioPrefs();
+  const [fixing, setFixing] = useState(false);
+  useEffect(() => onFixIt(() => setFixing(true)), []);
   const host = (cmd: 'pause' | 'resume') => void getNet().host(cmd).catch(() => {});
   useEffect(() => {
     if (!playing) return;
@@ -555,9 +570,11 @@ function HostBar({ snap }: { snap: Snapshot }) {
             <button onClick={() => void getNet().host('lobby')}>Pick another game</button>
           </>
         )}
+        <button onClick={() => setFixing(true)} title="Blank, frozen or stuck? Start here">🔧 Fix it</button>
         {playing && <button onClick={() => host('pause')} title="Pause, skip ahead, restart, settings">Menu <kbd>Esc</kbd></button>}
       </footer>
-      {playing && snap.paused && <PauseMenu snap={snap} />}
+      {playing && snap.paused && !fixing && <PauseMenu snap={snap} />}
+      {fixing && <FixIt snap={snap} onClose={() => setFixing(false)} />}
     </>
   );
 }
@@ -579,6 +596,7 @@ function PauseMenu({ snap }: { snap: Snapshot }) {
         <button className="btn" onClick={() => (snap.gameId === 'seektopia' && ['regional', 'local'].includes(snap.view?.phase) ? setConfirm('advance') : void go('advance'))} title="End this step now, even if someone hasn't answered (dead phone, AFK)">Skip ahead</button>
         {snap.timer && !snap.timer.fixed && <button className="btn" onClick={() => void go('extend', { seconds: 10 })}>+10 seconds</button>}
         <button className="btn" onClick={() => setSettings(true)}>Settings</button>
+        <button className="btn" onClick={openFixIt}>Something wrong?</button>
         <button className="btn" onClick={() => setConfirm('restart')}>Restart game</button>
         <button className="btn" onClick={() => setConfirm('lobby')}>Quit to lobby</button>
       </div>

@@ -116,3 +116,26 @@ test('every game survives phones and the TV dropping out and coming back', { tim
   }));
   assert.deepEqual(errors, []);
 });
+
+test('a game that throws is pushed on, or stopped with its scores, instead of hanging', async () => {
+  const { makeRoom } = await import('./harness');
+  const quiet = console.error;
+  console.error = () => {};
+  try {
+    for (const mends of [true, false]) {
+      const { room } = makeRoom(4, 3, 'whoknew');
+      room.start();
+      const g = room.game as any, seq = g.phaseSeq;
+      if (!mends) g.skip = g.carryOn = () => { throw new Error('still broken'); };
+      g.ctx.fixedTimer(0.01, () => { throw new Error('on purpose'); });
+      await new Promise((r) => setTimeout(r, mends ? 1900 : 3500));
+      if (mends) assert.ok(room.stage === 'playing' && g.phaseSeq !== seq, 'moved on');
+      else assert.equal(room.stage, 'results');
+      assert.match(JSON.stringify(room.diagnose().troubles), /on purpose/);
+      room.toLobby();
+      room.dispose();
+    }
+  } finally {
+    console.error = quiet;
+  }
+});

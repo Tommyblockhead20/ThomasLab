@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { PlayerInfo } from '../../shared/types';
 import { playSfx } from '../audio';
 import { useClassic } from './graphics';
+import { runLoop } from './health';
 import type { Mood } from './character-models';
 import type { Lineup, LineupLook, Standing } from './three/lineup';
 import type { Person } from './three/suspects';
@@ -33,7 +34,7 @@ export function LineupStage({ row, look, height, flat = null, children }: { row:
   }));
   useEffect(() => {
     if (!k || !host.current) return;
-    let raf = 0, last = performance.now(), said = 0;
+    let last = performance.now(), said = 0;
     try {
       stage.current = new k.lineup.Lineup(host.current, look);
       stage.current.set(people(k));
@@ -41,15 +42,14 @@ export function LineupStage({ row, look, height, flat = null, children }: { row:
     const tick = (now: number) => {
       const s = stage.current;
       if (!s) return;
-      raf = requestAnimationFrame(tick);
       s.draw(Math.min(0.1, (now - last) / 1000), document.documentElement.classList.contains('calm'));
       last = now;
       if (s.settled < 0) said = 0;
       if (s.settled >= 0 && said < 1) { said = 1; playSfx('sting'); }
       if (look.cage && s.settled >= 1 && said < 2) { said = 2; playSfx('crash'); }
     };
-    raf = requestAnimationFrame(tick);
-    return () => { cancelAnimationFrame(raf); stage.current?.dispose(); stage.current = null; };
+    const stop = runLoop('lineup', tick, () => setFailed(true));
+    return () => { stop(); stage.current?.dispose(); stage.current = null; };
   }, [k]);
   const key = JSON.stringify(row.map((r) => [r.id, r.state, r.mood, r.suspect, r.player?.avatar, r.player?.color, r.player?.look]));
   useEffect(() => { if (k) stage.current?.set(people(k)); }, [key]);

@@ -94,9 +94,11 @@ export function PlotHandPhone({ snap, view }: GameViewProps) {
 function ReadToggle({ v, send, busy }: { v: any; send: Send; busy: boolean }) {
   if (v.readSelf == null) return null;
   return (
-    <button className={`btn ghost small ph-readtoggle ${v.readSelf ? 'on' : ''}`} disabled={busy} onClick={() => send('readpref', { self: !v.readSelf })}>
-      {v.readSelf ? 'I read my stories aloud (tap for TV voice)' : 'TV reads my stories (tap to read them yourself)'}
-    </button>
+    <div className="ph-readtoggle" role="radiogroup" aria-label="Who reads your stories out">
+      {([[false, '🔊 TV reads'], [true, '🗣️ I read']] as const).map(([self, label]) => (
+        <button key={label} role="radio" aria-checked={v.readSelf === self} className={v.readSelf === self ? 'on' : ''} disabled={busy} onClick={() => v.readSelf !== self && send('readpref', { self })}>{label}</button>
+      ))}
+    </div>
   );
 }
 
@@ -110,7 +112,7 @@ function CustomWord({ send, busy }: { send: Send; busy: boolean }) {
         if (w.trim()) void send('custom', { word: w.trim() });
       }}
     >
-      <label className="phone-label">Pick your plot word: any word you like.</label>
+      <label className="phone-label">Your plot word</label>
       <div className="row">
         <input value={w} onChange={(e) => setW(e.target.value.replace(/[^a-zA-Z]/g, ''))} maxLength={14} placeholder="e.g. pickle" autoFocus />
         <button className="btn" disabled={busy || w.length < 2}>
@@ -221,6 +223,7 @@ function Tile({ word, className, onTap, onLong, disabled }: { word: string; clas
       }}
     >
       {word}
+      {onLong && !disabled && <i className="ph-more" role="button" aria-label={`Other forms of ${word}`} onPointerDown={(e) => e.stopPropagation()} onClick={(e) => { e.stopPropagation(); onLong(); }}>⋯</i>}
     </button>
   );
 }
@@ -349,7 +352,7 @@ function Write({ v, send, busy, error, get }: { v: any; send: Send; busy: boolea
             ))}
           </div>
 
-          <p className="ph-section">Your words <span className="hint">(hold to change one)</span></p>
+          <p className="ph-section">Your words</p>
           <div className="ph-tiles">
             {v.custom && (
               <Tile
@@ -658,8 +661,8 @@ function Vote({ v, send, busy, error }: { v: any; send: Send; busy: boolean; err
           </div>
         </>
       )}
-      <button className="btn" disabled={busy || !story} onClick={() => send('vote', { story, sentences: sens })}>
-        Submit vote
+      <button className="btn big dock" disabled={busy || !story} onClick={() => send('vote', { story, sentences: sens })}>
+        {story ? 'Vote' : 'Pick a story'}
       </button>
       <ErrorText error={error} />
     </div>

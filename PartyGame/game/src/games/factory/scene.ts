@@ -1,3 +1,4 @@
+import { runLoop } from '../../ui/health';
 import * as T from 'three';
 import type { FactoryView } from '../../../server/games/factory';
 import { direction, parts, machinesFor, layoutKey, name, ownedPerks, type Floor } from '../../../shared/factory/sim';
@@ -428,15 +429,13 @@ export function startScene(
   renderer.setScissorTest(true);
   // The in-game Motion setting, not the OS flag (see ui/fx.tsx): Windows with animations off would freeze the whole floor.
   const calm = () => document.documentElement.classList.contains('calm');
-  let raf = 0,
-    dirty = true,
+  let dirty = true,
     last = -1;
   const observer = new ResizeObserver(() => (dirty = true));
   observer.observe(canvas);
   panels.forEach((p) => observer.observe(p));
   let rects: { x: number; y: number; w: number; h: number }[] = [];
   function frame(now: number) {
-    raf = requestAnimationFrame(frame);
     const { view: v, at, paused } = get();
     if (paused && !dirty && last >= at) return;
     if (!dirty && now - last < 1000 / 60 - 1) return;
@@ -478,9 +477,9 @@ export function startScene(
     fail();
   };
   canvas.addEventListener('webglcontextlost', lost);
-  raf = requestAnimationFrame(frame);
+  const stop = runLoop('workshop floor', frame, fail);
   return () => {
-    cancelAnimationFrame(raf);
+    stop();
     observer.disconnect();
     canvas.removeEventListener('webglcontextlost', lost);
     boards.forEach((b) => b.dispose());

@@ -2,7 +2,7 @@
 // Every racer shares one track (lanes side by side), the camera follows the pack and zooms to fit it,
 // and the scene adds a crowd, dust, boost flames, splashes, a live order board and commentary.
 // The simulation is untouched: this only draws the frames the server sent.
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { Bot, Frame, World } from './three/world';
 import { ARENA_EVENTS, BRAWL_EVENTS, COURSE, DECOY, JUMP, OIL, SAIL, POND, POTATO, RUMBLE, SLOTS, ST, TUG_TIE, hillAngle, hotHeight, hotLegs, legAt, legHeight, ringAt, rumbleLine, rumbleWidth, type EventId, type GadgetLog, type HotRun, type Leg, type PartId, type Robot, type Slot } from '../../../shared/botched-rules';
 import type { PlayerInfo } from '../../../shared/types';
@@ -11,6 +11,7 @@ import { playSfx } from '../../audio';
 import { characterPic } from '../../ui/character';
 import { graphics } from '../../ui/graphics';
 import { getNet, report } from '../../net';
+import { runLoop } from '../../ui/health';
 
 /** Seconds of "3, 2, 1, GO" before the frames start. Matches COUNTDOWN in server/games/botched.ts. */
 export const COUNTDOWN = 3;
@@ -526,11 +527,13 @@ export function Stadium({ sim, robots, players, crowd = [] }: { sim: any; robots
   const ref = useRef<HTMLCanvasElement>(null), hostRef = useRef<HTMLDivElement>(null);
   const live = useRef({ sim, robots, players, crowd });
   live.current = { sim, robots, players, crowd };
+  const [dead, setDead] = useState<{ e: unknown } | null>(null);
+  if (dead) throw dead.e;
   useEffect(() => {
     const cv = ref.current!;
     const ctx = cv.getContext('2d')!;
     const t0 = performance.now();
-    let raf = 0, last = t0;
+    let last = t0;
     const kind = live.current.sim.event as Kind;
     const n = live.current.robots.length;
     const arena = ARENA_EVENTS.includes(kind);
@@ -1209,15 +1212,15 @@ export function Stadium({ sim, robots, players, crowd = [] }: { sim: any; robots
     };
     /** One bad frame must never leave the race blank: it goes flat if 3D was to blame, and always carries on. */
     const tick = (now: number) => {
-      raf = requestAnimationFrame(tick);
       try { frame(now); } catch (e) {
         if (!failed++) { console.error('A race frame failed.', e); report('race frame failed', e); }
-        if (world) dropWorld();
         ctx.globalAlpha = 1;
+        // Flat already: three of these in a row and the screen is built again from nothing.
+        if (world) dropWorld(); else throw e;
       }
     };
-    raf = requestAnimationFrame(tick);
-    return () => { cancelAnimationFrame(raf); ro.disconnect(); world?.dispose(); };
+    const stop = runLoop('race', tick, (e) => setDead({ e }), true);
+    return () => { stop(); ro.disconnect(); world?.dispose(); };
   }, []);
   return (
     <div ref={hostRef} className="bt-canvas">

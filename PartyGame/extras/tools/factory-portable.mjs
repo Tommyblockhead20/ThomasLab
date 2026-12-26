@@ -35,7 +35,7 @@ await web({
     },
   ],
   // The whole pack talks to the computer it came from and puts that computer's Wi-Fi address in the QR code, as SuperPack.bat does.
-  define: { 'import.meta.env.VITE_PARTY_SERVER_URL': JSON.stringify(''), ...(pack ? { 'import.meta.env.VITE_SEEKTOPIA_LOCAL': JSON.stringify('1') } : {}) },
+  define: { 'import.meta.env.VITE_PARTY_SERVER_URL': JSON.stringify(''), ...(pack ? { 'import.meta.env.VITE_SEEKTOPIA_LOCAL': JSON.stringify('1'), 'import.meta.env.VITE_BUILD': JSON.stringify(label) } : {}) },
   build: { outDir: resolve(app, 'web'), emptyOutDir: false },
 });
 await bundle({
@@ -49,7 +49,7 @@ await bundle({
     import {Factory} from './game/server/games/factory';
     import {MODULES} from './game/server/games';
     import {join} from 'node:path';
-    import {existsSync,mkdirSync} from 'node:fs';
+    import {appendFileSync,existsSync,mkdirSync} from 'node:fs';
     import {spawn} from 'node:child_process';
     ${pack ? '' : 'registerLab(); MODULES.factory={id:"factory",create:ctx=>new Factory(ctx)};'}
     const port=Number(process.env.FACTORY_PORT||${pack ? 3302 : 3299});
@@ -57,8 +57,13 @@ await bundle({
     ${pack ? `
     const saves=join(__dirname,'..','saves');
     mkdirSync(saves,{recursive:true});
+    // A stray error is written down and the server carries on.
+    for(const kind of ['uncaughtException','unhandledRejection'])process.on(kind,e=>{
+      console.error('['+kind+']',e);
+      try{mkdirSync(join(saves,'logs'),{recursive:true});appendFileSync(join(saves,'logs','errors.txt'),new Date().toISOString()+' '+kind+' '+(e?.stack??e)+String.fromCharCode(10));}catch{}
+    });
     const server=createPartyServer({port,allowedOrigins,maxRooms:8,roomIdleMinutes:30,devTools:false,allowBots:true,staticDir:join(__dirname,'web'),
-      localAtlas:true,wholePack:true,lanHost:lanAddresses()[0],accountsFile:join(saves,'accounts.json'),storiesFile:join(saves,'host-stories.json'),askedFile:join(saves,'asked.json'),playtestDir:join(saves,'logs')});
+      localAtlas:true,wholePack:true,lanHost:lanAddresses()[0],accountsFile:join(saves,'accounts.json'),storiesFile:join(saves,'host-stories.json'),saveFile:join(saves,'rooms.json'),askedFile:join(saves,'asked.json'),playtestDir:join(saves,'logs')});
     const tv='http://localhost:'+port+'/party/#host';
     /** Edge has the natural narrator voices; without it, the usual browser. */
     const openTv=()=>{
@@ -80,7 +85,7 @@ await bundle({
       const mine=await fetch('http://localhost:'+port+'/health').then(r=>r.json()).then(r=>r.ok===true,()=>false);
       console.log(mine?'The pack is already running in another window. Opening the TV screen again.':'Another program is using port '+port+'. Restart the computer and try again.');
       if(mine)openTv();
-      setTimeout(()=>process.exit(mine?0:1),1500);
+      setTimeout(()=>process.exit(mine?0:2),1500);
     });` : `
     const server=createPartyServer({port,allowedOrigins,maxRooms:8,roomIdleMinutes:30,devTools:false,allowBots:true,staticDir:join(__dirname,'web'),initialGame:'factory'});
     server.listen().then(()=>{
@@ -144,9 +149,20 @@ if exist app\server.cjs goto ready
 echo Extract the whole ZIP first: right-click it and choose Extract All.
 pause
 exit /b 1
-:ready${small ? fetchNode : ''}
+:ready${small ? fetchNode : String.raw`
+:play`}
 "app\node.exe" "app\server.cjs"
-if errorlevel 1 pause
+if errorlevel 2 goto stopped
+if not errorlevel 1 exit /b 0
+set /a tries+=1
+if %tries% geq 5 goto stopped
+echo.
+echo   The game stopped by itself. Starting it again. The TV screen will reconnect.
+set PARTY_NO_OPEN=1
+ping -n 3 127.0.0.1 >nul
+goto play
+:stopped
+pause
 `.replaceAll('\n', '\r\n'),
 );
 await writeFile(

@@ -106,7 +106,7 @@ function Secret({ v, open = false }: { v: any; open?: boolean }) {
           <p className="hint">Keep it vague enough to fit anywhere.</p>
         </>
       )}
-      {!open && <p className="hint">Tap to hide</p>}
+      {!open && <i className="secret-x" aria-label="Hide">✕</i>}
     </div>
   );
 }

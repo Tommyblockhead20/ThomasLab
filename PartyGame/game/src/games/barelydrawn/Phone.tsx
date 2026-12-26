@@ -86,7 +86,6 @@ function Artist({ v, onDone, onApprove, get, drawing = false }: { v: any; onDone
       <p className="hint">{v.correct?.length ?? 0} got it so far.</p>
       {wrong.length > 0 && (
         <div className="bd-approve">
-          <p className="phone-label">Close enough? Tap to accept a guess.</p>
           {wrong
             .slice()
             .reverse()
@@ -102,6 +101,7 @@ function Artist({ v, onDone, onApprove, get, drawing = false }: { v: any; onDone
               >
                 <span>“{w.text}”</span>
                 <small>{get(w.player)?.name}</small>
+                <em className="bd-accept">{approved.has(w.player) || v.correct?.includes(w.player) ? '✓' : 'Close enough'}</em>
               </button>
             ))}
         </div>
@@ -165,8 +165,8 @@ function Lineup({ v, get, busy, error, onSubmit }: { v: any; get: ReturnType<typ
         ))}
       </div>
       <ErrorText error={error} />
-      <button className="btn big" disabled={!sel || busy} onClick={() => sel && onSubmit(sel)}>
-        Lock in
+      <button className="btn big dock" disabled={!sel || busy} onClick={() => sel && onSubmit(sel)}>
+        {sel ? 'Lock in' : 'Pick one'}
       </button>
     </div>
   );
@@ -182,7 +182,6 @@ function Board({ v, send, busy, error }: { v: any; send: (t: string, d?: unknown
   const current = sel ?? theirs.find((d) => !assigned[d.label])?.label ?? null;
   return (
     <div className="phone-task">
-      <p className="phone-label">Tap a drawing, then tap its prompt.</p>
       <div className="bd-board-phone">
         {(v.drawings as any[]).map((d) => (
           <button
@@ -198,7 +197,7 @@ function Board({ v, send, busy, error }: { v: any; send: (t: string, d?: unknown
         ))}
       </div>
       {current && (
-        <div className="pf-choices">
+        <div className="pf-choices asking">
           {v.options.map((o: any) => (
             <button
               key={o.value}
@@ -217,7 +216,7 @@ function Board({ v, send, busy, error }: { v: any; send: (t: string, d?: unknown
         </div>
       )}
       <ErrorText error={error} />
-      <button className="btn big" disabled={busy} onClick={() => send('lock')}>
+      <button className="btn big dock" disabled={busy || !Object.keys(assigned).length} onClick={() => send('lock')}>
         Lock in ({Object.keys(assigned).length}/{theirs.length})
       </button>
     </div>

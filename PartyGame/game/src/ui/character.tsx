@@ -88,8 +88,14 @@ function loop(now: number) {
   const still = calm();
   for (const s of stages) {
     const t = still ? 0.6 : (now - s.t0) / 1000;
-    s.rig.pose(t, still ? 'idle' : s.mood);
-    kit!.studio.shoot(s.rig, s.ctx, s.px, still ? -0.25 : s.spin ? t * 0.8 : Math.sin(t * 0.7) * 0.4);
+    try {
+      s.rig.pose(t, still ? 'idle' : s.mood);
+      kit!.studio.shoot(s.rig, s.ctx, s.px, still ? -0.25 : s.spin ? t * 0.8 : Math.sin(t * 0.7) * 0.4);
+    } catch (e) {
+      // One that won't draw keeps its last picture; the others carry on.
+      stages.delete(s);
+      console.warn('A character could not be drawn.', e);
+    }
   }
 }
 

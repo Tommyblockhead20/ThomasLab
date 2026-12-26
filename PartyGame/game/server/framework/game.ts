@@ -84,6 +84,8 @@ export interface Game {
   advance?(): void;
   /** True while the TV plays back something timed: if it stalls, the phase waits for it. */
   waitsForScreen?(): boolean;
+  /** Runs whatever this phase was going to lead to: the way on when its clock was lost. */
+  carryOn?(): void;
   /** Extend a game-managed countdown when the shared scheduler has no phase timer. */
   extendTime?(seconds: number): void;
   onPadChange?(padId: string, owner: string): void;
@@ -111,7 +113,13 @@ export abstract class BaseGame implements Game {
   abstract playerView(id: string): unknown;
   abstract action(id: string, type: string, data: any): void;
 
+  private onward?: () => void;
+  carryOn() {
+    this.onward?.();
+  }
+
   protected go(phase: string, seconds?: number, next?: () => void, opts: { fixed?: boolean; label?: string } = {}) {
+    this.onward = next;
     this.phase = phase;
     this.phaseSeq++;
     this.ctx.clearTimer();

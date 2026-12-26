@@ -14,6 +14,7 @@ import { Avatar, ErrorText, LookAtTV, Timer } from '../ui/common';
 import { useGame, useGameAhead } from '../games';
 import { ProfileForm } from '../games/whoknew/ProfileForm';
 import { GlobalOptions, SettingsPanel } from '../ui/settings';
+import { Guard } from '../ui/Guard';
 import { Backdrop, CountUp, FxLayer, phaseKey, sfxVisual, useSceneChange } from '../ui/fx';
 
 let phoneGame: any = 'lobby';
@@ -213,7 +214,11 @@ function GamePhone({ snap }: { snap: Snapshot }) {
   const Phone = useGame(snap.gameId, 'Phone');
   if (!snap.view || snap.view.phase === 'error') return <LookAtTV />;
   if (!Phone) return <div className="look"><div className="dots" role="status" aria-label="Loading"><i /><i /><i /></div></div>;
-  return <Phone key={snap.gameSeq} snap={snap} view={snap.view} />;
+  return (
+    <Guard key={snap.gameSeq} name={`${snap.gameId} phone`} at={phaseKey(snap.view)} broken={() => <div className="look"><h2>Your screen broke</h2><button className="btn big" onClick={() => location.reload()}>Fix it</button></div>}>
+      <Phone snap={snap} view={snap.view} />
+    </Guard>
+  );
 }
 
 function PhoneLobby({ snap }: { snap: Snapshot }) {
@@ -381,6 +386,8 @@ function PhoneLobby({ snap }: { snap: Snapshot }) {
 }
 
 function VipMenu({ snap, close }: { snap: Snapshot; close: () => void }) {
+  const [tv, setTv] = useState(false);
+  const fix = (what: string) => () => { void getNet().request('screen:fix', { what }).catch(() => {}); close(); };
   const h = (cmd: string, data?: unknown) => () => {
     void getNet().host(cmd, data).catch(() => {});
     close();
@@ -395,6 +402,12 @@ function VipMenu({ snap, close }: { snap: Snapshot; close: () => void }) {
           <button onClick={() => confirm('Restart this game?') && h('restart')()}>Restart</button>
         </>
       )}
+      {snap.stage !== 'lobby' && <button onClick={() => setTv(!tv)} aria-expanded={tv}>🔧 Fix the TV</button>}
+      {tv && <div className="vip-fix">
+        <button onClick={fix('redraw')}>Draw it again</button>
+        <button onClick={fix('simple')}>Simple graphics</button>
+        <button onClick={fix('reload')}>Restart it</button>
+      </div>}
       {snap.stage !== 'lobby' && <button onClick={() => confirm('Back to the lobby? Scores will be lost.') && h('lobby')()}>Lobby</button>}
       <button onClick={close}>Close</button>
     </div>

@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { PlayerInfo } from '../../shared/types';
 import { useClassic } from './graphics';
+import { runLoop } from './health';
 import type { Guest, Party } from './three/party';
 
 type Kit = typeof import('./three/party');
@@ -20,7 +21,7 @@ export function PartyStage({ guests, mode, accent = '#ffd166', label, flat, clas
   const on = ready && !classic && !failed;
   useEffect(() => {
     if (!on || !host.current) return;
-    let raf = 0, last = performance.now();
+    let last = performance.now();
     const el = host.current;
     try {
       party.current = new kit!.Party(el, mode, accent);
@@ -33,7 +34,6 @@ export function PartyStage({ guests, mode, accent = '#ffd166', label, flat, clas
     const tick = (now: number) => {
       const p = party.current;
       if (!p) return;
-      raf = requestAnimationFrame(tick);
       // Background company needn't be silky; the game needs the time more.
       if (mode === 'cast' && now - last < 30) return;
       p.draw(Math.min(0.1, (now - last) / 1000), document.documentElement.classList.contains('calm'));
@@ -44,8 +44,8 @@ export function PartyStage({ guests, mode, accent = '#ffd166', label, flat, clas
         if (s) tag.style.transform = `translate(-50%, 0) translate(${s.x.toFixed(1)}px, ${s.y.toFixed(1)}px)`;
       }
     };
-    raf = requestAnimationFrame(tick);
-    return () => { cancelAnimationFrame(raf); party.current?.dispose(); party.current = null; };
+    const stop = runLoop(`${mode} stage`, tick, () => setFailed(true));
+    return () => { stop(); party.current?.dispose(); party.current = null; };
   }, [on, mode, accent]);
   const key = guests.map((g) => `${g.p.id}${g.p.avatar}${g.p.color}${(g.p.look ?? []).join()}${g.p.connected}${g.rank ?? ''}${g.mood ?? ''}`).join('|');
   useEffect(() => party.current?.set(live.current), [key]);

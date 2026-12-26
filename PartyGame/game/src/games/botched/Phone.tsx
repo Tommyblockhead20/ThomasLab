@@ -105,6 +105,8 @@ const STOCK: Robot = { base: 'box' };
 /** Tap a part, then a glowing spot on the robot. Tap a filled spot to clear it. */
 function Builder({ robot, hand, color, busy, error, onChange }: { robot: Robot; hand: PartId[]; color: string; busy: boolean; error: string | null; onChange: (r: Robot, ready: boolean) => void }) {
   const [part, setPart] = useState<PartId | null>(null);
+  /** A spot tapped first: then only what fits there lights up. */
+  const [spot, setSpot] = useState<Slot | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
   const count = extras(robot);
   // A part picked but not placed yet still counts in the bars.
@@ -117,21 +119,28 @@ function Builder({ robot, hand, color, busy, error, onChange }: { robot: Robot; 
     if (robot[s]) {
       const r = { ...robot };
       delete r[s];
-      setMsg(`Removed ${PART_BY_ID[robot[s]!].name}.`);
+      setMsg(null);
       return onChange(r, false);
     }
-    if (!part) return setMsg('Pick a part first.');
+    if (!part) return setSpot(spot === s ? null : s);
     const why = cannotBuildAdd(robot, part, s);
     if (why) return setMsg(why);
     setMsg(null);
     setPart(null);
     onChange({ ...robot, [s]: part }, false);
   };
+  const usable = (p: PartId) => (spot ? [spot] : PART_BY_ID[p].slots).some((s) => PART_BY_ID[p].slots.includes(s) && !cannotBuildAdd(robot, p, s));
+  const pickPart = (p: PartId) => {
+    setMsg(null);
+    if (spot) { setSpot(null); setTrying(false); return onChange({ ...robot, [spot]: p }, false); }
+    setTrying(part !== p);
+    setPart(part === p ? null : p);
+  };
   return (
     <div className="phone-task bt-phone-pane">
-      <header className="bt-workhead"><h2>Build your robot</h2><span>{count} / {START_PART_LIMIT} parts · 1 uncommon max</span></header>
+      <header className="bt-workhead"><h2>Build your robot</h2><div className="bt-sockets" role="img" aria-label={`${count} of ${START_PART_LIMIT} parts`}>{Array.from({ length: START_PART_LIMIT }, (_, i) => { const p = SLOTS.map((s) => robot[s]).filter(Boolean)[i]; return <i key={i} className={p ? PART_BY_ID[p].rarity : ''}>{p && <PartArt part={p} size={30} />}</i>; })}</div></header>
       <div className="bt-workbench" style={{ borderTopColor: color }}>
-        <RobotPic robot={robot} color={color} size={300} onSlot={onSlot} highlight={fits} />
+        <RobotPic robot={robot} color={color} size={300} onSlot={onSlot} highlight={spot ? [spot] : fits} />
       </div>
       <div className="bt-bases">
         {BASES.map((b) => (
@@ -142,9 +151,9 @@ function Builder({ robot, hand, color, busy, error, onChange }: { robot: Robot; 
         ))}
       </div>
       {(msg || !part) && <p className="hint bt-work-hint">{msg ?? `${BASES.find((b) => b.id === (robot.base ?? 'box'))?.good}.`}</p>}
-      <PartGrid hand={hand} robot={robot} part={part} onPick={(p) => (setTrying(part !== p), setPart(part === p ? null : p))} canUse={(p) => PART_BY_ID[p].slots.some((s) => !cannotBuildAdd(robot, p, s))} />
+      <PartGrid hand={hand} robot={robot} part={part} onPick={pickPart} canUse={usable} />
       <Bars robot={tried ?? robot} was={STOCK} />
-      <button className="btn bt-commit" disabled={busy} onClick={() => onChange(robot, true)}>
+      <button className="btn bt-commit dock" disabled={busy} onClick={() => onChange(robot, true)}>
         {count === 0 ? 'Lock in stock robot' : 'Lock in robot'}
       </button>
       <ErrorText error={error} />
@@ -212,7 +221,7 @@ function Modify({ robot, color, v, send, busy, error }: { robot: Robot; color: s
     }
     if (add?.slot === s) return setAdd(null);
     if (robot[s]) return remove(removes.includes(s) ? removes.filter((x) => x !== s) : [...removes, s]);
-    setMsg(part ? "That part can't go there." : 'Pick a part from the crate, or tap one of yours to remove it.');
+    if (part) setMsg("That part can't go there.");
   };
   const label = 'label' in res ? res.label : '';
   const upgrade = !!add && mid[add.slot] === add.part;
@@ -238,16 +247,15 @@ function Modify({ robot, color, v, send, busy, error }: { robot: Robot; color: s
             <button className="btn small ghost" onClick={() => (setAdd(null), setMsg(null))}>Take off</button>
           </>
         ) : (
-          <span><b>New part: none yet</b></span>
+          <span><b>＋ New part</b></span>
         )}
       </div>
-      {removes.length > 0 && (
+      {filledSlots(robot).length > 0 && (
         <div className="bt-removing">
-          {removes.map((s) => (
-            <button key={s} className="bt-chip" onClick={() => (setMsg(null), remove(removes.filter((x) => x !== s)))}>
-              ✕ {PART_BY_ID[robot[s]!]?.name} <small>(undo)</small>
-            </button>
-          ))}
+          {filledSlots(robot).map((s) => {
+            const off = removes.includes(s);
+            return <button key={s} className={`bt-own ${off ? 'off' : ''}`} aria-pressed={off} onClick={() => (setMsg(null), remove(off ? removes.filter((x) => x !== s) : [...removes, s]))}><PartArt part={robot[s]!} size={26} /><span>{PART_BY_ID[robot[s]!]?.name}</span><i aria-hidden>{off ? '↩' : '✕'}</i></button>;
+          })}
         </div>
       )}
       <p className="hint">
@@ -258,9 +266,7 @@ function Modify({ robot, color, v, send, busy, error }: { robot: Robot; color: s
             ? upgradeHere.length
               ? 'Same spot upgrades it to ★2.'
               : ''
-            : add
-              ? ''
-              : 'Tap your own parts to remove them.')}
+            : '')}
       </p>
       <PartGrid hand={hand} robot={mid} part={part} onPick={(p) => (setTrying(part !== p), setPart(part === p ? null : p))} canUse={(p) => targets(p).length > 0} showUpgrades chosen={add?.part} />
       <Bars robot={tried ?? preview} was={robot} candidates={v.candidates} />

@@ -177,11 +177,26 @@ export function ErrorText({ error }: { error: string | null }) {
   ) : null;
 }
 
+/** How long a tapped answer takes to settle before it is sent. */
+const SETTLE = 650;
+/** Pick one. The tapped answer fills up for a moment before it goes, so a slip of the thumb can still be put right by tapping another. */
 export function ChoiceList({ options, onPick, picked, disabled }: { options: { value: string; label: ReactNode; sub?: ReactNode; color?: string }[]; onPick: (v: string) => void; picked?: string | null; disabled?: boolean }) {
+  const [mine, setMine] = useState<string | null>(null), sent = useRef(false), latest = useRef(onPick);
+  latest.current = onPick;
+  const fire = (v: string | null) => { if (v === null || sent.current) return; sent.current = true; latest.current(v); };
+  useEffect(() => {
+    if (mine === null) return;
+    sent.current = false;
+    const go = setTimeout(() => fire(mine), SETTLE);
+    // Still here a while later: it didn't go through, so it can be tapped again.
+    const again = setTimeout(() => { sent.current = false; setMine(null); }, SETTLE + 2500);
+    return () => { clearTimeout(go); clearTimeout(again); };
+  }, [mine]);
+  useAtDeadline(() => fire(mine), 400);
   return (
     <div className="choices">
       {options.map((o) => (
-        <button key={o.value} className={`choice ${picked === o.value ? 'on' : ''}`} style={o.color ? { borderColor: o.color } : undefined} disabled={disabled} onClick={() => onPick(o.value)}>
+        <button key={o.value} className={`choice ${picked === o.value ? 'on' : ''} ${mine === o.value ? 'settling' : mine !== null ? 'dim' : ''}`} style={o.color ? { borderColor: o.color } : undefined} disabled={disabled && mine === null} onClick={() => !sent.current && setMine(mine === o.value ? null : o.value)}>
           <span>{o.label}</span>
           {o.sub && <small>{o.sub}</small>}
         </button>
@@ -190,33 +205,51 @@ export function ChoiceList({ options, onPick, picked, disabled }: { options: { v
   );
 }
 
-/** Tap-to-order list: tap items in order; tap again to remove. */
+/** Tick as many as you like, or exactly `count`. The button counts along and says what is missing. */
+export function PickMany({ options, count, busy, verb = 'Lock in', onSubmit }: { options: { value: string; label: ReactNode }[]; count?: number; busy?: boolean; verb?: string; onSubmit: (values: string[]) => void }) {
+  const [on, setOn] = useState<string[]>([]), need = count ? count - on.length : on.length ? 0 : 1;
+  const toggle = (v: string) => setOn((o) => (o.includes(v) ? o.filter((x) => x !== v) : count && o.length >= count ? [...o.slice(1), v] : [...o, v]));
+  return (
+    <>
+      <div className="choices ticks">
+        {options.map((o) => <button key={o.value} role="checkbox" aria-checked={on.includes(o.value)} className={`choice ${on.includes(o.value) ? 'on' : ''}`} onClick={() => toggle(o.value)}><i aria-hidden /><span>{o.label}</span></button>)}
+      </div>
+      <button className="btn big dock" disabled={need > 0 || busy} onClick={() => onSubmit(on)}>
+        {need > 0 ? (count ? `Pick ${need}${on.length ? ' more' : ''}` : 'Tick everyone it fits') : count ? verb : `${verb} ${on.length}`}
+      </button>
+    </>
+  );
+}
+
+/** Put things in order: numbered places along the top, first and last named, that fill as things are tapped. Tap a filled one to empty it. */
 export function RankList({ items, onSubmit, top = 'Most', bottom = 'Least', busy }: { items: { value: string; label: ReactNode }[]; onSubmit: (order: string[]) => void; top?: string; bottom?: string; busy?: boolean }) {
-  const [order, setOrder] = useState<string[]>([]);
-  const toggle = (v: string) => setOrder((o) => (o.includes(v) ? o.filter((x) => x !== v) : [...o, v]));
-  const complete = order.length >= items.length - 1;
-  const final = complete ? [...order, ...items.map((i) => i.value).filter((v) => !order.includes(v))] : order;
+  const [order, setOrder] = useState<string[]>([]), sent = useRef(false);
+  // The last one can only go in the last place.
+  const add = (v: string) => setOrder((o) => { const next = [...o, v], rest = items.filter((i) => !next.includes(i.value)); return rest.length === 1 ? [...next, rest[0].value] : next; });
+  const drop = (v: string) => setOrder((o) => o.filter((x) => x !== v));
+  const full = order.length === items.length, left = items.length - order.length;
+  const lock = () => { if (full && !sent.current) { sent.current = true; onSubmit(order); } };
+  useAtDeadline(lock);
   return (
     <div className="rank">
-      <p className="hint">
-        Tap in order, starting with <b>{top}</b>. Tap again to undo.
-      </p>
-      <div className="choices">
-        {items.map((it) => {
-          const idx = final.indexOf(it.value);
+      <ol className="rank-slots">
+        {items.map((_, k) => {
+          const it = items.find((i) => i.value === order[k]);
           return (
-            <button key={it.value} className={`choice ${idx >= 0 ? 'on' : ''}`} onClick={() => toggle(it.value)}>
-              <b className="rank-num">{idx >= 0 ? idx + 1 : ''}</b>
-              <span>{it.label}</span>
-            </button>
+            <li key={k} className={it ? 'full' : k === order.length ? 'next' : ''}>
+              <button disabled={!it} onClick={() => it && drop(it.value)} aria-label={it ? 'Take it back out' : `Place ${k + 1}`}>
+                <b>{k + 1}</b><span>{it?.label}</span>{it && <i aria-hidden>✕</i>}
+              </button>
+              {(k === 0 || k === items.length - 1) && <small>{k ? bottom : top}</small>}
+            </li>
           );
         })}
+      </ol>
+      <div className="choices">
+        {items.filter((it) => !order.includes(it.value)).map((it) => <button key={it.value} className="choice" onClick={() => add(it.value)}><span>{it.label}</span></button>)}
       </div>
-      <p className="hint">
-        1 = {top} · {items.length} = {bottom}
-      </p>
-      <button className="btn big" disabled={!complete || busy} onClick={() => onSubmit(final)}>
-        Lock in order
+      <button className="btn big dock" disabled={!full || busy} onClick={() => { sent.current = false; lock(); }}>
+        {full ? 'Lock in' : `${left} to go`}
       </button>
     </div>
   );
@@ -294,7 +327,7 @@ export function useAtDeadline(fn: () => void, leadMs = 600) {
 }
 
 /** Text answer box. Whatever is typed is sent when the timer runs out, even without pressing the button. */
-export function TextEntry({ onSubmit, placeholder, max = 60, busy, label = 'Send', clearOnSend = false, autoFocus = true, submitAtDeadline = true }: { onSubmit: (t: string) => Promise<boolean> | void; placeholder?: string; max?: number; busy?: boolean; label?: string; clearOnSend?: boolean; autoFocus?: boolean; submitAtDeadline?: boolean }) {
+export function TextEntry({ onSubmit, placeholder, max = 60, busy, label = 'Send', clearOnSend = false, autoFocus = true, submitAtDeadline = true, onEdit }: { onEdit?: () => void; onSubmit: (t: string) => Promise<boolean> | boolean | void; placeholder?: string; max?: number; busy?: boolean; label?: string; clearOnSend?: boolean; autoFocus?: boolean; submitAtDeadline?: boolean }) {
   const [v, setV] = useState('');
   const sent = useRef(false);
   const submit = async (t: string) => {
@@ -314,7 +347,7 @@ export function TextEntry({ onSubmit, placeholder, max = 60, busy, label = 'Send
         await submit(v);
       }}
     >
-      <input value={v} maxLength={max} placeholder={placeholder} onChange={(e) => setV(e.target.value)} autoFocus={autoFocus} autoComplete="off" autoCapitalize="off" spellCheck={false} aria-label={placeholder ?? 'Your answer'} />
+      <input value={v} maxLength={max} placeholder={placeholder} onChange={(e) => { setV(e.target.value); onEdit?.(); }} autoFocus={autoFocus} autoComplete="off" autoCapitalize="off" spellCheck={false} aria-label={placeholder ?? 'Your answer'} />
       <button className="btn" disabled={!v.trim() || busy}>
         {label}
       </button>

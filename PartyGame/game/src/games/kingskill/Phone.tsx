@@ -1,10 +1,10 @@
 // King of the Skill phone controller. Times every answer locally (ms since the question appeared).
 import { useEffect, useRef, useState } from 'react';
 import { CATEGORY_ICONS, CATEGORY_NAMES } from '../../../shared/kingskill-names';
-import { ErrorText, LookAtTV, NumberEntry, TextEntry, Waiting, useAtDeadline, usePlayers, useSend } from '../../ui/common';
+import { getNet } from '../../net';
+import { Avatar, ErrorText, LookAtTV, NumberEntry, RankList, TextEntry, Waiting, useAtDeadline, usePlayers, useSend } from '../../ui/common';
 import type { GameViewProps } from '../index';
 import { WorldMap } from './WorldMap';
-import { AnswerStyle } from './Screen';
 
 export function KingPhone({ snap, view }: GameViewProps) {
   const v = view ?? {};
@@ -31,6 +31,7 @@ export function KingPhone({ snap, view }: GameViewProps) {
       );
     case 'question':
       if (v.answered && v.question.run) return <div className="phone-task"><RunMarks q={v.question} /><ol className="ks-run-list">{v.question.run.map((x: any, k: number) => <li key={k}><span>{x.name}</span><b>{x.text}</b></li>)}</ol><Waiting text={`${v.question.marks.filter(Boolean).length} of ${v.question.marks.length} right`} sub={v.isSolo ? 'Hold the hill…' : undefined} /></div>;
+      if (v.answered && v.froze) return <div className="ks-iceblock"><LookAtTV mood="shock" text="You froze your side!" /></div>;
       if (v.answered) return <Waiting text={`Locked in: ${v.mine}`} sub={v.isSolo ? 'Hold the hill…' : undefined} />;
       return <Question key={v.question.seq} v={v} send={send} busy={busy} error={error} />;
     case 'jackpot':
@@ -58,50 +59,62 @@ export function KingPhone({ snap, view }: GameViewProps) {
   }
 }
 
+/** An answer tapped while the buttons are still closed goes off this long after they open, so being quick by hand is never worse. */
+const QUEUED = 600;
+/**
+ * The buttons say it all: they fill up while the question is being read, and frost over when somebody on your side guesses wrong. Tapping one early
+ * is fine. It waits its turn, and can be changed until it goes.
+ */
 function Question({ v, send, busy, error }: { v: any; send: ReturnType<typeof useSend>['send']; busy: boolean; error: string | null }) {
-  const q = v.question;
-  const t0 = useRef(performance.now());
-  const [now, setNow] = useState(0);
+  const q = v.question, get = usePlayers(getNet().state.snap!), king = get(v.solo);
+  const t0 = useRef(performance.now()), [now, setNow] = useState(0), [queued, setQueued] = useState<any>(null), sent = useRef(false);
   useEffect(() => {
     const h = setInterval(() => setNow(performance.now() - t0.current), 50);
     return () => clearInterval(h);
   }, []);
-  const lockLeft = v.isSolo ? 0 : Math.max(0, q.readMs - now);
-  const frozen = !v.isSolo && (v.freezes as number[]).some((f) => now >= f && now < f + v.freezeMs);
-  const go = (value: any) => send('answer', { seq: q.seq, ms: Math.max(150, Math.round(performance.now() - t0.current)), value });
-  // The server allows 100 ms of slack, so the buttons open a touch early rather than eating a click right at zero.
-  const blocked = busy || lockLeft > 100;
-  // The status line always takes up its space (blank when there's nothing to say), so the buttons never jump.
-  const status = lockLeft > 0 ? `Wait… ${(lockLeft / 1000).toFixed(1)}` : frozen ? 'Frozen: an answer now can’t knock them off, but a right one still scores.' : q.graceMs ? `Your time gets +${q.graceMs / 1000} s against the king.` : '';
-  // What a wild guess costs, for as long as there is nothing more urgent to say.
-  const risk = v.isSolo ? 'Wrong and you fall.' : q.type === 'choice' ? `One try. A wrong pick freezes your whole side for ${v.freezeMs / 1000} s.` : 'One try, so make it count.';
-  const head = (
-    <>
-      <p className="ks-role">{v.isSolo ? 'You’re on the hill' : 'Knock them off'}{q.don ? ' · Double or nothing' : ''}</p>
-      <AnswerStyle q={q} />
-      {!q.run && <p className="phone-label">{q.q}</p>}
-      {q.type !== 'closest' && <p className="ks-lock">{lockLeft > 0 ? `${status} ` : status}{(!status || lockLeft > 0) && <span className="ks-risk">{risk}</span>}</p>}
-    </>
-  );
+  const at = () => performance.now() - t0.current, race = q.type !== 'closest' && !v.isSolo;
+  const ice = race ? (v.freezes as { ms: number; by: string }[]).filter((f) => now >= f.ms && now < f.ms + v.freezeMs).at(-1) : undefined;
+  const locked = race && now < q.readMs, open = !locked && !ice;
+  const go = (value: any) => {
+    if (sent.current) return;
+    sent.current = true;
+    void send('answer', { seq: q.seq, ms: Math.max(150, Math.round(at())), value }).then((ok) => { if (!ok) sent.current = false; });
+  };
+  const tap = (value: any) => (!race || open ? go(value) : setQueued(queued === value ? null : value));
+  // Whatever was tapped early goes off once the buttons have opened, or thawed.
+  const thaw = race ? Math.max(0, ...(v.freezes as { ms: number }[]).map((f) => f.ms + v.freezeMs)) : 0;
+  useEffect(() => { if (queued !== null && open && now >= Math.max(q.readMs + QUEUED, thaw + 100)) go(queued); });
+  useAtDeadline(() => { if (queued !== null && !locked) go(queued); }, 250);
+  const state = locked ? 'locked' : ice ? 'iced' : '';
   let input: React.ReactNode = null;
   if (q.type === 'choice')
     input = (
-      <div className="choices">
+      <div className={`choices ks-answers ${state}`} style={{ '--read': locked ? now / q.readMs : 1 } as React.CSSProperties}>
         {q.options.map((o: string, k: number) => (
-          <button key={k} className="choice" disabled={blocked} onClick={() => go(k)}>
-            {o}
+          <button key={k} className={`choice ${queued === k ? 'queued' : ''}`} disabled={busy} onClick={() => tap(k)}>
+            <span>{o}</span>
           </button>
         ))}
+        {ice && <div key={ice.ms} className="ks-ice"><Avatar p={get(ice.by)} size="md" /></div>}
       </div>
     );
-  else if (q.type === 'typed') input = lockLeft > 100 ? null : <TextEntry max={30} busy={blocked} onSubmit={(t) => void go(t)} label="Buzz in" />;
+  else if (q.type === 'typed')
+    input = (
+      <div className={`ks-answers ks-typed ${state} ${queued !== null ? 'queued' : ''}`} style={{ '--read': locked ? now / q.readMs : 1 } as React.CSSProperties}>
+        <TextEntry max={30} busy={busy} onSubmit={(t) => { if (open || !race) go(t); else setQueued(t); return false; }} onEdit={() => setQueued(null)} label="Buzz" submitAtDeadline={!locked} />
+      </div>
+    );
   else if (q.kind === 'location') input = <PinInput onSubmit={go} busy={busy} />;
   else if (q.run) input = <RunInput q={q} t0={t0.current} send={send} busy={busy} />;
-  else if (q.kind === 'order') input = <OrderInput items={q.items} onSubmit={go} busy={busy} />;
+  else if (q.kind === 'order') input = <RankList items={q.items.map((it: any) => ({ value: String(it.i), label: it.label }))} top="First" bottom="Last" busy={busy} onSubmit={(o) => go(o.map(Number))} />;
   else input = <NumberEntry min={q.min} max={q.max} unit={q.unit} step={q.kind === 'year' || q.kind === 'percent' ? 1 : 0.01} busy={busy} onSubmit={go} />;
   return (
     <div className="phone-task">
-      {head}
+      <div className={`ks-side ${v.isSolo ? 'king' : 'mob'}`}>
+        <span className="ks-target"><i aria-hidden>👑</i><Avatar p={king} size="md" showName={false} badge={v.kingIn ? '✓' : undefined} /></span>
+        <b>{v.isSolo ? 'You’re on the hill' : `Beat ${king?.name ?? 'the king'}`}{q.graceMs && !v.isSolo ? <em>+{q.graceMs / 1000} s</em> : null}</b>
+      </div>
+      <h2 className="phone-q">{q.q}</h2>
       {input}
       <ErrorText error={error} />
     </div>
@@ -128,37 +141,36 @@ function RunInput({ q, t0, send, busy }: { q: any; t0: number; send: ReturnType<
     tapped.current = null;
   };
   useEffect(resume, [k]);
-  const from = q.run[k], next = q.run[k + 1];
+  const from = q.run[k], next = q.run[k + 1], dates = q.up === 'After';
+  const [gone, setGone] = useState<{ k: number; up: boolean } | null>(null);
   const go = (up: boolean) => {
     if (tapped.current != null) return;
     const at = performance.now();
     tapped.current = at;
-    void send('step', { seq: q.seq, k, up, ms: Math.max(150, Math.round(at - t0 - waited.current)) }, true).then((ok) => { if (!ok) resume(); });
+    setGone({ k, up });
+    void send('step', { seq: q.seq, k, up, ms: Math.max(150, Math.round(at - t0 - waited.current)) }, true).then((ok) => { if (!ok) { setGone(null); resume(); } });
   };
   if (!next) return null;
+  const pick = (up: boolean) => (
+    <button className={`ks-way ${up ? 'up' : 'down'} ${gone?.k === k && gone.up === up ? 'taken' : ''}`} disabled={busy} onClick={() => go(up)}>
+      <i aria-hidden>{dates ? (up ? '▶' : '◀') : up ? '▲' : '▼'}</i>{up ? q.up : q.down}
+    </button>
+  );
   return (
     <>
       <RunMarks q={q} />
-      <div className="ks-run-pair" key={k}>
-        <div className={`ks-run-from ${k ? (q.marks[k - 1] ? 'yes' : 'no') : ''}`}>
-          {k > 0 && <small>{q.marks[k - 1] ? '✓ Right!' : '✗ Wrong.'}</small>}
+      {/* The new one hangs over a scale with the known one in the middle: more is above it and less below, or for dates, later is to the right. */}
+      <div className="ks-new" key={`n${k}`}><b>{next.name}</b></div>
+      <div className={`ks-scale ${dates ? 'across' : ''}`}>
+        {pick(!dates)}
+        <div key={k} className={`ks-known ${k ? (q.marks[k - 1] ? 'yes' : 'no') : ''}`}>
           <span>{from.name}</span>
           <b>{from.text}</b>
         </div>
-        <p className="ks-run-ask">{q.q}</p>
-        <div className="ks-run-next"><small>{k + 1} of {q.run.length - 1}</small><span>{next.name}</span></div>
-      </div>
-      <div className="ks-run-btns">
-        <button className="btn big" disabled={busy} onClick={() => go(false)}><RunArrow word={q.down} />{q.down}<small>{q.up === 'After' ? '' : 'than '}{from.name}</small></button>
-        <button className="btn big" disabled={busy} onClick={() => go(true)}><RunArrow word={q.up} up />{q.up}<small>{q.up === 'After' ? '' : 'than '}{from.name}</small></button>
+        {pick(dates)}
       </div>
     </>
   );
-}
-
-/** Up for the bigger number, down for the smaller one; dates point back and forward instead. */
-function RunArrow({ word, up }: { word: string; up?: boolean }) {
-  return <i aria-hidden="true">{word === 'After' ? '▶' : word === 'Before' ? '◀' : up ? '▲' : '▼'}</i>;
 }
 
 function PinInput({ onSubmit, busy }: { onSubmit: (p: { lat: number; lng: number }) => void; busy: boolean }) {
@@ -176,37 +188,6 @@ function PinInput({ onSubmit, busy }: { onSubmit: (p: { lat: number; lng: number
       <WorldMap onPin={setPin} pin={pin} />
       <button className="btn big" disabled={!pin || busy} onClick={() => ((sent.current = false), lock())}>
         Lock in pin
-      </button>
-    </>
-  );
-}
-
-function OrderInput({ items, onSubmit, busy }: { items: { i: number; label: string }[]; onSubmit: (order: number[]) => void; busy: boolean }) {
-  const [order, setOrder] = useState<number[]>([]);
-  const sent = useRef(false);
-  const lock = () => {
-    if (order.length === items.length && !sent.current) {
-      sent.current = true;
-      onSubmit(order);
-    }
-  };
-  useAtDeadline(lock);
-  return (
-    <>
-      <p className="hint">Tap them in order, first to last.</p>
-      <div className="choices">
-        {items.map((it) => {
-          const k = order.indexOf(it.i);
-          return (
-            <button key={it.i} className={`choice ${k >= 0 ? 'picked' : ''}`} disabled={busy} onClick={() => setOrder(k >= 0 ? order.filter((x) => x !== it.i) : [...order, it.i])}>
-              {k >= 0 ? `${k + 1}. ` : ''}
-              {it.label}
-            </button>
-          );
-        })}
-      </div>
-      <button className="btn big" disabled={order.length !== items.length || busy} onClick={() => ((sent.current = false), lock())}>
-        Lock in order
       </button>
     </>
   );

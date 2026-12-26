@@ -1,6 +1,6 @@
 // Chain of Custody phone controller.
 import { useState } from 'react';
-import { ChoiceList, ErrorText, LookAtTV, TextEntry, Waiting, usePlayers, useSend } from '../../ui/common';
+import { ChoiceList, ErrorText, LookAtTV, TextEntry, Waiting, usePlayers, useSend, PickMany } from '../../ui/common';
 import { DrawingPad, DrawingView } from '../../ui/drawing';
 import type { GameViewProps } from '../index';
 import { SuspectCard } from './Screen';
@@ -36,7 +36,6 @@ export function ChainPhone({ snap, view }: GameViewProps) {
       if (v.kind === 'draw')
         return (
           <div className="phone-task">
-            {input.kind === 'draw' && <p className="phone-label">You were handed this drawing</p>}
             {shown}
             <DrawingPad padId={v.pad} inkMax={null} fill prompt={evil ? 'Draw it, or bend it a little.' : 'Draw it. No letters or numbers.'} onDone={() => send('draw')} doneLabel="Pass it on" />
             <ErrorText error={error} />
@@ -45,9 +44,8 @@ export function ChainPhone({ snap, view }: GameViewProps) {
         );
       return (
         <div className="phone-task">
-          {input.kind === 'draw' && <p className="phone-label">You were handed this drawing</p>}
+          {input.kind === 'draw' && <p className="phone-label">What do you see?</p>}
           {shown}
-          <p className="phone-label">Describe it in a few words</p>
           <TextEntry onSubmit={(t) => send('write', { text: t })} placeholder="Someone wearing…" max={80} busy={busy} label="Pass it on" />
           <ErrorText error={error} />
           <RoleCard v={v} get={get} />
@@ -58,7 +56,7 @@ export function ChainPhone({ snap, view }: GameViewProps) {
       if (v.voted !== null && v.voted !== undefined) return <Waiting text={`You accused ${v.suspects[v.voted]?.name}.`} />;
       return (
         <div className="phone-task">
-          <p className="phone-label">Who is the {v.villain}? Silently.</p>
+          <p className="phone-label">🤫 Who is the {v.villain}?</p>
           <ChoiceList
             options={v.suspects.map((s: any) => ({
               value: String(s.i),
@@ -137,29 +135,16 @@ function RoleCard({ v, get, open = false }: { v: any; get: ReturnType<typeof use
           </div>
         </>
       )}
-      {!open && <p className="hint">Tap to hide</p>}
+      {!open && <i className="secret-x" aria-label="Hide">✕</i>}
     </div>
   );
 }
 
 function MultiPick({ v, get, busy, error, onSubmit }: { v: any; get: ReturnType<typeof usePlayers>; busy: boolean; error: string | null; onSubmit: (ids: string[]) => void }) {
-  const [sel, setSel] = useState<string[]>([]);
-  const toggle = (id: string) => setSel(sel.includes(id) ? sel.filter((x) => x !== id) : sel.length < v.want ? [...sel, id] : sel);
   return (
     <div className="phone-task">
-      <p className="phone-label">
-        {v.phase === 'runoff' ? `Runoff: pick ${v.want}` : `Pick the whole evil team (${v.want})`}
-      </p>
-      <div className="pf-choices">
-        {v.options.map((id: string) => (
-          <button key={id} className={`choice ${sel.includes(id) ? 'on' : ''}`} onClick={() => toggle(id)}>
-            {get(id)?.name ?? '?'}
-          </button>
-        ))}
-      </div>
-      <button className="btn" disabled={busy || sel.length !== v.want} onClick={() => onSubmit(sel)}>
-        Accuse {sel.length}/{v.want}
-      </button>
+      <p className="phone-label">{v.phase === 'runoff' ? 'Runoff: who is it?' : 'Who is on the evil team?'}</p>
+      <PickMany options={v.options.map((id: string) => ({ value: id, label: get(id)?.name ?? '?' }))} count={v.want} verb="Accuse" busy={busy} onSubmit={onSubmit} />
       <ErrorText error={error} />
       <RoleCard v={v} get={get} />
     </div>

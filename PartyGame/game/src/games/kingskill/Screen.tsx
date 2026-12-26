@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { GAME_BY_ID } from '../../../shared/games';
 import { CATEGORY_ICONS, CATEGORY_NAMES } from '../../../shared/kingskill-names';
 import { Avatar, Star, usePlayers } from '../../ui/common';
+import { playSfx } from '../../audio';
 import { callout } from '../../ui/fx';
 import type { GameViewProps } from '../index';
 import { Dethrone } from './Dethrone';
@@ -113,11 +114,10 @@ function KingBody({ snap, view: v, throne }: { snap: GameViewProps['snap']; view
               ))}
             </ol>
           )}
-          {v.question.run && <p className="ks-run-how">Is each one <b>{v.question.up.toLowerCase()}</b> or <b>{v.question.down.toLowerCase()}</b>{v.question.up === 'After' ? '' : ' than'} the card to its left?</p>}
           {v.question.run && <RunCards q={v.question} />}
           {v.question.items && <p className="ks-order">{v.question.items.map((x: any) => x.label).join(' · ')}</p>}
           {v.question.type !== 'closest' && (v.question.graceMs ? <p className="ks-lock">Everyone go! Mob times +{v.question.graceMs / 1000} s</p> : <MobLock readMs={v.question.readMs} seq={v.question.seq} />)}
-          {!!v.wrong?.length && <p key={v.wrong.length} className="ks-froze">❄️ {nm(v.wrong.at(-1))} guessed wrong. The mob is frozen for {v.freezeMs / 1000} s!</p>}
+          <Frost wrong={v.wrong ?? []} ms={v.freezeMs} name={nm} />
           {!throne && <div className="zo-done">
             {Object.keys(v.scores).map((id) => (
               <Avatar key={id} p={get(id)} size="sm" dim={!v.answered.includes(id)} badge={v.answered.includes(id) ? '✓' : undefined} />
@@ -224,14 +224,28 @@ function RaceTime({ ms, penaltyMs, delay }: { ms: number; penaltyMs?: number; de
   );
 }
 
+/** The gate the mob waits behind: it fills while the question is read, then swings open. */
 function MobLock({ readMs, seq }: { readMs: number; seq: number }) {
-  const [t0] = useState(() => performance.now());
-  const [left, setLeft] = useState(readMs);
+  const [open, setOpen] = useState(false);
   useEffect(() => {
-    const h = setInterval(() => setLeft(Math.max(0, readMs - (performance.now() - t0))), 100);
-    return () => clearInterval(h);
-  }, [readMs, seq, t0]);
-  return <p className="ks-lock">{left > 0 ? `Mob unlocks in ${(left / 1000).toFixed(1)}` : 'Mob can buzz!'}</p>;
+    setOpen(false);
+    const t = setTimeout(() => { setOpen(true); playSfx('whoosh'); }, readMs);
+    return () => clearTimeout(t);
+  }, [readMs, seq]);
+  return <div key={seq} className={`ks-gate ${open ? 'open' : ''}`} role="status" aria-label={open ? 'The mob can answer' : 'The mob is waiting'}><i style={{ animationDuration: `${readMs}ms` }} /><span aria-hidden>{open ? '🔓' : '🔒'}</span></div>;
+}
+
+/** A wrong guess from the mob: ice creeps in from the edges, with the guilty name on it. */
+function Frost({ wrong, ms, name }: { wrong: string[]; ms: number; name: (id?: string) => string }) {
+  const [on, setOn] = useState(false), n = wrong.length;
+  useEffect(() => {
+    if (!n) return setOn(false);
+    setOn(true);
+    callout('FROZEN', { sub: `by ${name(wrong[n - 1])}`, tone: 'cool', burst: 'sparkle' });
+    const t = setTimeout(() => setOn(false), ms);
+    return () => clearTimeout(t);
+  }, [n]);
+  return on ? <div key={n} className="ks-frost" aria-hidden /> : null;
 }
 
 /** Situational callouts for a King of the Skill reveal. Renders nothing itself. */
