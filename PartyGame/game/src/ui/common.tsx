@@ -13,7 +13,7 @@ import type { Mood } from './character-models';
 import { useClassic } from './graphics';
 import { useMood } from './moods';
 import { PartyStage } from './PartyStage';
-import { burst, CountUp, useFlip } from './fx';
+import { burst, CountUp, phaseKey, useFlip } from './fx';
 
 export function useNow(interval = 250) {
   const [now, setNow] = useState(serverNow());
@@ -145,6 +145,17 @@ export function Waiting({ text = 'Got it!', sub }: { text?: string; sub?: ReactN
   );
 }
 
+/** The screen moved on before an answer got there: say so, rather than let it look as if it counted. */
+function tooLate() {
+  document.querySelector('.too-late')?.remove();
+  const d = document.createElement('div');
+  d.className = 'too-late';
+  d.setAttribute('role', 'status');
+  d.textContent = '⏱ Too late!';
+  document.body.appendChild(d);
+  setTimeout(() => d.remove(), 2200);
+}
+
 /** A send button that shows errors and prevents double taps. */
 export function useSend() {
   const [busy, setBusy] = useState(false);
@@ -154,13 +165,16 @@ export function useSend() {
     if (busy) return false;
     setBusy(true);
     setError(null);
+    const step = phaseKey(getNet().state.snap?.view);
     try {
       await getNet().act(type, data);
       if (navigator.vibrate) navigator.vibrate(15);
       if (!quiet) burst('sparkle', { x: 0.5, y: 0.85, n: 14 });
       return true;
     } catch (e) {
-      setError((e as Error).message);
+      const why = (e as Error).message, snap = getNet().state.snap;
+      if (snap?.stage === 'playing' && phaseKey(snap.view) !== step && !/already/i.test(why)) tooLate();
+      else setError(why);
       return false;
     } finally {
       setBusy(false);
@@ -187,7 +201,9 @@ export function ChoiceList({ options, onPick, picked, disabled }: { options: { v
   useEffect(() => {
     if (mine === null) return;
     sent.current = false;
-    const go = setTimeout(() => fire(mine), SETTLE);
+    // With the clock about to run out, or already at zero, there is no time to settle.
+    const { snap } = getNet().state, left = !snap?.paused && snap?.timer ? snap.timer.endsAt - serverNow() : Infinity;
+    const go = setTimeout(() => fire(mine), left < SETTLE + 400 ? 0 : SETTLE);
     // Still here a while later: it didn't go through, so it can be tapped again.
     const again = setTimeout(() => { sent.current = false; setMine(null); }, SETTLE + 2500);
     return () => { clearTimeout(go); clearTimeout(again); };

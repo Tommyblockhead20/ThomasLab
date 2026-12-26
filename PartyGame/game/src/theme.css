@@ -865,6 +865,8 @@ h1, h2, h3, .screen-title, .spot-title { font-family: var(--display); letter-spa
 @keyframes callout-sub { 0%, 30% { opacity: 0; transform: translateY(14px); } 40%, 85% { opacity: 1; transform: none; } 100% { opacity: 0; } }
 .callout.still, .callout.still::before, .callout.still b, .callout.still small { animation: callout-life 2.2s linear forwards; transform: none; filter: none; opacity: 1; }
 .phone .callout, .phone ~ .callout { display: none; }
+.too-late { position: fixed; left: 50%; top: 18%; z-index: 90; translate: -50% 0; padding: .7rem 1.4rem; border-radius: 99px; background: #fff; color: #b3202c; font: 900 1.5rem var(--display); white-space: nowrap; box-shadow: 0 8px 30px #0008; pointer-events: none; animation: too-late 2.2s ease both; }
+@keyframes too-late { 0% { opacity: 0; transform: scale(.6); } 10% { opacity: 1; transform: scale(1.06); } 18%, 80% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(-14px); } }
 
 /* ---- King of the Skill marks (replace the old emoji ticks) */
 .ks-mark { display: inline-grid; place-items: center; width: 1.4em; height: 1.4em; border-radius: 50%; font-weight: 900; font-size: .9em; vertical-align: middle; }

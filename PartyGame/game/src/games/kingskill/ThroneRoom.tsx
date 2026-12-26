@@ -27,7 +27,7 @@ function courtOf(snap: Snapshot, v: any): Court {
   const king: string | undefined = v.phase === 'intro' ? undefined : fell ? o?.by : v.solo, mood: Record<string, Mood> = {};
   const players = snap.players.filter((p) => p.inGame);
   for (const { id } of players) {
-    const r = v.results?.find((x: any) => x.id === id), right = r && !r.void && (r.correct ?? r.points > 0);
+    const r = v.results?.find((x: any) => x.id === id), right = r && (r.correct ?? r.points > 0);
     mood[id] = v.phase === 'question' ? (v.answered?.includes(id) ? 'clap' : 'think')
       : v.phase === 'handoff' ? (id === king ? 'cheer' : 'clap')
       : v.phase === 'jackpot' ? (id === king ? 'think' : 'shock')

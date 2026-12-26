@@ -4,6 +4,7 @@ import { CATEGORY_ICONS, CATEGORY_NAMES } from '../../../shared/kingskill-names'
 import { getNet } from '../../net';
 import { Avatar, ErrorText, LookAtTV, NumberEntry, RankList, TextEntry, Waiting, useAtDeadline, usePlayers, useSend } from '../../ui/common';
 import type { GameViewProps } from '../index';
+import { points } from './Screen';
 import { WorldMap } from './WorldMap';
 
 export function KingPhone({ snap, view }: GameViewProps) {
@@ -31,7 +32,7 @@ export function KingPhone({ snap, view }: GameViewProps) {
       );
     case 'question':
       if (v.answered && v.question.run) return <div className="phone-task"><RunMarks q={v.question} /><ol className="ks-run-list">{v.question.run.map((x: any, k: number) => <li key={k}><span>{x.name}</span><b>{x.text}</b></li>)}</ol><Waiting text={`${v.question.marks.filter(Boolean).length} of ${v.question.marks.length} right`} sub={v.isSolo ? 'Hold the hill…' : undefined} /></div>;
-      if (v.answered && v.froze) return <div className="ks-iceblock"><LookAtTV mood="shock" text="You froze your side!" /></div>;
+      if (v.answered && v.froze) return <div className="ks-iceblock"><b className="ks-cost">{points(v.cost)}</b><LookAtTV mood="shock" text="You froze your side!" /></div>;
       if (v.answered) return <Waiting text={`Locked in: ${v.mine}`} sub={v.isSolo ? 'Hold the hill…' : undefined} />;
       return <Question key={v.question.seq} v={v} send={send} busy={busy} error={error} />;
     case 'jackpot':
@@ -51,8 +52,8 @@ export function KingPhone({ snap, view }: GameViewProps) {
     case 'reveal':
     case 'retired': {
       const r = v.mineResult;
-      const top = r ? (r.void ? (r.correct ? 'Right, but frozen' : 'Frozen out') : r.correct === true ? 'Right' : r.correct === false ? 'Wrong' : r.miss ?? '') : 'No answer';
-      return <LookAtTV text={`${top}${r?.points ? ` · +${r.points}` : ''}`} sub={v.answer ? `Answer: ${v.answer}` : undefined} />;
+      const top = r ? (r.correct === true ? 'Right' : r.correct === false ? 'Wrong' : r.miss ?? '') : 'No answer';
+      return <LookAtTV text={`${top}${r?.points ? ` · ${points(r.points)}` : ''}`} sub={v.answer ? `Answer: ${v.answer}` : undefined} />;
     }
     default:
       return <LookAtTV />;
@@ -63,11 +64,11 @@ export function KingPhone({ snap, view }: GameViewProps) {
 const QUEUED = 600;
 /**
  * The buttons say it all: they fill up while the question is being read, and frost over when somebody on your side guesses wrong. Tapping one early
- * is fine. It waits its turn, and can be changed until it goes.
+ * is fine. It waits its turn, and can be changed until it goes. The ones that waited go off in the order they were tapped.
  */
 function Question({ v, send, busy, error }: { v: any; send: ReturnType<typeof useSend>['send']; busy: boolean; error: string | null }) {
   const q = v.question, get = usePlayers(getNet().state.snap!), king = get(v.solo);
-  const t0 = useRef(performance.now()), [now, setNow] = useState(0), [queued, setQueued] = useState<any>(null), sent = useRef(false);
+  const t0 = useRef(performance.now()), [now, setNow] = useState(0), [queued, setQueued] = useState<{ value: any; tap: number; due: number } | null>(null), sent = useRef(false);
   useEffect(() => {
     const h = setInterval(() => setNow(performance.now() - t0.current), 50);
     return () => clearInterval(h);
@@ -75,23 +76,23 @@ function Question({ v, send, busy, error }: { v: any; send: ReturnType<typeof us
   const at = () => performance.now() - t0.current, race = q.type !== 'closest' && !v.isSolo;
   const ice = race ? (v.freezes as { ms: number; by: string }[]).filter((f) => now >= f.ms && now < f.ms + v.freezeMs).at(-1) : undefined;
   const locked = race && now < q.readMs, open = !locked && !ice;
-  const go = (value: any) => {
+  const go = (value: any, tap = at(), ms = tap) => {
     if (sent.current) return;
     sent.current = true;
-    void send('answer', { seq: q.seq, ms: Math.max(150, Math.round(at())), value }).then((ok) => { if (!ok) sent.current = false; });
+    void send('answer', { seq: q.seq, ms: Math.max(150, Math.round(ms)), tap: Math.round(tap), value }).then((ok) => { if (!ok) sent.current = false; });
   };
-  const tap = (value: any) => (!race || open ? go(value) : setQueued(queued === value ? null : value));
-  // Whatever was tapped early goes off once the buttons have opened, or thawed.
-  const thaw = race ? Math.max(0, ...(v.freezes as { ms: number }[]).map((f) => f.ms + v.freezeMs)) : 0;
-  useEffect(() => { if (queued !== null && open && now >= Math.max(q.readMs + QUEUED, thaw + 100)) go(queued); });
-  useAtDeadline(() => { if (queued !== null && !locked) go(queued); }, 250);
+  /** Whatever is tapped early goes off once the buttons have opened, or thawed (matching THAW_MS on the server). */
+  const hold = (value: any) => { const tap = at(); setQueued({ value, tap, due: Math.round(ice ? ice.ms + v.freezeMs + 100 + (100 * (tap - ice.ms)) / v.freezeMs : q.readMs + QUEUED + (100 * tap) / q.readMs) }); };
+  const tap = (value: any) => (!race || open ? go(value) : queued?.value === value ? setQueued(null) : hold(value));
+  useEffect(() => { if (queued && now >= queued.due) go(queued.value, queued.tap, queued.due); });
+  useAtDeadline(() => { if (queued && !locked) go(queued.value, queued.tap, queued.due); }, 250);
   const state = locked ? 'locked' : ice ? 'iced' : '';
   let input: React.ReactNode = null;
   if (q.type === 'choice')
     input = (
       <div className={`choices ks-answers ${state}`} style={{ '--read': locked ? now / q.readMs : 1 } as React.CSSProperties}>
         {q.options.map((o: string, k: number) => (
-          <button key={k} className={`choice ${queued === k ? 'queued' : ''}`} disabled={busy} onClick={() => tap(k)}>
+          <button key={k} className={`choice ${queued?.value === k ? 'queued' : ''}`} disabled={busy} onClick={() => tap(k)}>
             <span>{o}</span>
           </button>
         ))}
@@ -100,8 +101,8 @@ function Question({ v, send, busy, error }: { v: any; send: ReturnType<typeof us
     );
   else if (q.type === 'typed')
     input = (
-      <div className={`ks-answers ks-typed ${state} ${queued !== null ? 'queued' : ''}`} style={{ '--read': locked ? now / q.readMs : 1 } as React.CSSProperties}>
-        <TextEntry max={30} busy={busy} onSubmit={(t) => { if (open || !race) go(t); else setQueued(t); return false; }} onEdit={() => setQueued(null)} label="Buzz" submitAtDeadline={!locked} />
+      <div className={`ks-answers ks-typed ${state} ${queued ? 'queued' : ''}`} style={{ '--read': locked ? now / q.readMs : 1 } as React.CSSProperties}>
+        <TextEntry max={30} busy={busy} onSubmit={(t) => { if (open || !race) go(t); else hold(t); return false; }} onEdit={() => setQueued(null)} label="Buzz" submitAtDeadline={!locked} />
       </div>
     );
   else if (q.kind === 'location') input = <PinInput onSubmit={go} busy={busy} />;

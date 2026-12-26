@@ -10,6 +10,9 @@ import { Dethrone } from './Dethrone';
 import { ThroneRoom, useThrone } from './ThroneRoom';
 import { WorldMap } from './WorldMap';
 
+/** Points won or lost. */
+export const points = (n?: number) => (n ? (n > 0 ? `+${n}` : `−${-n}`) : '');
+
 const LEVEL = ['Easy', 'Easy', 'Medium', 'Medium', 'Hard'];
 
 /** What kind of answer a question wants. */
@@ -117,7 +120,7 @@ function KingBody({ snap, view: v, throne }: { snap: GameViewProps['snap']; view
           {v.question.run && <RunCards q={v.question} />}
           {v.question.items && <p className="ks-order">{v.question.items.map((x: any) => x.label).join(' · ')}</p>}
           {v.question.type !== 'closest' && (v.question.graceMs ? <p className="ks-lock">Everyone go! Mob times +{v.question.graceMs / 1000} s</p> : <MobLock readMs={v.question.readMs} seq={v.question.seq} />)}
-          <Frost wrong={v.wrong ?? []} ms={v.freezeMs} name={nm} />
+          <Frost wrong={v.wrong ?? []} ms={v.freezeMs} cost={v.cost} name={nm} />
           {!throne && <div className="zo-done">
             {Object.keys(v.scores).map((id) => (
               <Avatar key={id} p={get(id)} size="sm" dim={!v.answered.includes(id)} badge={v.answered.includes(id) ? '✓' : undefined} />
@@ -165,13 +168,13 @@ function KingBody({ snap, view: v, throne }: { snap: GameViewProps['snap']; view
                   <td>
                     <Avatar p={get(r.id)} size="sm" />
                   </td>
-                  {r.marks ? <td className="ks-run-marks">{v.question.run.slice(1).map((_: any, k: number) => <span key={k} className={`ks-mark ${r.marks[k] === true ? 'yes' : r.marks[k] === false ? 'no' : 'void'}`}>{r.marks[k] === true ? '✓' : r.marks[k] === false ? '✗' : '–'}</span>)}</td> : <td><span className={`ks-mark ${r.void ? 'void' : r.correct === true ? 'yes' : r.correct === false ? 'no' : ''}`}>{r.void ? '–' : r.correct === true ? '✓' : r.correct === false ? '✗' : ''}</span> {r.text}</td>}
+                  {r.marks ? <td className="ks-run-marks">{v.question.run.slice(1).map((_: any, k: number) => <span key={k} className={`ks-mark ${r.marks[k] === true ? 'yes' : r.marks[k] === false ? 'no' : 'void'}`}>{r.marks[k] === true ? '✓' : r.marks[k] === false ? '✗' : '–'}</span>)}</td> : <td><span className={`ks-mark ${r.correct === true ? 'yes' : r.correct === false ? 'no' : ''}`}>{r.correct === true ? '✓' : r.correct === false ? '✗' : ''}</span> {r.text}</td>}
                   <td>
                     {r.miss}
                     {r.miss && r.ms != null ? ' · ' : ''}
                     {r.ms != null && <RaceTime ms={r.ms} penaltyMs={r.penaltyMs} delay={1600 + v.results.indexOf(r) * 90} />}
                   </td>
-                  <td>{r.points ? `+${r.points}` : ''} {r.tag && <b>{r.tag}</b>}</td>
+                  <td className={r.points < 0 ? 'ks-minus' : undefined}>{points(r.points)} {r.tag && <b>{r.tag}</b>}</td>
                 </tr>
               ))}
             </tbody>
@@ -236,12 +239,12 @@ function MobLock({ readMs, seq }: { readMs: number; seq: number }) {
 }
 
 /** A wrong guess from the mob: ice creeps in from the edges, with the guilty name on it. */
-function Frost({ wrong, ms, name }: { wrong: string[]; ms: number; name: (id?: string) => string }) {
+function Frost({ wrong, ms, cost, name }: { wrong: string[]; ms: number; cost: number; name: (id?: string) => string }) {
   const [on, setOn] = useState(false), n = wrong.length;
   useEffect(() => {
     if (!n) return setOn(false);
     setOn(true);
-    callout('FROZEN', { sub: `by ${name(wrong[n - 1])}`, tone: 'cool', burst: 'sparkle' });
+    callout('FROZEN', { sub: `${name(wrong[n - 1])} ${points(cost)}`, tone: 'cool', burst: 'sparkle' });
     const t = setTimeout(() => setOn(false), ms);
     return () => clearTimeout(t);
   }, [n]);

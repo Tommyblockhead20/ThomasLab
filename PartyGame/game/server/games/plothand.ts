@@ -26,6 +26,7 @@ import { adultOk, adultOnly, type Rating } from '../../shared/types';
 import type { Rng } from '../../shared/rng';
 import { checkTurn, cardPool, joinText, looksLikeWord, isFree, blockedWord, wordCount, type Card, type HandCard, type Pos } from '../../shared/plothand-words';
 import { ACHIEVEMENT_TARGETS, type EarnedAchievement } from '../../shared/achievements';
+import { GRACE_MS } from '../framework/scheduler';
 import { BaseGame, GameError, assignTeams, clampInt, teamSizes, type GameContext, type GameModule } from '../framework/game';
 import { botGood, botSkill, botWeighted } from '../framework/bots';
 import { PROMPTS_FAMILY, PROMPTS_MATURE } from './plothand-content';
@@ -405,7 +406,7 @@ export class PlotHand extends BaseGame {
     const mine = () => this.phase === 'write' && s.turnToken === token;
     s.turnMs = (idle + extra) * 1000 * this.ctx.global.timerScale;
     s.turnEnds = this.now() + s.turnMs;
-    this.ctx.after(s.turnMs, () => mine() && this.nextTeamTurn(s, true));
+    this.ctx.after(s.turnMs + GRACE_MS, () => mine() && this.nextTeamTurn(s, true));
     if (s.turnMs > TURN_WARNING * 1500) this.ctx.after(s.turnMs - TURN_WARNING * 1000, () => mine() && this.ctx.sfx('tock', s.turn));
   }
   /** Who writes after `s.turn`: the next teammate who is still here. */

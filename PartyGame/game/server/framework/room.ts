@@ -7,7 +7,7 @@ import type { StoryStore } from '../stories';
 import type { GameId, GlobalSettings, HostCommand, NarrationCue, PlayerInfo, Results, SfxName, Snapshot, UnlockedAchievement } from '../../shared/types';
 import { GameError, type Game, type GameContext, type FinishInfo } from './game';
 import { Pads } from './pads';
-import { Scheduler } from './scheduler';
+import { GRACE_MS, Scheduler } from './scheduler';
 import type { PlaytestLog } from './playtest';
 import type { AccountStore } from '../accounts';
 import { ACHIEVEMENT_BY_ID, ACHIEVEMENT_TARGETS, singleGameAchievements, WIN_ACHIEVEMENT, type EarnedAchievement } from '../../shared/achievements';
@@ -322,8 +322,8 @@ export class Room {
         if (!Number.isFinite(pts)) return;
         room.scores.set(id, (room.scores.get(id) ?? 0) + pts);
       },
-      timer: (s, fn, label) => room.scheduler.setPhase(s * 1000 * room.global.timerScale, fn, label),
-      fixedTimer: (s, fn, label) => room.scheduler.setPhase(s * 1000, fn, label, true),
+      timer: (s, fn, label) => room.scheduler.setPhase(s * 1000 * room.global.timerScale, fn, label, false, GRACE_MS),
+      fixedTimer: (s, fn, label, answers) => room.scheduler.setPhase(s * 1000, fn, label, true, answers ? GRACE_MS : 0),
       clearTimer: () => room.scheduler.clearPhase(),
       introSeconds: (s) => {
         if (room.trial) return Math.min(s, 1);
@@ -727,6 +727,10 @@ export class Room {
       else this.publish();
     } catch (error) {
       playtest?.reject();
+      if (!p.bot && error instanceof GameError) {
+        // Which taps were turned away, and how long after the screen had moved on. The message is left out: it can quote what was typed.
+        playtest?.refused(type, { phase: (this.game as { phase?: string }).phase, afterChangeMs: Date.now() - this.phaseAt });
+      }
       throw error;
     }
   }
@@ -893,8 +897,12 @@ export class Room {
     return { count: need.filter((id) => ready.has(id)).length, need: need.length, mine: !!forPlayer && ready.has(forPlayer.id) };
   }
 
+  private phaseAt = 0;
+  private seenPhase = '';
   private flush() {
     const current = this.game as (Game & { phase?: string; phaseSeq?: number }) | null;
+    const step = `${this.gameSeq}/${current?.phaseSeq}`;
+    if (step !== this.seenPhase) (this.seenPhase = step), (this.phaseAt = Date.now());
     if (this.playtest && current) {
       const phase = `${current.phase ?? ''}/${current.phaseSeq ?? ''}`;
       if (phase !== this.loggedPhase) {

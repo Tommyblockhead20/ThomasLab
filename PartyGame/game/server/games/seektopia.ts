@@ -10,6 +10,7 @@ import { HiderBrain, SeekerBrain, type BotHost } from './seektopia-bots';
 import { seektopiaTour, type TourStep } from '../../shared/seektopia-tour';
 import type { NarrationCue } from '../../shared/types';
 import type { Annotation, Channel, Decision, HiderView, Phase, Proposal, PublicView, RecordClue, RoundResult, SeektopiaView, TourView } from '../../shared/seektopia-view';
+import { UNOPPOSED } from '../../shared/seektopia-view';
 
 const channels: Channel[] = ['move', 'question', 'investigate'];
 const modes = Object.keys(MODES) as Mode[];
@@ -33,7 +34,6 @@ const OBJECTIVES = ['visit', 'climb', 'water', 'return'];
 const HOLD_CONFLICTS = [...OBJECTIVES, 'block-category', 'block-clue', 'jammed', 'dice-turn'];
 type Effect<T extends CurseEffect['type']> = Extract<CurseEffect, { type: T }>;
 /** Seconds a lone proposal waits for objections before it passes without a majority, so one idle phone can't stop the party. */
-const UNOPPOSED = 15;
 /** With two parties: points for everyone in the one that makes the find. */
 const FINDER_BONUS = 60;
 /** What a hide usually scores between people (head start, search and bonuses), by how many rounds are played. */

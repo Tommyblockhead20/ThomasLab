@@ -14,6 +14,8 @@ export type Decision =
   | { kind: 'cancel' }
   | { kind: 'enter' }
   | { kind: 'leave' };
+/** Seconds before a vote nobody has argued with goes ahead without a majority. */
+export const UNOPPOSED = 15;
 export interface Proposal { key: string; decision: Decision; label: string; voters: string[]; started: number; waiting?: boolean;
   /** Nobody has suggested anything else: it goes ahead at this time without a majority. */
   passAt?: number }

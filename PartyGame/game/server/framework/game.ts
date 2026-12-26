@@ -35,10 +35,10 @@ export interface GameContext {
   isBot(id: string): boolean;
   scores: Map<string, number>;
   addScore(id: string, points: number): void;
-  /** The visible phase timer. Seconds are multiplied by the accessibility timer scale. */
+  /** The visible phase timer. Seconds are multiplied by the accessibility timer scale. At zero it waits a moment longer for answers on their way. */
   timer(seconds: number, onExpire: () => void, label?: string): void;
   /** A visible timer that is not scaled (animations, reveals). */
-  fixedTimer(seconds: number, onExpire: () => void, label?: string): void;
+  fixedTimer(seconds: number, onExpire: () => void, label?: string, /** People answer against it, so it waits for late ones as `timer` does. */ answers?: boolean): void;
   clearTimer(): void;
   /** How long a game's opening rules screen stays up: long enough to read them, or 0 to skip it (already played this session). */
   introSeconds?(seconds: number): number;
@@ -118,7 +118,7 @@ export abstract class BaseGame implements Game {
     this.onward?.();
   }
 
-  protected go(phase: string, seconds?: number, next?: () => void, opts: { fixed?: boolean; label?: string } = {}) {
+  protected go(phase: string, seconds?: number, next?: () => void, opts: { fixed?: boolean; label?: string; answers?: boolean } = {}) {
     this.onward = next;
     this.phase = phase;
     this.phaseSeq++;
@@ -140,7 +140,7 @@ export abstract class BaseGame implements Game {
         return;
       }
     }
-    if (seconds && next) (opts.fixed ? this.ctx.fixedTimer : this.ctx.timer)(seconds, next, opts.label);
+    if (seconds && next) (opts.fixed ? this.ctx.fixedTimer : this.ctx.timer)(seconds, next, opts.label, opts.answers);
     this.ctx.update();
   }
 

@@ -11,7 +11,7 @@ if (!files.length) {
 const totals = new Map();
 const events = new Map();
 let triviaRounds = 0, triviaOpinions = 0, triviaWanted = 0;
-const fates = new Map(), problems = new Map();
+const fates = new Map(), problems = new Map(), refused = new Map();
 let hidingRounds = 0;
 let found = 0;
 let drawings = 0;
@@ -76,6 +76,10 @@ for (const file of files) {
     } else if (row?.event === 'screen-problem') {
       const key = `${row.data.on} | ${start.game} ${row.data.phase ?? ''} | ${row.data.kind}`;
       problems.set(key, { times: (problems.get(key)?.times ?? 0) + 1, detail: row.data.detail });
+    } else if (row?.event === 'refused') {
+      // Taps the game turned away. Soon after the screen moved on means they came in too late.
+      const key = `${start.game} | ${row.data.phase} | ${row.data.action}`, x = refused.get(key) ?? { times: 0, late: 0 };
+      refused.set(key, { times: x.times + 1, late: x.late + (row.data.afterChangeMs < 3000 ? 1 : 0) });
     } else if (row?.event === 'drawing-result') {
       drawings++;
       guessed += row.data.correct;
@@ -101,6 +105,7 @@ if (triviaRounds) {
   console.log(`Who Knew?: ${triviaOpinions} of ${triviaWanted} questions were opinion votes. What became of the questions people answered about themselves:`);
   console.table([...fates.values()].sort((a, b) => b.questions - a.questions).map(({ ids, ...x }) => ({ ...x, examples: [...ids].slice(0, 6).join(', ') })));
 }
+if (refused.size) { console.log('Taps that did not count:'); console.table([...refused].map(([where, x]) => ({ where, times: x.times, 'within 3 s of a new screen': x.late }))); }
 if (problems.size) { console.log('Things that broke on a screen:'); console.table([...problems].map(([where, x]) => ({ where, times: x.times, detail: String(x.detail).slice(0, 120) }))); }
 if (skippedRows) console.warn(`Skipped ${skippedRows} unreadable journal rows.`);
 // Reveals and scores always run their full time; what to look for is a step people act in that keeps running out.

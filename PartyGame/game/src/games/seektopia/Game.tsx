@@ -3,7 +3,7 @@ import type { Snapshot } from '../../../shared/types';
 import { BIOME_NAMES, blockDistance, boardingTag, continueWalk, footOnlyPasses, walkingLeg, hexDistance, laterStops, MODES, regionalModeSpeed, routeTable, serviceDeparture, serviceLegs, servicePhase, STREET_WIDTH_LABEL, townRoute, type Mode, type Route } from '../../../shared/seektopia-atlas';
 import { makeSketch, QUESTION_CATEGORIES, questionDraw, RHYME_WORD_COUNT, type Category } from '../../../shared/seektopia-clues';
 import { cardFloor, CURSES, type Card } from '../../../shared/seektopia-cards';
-import type { Channel, Decision, HiderView, PublicCurse, PublicView, SeektopiaView } from '../../../shared/seektopia-view';
+import { UNOPPOSED, type Channel, type Decision, type HiderView, type Proposal, type PublicCurse, type PublicView, type SeektopiaView } from '../../../shared/seektopia-view';
 import type { GameViewProps } from '..';
 import { getNet } from '../../net';
 import { PhotoImage, PhotoPicker, SeekMap, SketchImage } from './Map';
@@ -17,12 +17,24 @@ export const timestr = (seconds: number) => {
 };
 export const phaseTitle = { intro: 'How to play', planning: 'Planning', hiding: 'Head start', regional: 'Regional search', local: 'Local search', reveal: 'Reveal' };
 const beforeSearch = (view: PublicView) => view.phase === 'intro' || view.phase === 'planning' || view.phase === 'hiding';
-const channelTitle = { move: 'Travel', question: 'Questions', investigate: 'Objectives' };
+const channels: Channel[] = ['move', 'question', 'investigate'];
+const modeIcon: Record<Mode, string> = { walk: '🚶', horse: '🏇', coach: '🐴', train: '🚂', row: '🚣', canal: '🛶', ferry: '⛴️' };
 const allModes = Object.keys(MODES) as Mode[];
 type Act = (type: string, data?: unknown) => void;
-/** With one seeker every action happens at once, so buttons say what they do instead of asking for a vote. */
+/** With one seeker every action happens at once. With more, a button carries an empty seat for everyone it takes (Pips), and tapping it sits you down in one. */
 const solo = (view: PublicView) => view.seekers.length <= 1;
-const voteTo = (view: PublicView, text: string) => solo(view) ? text : 'Vote to ' + text[0].toLowerCase() + text.slice(1);
+const small = (text: string) => text[0].toLowerCase() + text.slice(1);
+/** The same, for screen readers. */
+const voteTo = (view: PublicView, text: string) => solo(view) ? text : 'Vote to ' + small(text);
+/** One seat for each vote it takes: a face for everyone who is in, and yours, faint, in the seat that is waiting for you. */
+function Pips({ view, snap, voters = [] }: { view: PublicView; snap: Snapshot; voters?: string[] }) {
+  if (solo(view)) return null;
+  const you = snap.you, open = Math.max(0, view.needed - voters.length), invite = !!voters.length && !!you && !voters.includes(you.id);
+  return <span className="sk-pips" aria-hidden="true">
+    {voters.map(id => { const p = snap.players.find(p => p.id === id); return <i key={id} className="in" style={{ background: p?.color }}>{p?.avatar}</i>; })}
+    {Array.from({ length: open }, (_, k) => <i key={k} className={invite && !k ? 'you' : ''}>{invite && !k ? you!.avatar : ''}</i>)}
+  </span>;
+}
 
 /** Game time at ~30 frames a second. Each server update is blended in over about a second instead of snapping,
  *  and small corrections never run the clock backwards, so moving pieces glide instead of jumping. */
@@ -102,7 +114,7 @@ function Transit({ route, now, stopping, destination }: { route: Route | null; n
   </div>;
 }
 /** Several curses can run at once: one card each. */
-function Curse({ view, now, act }: { view: PublicView; now: number; act?: Act }) {
+function Curse({ view, snap, now, act }: { view: PublicView; snap: Snapshot; now: number; act?: Act }) {
   const places = view.town?.blocks ?? view.atlas.cells;
   const roll = view.transportEffect && view.travel?.mode === 'walk' && view.news.find((note, i) => i < 2 &&
     (note.startsWith('Walking roll ') || note.startsWith('Fresh Cobbles · rolled ')));
@@ -110,8 +122,7 @@ function Curse({ view, now, act }: { view: PublicView; now: number; act?: Act })
     <header><b>{curse.name}</b><span>{timestr(curse.expires - now)}</span></header>
     <p>{curse.text}</p>
     {!!curse.targets.length && <p>{curse.targets.map(id => (curse.completed.includes(id) ? '✓ ' : '') + places[id].name).join(' · ')}</p>}
-    {curse.repairMode && <p>Stop at a marked location and vote to reopen the service.</p>}
-    {act && curse.canRepair && <button type="button" onClick={() => act('vote', { kind: 'repair', mode: curse.repairMode })}>{voteTo(view, 'Reopen service')}</button>}
+    {act && curse.repairMode && <button type="button" className="sk-go" disabled={!curse.canRepair} onClick={() => act('vote', { kind: 'repair', mode: curse.repairMode })}><span>{curse.canRepair ? 'Reopen the service' : 'Go to a marked place to reopen it'}</span>{curse.canRepair && <Pips view={view} snap={snap} />}</button>}
   </div>)}{roll && <div className="sk-pending" role="status">{roll}</div>}</>;
 }
 /** What the map needs to know about every curse in play: errand targets, a closed bridge, and any fog. */
@@ -120,40 +131,21 @@ function mapCurse(view: PublicView): PublicCurse | null {
   return { name: '', text: '', expires: 0, targets: view.curses.flatMap(c => c.targets), completed: view.curses.flatMap(c => c.completed),
     bridge: view.curses.find(c => c.bridge)?.bridge ?? null, fog: view.fog };
 }
-function Votes({ view, snap, now, act, compact = false }: { view: PublicView; snap: Snapshot; now: number; act?: Act; compact?: boolean }) {
-  const vote = (decision: Decision) => act?.('vote', decision);
-  const channels = Object.keys(channelTitle) as Channel[];
-  if (solo(view) && !channels.some(channel => view.proposals[channel].length)) return null;
-  return <section className="sk-votes">
-    <div className="sk-section-label"><b>Votes</b><span>{view.needed} to pass</span></div>
-    {channels.map(channel => {
-      const proposals = view.proposals[channel];
-      if (compact && !proposals.length) return null;
-      const myVote = proposals.find(p => p.voters.includes(snap.you?.id ?? ''));
-      return <div key={channel}>
-        {!!proposals.length && <small>{channelTitle[channel]}</small>}
-        {proposals.map(p => <div className="sk-proposal" key={p.key}>
-          <div><b>{p.label}</b><small>{p.waiting ? 'Queued · ' : p.passAt !== undefined ? 'Goes ahead in ' + timestr(p.passAt - now) + ' · ' : ''}{p.voters.map(id => snap.players.find(player => player.id === id)?.name ?? 'Seeker').join(', ') || 'No votes'}</small></div>
-          {act ? <button aria-pressed={myVote?.key === p.key} onClick={() => vote(p.decision)}>{p.voters.length}/{view.needed}{myVote?.key === p.key ? ' ✓' : ' · Vote'}</button> :
-            <strong>{p.voters.length}<span>/{view.needed}</span></strong>}
-        </div>)}
-        {myVote && act && <button className="sk-link" onClick={() => act('withdraw', { channel })}>Withdraw {channelTitle[channel].toLowerCase()} vote</button>}
-      </div>;
+/** Every vote in the air, always in reach at the bottom of the phone. It fills up until it goes ahead by itself, or everybody's seat is taken. */
+function VoteBar({ view, snap, now, act, all = false }: { view: PublicView; snap: Snapshot; now: number; act: Act; all?: boolean }) {
+  const me = snap.you?.id ?? '';
+  const votes = channels.flatMap(channel => view.proposals[channel].filter(p => p.voters.length).map(p => ({ channel, p })))
+    .sort((a, b) => b.p.voters.length - a.p.voters.length || a.p.started - b.p.started);
+  if (!votes.length || solo(view) && !votes.some(v => v.p.waiting)) return null;
+  return <div className="sk-vote-bar" role="group" aria-label="Active votes">
+    {votes.slice(0, all ? 99 : 3).map(({ channel, p }) => {
+      const mine = p.voters.includes(me), left = p.passAt === undefined ? null : Math.max(0, p.passAt - now);
+      return <button key={p.key} className={'sk-vote' + (mine ? ' mine' : '')} aria-pressed={mine} aria-label={'Vote: ' + p.label} style={{ '--go': left === null ? 0 : 1 - left / UNOPPOSED } as React.CSSProperties}
+        onClick={() => mine ? act('withdraw', { channel }) : act('vote', p.decision)}>
+        <span>{p.waiting && <small>Next</small>}{p.label}</span>
+        <Pips view={view} snap={snap} voters={p.voters} />{left !== null && <em>{Math.ceil(left)}</em>}{mine && <b aria-hidden="true">✕</b>}
+      </button>;
     })}
-    {view.lastDecision && <p className="sk-last-vote">Passed · {view.lastDecision}</p>}
-  </section>;
-}
-function QuickVotes({ view, snap, now, act }: { view: PublicView; snap: Snapshot; now: number; act: Act }) {
-  const options = (Object.keys(channelTitle) as Channel[]).flatMap(channel => {
-    const leading = view.proposals[channel].filter(p => p.voters.length).sort((a, b) => b.voters.length - a.voters.length || b.started - a.started)[0];
-    return leading ? [{ channel, proposal: leading }] : [];
-  });
-  if (!options.length) return null;
-  return <div className="sk-quick-votes" role="group" aria-label="Active votes">
-    {options.map(({ channel, proposal }) => <button key={channel} onClick={() => act('vote', proposal.decision)}
-      aria-pressed={proposal.voters.includes(snap.you?.id ?? '')} aria-label={'Vote: ' + proposal.label}>
-      <span>{proposal.waiting ? 'Queued · ' : ''}{proposal.label}{proposal.passAt !== undefined && <small> · goes ahead in {timestr(proposal.passAt - now)}</small>}</span><b>{proposal.voters.length}/{view.needed}</b>
-    </button>)}
   </div>;
 }
 /** Thermometer progress: straight-line distance from the start, which a winding route covers more slowly than its steps. */
@@ -164,18 +156,18 @@ function surveyProgress(view: PublicView) {
   const gone = !origin ? null : town ? blockDistance(origin as typeof town.blocks[number], town.blocks[view.position]) : hexDistance(origin as typeof view.atlas.cells[number], view.atlas.cells[view.position]);
   return 'Answered once you are ' + range + ' ' + unit + ' in a straight line from ' + p.at + (gone === null ? '' : ' · now ' + Math.min(gone, range) + ' of ' + range);
 }
-function QuestionStatus({ view, now, act }: { view: PublicView; now: number; act?: Act }) {
+function QuestionStatus({ view, now, act, snap }: { view: PublicView; now: number; act?: Act; snap?: Snapshot }) {
   const p = view.pending;
   if (!p) return null;
   return <div className="sk-pending" role="status"><b>{p.question.text}</b><span>
     {p.walking ? (p.other ? 'The other party is on a distance survey from ' + p.at : surveyProgress(view)) : 'Hider response window · ' + timestr((p.until ?? now) - now)}
   </span>
-    {p.walking && !p.other && act && <button onClick={() => act('vote', { kind: 'cancel' })}>{voteTo(view, 'Abandon the survey')}</button>}
+    {p.walking && !p.other && act && snap && <button className="sk-go quiet" onClick={() => act('vote', { kind: 'cancel' })}><span>Abandon the survey</span><Pips view={view} snap={snap} /></button>}
   </div>;
 }
-/** Briefly surface the latest question or answer while a phone is on another panel. */
-function QuestionToasts({ view, skipAsked = false }: { view: PublicView; skipAsked?: boolean }) {
-  const [toast, setToast] = useState<{ head: string; body: string } | null>(null);
+/** A question going out and its answer coming back, for a phone that is on another panel. Tapping it opens the answers. */
+function QuestionToasts({ view, onOpen }: { view: PublicView; onOpen(): void }) {
+  const [toast, setToast] = useState<{ head: string; body?: string } | null>(null);
   const seen = useRef<{ pending: string | null; clue: number } | null>(null);
   const pendingKey = view.pending ? view.pending.question.id + '@' + view.pending.at : null;
   const latest = view.clues[0];
@@ -183,15 +175,16 @@ function QuestionToasts({ view, skipAsked = false }: { view: PublicView; skipAsk
     const prev = seen.current;
     seen.current = { pending: pendingKey, clue: latest?.id ?? -1 };
     if (!prev) return;
-    if (latest && latest.id > prev.clue) setToast({ head: 'Answered', body: latest.question + ' → ' + answerWithLocation(latest) });
-    else if (pendingKey && pendingKey !== prev.pending && !skipAsked) setToast({ head: 'Question asked', body: view.pending!.question.text + ' · at ' + view.pending!.at });
+    if (latest && latest.id > prev.clue) setToast({ head: latest.question, body: answerText(latest) });
+    else if (pendingKey && pendingKey !== prev.pending) setToast({ head: view.pending!.question.text });
   }, [pendingKey, latest?.id]);
   useEffect(() => {
     if (!toast) return;
     const timer = setTimeout(() => setToast(null), 5500);
     return () => clearTimeout(timer);
   }, [toast]);
-  return toast && <div className="sk-toasts" role="status"><div className="sk-toast"><small>{toast.head}</small><span>{toast.body}</span></div></div>;
+  return toast && <div className="sk-toasts" role="status"><button key={toast.head + toast.body} className="sk-toast" onClick={() => { setToast(null); onOpen(); }}>
+    <small>{toast.head}</small>{toast.body ? <b>{toast.body}</b> : <i className="sk-asking" aria-label="Waiting for the answer"><u /><u /><u /></i>}</button></div>;
 }
 function answerText(clue: PublicView['clues'][number]) {
   return clue.rhymeWords?.join(' · ') ?? clue.text;
@@ -221,37 +214,52 @@ function QuestionCooldown({ view, now }: { view: PublicView; now: number }) {
     <span>Next question in {timestr(view.questionLock - now)}</span></div>;
 }
 
-function Questions({ view, now, act }: { view: PublicView; now: number; act?: Act }) {
-  const [filter, setCategory] = useState<Category | 'All'>('All');
+/** What a question costs: the cards the hider gets to look at, and how many of them stay. */
+function Price({ draw }: { draw: number }) {
+  return <span className="sk-price" aria-label={draw === 1 ? 'Hider draws 1 card' : 'Hider draws ' + draw + ', keeps 1'} title={draw === 1 ? 'Hider draws 1 card' : 'Hider draws ' + draw + ', keeps 1'}>
+    Hider {Array.from({ length: draw }, (_, k) => <i key={k} className={k ? '' : 'keep'} />)}</span>;
+}
+/** How long a tapped question takes to go out when there is nobody to vote with. Tapping it again takes it back. */
+const ASK_MS = 1100;
+function Questions({ view, snap, now, act }: { view: PublicView; snap: Snapshot; now: number; act?: Act }) {
+  const [filter, setCategory] = useState<Category | 'All'>('All'), [going, setGoing] = useState<string | null>(null);
   const cats = QUESTION_CATEGORIES.filter(c => view.pool.some(q => q.category === c));
   const category = filter !== 'All' && cats.includes(filter) ? filter : 'All';
   const open = (c: Category) => view.pool.filter(q => q.category === c && !view.askedHere.includes(q.id)).length;
-  const shown = cats.filter(c => category === 'All' || c === category).flatMap(c => view.pool.filter(q => q.category === c))
-    .sort((a, b) => +view.askedHere.includes(a.id) - +view.askedHere.includes(b.id));
+  // What can be asked right now comes first, what is used up last.
+  const rank = (id: string) => view.askedHere.includes(id) ? 2 : view.questionsBlocked.includes(id) && !view.queuedQuestions.includes(id) ? 1 : 0;
+  const shown = cats.filter(c => category === 'All' || c === category).flatMap(c => view.pool.filter(q => q.category === c)).sort((a, b) => rank(a.id) - rank(b.id));
+  const send = useRef(act); send.current = act;
+  useEffect(() => {
+    if (!going) return;
+    const timer = setTimeout(() => { send.current?.('vote', { kind: 'ask', id: going }); setGoing(null); }, ASK_MS);
+    return () => clearTimeout(timer);
+  }, [going]);
+  const me = snap.you?.id ?? '';
   return <section className="sk-panel sk-question-panel">
     <div className="sk-chips" role="group" aria-label="Question categories">
       <button aria-pressed={category === 'All'} onClick={() => setCategory('All')}>All</button>
       {cats.map(c => <button key={c} aria-pressed={category === c} style={{ '--question': questionColor[c] } as React.CSSProperties} onClick={() => setCategory(c)}>{c} <small>{open(c)}</small></button>)}
     </div>
-    <QuestionStatus view={view} now={now} />
+    <QuestionStatus view={view} now={now} act={act} snap={snap} />
     {view.errand && <div className="sk-pending"><b>{view.errand.back > view.errand.done ? 'Errand walk' : 'Checking in'}</b><span>{view.errand.back === view.errand.done ? 'At ' + view.errand.place + ': done in ' + timestr(view.errand.done - now) : view.errand.done > now ? 'Reaching ' + view.errand.place + ' in ' + timestr(view.errand.done - now) : 'Walking back from ' + view.errand.place + ': at the gate in ' + timestr(view.errand.back - now)}</span></div>}
     <QuestionCooldown view={view} now={now} />
     <div className="sk-question-tiles">{shown.map(q => {
-      const draw = questionDraw(q);
       const askedHere = view.askedHere.includes(q.id);
       const answer = view.clues.find(c => c.questionId === q.id && (!askedHere || q.shared || q.rule === 'name-rhyme' || c.origin === view.position && c.town === (view.town?.hexId ?? null)));
-      const blocked = view.questionsBlocked.includes(q.id);
-      const canQueue = view.queuedQuestions.includes(q.id);
-      const votes = view.proposals.question.find(p => p.decision.kind === 'ask' && p.decision.id === q.id)?.voters.length ?? 0;
-      return <article key={q.id} data-state={askedHere ? 'asked' : blocked ? 'blocked' : 'open'} style={{ '--question': questionColor[q.category] } as React.CSSProperties}>
-        {category === 'All' && <small>{q.category}</small>}
+      const later = view.queuedQuestions.includes(q.id), blocked = view.questionsBlocked.includes(q.id) && !later;
+      const voters = view.proposals.question.find(p => p.decision.kind === 'ask' && p.decision.id === q.id)?.voters ?? [], mine = voters.includes(me);
+      const state = askedHere ? 'asked' : blocked ? 'blocked' : going === q.id || mine ? 'mine' : 'open';
+      const tap = () => solo(view) ? setGoing(going === q.id ? null : q.id) : mine ? act!('withdraw', { channel: 'question' }) : act!('vote', { kind: 'ask', id: q.id });
+      const body = <>
         <p>{q.text}</p>
-        {askedHere ? <strong>{answer ? answerWithLocation(answer) : q.shared ? 'Used this round' : 'Asked here'}</strong> :
-          <span className="sk-price">{draw === 1 ? 'Hider draws 1 card' : 'Hider draws ' + draw + ', keeps 1'}{answer ? ' · Last time ' + answerWithLocation(answer) : ''}</span>}
-        {act && !askedHere && <button aria-label={voteTo(view, canQueue ? 'Queue question' : 'Ask') + ': ' + q.text} disabled={blocked && !canQueue}
-          title={view.blockReasons?.[q.id]} onClick={() => act('vote', { kind: 'ask', id: q.id })}>{blocked && !canQueue ? view.blockReasons?.[q.id] ?? 'Not now' :
-            voteTo(view, canQueue ? 'Queue question' : 'Ask') + (votes ? ' · ' + votes + '/' + view.needed : '')}</button>}
-      </article>;
+        {askedHere ? <strong>{answer ? answerText(answer) : q.shared ? 'Used this round' : 'Asked here'}</strong> :
+          <span className="sk-ask-foot">{blocked && act ? <em>{view.blockReasons?.[q.id] ?? 'Not now'}</em> : <Price draw={questionDraw(q)} />}
+            {answer && <em>Last time: {answerText(answer)}</em>}{act && !blocked && <Pips view={view} snap={snap} voters={voters} />}</span>}
+      </>;
+      const props = { 'data-state': state, style: { '--question': questionColor[q.category] } as React.CSSProperties };
+      return act && !askedHere ? <button key={q.id} {...props} className={going === q.id ? 'sk-ask going' : 'sk-ask'} disabled={blocked} aria-pressed={mine} aria-label={voteTo(view, later ? 'Queue question' : 'Ask') + ': ' + q.text} onClick={tap}>{body}</button> :
+        <article key={q.id} {...props} className="sk-ask">{body}</article>;
     })}</div>
   </section>;
 }
@@ -382,7 +390,7 @@ function Search({ first, boards, snap }: { first: PublicView; boards: PublicView
               <span>Asked at {latest.at}{latest.reference ? ' · ' + latest.reference : ''}</span>
               {latest.photo && <PhotoImage photo={latest.photo} />}
             </article>}
-          <Curse view={view} now={now} />
+          <Curse view={view} snap={snap} now={now} />
           <QuestionWall view={view} now={now} />
         </>}
       </aside>
@@ -480,33 +488,31 @@ function usePlans(view: PublicView, now: number, to: number | null, hidden?: Hid
   }
   return [...plans, ...best.values()].sort((a, b) => a.arrive - b.arrive);
 }
-function TravelOptions({ plans, now, act, label, bestButton = true, empty = 'No way to get there from here.' }: { plans: Plan[]; now: number; act?: (plan: Plan) => void; label(plan: Plan): string; bestButton?: boolean; empty?: string }) {
-  if (!plans.length) return <p className="sk-muted">{empty}</p>;
-  const row = (p: Plan, primary = false) => <li key={p.key} data-best={primary || undefined}>
-    <div><b>{p.title}</b><small>{timestr(p.arrive - now)}{p.detail && ' · ' + p.detail}</small></div>
-    {act && (!primary || bestButton) && <button className={primary ? 'sk-primary' : undefined} onClick={() => act(p)}>{label(p)}</button>}
-  </li>;
-  return <div className="sk-travel-options">
-    <ol className="sk-plans">{row(plans[0], true)}</ol>
-    {plans.length > 1 && <details className="sk-more-routes"><summary>More routes <span>{plans.length - 1}</span></summary>
-      <ol className="sk-plans">{plans.slice(1).map(p => row(p))}</ol>
-    </details>}
+/** The place that was tapped, at the bottom of the phone: the ways to get there side by side, and one button that goes. */
+function GoTo({ plans, now, name, note, children, onClear, onGo, label, seats, queued, empty }: { plans: Plan[]; now: number; name: string; note?: string; children?: React.ReactNode; onClear(): void; onGo(plan: Plan): void;
+  label(plan: Plan): string; seats?: React.ReactNode; /** Tapped before it could start: when it will. */ queued?: number | null; empty: string }) {
+  const [way, setWay] = useState<string | null>(null), plan = plans.find(p => p.key === way) ?? plans[0];
+  return <div className="sk-site sk-destination">
+    <header><div><h3>{name}</h3>{note && <small>{note}</small>}</div><button className="sk-clear-site" aria-label="Clear selection" onClick={onClear}>×</button></header>
+    {plans.length > 1 && <div className="sk-ways" role="radiogroup" aria-label="Ways to get there">{plans.slice(0, 5).map(p => <button key={p.key} role="radio" aria-checked={p === plan} aria-label={p.title + ', ' + timestr(p.arrive - now)} onClick={() => setWay(p.key)}>
+      <i aria-hidden="true">{p.key.includes('-') ? '🚶' : ''}{modeIcon[p.key.split(/[->]/)[0] as Mode] ?? modeIcon[p.mode]}{p.key.includes('>') ? '🚶' : ''}</i><b>{timestr(p.arrive - now)}</b></button>)}</div>}
+    {plan && (plan.title !== 'Walk' || plan.detail) && <small className="sk-way-note">{plan.title}{plan.detail && ' · ' + plan.detail}</small>}
+    {children}
+    <button className={'sk-go' + (queued != null ? ' queued' : '')} disabled={!plan} onClick={() => plan && onGo(plan)}>
+      <span>{plan ? queued != null ? 'Off in' : label(plan) : empty}</span>{queued != null ? <b>{timestr(queued)}</b> : plan && <b>{timestr(plan.arrive - now)}</b>}{plan && seats}</button>
   </div>;
 }
 /** While moving: transit lists the stops still ahead so you can get off at any of them; walking can just stop. */
-function Riding({ atlas, route, now, sites, stopping, local, stop, cancelLabel, quickStop = false }: {
-  atlas: PublicView['atlas']; route: Route; now: number; sites: { name: string }[]; stopping?: boolean; local?: boolean; stop(at?: number): void; cancelLabel: string;
-  quickStop?: boolean;
+function Riding({ atlas, route, now, sites, stopping, local, stop, seats, children }: { /** Goes next to the stop button. */ children?: React.ReactNode;
+  atlas: PublicView['atlas']; route: Route; now: number; sites: { name: string }[]; stopping?: boolean; local?: boolean; stop(at?: number): void; seats?: React.ReactNode;
 }) {
-  const atlasStops = !local && isTransit(route.mode);
-  const ahead = atlasStops ? laterStops(atlas, route, now) : [];
-  return <div className="sk-transit">
-    <b>{route.name} → {sites[route.to]?.name}</b>
-    <small>{now < route.depart ? 'Leaves in ' + timestr(route.depart - now) : 'Arrives in ' + timestr(route.arrive - now)}{stopping ? ' · stopping at the next stop' : ''}</small>
-    {!stopping && (now < route.depart ? !quickStop && <button onClick={() => stop()}>{cancelLabel}</button> : atlasStops ?
-      !!ahead.length && <div className="sk-tool-buttons"><small>Get off early at</small>{ahead.map(i => <button key={i} onClick={() => stop(route.legs[i].to)}>
-        {sites[route.legs[i].to]?.name} · {timestr(route.legs[i].end - now)}</button>)}</div> :
-      !quickStop && <button onClick={() => stop()}>Stop {local ? 'at the next block' : 'at the next place'}</button>)}
+  const transit = !local && isTransit(route.mode), waiting = now < route.depart, begun = waiting ? now : route.depart;
+  const ahead = transit && !waiting ? laterStops(atlas, route, now) : [];
+  return <div className="sk-riding">
+    <div className="sk-riding-bar" style={{ '--go': waiting ? 0 : (now - begun) / Math.max(1, route.arrive - begun) } as React.CSSProperties}><i aria-hidden="true">{modeIcon[route.mode]}</i>
+      <span><small>{waiting ? 'Leaves in ' + timestr(route.depart - now) : stopping ? 'Stopping' : route.name}</small><b>{sites[route.to]?.name}</b></span><em>{timestr(route.arrive - now)}</em></div>
+    {!stopping && !!ahead.length && <div className="sk-ways" role="group" aria-label="Get off early at">{ahead.map(i => <button key={i} aria-label={'Get off at ' + sites[route.legs[i].to]?.name} onClick={() => stop(route.legs[i].to)}><i>{sites[route.legs[i].to]?.name}</i><b>{timestr(route.legs[i].end - now)}</b></button>)}</div>}
+    <div className="sk-dock-row">{!stopping && (waiting || !transit || !!ahead.length) && <button className="sk-go quiet" onClick={() => stop()}><span>{waiting ? 'Cancel trip' : transit ? 'Get off next' : 'Stop'}</span>{seats}</button>}{children}</div>
   </div>;
 }
 function Timetable({ view, now }: { view: PublicView; now: number }) {
@@ -529,7 +535,7 @@ function Timetable({ view, now }: { view: PublicView; now: number }) {
   </details>;
 }
 
-function SeekerBoard({ view, snap, now, act }: { view: PublicView; snap: Snapshot; now: number; act: Act }) {
+function SeekerBoard({ view, snap, now, act, votes }: { view: PublicView; snap: Snapshot; now: number; act: Act; votes: React.ReactNode }) {
   const [selected, select] = useState<number | null>(null);
   const [tool, setTool] = useState('travel');
   const [layer, setLayer] = useState<'atlas' | 'transport' | 'elevation' | 'landmarks'>(view.town ? 'transport' : 'atlas');
@@ -559,29 +565,30 @@ function SeekerBoard({ view, snap, now, act }: { view: PublicView; snap: Snapsho
   const distance = measureFrom !== null && selected !== null ? view.town ? blockDistance(view.town.blocks[measureFrom], view.town.blocks[selected]) :
     hexDistance(view.atlas.cells[measureFrom], view.atlas.cells[selected]) : null;
   const preview = plans[0]?.route ?? null;
-  const best = plans[0];
   const travel = (p: Plan) => { act('vote', { kind: 'travel', mode: p.mode, to: p.to }); select(null); };
   const arriveAt = view.travel?.to ?? view.position;
-  const enterLeave = tool === 'travel' && (view.town || view.atlas.cells[arriveAt]?.eligible);
-  const townVote = view.town ? 'Leave ' + view.town.name : 'Enter ' + view.atlas.cells[arriveAt].name;
+  const town = view.town ? null : view.atlas.cells[arriveAt], canCross = view.town || town?.eligible;
+  // Nothing says to go in where nobody can be hiding, but errands still can.
+  const pointless = !!town && (view.rejectedTowns.includes(town.id) || !!view.ruledOut?.includes(town.id) || town.id === view.atlas.start);
+  const later = waiting || !!view.townCheck || !!view.travel;
   const queueTravel = (p: Plan) => waiting || !!view.errand || !view.availableModes.includes(p.mode) || !!view.travel && (!redirect || p.mode !== 'walk');
-  const travelLabel = (p: Plan) => queueTravel(p) ? voteTo(view, 'Queue') + ' · ' + p.button : voteTo(view, p.button);
-  const stopLabel = view.travel && !view.stopping && (now < view.travel.depart ? 'Cancel trip' : view.town ? 'Stop at next block' :
-    isTransit(view.travel.mode) ? 'Get off at next stop' : 'Stop at next hex');
+  const travelLabel = (p: Plan) => queueTravel(p) ? 'Next: ' + small(p.button) : p.button;
+  const seats = <Pips view={view} snap={snap} />;
+  const door = canCross && <button className={'sk-go' + (view.town || pointless ? ' quiet' : '')} aria-label={voteTo(view, view.town ? 'Leave ' + view.town.name : 'Enter ' + town!.name)} onClick={() => act('vote', { kind: view.town ? 'leave' : 'enter' })}>
+    <span>{view.town ? later ? 'Next: leave town' : 'Leave town' : later ? 'Next: enter town' : 'Enter town'}</span>{seats}</button>;
+  const measuring = tool === 'measure' || tool === 'line';
+  const spot = (id: number | null, k: number) => <span className={'sk-socket' + (id === null ? '' : ' full')}>{id === null ? k : sites[id].name}</span>;
+  const pickTool = (next: string) => { setTool(tool === next ? 'travel' : next); setMeasureFrom(null); select(null); };
+  const services = site && !view.town ? view.atlas.cells[site.id] : null;
   return <section className="sk-panel sk-phone-board">
-    <div className="sk-map-context"><small>Search party</small><h2>{sites[view.position]?.name}</h2></div>
     <div className="sk-map-tools-row">
-      <button className="sk-cross-tool" aria-pressed={tool === 'brush'} onClick={() => {
-        setTool(tool === 'brush' ? 'travel' : 'brush'); setMeasureFrom(null); select(null);
-      }}><span aria-hidden="true">×</span> {tool === 'brush' ? 'Done crossing off' : 'Cross off'}</button>
-      {!waiting && <button className="sk-map-mode" aria-pressed={tool === 'measure'} onClick={() => {
-        setTool(tool === 'measure' ? 'travel' : 'measure'); setMeasureFrom(null); select(null);
-      }}>Measure</button>}
+      <button className="sk-cross-tool" aria-pressed={tool === 'brush'} onClick={() => pickTool('brush')}><span aria-hidden="true">×</span> {tool === 'brush' ? 'Done' : 'Cross off'}</button>
+      <button className="sk-map-mode" aria-pressed={tool === 'measure'} onClick={() => pickTool('measure')}>Measure</button>
       <button className="sk-map-mode" aria-pressed={layer === 'landmarks'} onClick={() => {
         setLayer(layer === 'landmarks' ? view.town ? 'transport' : 'atlas' : 'landmarks');
       }}>Landmarks</button>
       <details className="sk-map-tools">
-      <summary aria-label="More map tools">More</summary>
+      <summary aria-label="More map tools">⋯</summary>
       <div className="sk-tool-panel">
       <div className="sk-toolbar">
       {!waiting && <label>Action<select aria-label="Map action" value={tool === 'brush' || tool === 'measure' ? 'travel' : tool} onChange={e => { setTool(e.target.value); setMeasureFrom(null); }}>
@@ -601,62 +608,43 @@ function SeekerBoard({ view, snap, now, act }: { view: PublicView; snap: Snapsho
       })}
     </select></label>}
     {(layer === 'transport' || layer === 'atlas') && (view.town ? <StreetKey /> : <AtlasKey />)}
+    {!view.town && !waiting && <Timetable view={view} now={now} />}
     </div>
     </details>
-    {tool !== 'travel' && tool !== 'brush' && <button className="sk-map-mode" onClick={() => { setTool('travel'); setMeasureFrom(null); }}>Back to travel</button>}
     </div>
-    {tool === 'brush' && <div className="sk-cross-palette">
-      {!easy && <div className="sk-tool-buttons" role="group" aria-label="Type of cross">
-        <button className="sk-map-mode" data-exclusion="suspected" aria-pressed={exclusion === 'suspected'} onClick={() => setExclusion('suspected')}>Suspected no</button>
-        <button className="sk-map-mode" data-exclusion="confirmed" aria-pressed={exclusion === 'confirmed'} onClick={() => setExclusion('confirmed')}>Confirmed no</button>
-      </div>}
-      <p className="sk-cross-hint">Tap or drag to cross off places. Start on one of your matching marks to erase it.</p>
-    </div>}
     <div className="sk-seeker-map">
     <LiveMap view={view} snap={snap} near={!view.town} town={view.town} position={view.position} route={view.travel} people={party(snap, view)}
       selected={selected} onSelect={pickSite} notes={view.annotations} ruledOut={view.ruledOut} curse={mapCurse(view)} inspected={view.inspected} layer={layer} landmark={landmark} traffic={{ pace: view.townSpeed, schedule: view.schedule }}
       routePreview={preview} paint={tool === 'brush' ? paint : null}
       measure={(tool === 'measure' || tool === 'line') && measureFrom !== null && selected !== null ? { at: measureFrom, to: selected } : null}
       radius={tool === 'radius' && selected !== null ? { at: selected, count: radius } : null} />
-    {tool === 'travel' && (best || enterLeave || stopLabel) && <div className="sk-map-action">
-      {best ? <button className="sk-primary" aria-label={travelLabel(best)} onClick={() => travel(best)}>
-        {travelLabel(best)} <span>{timestr(best.arrive - now)}</span>
-      </button> : stopLabel ? <button className="sk-map-mode" onClick={() => act('vote', { kind: 'stop' })}>{voteTo(view, stopLabel)}</button> :
-        enterLeave && <button className="sk-primary" aria-label={voteTo(view, townVote)} onClick={() => act('vote', { kind: view.town ? 'leave' : 'enter' })}>
-          {voteTo(view, waiting || view.townCheck || view.travel ? view.town ? 'Queue leaving town' : 'Queue entering town' : view.town ? 'Leave town' : 'Enter town')}
-        </button>}
-    </div>}
+    <div className="sk-here"><i aria-hidden="true">📍</i>{sites[view.position]?.name}</div>
     </div>
-    {!waiting && !view.travel && !site && tool === 'travel' && (view.town || view.townCheck) && <p className="sk-map-hint">Tap a destination to see how to get there.</p>}
-    {(tool === 'measure' || tool === 'line') && (measureFrom === null || measureFrom === selected) && <p className="sk-map-hint">{measureFrom === null ? 'Tap a starting point.' : 'Tap a second point.'}</p>}
-    {view.travel && <Riding atlas={view.atlas} route={view.travel} now={now} sites={sites} stopping={view.stopping} local={!!view.town}
-      quickStop={tool === 'travel'} cancelLabel={voteTo(view, 'Cancel the trip')} stop={at => act('vote', { kind: 'stop', at })} />}
-    {site && <div className="sk-site sk-destination">
-      <header><div><h3>{site.name}</h3><small>{site.region}{!view.town ? ' · ' + BIOME_NAMES[view.atlas.cells[site.id].biome] : ''}{!view.town && layer === 'elevation' ? ' · Elevation ' + site.elevation : ''}</small></div>
-        <button className="sk-clear-site" aria-label="Clear selection" onClick={() => select(null)}>×</button></header>
-      {view.town?.center === site.id && <small>Town center</small>}
-      {view.town && view.fog !== 'names' && <small>{view.town.blocks[site.id].streets.map(street => street.name).join(' · ')}</small>}
-      {tool === 'travel' && view.town && view.inspected.includes(site.id) && <span className="sk-muted">Searched this visit</span>}
-      {tool === 'travel' && (site.id !== arriveAt || redirect) && <TravelOptions plans={plans} now={now} label={travelLabel}
-        act={travel} bestButton={false} />}
-      {tool === 'travel' && view.transportEffect && plans.some(p => p.mode === 'walk') && <small>Walking times are estimates while dice can change the trip.</small>}
-      {(tool === 'measure' || tool === 'line') && <div className="sk-tool-buttons">
-        {measureFrom !== site.id && <button onClick={() => setMeasureFrom(site.id)}>Use as starting point</button>}
-        {distance !== null && distance > 0 && <b>{distance} {view.town ? 'blocks' : 'hexes'}</b>}
-        {tool === 'line' && measureFrom !== null && measureFrom !== site.id && <button onClick={() => act('annotate', { kind: 'line', at: measureFrom, to: site.id })}>{mineAt('line', site.id, measureFrom) ? 'Remove my line' : 'Draw line'}</button>}
-      </div>}
-      {tool === 'pin' && <button onClick={() => act('annotate', { kind: 'pin', at: site.id })}>{mineAt('pin', site.id) ? 'Remove my pin' : 'Add pin'}</button>}
-      {tool === 'radius' && <div className="sk-tool-buttons"><select aria-label="Overlay radius" value={radius} onChange={e => setRadius(Number(e.target.value))}>
-        {[1, 2, 3, 4, 5, 6, 8, 10].map(n => <option key={n} value={n}>{n} {view.town ? 'blocks' : 'hexes'}</option>)}</select>
-        <button onClick={() => act('annotate', { kind: 'radius', at: site.id, radius })}>{mineAt('radius', site.id) ? 'Remove my circle' : 'Keep this circle'}</button></div>}
-      {!view.town && (!!site.services?.length || view.atlas.cells[site.id].counts) && <details className="sk-place-details"><summary>Place details</summary>
-        {!!site.services?.length && <small>{site.services.map(s => s.name).join(' · ')}</small>}
-        {view.atlas.cells[site.id].counts && <small>{Object.entries(view.atlas.cells[site.id].counts!).filter(([kind]) => kind in LANDMARK_NAMES)
-          .map(([kind, n]) => n + ' ' + LANDMARK_NAMES[kind][n === 1 ? 0 : 1]).join(' · ')}</small>}
-      </details>}
-    </div>}
-    {view.town && view.rejectedTowns.includes(view.town.hexId) && <p className="sk-map-hint">Wrong town</p>}
-    {!view.town && !waiting && <Timetable view={view} now={now} />}
+    <div className="sk-dock">
+      {votes}
+      {tool === 'brush' ? !easy && <div className="sk-cross-palette" role="group" aria-label="Type of cross">
+        <button data-exclusion="suspected" aria-pressed={exclusion === 'suspected'} onClick={() => setExclusion('suspected')}><i aria-hidden="true">✕</i> Suspected no</button>
+        <button data-exclusion="confirmed" aria-pressed={exclusion === 'confirmed'} onClick={() => setExclusion('confirmed')}><i aria-hidden="true">✕</i> Confirmed no</button>
+      </div> : measuring ? <div className="sk-measure">{spot(measureFrom, 1)}<i aria-hidden="true">→</i>{spot(selected === measureFrom ? null : selected, 2)}<b>{distance ? distance + (view.town ? ' block' : ' hex') + (distance === 1 ? '' : view.town ? 's' : 'es') : ''}</b>
+        {tool === 'line' && !!distance && <button className="sk-go" onClick={() => act('annotate', { kind: 'line', at: measureFrom, to: selected })}><span>{mineAt('line', selected!, measureFrom!) ? 'Remove my line' : 'Draw line'}</span></button>}
+        {measureFrom !== null && <button className="sk-clear-site" aria-label="Start over" onClick={() => { setMeasureFrom(null); select(null); }}>×</button>}
+      </div> : site && (tool !== 'travel' || site.id !== arriveAt || redirect) ? tool === 'travel' ?
+        <GoTo key={site.id} plans={plans} now={now} name={site.name} onClear={() => select(null)} onGo={travel} label={travelLabel} seats={seats} empty="No way there from here"
+          note={[view.town && view.inspected.includes(site.id) ? 'Searched already' : view.town?.center === site.id ? 'Town center' : '', view.town ? view.fog !== 'names' && view.town.blocks[site.id].streets.map(street => street.name).join(', ') : BIOME_NAMES[view.atlas.cells[site.id].biome],
+            layer === 'elevation' && !view.town && 'Elevation ' + site.elevation].filter(Boolean).join(' · ')}>
+          {services && (!!site.services?.length || services.counts) && <details className="sk-place-details"><summary>What’s here</summary>
+            {!!site.services?.length && <small>{site.services.map(s => s.name).join(' · ')}</small>}
+            {services.counts && <small>{Object.entries(services.counts).filter(([kind]) => kind in LANDMARK_NAMES).map(([kind, n]) => n + ' ' + LANDMARK_NAMES[kind][n === 1 ? 0 : 1]).join(' · ')}</small>}
+          </details>}
+        </GoTo> : <div className="sk-site sk-destination"><header><h3>{site.name}</h3><button className="sk-clear-site" aria-label="Clear selection" onClick={() => select(null)}>×</button></header>
+          {tool === 'pin' ? <button className="sk-go" onClick={() => act('annotate', { kind: 'pin', at: site.id })}><span>{mineAt('pin', site.id) ? 'Remove my pin' : 'Add pin'}</span></button> :
+            <div className="sk-radius"><button aria-label="Smaller" disabled={radius <= 1} onClick={() => setRadius(radius - 1)}>−</button><b>{radius} {view.town ? 'blocks' : 'hexes'}</b><button aria-label="Bigger" disabled={radius >= 12} onClick={() => setRadius(radius + 1)}>+</button>
+              <button className="sk-go" onClick={() => act('annotate', { kind: 'radius', at: site.id, radius })}><span>{mineAt('radius', site.id) ? 'Remove my circle' : 'Keep this circle'}</span></button></div>}
+        </div>
+      : tool !== 'travel' ? <button className="sk-go" disabled><span>Tap a place</span></button> : view.travel ?
+        <Riding atlas={view.atlas} route={view.travel} now={now} sites={sites} stopping={view.stopping} local={!!view.town} seats={seats} stop={at => act('vote', { kind: 'stop', at })}>{door}</Riding>
+        : <div className="sk-dock-row"><button className="sk-go" disabled><span>Where to?</span></button>{door}</div>}
+    </div>
   </section>;
 }
 
@@ -665,25 +653,30 @@ function SecretMap({ view, snap, hidden, now, act }: { view: PublicView; snap: S
   const planning = view.phase === 'planning';
   const redirect = !!walkingLeg(hidden.secretTravel, now);
   const planAt = planning ? view.deadline ?? now : now;
+  // A trip tapped while planning leaves by itself the moment the head start begins.
+  const spots = useMemo(() => hidden.town?.blocks.filter(b => b.hiding).map(b => b.id), [hidden.town?.hexId]);
+  const [booked, book] = useState<Plan | null>(null);
+  const ready = view.phase === 'hiding' && !hidden.secretTravel && !hidden.locked;
+  useEffect(() => { if (booked && ready) { act('hideTravel', { mode: booked.mode, to: booked.to }); book(null); select(null); } }, [ready]);
   const plans = usePlans(view, planAt, beforeSearch(view) && (!hidden.secretTravel || redirect) && !hidden.locked ? selected : null, hidden);
   if (!hidden.town) {
     const here = view.atlas.cells[hidden.hiddenAt];
     const place = selected === null ? null : view.atlas.cells[selected];
     const preview = plans[0]?.route ?? null;
     return <section className="sk-panel sk-phone-board">
-      <div className="sk-map-context"><small>Your location</small><h2>{here.name}</h2></div>
-      <LiveMap view={view} snap={snap} position={hidden.hiddenAt} route={hidden.secretTravel} selected={selected} onSelect={select} reachable={hidden.reachable}
-        traffic={{ pace: view.townSpeed, schedule: view.schedule }} routePreview={preview} people={[{ id: 'private', name: 'You', avatar: '◆', color: '#8f5845' }]} />
-      {planning ? <p className="sk-map-hint">Tap an outlined town to preview routes.</p> :
-        !hidden.secretTravel && !place && <p className="sk-map-hint">Pick an outlined town you can reach before the search begins.</p>}
-      {hidden.secretTravel && <Riding atlas={view.atlas} route={hidden.secretTravel} now={now} sites={view.atlas.cells} cancelLabel="Cancel the trip"
-        stop={at => act('hideStop', at === undefined ? undefined : { at })} />}
-      {!planning && !hidden.secretTravel && here.eligible && here.id !== view.position && <button className="sk-primary sk-hide-here" onClick={() => act('hideLock')}>Hide in {here.name}</button>}
-      {(!hidden.secretTravel || redirect) && place && (place.id !== here.id || redirect) && <div className="sk-site sk-destination"><header><div><h3>{place.name}</h3><small>{place.eligible ? 'Hiding town' : 'Travel waypoint'}</small></div>
-        <button className="sk-clear-site" aria-label="Clear selection" onClick={() => select(null)}>×</button></header>
-        <TravelOptions plans={plans} now={planAt} label={p => p.button} empty="You can’t get there before your head start ends."
-          act={planning ? undefined : p => { act('hideTravel', { mode: p.mode, to: p.to }); select(null); }} /></div>}
-      <Timetable view={view} now={now} />
+      <div className="sk-seeker-map">
+        <LiveMap view={view} snap={snap} position={hidden.hiddenAt} route={hidden.secretTravel} selected={selected} onSelect={id => { select(id); book(null); }} reachable={hidden.secretTravel ? undefined : hidden.reachable} near={2}
+          traffic={{ pace: view.townSpeed, schedule: view.schedule }} routePreview={preview} people={[{ id: 'private', name: 'You', avatar: '◆', color: '#8f5845' }]} />
+        <div className="sk-here"><i aria-hidden="true">📍</i>{here.name}</div>
+      </div>
+      <div className="sk-dock">
+        {(!hidden.secretTravel || redirect) && place && (place.id !== here.id || redirect) ?
+          <GoTo key={place.id} plans={plans} now={planAt} name={place.name} note={place.eligible ? undefined : 'No hiding here'} onClear={() => { select(null); book(null); }} label={p => p.button} empty="Too far for your head start" queued={booked ? planAt - now : null}
+            onGo={p => { if (planning) return book(booked ? null : p); act('hideTravel', { mode: p.mode, to: p.to }); select(null); }} />
+        : hidden.secretTravel ? <Riding atlas={view.atlas} route={hidden.secretTravel} now={now} sites={view.atlas.cells} stop={at => act('hideStop', at === undefined ? undefined : { at })} />
+        : <div className="sk-dock-row">{!planning && here.eligible && here.id !== view.position ? <button className="sk-go sk-hide-here" onClick={() => act('hideLock')}><span>Hide in {here.name}</span></button>
+          : <button className="sk-go" disabled><span>Pick a town to hide in</span></button>}</div>}
+      </div>
     </section>;
   }
   const town = hidden.town;
@@ -695,19 +688,23 @@ function SecretMap({ view, snap, hidden, now, act }: { view: PublicView; snap: S
     (r => r && continueWalk(hidden.localTravel!, now, r))(townRoute(town, leg.to, place.id, leg.end, view.townSpeed * 1.8))) :
     townRoute(town, here.id, place.id, now, view.townSpeed * 1.8) : null;
   return <section className="sk-panel sk-phone-board">
-    <div className="sk-map-context"><small>{town.name} · {hidden.spotFixed ? 'Your hiding spot' : 'Your location'}</small><h2>{here.name}</h2></div>
-    {view.phase === 'hiding' && view.deadline !== null && now < view.deadline && <div className="sk-tool-buttons">
-      <button className="sk-map-mode" onClick={() => act('hideLeave')}>Leave {town.name}</button>
-      <button className="sk-map-mode" onClick={() => act('hideReady')}>I’m ready: start the search</button>
-    </div>}
-    <LiveMap view={view} snap={snap} town={town} position={here.id} route={hidden.localTravel} selected={selected} onSelect={scout ? select : undefined}
-      chosen={hidden.chosen} routePreview={localRoute} layer="transport" people={[{ id: 'private', name: 'You', avatar: '◆', color: '#8f5845' }]} />
-    <Transit route={hidden.localTravel} now={now} />
-    {localRoute && place && <div className="sk-site sk-destination"><header><div><h3>{place.name}</h3><small>{place.hiding ? 'Hiding spot' : 'Walking waypoint'}</small></div>
-      <button className="sk-clear-site" aria-label="Clear selection" onClick={() => select(null)}>×</button></header>
-      <button className="sk-primary" onClick={() => { act('explore', { to: place.id }); select(null); }}>Walk there · {timestr(localRoute.arrive - now)}</button>
-    </div>}
-    {scout && !hidden.localTravel && !localRoute && <p className="sk-map-hint">Pick a block to scout. Your spot is set when the seekers arrive.</p>}
+    <div className="sk-seeker-map">
+      <LiveMap view={view} snap={snap} town={town} position={here.id} route={hidden.localTravel} selected={selected} onSelect={scout ? select : undefined}
+        reachable={scout ? spots : undefined} chosen={hidden.chosen} routePreview={localRoute} layer="transport" people={[{ id: 'private', name: 'You', avatar: '◆', color: '#8f5845' }]} />
+      <div className="sk-here"><i aria-hidden="true">{hidden.spotFixed ? '🤫' : '📍'}</i>{here.name}, {town.name}</div>
+    </div>
+    <div className="sk-dock">
+      {localRoute && place ? <div className="sk-site sk-destination"><header><div><h3>{place.name}</h3>{!place.hiding && <small>No hiding here</small>}</div>
+        <button className="sk-clear-site" aria-label="Clear selection" onClick={() => select(null)}>×</button></header>
+        <button className="sk-go" onClick={() => { act('explore', { to: place.id }); select(null); }}><span>Walk there</span><b>{timestr(localRoute.arrive - now)}</b></button>
+      </div> : hidden.localTravel ? <div className="sk-riding"><div className="sk-riding-bar" style={{ '--go': Math.max(0, (now - hidden.localTravel.depart) / Math.max(1, hidden.localTravel.arrive - hidden.localTravel.depart)) } as React.CSSProperties}><i aria-hidden="true">🚶</i>
+        <span><b>{town.blocks[hidden.localTravel.to].name}</b></span><em>{timestr(hidden.localTravel.arrive - now)}</em></div></div>
+      : scout && <button className="sk-go" disabled><span>Pick a hiding place</span></button>}
+      {view.phase === 'hiding' && view.deadline !== null && now < view.deadline && !hidden.localTravel && !place && <div className="sk-dock-row">
+        <button className="sk-go quiet" onClick={() => act('hideLeave')}><span>Leave town</span></button>
+        <button className="sk-go quiet" aria-label="I’m ready: start the search" onClick={() => act('hideReady')}><span>Stay here, start the search</span></button>
+      </div>}
+    </div>
   </section>;
 }
 
@@ -737,10 +734,10 @@ function Cards({ hidden, act }: { hidden: HiderView; act: Act }) {
         {c.kind !== 'time' && hidden.playable[c.uid] && <small>{hidden.playable[c.uid]}</small>}
       </CardFace>
     {active?.uid === c.uid && !hidden.playable[c.uid] && <div className="sk-site sk-play-card"><b>{active.name}</b>
-      {!!required && <div className="sk-tool-buttons"><small>{active.key === 'copy' ? 'Select a card to copy.' : 'Select ' + required + ' card(s) to pay.'}</small>
+      {!!required && <div className="sk-tool-buttons sk-pay">
         {hidden.hand.filter(c => c.uid !== active.uid && (active.key !== 'copy' || (c.key !== 'copy' && c.key !== 'limit')) && (!curse?.timeCost || (c.kind === 'time' && cardFloor(c) >= curse.timeCost))).map(c =>
-          <button key={c.uid} aria-pressed={pay.includes(c.uid)} onClick={() => setPay(toggle(pay, c.uid))}>{c.name}</button>)}</div>}
-      <button className="sk-primary" disabled={pay.length !== required} onClick={() => act('play', { uid: active.uid, pay })}>Play this card</button>
+          <button key={c.uid} aria-pressed={pay.includes(c.uid)} onClick={() => setPay(pay.includes(c.uid) || pay.length < required ? toggle(pay, c.uid) : [...pay.slice(1), c.uid])}>{c.name}</button>)}</div>}
+      <button className="sk-primary" disabled={pay.length !== required} onClick={() => act('play', { uid: active.uid, pay })}>{pay.length === required ? 'Play this card' : active.key === 'copy' ? 'Pick a card to copy' : 'Pick ' + (required - pay.length) + (pay.length ? ' more' : '') + ' to pay with'}</button>
     </div>}
     </Fragment>)}</div>
   </section>;
@@ -771,7 +768,7 @@ function DrawPopup({ hidden, now, act }: { hidden: HiderView; now: number; act: 
   return <div className="sk-modal" role="dialog" aria-label="Choose cards">
     <div className="sk-modal-box">
       <div className="sk-section-label"><b>{draw.keep === draw.cards.length ? 'New card' + (draw.keep > 1 ? 's' : '') : 'Keep ' + (full ? 'up to ' : '') + draw.keep + ' of ' + draw.cards.length}</b>
-        <span>{timestr(draw.until - now)}</span></div>
+        <span>{hidden.batches > 0 && <i className="sk-more-draws">+{hidden.batches} more</i>}{timestr(draw.until - now)}</span></div>
       <div className={'sk-card-list' + (draw.cards.length > 4 ? ' sk-card-compact' : '')}>{draw.cards.map(card => <CardFace card={card} key={card.uid}>
         <button className="sk-primary" aria-pressed={kept.includes(card.uid)} onClick={() => choose(card.uid)}>{kept.includes(card.uid) ? 'Kept ✓' : 'Keep'}</button>
       </CardFace>)}</div>
@@ -785,7 +782,6 @@ function DrawPopup({ hidden, now, act }: { hidden: HiderView; now: number; act: 
           {!!kept.length && <button onClick={() => act('keep', { keep: [], discard: [] })}>Keep none</button>}
         </div>
       </>}
-      <small className="sk-muted">{hidden.batches > 0 ? hidden.batches + ' more ' + (hidden.batches === 1 ? 'draw' : 'draws') + ' after this. ' : ''}If time runs out, your current choice stands{kept.length ? '' : ' (with nothing chosen, the best card is kept' + (full ? ' and your smallest time bonus goes' : '') + ')'}.</small>
     </div>
   </div>;
 }
@@ -813,8 +809,7 @@ function RhymePicker({ offer, answer, act }: { offer: NonNullable<HiderView['rhy
   const [picked, setPicked] = useState(offer.picked);
   const limit = RHYME_WORD_COUNT - 1;
   return <>
-    <small>True rhyme · {offer.word}</small>
-    <small>Choose {limit} decoys · {picked.length} of {limit} chosen</small>
+    <span className="sk-truth">{offer.word}</span>
     <div className="sk-tool-buttons" role="group" aria-label="Rhyme decoys">
       {offer.decoys.map(word => {
         const selected = picked.includes(word);
@@ -826,23 +821,24 @@ function RhymePicker({ offer, answer, act }: { offer: NonNullable<HiderView['rhy
       })}
     </div>
     <button className="sk-primary" disabled={picked.length !== limit}
-      onClick={() => act('sendAnswer', { choice: answer, rhyme: picked })}>Send rhyme clue</button>
+      onClick={() => act('sendAnswer', { choice: answer, rhyme: picked })}>{picked.length === limit ? 'Send rhyme clue' : 'Pick ' + (limit - picked.length) + (picked.length ? ' more ' : ' ') + (limit - picked.length === 1 ? 'decoy' : 'decoys')}</button>
   </>;
 }
 
 function AnswerDesk({ view, hidden, now, act }: { view: PublicView; hidden: HiderView; now: number; act: Act }) {
   // The window is short, so a phone in a pocket should say so.
   useEffect(() => { navigator.vibrate?.([90, 60, 90]); }, [view.pending?.question.id]);
-  const left = Math.max(0, (view.pending?.until ?? now) - now);
+  const left = Math.max(0, (view.pending?.until ?? now) - now), full = useRef(Math.max(1, left));
   const cards = hidden.hand.filter(c => (c.key === 'veto' || c.key === 'reroll') && hidden.playable[c.uid] === null);
   const q = view.pending?.question;
   const photo = q?.rule === 'photo' && hidden.answers![0] === 'Photo sent.' && hidden.town ? q.feature! : null;
   return <div className="sk-site sk-answer" role="group" aria-label="Answer the question">
-    <b>{photo ? 'Frame your photo' : hidden.answers!.length > 1 ? 'These answers are tied. Pick one.' : 'Your answer'} · sent automatically in {timestr(left)}</b>
+    {(photo || hidden.answers!.length > 1) && <b>{photo ? 'Frame your photo' : 'These answers are tied. Pick one.'}</b>}
+    {(photo || hidden.rhyme) && <span className="sk-fuse" style={{ '--go': left / full.current } as React.CSSProperties} aria-hidden="true" />}
     {photo && <PhotoPicker key={q?.id} atlas={view.atlas} town={hidden.town!} kind={photo} anchor={hidden.chosen} onSend={crop => act('sendPhoto', crop)} onChange={crop => act('answerPick', { crop })} />}
     {hidden.rhyme && <RhymePicker key={view.pending?.until} offer={hidden.rhyme} answer={hidden.answers![0]} act={act} />}
     <div className="sk-tool-buttons">
-      {!photo && !hidden.rhyme && hidden.answers!.map(a => <button key={a} className="sk-primary" onClick={() => act('sendAnswer', { choice: a })}>Send: {a}</button>)}
+      {!photo && !hidden.rhyme && hidden.answers!.map((a, k) => <button key={a} className={'sk-go' + (k ? ' quiet' : ' sk-burning')} style={{ '--go': left / full.current } as React.CSSProperties} aria-label={'Send: ' + a} onClick={() => act('sendAnswer', { choice: a })}><span>{a}</span>{!k && <b>{timestr(left)}</b>}</button>)}
       {(['veto', 'reroll'] as const).map(key => {
         const card = cards.find(c => c.key === key);
         return card && <button key={key} onClick={() => act('play', { uid: card.uid, pay: [] })}>{key === 'veto' ? 'Veto' : 'Randomize'}</button>;
@@ -889,7 +885,9 @@ function Board({ snap, view, hidden }: { snap: Snapshot; view: SeektopiaView; hi
   useEffect(() => { setTab('map'); setError(''); }, [view.round, !!hidden]);
   const roleKey = view.round + (hidden ? 'h' : 's');
   const [seenRole, setSeenRole] = useState('');
-  const hasVotes = Object.values(view.proposals).some(list => list.length > 0);
+  // Answers that came in while another panel was open.
+  const [read, setRead] = useState(view.clues.length), unread = tab === 'desk' ? 0 : Math.max(0, view.clues.length - read);
+  useEffect(() => { if (tab === 'desk' || view.clues.length < read) setRead(view.clues.length); }, [tab, view.clues.length]);
   const chooseTab = (next: Tab) => {
     if (next !== tab) { setTab(next); window.scrollTo({ top: 0 }); }
   };
@@ -897,16 +895,17 @@ function Board({ snap, view, hidden }: { snap: Snapshot; view: SeektopiaView; hi
     setError('');
     void getNet().act(type, data).catch((e: Error) => setError(e.message));
   };
-  return <div className="sk sk-phone">
+  const votes = hidden ? null : <VoteBar view={view} snap={snap} now={now} act={act} all={tab === 'desk'} />;
+  return <div className={'sk sk-phone' + (hidden ? ' sk-is-hider' : '') + (tab === 'map' && !view.result ? ' sk-on-map' : '')}>
     <header className="sk-phone-head">
-      <div><div className="sk-kicker">Round {view.round} of {view.rounds}<span>{hidden ? 'Hider' : view.party !== undefined ? PARTY_NAME[view.party] : 'Seeker'}</span></div><h1>{phaseTitle[view.phase]}</h1></div>
-      <div className="sk-time-block"><small>{view.deadline !== null || view.cap !== null ? 'Time left' : 'Round time'}</small><Clock view={view} now={now} /><ExtraTime snap={snap} view={view} /></div>
+      <div><h1>{phaseTitle[view.phase]}</h1><div className="sk-kicker">{hidden ? 'Hider' : view.party !== undefined ? PARTY_NAME[view.party] : 'Seeker'}{view.rounds > 1 && <span>Round {view.round} of {view.rounds}</span>}</div></div>
+      <div className="sk-time-block"><ExtraTime snap={snap} view={view} /><Clock view={view} now={now} /></div>
     </header>
     {error && <div className="sk-error" role="alert">{error}</div>}
-    {!view.result && <QuestionToasts view={view} skipAsked={!!hidden} />}
+    {!view.result && !hidden && tab !== 'desk' && <QuestionToasts view={view} onOpen={() => chooseTab('desk')} />}
     {view.phase === 'planning' && now < (view.deadline ?? now) && seenRole !== roleKey && <RoleSplash view={view} snap={snap} hider={!!hidden} now={now} onClose={() => setSeenRole(roleKey)} />}
     {view.result ? <Scores view={view} snap={snap} /> : <>
-      <Curse view={view} now={now} act={hidden ? undefined : act} />
+      <Curse view={view} snap={snap} now={now} act={hidden ? undefined : act} />
       {hidden?.curseWalk && <div className="sk-alert">{hidden.curseWalk.name} · Rolled {hidden.curseWalk.steps}. Your curse walk finishes in {timestr(hidden.curseWalk.done - now)}.</div>}
       {hidden?.answers && <AnswerPopup view={view} hidden={hidden} now={now} act={act} />}
       {hidden?.draw && <div hidden={!!hidden.answers}><DrawPopup hidden={hidden} now={now} act={act} /></div>}
@@ -916,18 +915,18 @@ function Board({ snap, view, hidden }: { snap: Snapshot; view: SeektopiaView; hi
         <button aria-pressed={tab === 'map'} onClick={() => chooseTab('map')}>{hidden ? 'Private map' : 'Map'}</button>
         <button aria-pressed={tab === 'questions'} onClick={() => chooseTab('questions')}>Questions</button>
         {hidden ? <button aria-pressed={tab === 'hand'} onClick={() => chooseTab('hand')}>Hand{hidden.hand.length > 0 && <small>{hidden.hand.length}</small>}</button> :
-        <button aria-pressed={tab === 'desk'} onClick={() => chooseTab('desk')}>{solo(view) && !hasVotes ? 'Answers' : 'Clues & votes'}{hasVotes && <i aria-label="Active votes" />}</button>}
+        <button aria-pressed={tab === 'desk'} onClick={() => chooseTab('desk')}>Answers{unread > 0 && <i aria-label={unread + ' new'}>{unread}</i>}</button>}
       </nav>
-      {!hidden && tab !== 'desk' && <QuickVotes view={view} snap={snap} now={now} act={act} />}
       {tab === 'map' && (hidden ? <SecretMap key={hidden.town?.hexId ?? 'region'} view={view} snap={snap} hidden={hidden} now={now} act={act} /> :
-        <SeekerBoard key={view.round + '/' + (view.town?.hexId ?? 'atlas')} view={view} snap={snap} now={now} act={act} />)}
-      {tab === 'questions' && <Questions view={view} now={now} act={!hidden ? act : undefined} />}
+        <SeekerBoard key={view.round + '/' + (view.town?.hexId ?? 'atlas')} view={view} snap={snap} now={now} act={act} votes={votes} />)}
+      {tab === 'questions' && <Questions view={view} snap={snap} now={now} act={!hidden ? act : undefined} />}
       {tab === 'questions' && hidden && view.clues.length > 0 && <section className="sk-panel"><div className="sk-section-label"><b>Answers given</b></div><History view={view} /></section>}
       {tab === 'desk' && !hidden && (
-        <section className="sk-panel sk-desk">{hasVotes && <Votes view={view} snap={snap} now={now} act={act} compact />}
-          <QuestionStatus view={view} now={now} act={act} />
-          <h2>Answers</h2><History view={view} /></section>)}
+        <section className="sk-panel sk-desk">
+          <QuestionStatus view={view} now={now} act={act} snap={snap} />
+          <History view={view} /></section>)}
       {tab === 'hand' && hidden && <Cards hidden={hidden} act={act} />}
+      {tab !== 'map' && votes && <div className="sk-dock">{votes}</div>}
     </>}
   </div>;
 }

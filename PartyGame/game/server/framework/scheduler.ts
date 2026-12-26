@@ -7,12 +7,15 @@ interface Task {
   handle: NodeJS.Timeout | null;
 }
 
+/** How long a clock that has reached zero still waits for answers on their way from a phone. */
+export const GRACE_MS = 1000;
+
 export class Scheduler {
   private tasks = new Map<number, Task>();
   private seq = 0;
   paused = false;
   /** The single visible phase timer. */
-  phase: { id: number; total: number; label?: string; fixed?: boolean } | null = null;
+  phase: { id: number; total: number; label?: string; fixed?: boolean; /** Part of its time that the clock on screen doesn't show. */ grace: number } | null = null;
 
   constructor(private onError: (e: unknown) => void) {}
 
@@ -42,13 +45,13 @@ export class Scheduler {
     if (this.phase?.id === id) this.phase = null;
   }
 
-  setPhase(ms: number, fn: () => void, label?: string, fixed?: boolean) {
+  setPhase(ms: number, fn: () => void, label?: string, fixed?: boolean, grace = 0) {
     this.clearPhase();
     let id = 0;
-    const cancel = this.after(ms, fn);
+    const cancel = this.after(ms + grace, fn);
     id = this.seq;
     void cancel;
-    this.phase = { id, total: ms, label, fixed };
+    this.phase = { id, total: ms, label, fixed, grace };
   }
 
   clearPhase() {
@@ -89,13 +92,13 @@ export class Scheduler {
     if (!this.phase) return;
     const t = this.tasks.get(this.phase.id);
     if (!t) return;
-    const left = this.paused ? t.remaining : t.due - Date.now();
+    const { grace } = this.phase, left = (this.paused ? t.remaining : t.due - Date.now()) - grace;
     if (ms >= left) return;
     this.phase.total -= left - ms;
-    if (this.paused) t.remaining = ms;
+    if (this.paused) t.remaining = ms + grace;
     else {
       if (t.handle) clearTimeout(t.handle);
-      t.due = Date.now() + ms;
+      t.due = Date.now() + ms + grace;
       this.arm(t);
     }
   }
@@ -125,7 +128,8 @@ export class Scheduler {
     if (!this.phase) return null;
     const t = this.tasks.get(this.phase.id);
     if (!t) return null;
-    return { endsAt: this.paused ? Date.now() + t.remaining : t.due, total: this.phase.total, remaining: this.paused ? t.remaining : null, label: this.phase.label, fixed: this.phase.fixed };
+    const left = Math.max(0, t.remaining - this.phase.grace);
+    return { endsAt: this.paused ? Date.now() + left : t.due - this.phase.grace, total: this.phase.total, remaining: this.paused ? left : null, label: this.phase.label, fixed: this.phase.fixed };
   }
 
   /** Tests only: runs every pending non-phase task now, in due order (repeats for tasks they schedule). */

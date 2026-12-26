@@ -430,7 +430,7 @@ class ProveIt extends Special {
   }
   private run() {
     if (this.h.phase() !== 'proveReady') return;
-    this.h.go('proveGo', this.t.dare!.secs, () => this.settle(), { fixed: true, label: 'Go!' });
+    this.h.go('proveGo', this.t.dare!.secs, () => this.settle(), { fixed: true, label: 'Go!', answers: true });
     this.h.ctx.sfx('start');
     this.h.ctx.narrate('Go!');
   }

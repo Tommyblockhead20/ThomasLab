@@ -188,7 +188,7 @@ test('one right answer from the mob does not end the question for everyone else'
   assert.equal(g.phase, 'question');
   assert.ok(g.closeAt - Date.now() >= 1900, 'at least two more seconds');
   assert.ok(g.closeAt >= g.qStart + g.readMs + g.windowMs, 'and never less than the mob window');
-  assert.equal(g.windowMs, g.q.type === 'choice' ? 3000 : 6000);
+  assert.equal(g.windowMs, g.q.type === 'choice' ? 3000 : 7000);
 });
 
 test('bots never land a closest question exactly', () => {
@@ -288,4 +288,52 @@ test('higher or lower: the longest right run wins, speed breaks a tie, and an un
   assert.equal(g.outcome.kind, 'survived', 'the same score goes to the king');
   assert.deepEqual(g.results.find((r: any) => r.id === 'a').miss, '2 of 3');
   assert.match(JSON.stringify(g.screenView().question.run), /T40/);
+});
+
+// ---------- wrong guesses from the mob ----------
+/** One multiple-choice question, answered in the order given: [who, option, when it goes off, when it was tapped]. */
+function mobPlay(...answers: [string, number, number, number?][]) {
+  const g = stubGame();
+  g.ctx.activeIds = g.ctx.ids = () => ['k', 'a', 'b', 'c', 'd'];
+  for (const id of ['c', 'd']) g.stats.set(id, { best: 0, dethrones: 0, donWins: 0 });
+  g.draw = () => choiceQ;
+  g.ask('easy');
+  const read = g.readMs;
+  for (const [id, value, ms, tap] of answers) g.action(id, 'answer', { seq: g.qSeq, ms: read + ms, tap: tap === undefined ? undefined : read + tap, value });
+  if (g.phase === 'question') g.advance();
+  return { g, read, of: (id: string) => g.results.find((r: any) => r.id === id) };
+}
+test('a wrong guess costs a little, even when nobody gets it; the king and closest questions cost nothing', () => {
+  const { g, of } = mobPlay(['k', 1, 500], ['a', 0, 900], ['b', 1, 3000]);
+  assert.equal(of('a').points, -50);
+  assert.equal(g.ctx.scores.get('a'), -50);
+  const none = mobPlay(['k', 0, 500], ['a', 0, 900]);
+  assert.equal(none.g.outcome.kind, 'redraw');
+  assert.deepEqual([none.g.ctx.scores.get('a'), none.g.ctx.scores.get('k')], [-50, 0]);
+});
+test('answers locked in under the ice go off at the thaw in the order they were tapped, and can still take the crown', () => {
+  // a freezes everyone at 1000; c taps before b, though b's answer arrives first.
+  const { g, read, of } = mobPlay(['a', 0, 1000], ['b', 1, 2650, 1800], ['c', 1, 2620, 1300]);
+  assert.equal(g.outcome.by, 'c');
+  assert.ok(of('c').ms < of('b').ms && of('c').ms >= read + 2600);
+  // Tapped before the phone had heard about the ice: held back just the same.
+  assert.equal(mobPlay(['a', 0, 1000], ['b', 1, 1200], ['k', 1, 2000]).g.outcome.kind, 'survived');
+  assert.match(mobPlay(['a', 0, 1000], ['b', 1, 1200], ['k', 1, 2000]).g.outcome.note, /b was about to take the crown, but a’s wrong guess/);
+  assert.equal(mobPlay(['a', 0, 1000], ['b', 1, 1200], ['k', 1, 3500]).g.outcome.by, 'b');
+});
+test('ice only catches people who had not locked in yet', () => {
+  // c and b both locked in under a's ice. c was first but wrong, which freezes d, not b.
+  const { read, of, g } = mobPlay(['a', 0, 1000], ['c', 2, 2620, 1300], ['b', 1, 2650, 1800], ['d', 1, 2700]);
+  assert.equal(g.outcome.by, 'b');
+  assert.ok(of('b').ms < read + 2700 && of('d').ms > read + 4000);
+});
+test('an answer can arrive a moment after the clock ran out', () => {
+  const g = stubGame(), waits: number[] = [];
+  g.ctx.after = (ms: number) => (waits.push(ms), () => {});
+  g.draw = () => choiceQ;
+  g.ask('easy');
+  g.qStart -= g.readMs + 10000;
+  g.action('a', 'answer', { seq: g.qSeq, ms: g.readMs + 10000, value: 1 });
+  assert.ok(waits.at(-1)! >= 2900, 'two seconds of last call and one of grace');
+  g.action('b', 'answer', { seq: g.qSeq, ms: g.readMs + g.openMs + 1900, value: 1 });
 });

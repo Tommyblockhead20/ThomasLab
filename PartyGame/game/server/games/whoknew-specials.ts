@@ -41,7 +41,7 @@ export interface Host {
   people(): Person[];
   now(): number;
   phase(): string;
-  go(phase: string, seconds: number, next: () => void, opts?: { fixed?: boolean; label?: string }): void;
+  go(phase: string, seconds: number, next: () => void, opts?: { fixed?: boolean; label?: string; answers?: boolean }): void;
   /** Has everyone still playing done it? `not`: people it doesn't apply to. */
   allIn(done: { has(id: string): boolean }, not?: string[]): boolean;
   pay(id: string, points: number): void;

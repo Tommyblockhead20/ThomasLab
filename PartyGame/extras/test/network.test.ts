@@ -5,6 +5,7 @@ import { io, type Socket } from 'socket.io-client';
 import { createPartyServer } from '../../game/server/app';
 import { GAMES } from '../../game/shared/games';
 import { Rng } from '../../game/shared/rng';
+import { Scheduler } from '../../game/server/framework/scheduler';
 import type { Snapshot } from '../../game/shared/types';
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -138,4 +139,22 @@ test('a game that throws is pushed on, or stopped with its scores, instead of ha
   } finally {
     console.error = quiet;
   }
+});
+
+test('a clock at zero still waits a moment for answers, and says zero while it does', async () => {
+  const s = new Scheduler((e) => { throw e; });
+  let done = 0;
+  s.setPhase(40, () => done++, undefined, false, 80);
+  await new Promise((r) => setTimeout(r, 70));
+  assert.equal(done, 0);
+  assert.ok(s.phaseView()!.endsAt <= Date.now());
+  s.pause();
+  assert.equal(s.phaseView()!.remaining, 0);
+  s.resume();
+  await new Promise((r) => setTimeout(r, 90));
+  assert.equal(done, 1);
+  s.setPhase(5000, () => done++, undefined, false, 50);
+  s.retimePhase(20);
+  assert.ok(Math.abs(s.phaseView()!.endsAt - Date.now() - 20) < 15);
+  s.clearAll();
 });

@@ -49,7 +49,7 @@ interface Props {
   /** Paintbrush: while set, dragging calls this with each place under the pointer instead of panning. */
   paint?: ((id: number, first: boolean) => void) | null;
   /** Open zoomed in on the position instead of on the whole map. */
-  near?: boolean;
+  near?: boolean | number;
   /** Host screen: follow the search party at this zoom on the regional map until someone zooms by hand. */
   follow?: number;
   layer?: 'atlas' | 'transport' | 'elevation' | 'landmarks'; landmark?: string;
@@ -65,7 +65,7 @@ interface Props {
 interface View { k: number; cx: number; cy: number }
 const MAX_ZOOM = 6;
 /** Wheel, pinch, drag and button zoom for a map of the given size. A drag that moves more than a few pixels pans and swallows the click. */
-function usePanZoom(width: number, height: number, enabled: boolean) {
+function usePanZoom(width: number, height: number, enabled: boolean, /** Stays in sight when the map gets less room. */ focus: Point | null) {
   const svg = useRef<SVGSVGElement>(null);
   const [view, setView] = useState<View>({ k: 1, cx: width / 2, cy: height / 2 });
   useEffect(() => setView({ k: 1, cx: width / 2, cy: height / 2 }), [width, height]);
@@ -97,6 +97,29 @@ function usePanZoom(width: number, height: number, enabled: boolean) {
     el.addEventListener('wheel', wheel, { passive: false });
     return () => el.removeEventListener('wheel', wheel);
   });
+  // A map given more or less room keeps its scale, so nothing jumps when a panel opens under it, and what was tapped stays in sight.
+  const target = useRef(focus);
+  target.current = focus;
+  useEffect(() => {
+    const el = svg.current;
+    if (!el || !enabled) return;
+    let old = 0;
+    const watch = new ResizeObserver(([entry]) => {
+      const { width: w, height: h } = entry.contentRect;
+      if (!w || !h) return;
+      const scale = Math.max(width / w, height / h), was = old;
+      old = scale;
+      if (!was) return;
+      setView(v => {
+        const next = clamp({ ...v, k: v.k * scale / was }), at = target.current;
+        if (!at || Math.abs(scale / was - 1) < .02) return next;
+        const unit = scale / next.k, x = w * unit * .32, y = h * unit * .2;
+        return clamp({ k: next.k, cx: Math.max(at.x - x, Math.min(at.x + x, next.cx)), cy: Math.max(at.y - y, Math.min(at.y + y, next.cy)) });
+      });
+    });
+    watch.observe(el);
+    return () => watch.disconnect();
+  }, [width, height, enabled]);
   const pointers = useRef(new Map<number, { x: number; y: number }>());
   const gesture = useRef<{ view: View; x: number; y: number; spread: number; moved: boolean } | null>(null);
   const swallow = useRef(false);
@@ -137,7 +160,7 @@ function usePanZoom(width: number, height: number, enabled: boolean) {
   const pointAt = (clientX: number, clientY: number) => measure(viewRef.current, clientX, clientY);
   const box = (v: View) => { const c = clamp(v), w = width / c.k, h = height / c.k; return (c.cx - w / 2) + ' ' + (c.cy - h / 2) + ' ' + w + ' ' + h; };
   return { svg, handlers, pointAt, k: view.k, viewBox: box(view), fit: () => setView({ k: 1, cx: width / 2, cy: height / 2 }),
-    zoomIn: () => step(1.5), zoomOut: () => step(1 / 1.5), centre: (cx: number, cy: number) => setView(clamp({ k: Math.max(view.k, 2.5), cx, cy })) };
+    zoomIn: () => step(1.5), zoomOut: () => step(1 / 1.5), centre: (cx: number, cy: number, k = 2.5) => setView(clamp({ k: Math.max(view.k, k), cx, cy })) };
 }
 
 function positionOn(route: Route | null | undefined, now: number, current: number, xy: (id: number) => Point, chart: Cartography | undefined) {
@@ -160,7 +183,7 @@ export function SeekMap({ atlas, town, position, route, now, people, others, sel
   const width = local ? townGrid.left + town.width * townGrid.column + 14 : atlas.width * tileWidth + 46;
   const height = local ? townGrid.top + town.height * townGrid.row + (town.water ? 27 : 12) : atlas.height * 42 + 30;
   const tracking = follow !== undefined;
-  const pan = usePanZoom(width, height, !tracking);
+  const pan = usePanZoom(width, height, !tracking, selected === null || selected === undefined ? null : xy(selected));
   const zoom = pan.k;
   const step = tracking ? follow : zoom;
   useEffect(() => setZoomStep(Math.round(step * 2) / 2), [step]);
@@ -176,7 +199,7 @@ export function SeekMap({ atlas, town, position, route, now, people, others, sel
     return () => resize.disconnect();
   }, [tracking, pan.svg]);
   const point = positionOn(route, now, position, xy, chart);
-  useEffect(() => { if (near) pan.centre(point.x, point.y); }, []);
+  useEffect(() => { if (near) pan.centre(point.x, point.y, near === true ? undefined : near); }, []);
   // The TV's camera glides: out to take in a whole trip while the party waits to leave, in again once it is moving.
   const camera = useRef<{ x: number; y: number; w: number; at: number } | null>(null);
   const trip = tracking && !look && route && !local && now < route.depart + 1.5 ? xy(route.to) : null;
@@ -235,6 +258,8 @@ export function SeekMap({ atlas, town, position, route, now, people, others, sel
     }
     return segs.join('');
   }, [atlas]);
+  // The hider's map goes dark except for the towns there is time to get to.
+  const lit = useMemo(() => reachable && new Set(reachable), [reachable?.join()]);
   const ruled = useMemo(() => new Set(ruledOut), [ruledOut]);
   const walked = new Set(inspected);
   const markAt = (at: number) => ruled.has(at) || walked.has(at) ? 'confirmed' : excluded.get(at);
@@ -263,6 +288,7 @@ export function SeekMap({ atlas, town, position, route, now, people, others, sel
             <rect x="-39" y="-34" width="78" height="67" rx="8" fill={shaded(b.id) ?? (isSelected ? '#fbf4dd' : 'transparent')} fillOpacity={isSelected || shaded(b.id) ? .64 : 1}
               stroke={isSelected ? '#19666a' : target(b.id) ? '#9a4265' : isChosen ? '#b14a39' : 'transparent'} strokeWidth="3" />
             <TownBuildings block={b} />
+            {lit && (lit.has(b.id) ? <rect x="-39" y="-34" width="78" height="67" rx="8" fill="none" stroke="#d69a3a" strokeWidth="2" /> : selected !== b.id && <rect x="-41" y="-36" width="82" height="71" rx="4" fill="#10272d" fillOpacity=".42" />)}
             {showLandmarks && layer === 'landmarks' && (!landmark || b.tags.includes(landmark)) && <text className="sk-map-glyph" y="-13">{landmarkSymbols[landmark || b.kind] ?? '⌂'}</text>}
             {b.hiding && <circle cx="28" cy="-24" r="2.8" fill="#604532" />}
             {mark && <path d="M-15-16 15 12m0-28-30 28" className={'sk-cross-mark sk-cross-' + mark} />}
@@ -281,10 +307,11 @@ export function SeekMap({ atlas, town, position, route, now, people, others, sel
           const water = !isLand(c);
           const outlines = selected === c.id || chosen === c.id || target(c.id);
           if (water && !shaded(c.id)) return null;
+          const dark = !!lit && !lit.has(c.id) && c.id !== position, glow = !!lit?.has(c.id);
           return <g key={c.id} data-site={c.id} data-crossed={markAt(c.id)} transform={'translate(' + p.x + ' ' + p.y + ')'} onClick={onSelect && !water ? () => onSelect(c.id) : undefined} className={onSelect && !water ? 'sk-map-hit' : undefined}>
-            <polygon points={hexPoints} fill={shaded(c.id) ?? (layer === 'elevation' && !water ? elevationColor(c.elevation, heights.lo, heights.hi) : selected === c.id ? '#fcf5dc' : 'transparent')}
-              fillOpacity={shaded(c.id) ? .6 : .68} stroke={outlines ? selected === c.id ? '#19666a' : '#97596a' : '#514e3f'}
-              strokeOpacity={outlines ? 1 : onSelect ? .12 : .045} strokeWidth={outlines ? 3 : .8} />
+            <polygon points={hexPoints} fill={shaded(c.id) ?? (layer === 'elevation' && !water ? elevationColor(c.elevation, heights.lo, heights.hi) : selected === c.id ? '#fcf5dc' : dark ? '#10272d' : 'transparent')}
+              fillOpacity={shaded(c.id) ? .6 : dark && selected !== c.id ? .4 : .68} stroke={outlines ? selected === c.id ? '#19666a' : '#97596a' : glow ? '#ffd98a' : '#514e3f'}
+              strokeOpacity={outlines || glow ? 1 : onSelect ? .12 : .045} strokeWidth={outlines ? 3 : glow ? 2.2 : .8} />
             <title>{c.name + ' · ' + BIOME_NAMES[c.biome] + ' · ' + c.region}</title>
           </g>;
         })}
@@ -312,7 +339,7 @@ export function SeekMap({ atlas, town, position, route, now, people, others, sel
             </g>;
           })}
         </g>
-      </>, [atlas, town, chart, id, width, height, selected, chosen, reachable, layer, landmark, labelScale, names, notes, radius, inspected, curse, onSelect, borders, ruled]);
+      </>, [atlas, town, chart, id, width, height, selected, chosen, reachable, layer, landmark, labelScale, names, notes, radius, inspected, curse, onSelect, borders, ruled, lit]);
   /** Town names go over the passing trains, or a busy junction hides which town it is. */
   const labels = useMemo(() => !town && showNames && <g pointerEvents="none">
     {atlas.cells.map(c => { const p = xy(c.id); return c.settlement && names.has(c.id) && <text key={c.id} transform={'translate(' + p.x + ' ' + p.y + ')' + (labelScale === 1 ? '' : ' scale(' + labelScale + ')')} y={18 * labelScale}

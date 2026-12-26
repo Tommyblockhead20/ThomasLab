@@ -11,7 +11,7 @@ export interface PlaytestContext {
 const trackedActions = new Set([
   'accuse', 'annotate', 'approve', 'bid', 'build', 'cat', 'choice', 'done', 'draw', 'fold', 'goal', 'guess', 'handoff', 'hideLeave',
   'hideLock', 'hideTravel', 'hunt', 'keep', 'match', 'mg', 'mga', 'mgx', 'modify', 'pad:stroke', 'pad:undo', 'pad:clear', 'pick',
-  'place', 'play', 'ready', 'runoff', 'sendAnswer', 'sendPhoto', 'spot', 'trust', 'vote', 'withdraw', 'write',
+  'answer', 'step', 'drawPick', 'place', 'play', 'ready', 'runoff', 'sendAnswer', 'sendPhoto', 'spot', 'trust', 'vote', 'withdraw', 'write',
 ]);
 
 /** One append-only journal per game. Only explicitly selected game metrics go here. */
@@ -38,6 +38,7 @@ export class PlaytestLog implements PlaytestContext {
     this.actions[key] = (this.actions[key] ?? 0) + 1;
   }
   reject() { this.rejected++; }
+  refused(type: string, data: Record<string, unknown>) { this.record('refused', { action: trackedActions.has(type) ? type : 'other', ...data }); }
   botDecision() { this.botDecisions++; }
 
   checkpoint(event: string, data: Record<string, unknown>) {
