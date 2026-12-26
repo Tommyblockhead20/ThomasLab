@@ -2,23 +2,62 @@
 // and rivers, more of them the closer in it is. The land is drawn on a canvas; pins and names sit on top as SVG.
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 
-type Data = typeof import('./geo-data');
 export interface GeoPin { lat: number; lon: number; label?: string; color?: string; /** The right answer: bigger, with a star, and last to land. */ star?: boolean }
-interface Shape { xy: Float32Array; box: [number, number, number, number] }
-interface World { land: { c: number; rings: Shape[] }[]; borders: Shape[]; states: Shape[][]; lakes: Shape[][]; rivers: Shape[][]; data: Data }
-/** Middle of the view in map units (the world is 1 wide), and how many pixels one unit is. */
-interface View { x: number; y: number; s: number }
+/** Every point of a line, six numbers each: where it is on a globe (x, y, z), its longitude, and its Equal Earth width and height. */
+interface Shape { v: Float32Array; /** The middle of it on the globe, and how far round from there it reaches. */ c: Vec; r: number }
+type Vec = [number, number, number];
+interface World { land: { c: number; rings: Shape[] }[]; borders: Shape[]; states: Shape[][]; lakes: Shape[][]; rivers: Shape[] }
+/** The middle of the view, in radians, and how many pixels one radian is there. */
+interface View { lon: number; lat: number; s: number }
 
-const X = (lon: number) => lon / 360;
-/** Mercator, as on every phone map, so shapes look right however close in. */
-const Y = (lat: number) => -Math.log(Math.tan(Math.PI / 4 + (Math.max(-84, Math.min(84, lat)) * Math.PI) / 360)) / (2 * Math.PI);
-const lonAt = (x: number) => ((((x * 360 + 180) % 360) + 360) % 360) - 180;
-const latAt = (y: number) => (Math.atan(Math.sinh(-y * 2 * Math.PI)) * 180) / Math.PI;
+// NEVER Mercator (owner's rule). Every size is true: Equal Earth for the whole world, turned so the view is in the middle, and
+// Lambert's azimuthal equal-area closer in, which is what an atlas would use for one country. In between, one eases into the other.
+const RAD = Math.PI / 180, HALF_WIDE = 2.7066, turn = (a: number) => a - 2 * Math.PI * Math.round(a / (2 * Math.PI));
+/** Equal Earth (Savric, Patterson, Jenny 2018): how wide one radian of longitude is at this latitude, and how high up it goes. */
+function equalEarth(lat: number): [number, number] {
+  const t = Math.asin((Math.sqrt(3) / 2) * Math.sin(lat)), t2 = t * t, t6 = t2 * t2 * t2;
+  return [(2 * Math.sqrt(3) * Math.cos(t)) / (3 * (1.340264 - 0.243318 * t2 + t6 * (0.006251 + 0.034164 * t2))), t * (1.340264 - 0.081106 * t2 + t6 * (0.000893 + 0.003796 * t2))];
+}
+const vec = (lat: number, lon: number): Vec => [Math.cos(lat) * Math.cos(lon), Math.cos(lat) * Math.sin(lon), Math.sin(lat)];
 /** Nobody lives or pins beyond these. */
-const TOP = Y(80), BOTTOM = Y(-57);
+const TOP = 80 * RAD, BOTTOM = -57 * RAD, HIGH = equalEarth(TOP)[1], LOW = equalEarth(BOTTOM)[1];
+
+/** Turns a view into a function that places a point, in pixels from its middle. */
+function lens(v: View, w: number, h: number) {
+  const [sf, cf, sl, cl] = [Math.sin(v.lat), Math.cos(v.lat), Math.sin(v.lon), Math.cos(v.lon)], y0 = equalEarth(v.lat)[1], corner = Math.hypot(w, h) / 2 / v.s;
+  /** 1 when close in, 0 for the whole world. */
+  const near = Math.max(0, Math.min(1, (1.35 - corner) / 0.55));
+  const place = (x: number, y: number, z: number, lon: number, a: number, e: number, out: [number, number]) => {
+    let px = 0, py = 0;
+    if (near < 1) { px = a * (lon - v.lon); py = y0 - e; }
+    if (near > 0) {
+      const k = Math.sqrt(2 / Math.max(1e-4, 1 + cf * (cl * x + sl * y) + sf * z)), qx = k * (cl * y - sl * x), qy = -k * (cf * z - sf * (cl * x + sl * y));
+      px += (qx - px) * near; py += (qy - py) * near;
+    }
+    out[0] = px * v.s; out[1] = py * v.s;
+  };
+  const at = (lat: number, lon: number): [number, number] => {
+    const [x, y, z] = vec(lat, lon), [a, e] = equalEarth(lat), out: [number, number] = [0, 0];
+    place(x, y, z, v.lon + turn(lon - v.lon), a, e, out);
+    return out;
+  };
+  /** Which place is this many pixels from the middle? Homes in on it. */
+  const find = (px: number, py: number): { lat: number; lon: number } => {
+    let lat = Math.max(-1.5, Math.min(1.5, v.lat - py / v.s)), lon = v.lon + px / v.s / Math.max(0.2, Math.cos(lat));
+    for (let i = 0; i < 14; i++) {
+      const [x, y] = at(lat, lon), d = 1e-4, [xa, ya] = at(lat + d, lon), [xo, yo] = at(lat, lon + d), ex = px - x, ey = py - y;
+      if (Math.hypot(ex, ey) < 0.05) break;
+      const A = (xo - x) / d, B = (xa - x) / d, C = (yo - y) / d, D = (ya - y) / d, det = A * D - B * C || 1e-9, cap = (n: number) => Math.max(-0.5, Math.min(0.5, n));
+      lon += cap((ex * D - B * ey) / det);
+      lat = Math.max(-1.5, Math.min(1.5, lat + cap((A * ey - C * ex) / det)));
+    }
+    return { lat, lon: turn(lon) };
+  };
+  return { near, corner, place, at, find, c: vec(v.lat, v.lon), /** How far round the globe can be seen. */ seen: near === 1 ? 2 * Math.asin(Math.min(1, corner / 2)) * 1.1 : near > 0 ? 2.2 : Math.PI };
+}
 
 function decode(line: string): Shape {
-  const out: number[] = [], box: Shape['box'] = [9, 9, -9, -9];
+  const out: number[] = [], sum: Vec = [0, 0, 0];
   let i = 0, lon = 0, lat = 0;
   const next = () => {
     let v = 0, shift = 0, b;
@@ -27,17 +66,20 @@ function decode(line: string): Shape {
   };
   while (i < line.length) {
     lon += next(); lat += next();
-    const x = X(lon / 100), y = Y(lat / 100);
-    out.push(x, y);
-    box[0] = Math.min(box[0], x); box[1] = Math.min(box[1], y); box[2] = Math.max(box[2], x); box[3] = Math.max(box[3], y);
+    const la = (lat / 100) * RAD, lo = (lon / 100) * RAD, p = vec(la, lo), [a, e] = equalEarth(la);
+    out.push(...p, lo, a, e);
+    for (const k of [0, 1, 2]) sum[k] += p[k];
   }
-  return { xy: Float32Array.from(out), box };
+  const n = Math.hypot(...sum) || 1, c = sum.map((x) => x / n) as Vec;
+  let low = 1;
+  for (let k = 0; k < out.length; k += 6) low = Math.min(low, out[k] * c[0] + out[k + 1] * c[1] + out[k + 2] * c[2]);
+  return { v: Float32Array.from(out), c, r: Math.acos(Math.max(-1, Math.min(1, low))) };
 }
 let world: World | null = null, asked: Promise<World> | null = null;
 /** Fetched once, as soon as a game that has maps loads, so it is there before the first map is. */
 export const loadWorld = () => (asked ??= import('./geo-data').then((d) => (world = {
   land: d.LAND.map(([c, rings]) => ({ c, rings: rings.map(decode) })), borders: d.BORDERS.map(decode), states: d.STATES.map((l) => l.map(decode)),
-  lakes: d.LAKES.map((l) => l.map(decode)), rivers: d.RIVERS.map((l) => l.map(decode)), data: d,
+  lakes: d.LAKES.map((l) => l.map(decode)), rivers: d.RIVERS.map(decode),
 }), (e) => { asked = null; throw e; }));
 function useWorld() {
   const [w, set] = useState(world);
@@ -51,84 +93,115 @@ function useWorld() {
   return w;
 }
 
-const LAND = ['#b5dc9a', '#f3dd98', '#f3bfa3', '#c3cff0', '#dcc2ea'], SEA = '#4a9acb', INK = '#3f5f49';
+const LAND = ['#b5dc9a', '#f3dd98', '#f3bfa3', '#c3cff0', '#dcc2ea'], SEA = '#4a9acb', SPACE = '#2f6f9b', INK = '#3f5f49';
+/** How many degrees across the view is. */
+const across = (w: number, v: View) => (w / v.s < 3.4 ? (4 * Math.asin(w / v.s / 4)) / RAD : 360);
 
 function draw(ctx: CanvasRenderingContext2D, world: World, w: number, h: number, v: View, dot: number) {
-  const x0 = v.x - w / 2 / v.s, x1 = v.x + w / 2 / v.s, y0 = v.y - h / 2 / v.s, y1 = v.y + h / 2 / v.s, wide = (360 * w) / v.s;
-  ctx.fillStyle = SEA;
+  const L = lens(v, w, h), wide = across(w, v), out: [number, number] = [0, 0], flat = L.near === 0;
+  ctx.fillStyle = flat ? SPACE : SEA;
   ctx.fillRect(0, 0, w, h);
   ctx.lineJoin = ctx.lineCap = 'round';
-  // A world to each side, for views across the Pacific.
-  for (const k of [-1, 0, 1]) {
-    if (k + 0.5 < x0 || k - 0.5 > x1) continue;
-    const seen = ({ box: b }: Shape) => b[2] + k > x0 && b[0] + k < x1 && b[3] > y0 && b[1] < y1;
-    const trace = ({ xy }: Shape, close: boolean) => {
+  ctx.save();
+  if (flat) {
+    // The whole world has an edge: half way round from the middle.
+    ctx.beginPath();
+    for (const side of [-1, 1]) for (let i = 0; i <= 60; i++) {
+      const [a, e] = equalEarth(side * (-90 + i * 3) * RAD);
+      ctx.lineTo(w / 2 - side * a * Math.PI * v.s, h / 2 + (equalEarth(v.lat)[1] - e) * v.s);
+    }
+    ctx.closePath();
+    ctx.fillStyle = SEA;
+    ctx.fill();
+    ctx.clip();
+  }
+  const seen = (s: Shape) => L.seen + s.r >= Math.PI || s.c[0] * L.c[0] + s.c[1] * L.c[1] + s.c[2] * L.c[2] > Math.cos(L.seen + s.r);
+  const trace = ({ v: p, c }: Shape, close: boolean) => {
+    const mid = Math.atan2(c[1], c[0]), shift = v.lon + turn(mid - v.lon) - mid;
+    // Something lying across the edge of the world is drawn at both ends, and the edge cuts it.
+    for (const more of flat ? [0, 2 * Math.PI, -2 * Math.PI] : [0]) {
       let px = 1e9, py = 1e9;
-      for (let i = 0, n = xy.length; i < n; i += 2) {
-        const x = (xy[i] + k - v.x) * v.s + w / 2, y = (xy[i + 1] - v.y) * v.s + h / 2;
+      for (let i = 0, n = p.length; i < n; i += 6) {
+        L.place(p[i], p[i + 1], p[i + 2], p[i + 3] + shift + more, p[i + 4], p[i + 5], out);
+        const x = out[0] + w / 2, y = out[1] + h / 2;
+        if (i === 0 && more && (x < -w || x > 2 * w)) break;
         // Points closer together than this can't be told apart.
-        if (i && i < n - 2 && Math.abs(x - px) < 0.7 && Math.abs(y - py) < 0.7) continue;
+        if (i && i < n - 6 && Math.abs(x - px) < 1 && Math.abs(y - py) < 1) continue;
         i ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
         px = x; py = y;
       }
       if (close) ctx.closePath();
-    };
-    const line = (list: Shape[], color: string, width: number, dash: number[] = []) => {
-      ctx.beginPath();
-      for (const s of list) if (seen(s)) trace(s, false);
-      ctx.strokeStyle = color; ctx.lineWidth = width * dot; ctx.setLineDash(dash.map((d) => d * dot)); ctx.stroke(); ctx.setLineDash([]);
-    };
-    ctx.strokeStyle = INK;
-    ctx.lineWidth = (wide > 120 ? 0.8 : 1.4) * dot;
-    for (const { c, rings } of world.land) {
-      ctx.beginPath();
-      let any = false;
-      for (const r of rings) if (seen(r) && (r.box[2] - r.box[0]) * v.s + (r.box[3] - r.box[1]) * v.s > 1.5) { trace(r, true); any = true; }
-      if (!any) continue;
-      ctx.fillStyle = LAND[c];
-      ctx.fill('evenodd');
-      ctx.stroke();
     }
-    if (wide < 80) line(world.rivers[0], SEA, wide < 30 ? 2 : 1.2);
-    if (wide < 26) line(world.rivers[1], SEA, 1.2);
-    for (const [t, from] of [[0, 200], [1, 90], [2, 34]]) if (wide < from) line(world.states[t], INK, wide < 60 ? 1.5 : 0.9, wide < 60 ? [6, 4] : []);
-    line(world.borders, '#26402f', wide > 120 ? 1 : 2.4);
-    // Last, so borders and state lines stop at the shore of a lake.
-    ctx.fillStyle = SEA; ctx.strokeStyle = INK; ctx.lineWidth = 1 * dot;
+  };
+  const line = (list: Shape[], color: string, width: number, dash: number[] = []) => {
     ctx.beginPath();
-    for (const l of world.lakes) if (seen(l[0]) && (l[0].box[2] - l[0].box[0]) * v.s > 5) for (const r of l) trace(r, true);
+    for (const s of list) if (seen(s)) trace(s, false);
+    ctx.strokeStyle = color; ctx.lineWidth = width * dot; ctx.setLineDash(dash.map((d) => d * dot)); ctx.stroke(); ctx.setLineDash([]);
+  };
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = (wide > 120 ? 0.8 : 1.4) * dot;
+  for (const { c, rings } of world.land) {
+    ctx.beginPath();
+    let any = false;
+    for (const r of rings) if (r.r * v.s > 1 && seen(r)) { trace(r, true); any = true; }
+    if (!any) continue;
+    ctx.fillStyle = LAND[c];
     ctx.fill('evenodd');
-    if (wide < 120) ctx.stroke();
+    ctx.stroke();
   }
+  if (wide < 70) line(world.rivers, SEA, wide < 30 ? 1.8 : 1.1);
+  for (const [t, from] of [[0, 200], [1, 90]]) if (wide < from) line(world.states[t], INK, wide < 60 ? 1.5 : 0.9, wide < 60 ? [6, 4] : []);
+  line(world.borders, '#26402f', wide > 120 ? 1 : 2.4);
+  // Last, so borders and state lines stop at the shore of a lake.
+  ctx.fillStyle = SEA; ctx.strokeStyle = INK; ctx.lineWidth = 1 * dot;
+  ctx.beginPath();
+  for (const l of world.lakes) if (l[0].r * v.s > 3 && seen(l[0])) for (const r of l) trace(r, true);
+  ctx.fill('evenodd');
+  if (wide < 120) ctx.stroke();
+  ctx.restore();
 }
 
 type Rect = [number, number, number, number];
 const clash = (a: Rect, b: Rect) => Math.max(0, Math.min(a[2], b[2]) - Math.max(a[0], b[0])) * Math.max(0, Math.min(a[3], b[3]) - Math.max(a[1], b[1]));
 
-/** The view that shows all of these, never closer in than `least` degrees across. */
-function around(pins: { lat: number; lon: number }[], w: number, h: number, least: number): View {
-  const whole = Math.max(w, 1);
-  if (!pins.length) return { x: 0, y: (TOP + BOTTOM) / 2, s: whole };
+/** The whole world, less a strip of empty Pacific at each end. */
+const least = (w: number) => (w * 1.12) / (2 * HALF_WIDE);
+/** The view that shows all of these, never closer in than `closest` degrees across. */
+function around(pins: { lat: number; lon: number }[], w: number, h: number, closest: number): View {
+  const whole = least(Math.max(w, 1));
+  if (!pins.length) return hold({ lon: 0, lat: 0, s: whole }, w, h);
   // Across the Pacific when that is the shorter way round.
-  const xs = pins.map((p) => X(p.lon)).sort((a, b) => a - b);
-  let cut = 0, gap = xs[0] + 1 - xs[xs.length - 1];
+  const xs = pins.map((p) => p.lon * RAD).sort((a, b) => a - b);
+  let cut = 0, gap = xs[0] + 2 * Math.PI - xs[xs.length - 1];
   for (let i = 1; i < xs.length; i++) if (xs[i] - xs[i - 1] > gap) { gap = xs[i] - xs[i - 1]; cut = i; }
-  const left = xs[cut], right = left + 1 - gap, ys = pins.map((p) => Y(p.lat)), top = Math.min(...ys), low = Math.max(...ys);
-  const s = Math.max(whole, Math.min((w * 0.68) / Math.max(1e-6, right - left), (h * 0.6) / Math.max(1e-6, low - top), w / (least / 360)));
-  // A little low in the frame: the names stand on top of the pins.
-  return hold({ x: (left + right) / 2, y: (top + low) / 2 - (h * 0.03) / s, s }, h);
+  const ys = pins.map((p) => p.lat * RAD), most = w / (4 * Math.sin((closest * RAD) / 4));
+  let v: View = { lon: turn(xs[cut] + (2 * Math.PI - gap) / 2), lat: (Math.min(...ys) + Math.max(...ys)) / 2, s: whole * 2 };
+  // The shape of the map depends on where it is looking from, so it takes a few looks to frame it.
+  for (let i = 0; i < 6; i++) {
+    const L = lens(v, w, h), at = pins.map((p) => L.at(p.lat * RAD, p.lon * RAD)), px = at.map((p) => p[0]), py = at.map((p) => p[1]);
+    const [x0, x1, y0, y1] = [Math.min(...px), Math.max(...px), Math.min(...py), Math.max(...py)];
+    const s = Math.max(whole, Math.min(most, (v.s * w * 0.68) / Math.max(1e-6, x1 - x0), (v.s * h * 0.6) / Math.max(1e-6, y1 - y0)));
+    // A little low in the frame: the names stand on top of the pins.
+    v = { ...L.find((x0 + x1) / 2, (y0 + y1) / 2 - (h * 0.03 * v.s) / s), s };
+  }
+  // Off the edge of the usual map only for a pin that is out there, such as one of the poles.
+  const usual = hold(v, w, h), L = lens(usual, w, h);
+  return pins.every((p) => { const [x, y] = L.at(p.lat * RAD, p.lon * RAD); return Math.abs(x) < w * 0.46 && y > -h * 0.42 && y < h * 0.47; }) ? usual : v;
 }
-function hold(v: View, h: number): View {
-  const half = h / 2 / v.s, x = v.x > 0.5 ? v.x - 1 : v.x < -0.5 ? v.x + 1 : v.x;
-  return { ...v, x, y: half * 2 >= BOTTOM - TOP ? (TOP + BOTTOM) / 2 : Math.max(TOP + half, Math.min(BOTTOM - half, v.y)) };
+/** Keeps the view on the inhabited world. */
+function hold(v: View, w: number, h: number): View {
+  const s = Math.max(least(w), Math.min(least(w) * 60, v.s)), half = h / 2 / s;
+  // From a height on the map back to its latitude.
+  const back = (y: number) => { let lat = y; for (let i = 0; i < 12; i++) { const d = 1e-4, e = equalEarth(lat)[1]; lat = Math.max(-1.5, Math.min(1.5, lat - (e - y) / ((equalEarth(lat + d)[1] - e) / d))); } return lat; };
+  // Closer in the edges of the map no longer matter, so it can look straight at the far north.
+  const near = lens({ ...v, s }, w, h).near, low = back(LOW + half), high = back(HIGH - half);
+  return { s, lon: turn(v.lon), lat: half * 2 >= HIGH - LOW ? back((HIGH + LOW) / 2) : Math.max(low + (Math.min(low, -48 * RAD) - low) * near, Math.min(high + (Math.max(high, 74 * RAD) - high) * near, v.lat)) };
 }
 
-export function GeoMap({ pins = [], lines = [], names, least = 9, onPin, pin, className = '' }: {
+export function GeoMap({ pins = [], lines = [], closest = 9, onPin, pin, className = '' }: {
   pins?: GeoPin[]; lines?: [number, number][];
-  /** Country and state names: not while people are guessing where something is. */
-  names?: boolean;
   /** Never closer in than this many degrees across. */
-  least?: number;
+  closest?: number;
   /** Makes it a map to move around and drop a pin on. */
   onPin?: (p: { lat: number; lng: number }) => void; pin?: { lat: number; lng: number } | null; className?: string;
 }) {
@@ -146,8 +219,8 @@ export function GeoMap({ pins = [], lines = [], names, least = 9, onPin, pin, cl
     return () => ro.disconnect();
   }, []);
   const { w, h } = size, key = JSON.stringify(pins.map((p) => [p.lat, p.lon]));
-  const home = useMemo(() => around(pins, w, h, least), [key, w, h, least]);
-  const view = moved ? hold(moved, h) : home, dot = Math.max(1, Math.min(2.2, w / 620));
+  const home = useMemo(() => around(pins, w, h, closest), [key, w, h, closest]);
+  const view = moved ? hold(moved, w, h) : home, dot = Math.max(1, Math.min(2.2, w / 620));
   useLayoutEffect(() => {
     const c = canvas.current, ctx = c?.getContext('2d');
     if (!c || !ctx || !w || !h || !world) return;
@@ -156,13 +229,10 @@ export function GeoMap({ pins = [], lines = [], names, least = 9, onPin, pin, cl
     if (c.width !== cw || c.height !== ch) { c.width = cw; c.height = ch; }
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     draw(ctx, world, w, h, view, dot);
-  }, [world, size, view.x, view.y, view.s]);
+  }, [world, size, view.lon, view.lat, view.s]);
 
-  const at = (lat: number, lon: number): [number, number] => {
-    let x = X(lon) - view.x;
-    x -= Math.round(x);
-    return [x * view.s + w / 2, (Y(lat) - view.y) * view.s + h / 2];
-  };
+  const eye = lens(view, w, h);
+  const at = (lat: number, lon: number): [number, number] => { const [x, y] = eye.at(lat * RAD, lon * RAD); return [x + w / 2, y + h / 2]; };
   // ---- pins: each name goes where it covers the least
   const px = Math.round(Math.max(13, Math.min(30, w / 34))), spots = pins.map((p) => at(p.lat, p.lon)), r = px * 0.42;
   const taken: Rect[] = spots.map(([x, y]) => [x - r, y - r, x + r, y + r]);
@@ -180,36 +250,28 @@ export function GeoMap({ pins = [], lines = [], names, least = 9, onPin, pin, cl
     taken.push(best.box);
     return best;
   });
-  // ---- names of places, wherever they fit around the pins
-  const words: { t: string; x: number; y: number; big: boolean; px: number }[] = [];
-  if (names && world && w) {
-    const level = Math.log2(view.s / 256), wide = (360 * w) / view.s, full = [...taken];
-    const put = (t: string, lat: number, lon: number, big: boolean) => {
-      const [x, y] = at(lat, lon), f = px * (big ? 0.82 : 0.7), tw = t.length * f * (big ? 0.72 : 0.68), b: Rect = [x - tw / 2 - 3, y - f, x + tw / 2 + 3, y + f * 0.5];
-      if (b[0] < 2 || b[2] > w - 2 || b[1] < 2 || b[3] > h - 2 || full.some((o) => clash(b, o))) return;
-      full.push(b);
-      words.push({ t, x, y: y + f * 0.3, big, px: f });
-    };
-    for (const [t, lat, lon, from] of world.data.COUNTRY_NAMES) if (level + 0.7 >= from) put(t === 'United States of America' ? 'United States' : t, lat, lon, true);
-    if (wide < 80) for (const [t, lat, lon] of world.data.STATE_NAMES) put(t, lat, lon, false);
-  }
-
   // ---- moving about
   const live = useRef({ view, w, h }), fingers = useRef(new Map<number, { x: number; y: number }>()), still = useRef(true), glide = useRef(0);
   live.current = { view, w, h };
   useEffect(() => () => cancelAnimationFrame(glide.current), []);
-  const near = (v: View, fx: number, fy: number, s: number): View => {
-    const size = Math.max(w, Math.min(w * 60, s)), x = v.x + (fx - w / 2) / v.s, y = v.y + (fy - h / 2) / v.s;
-    return { x: x - (fx - w / 2) / size, y: y - (fy - h / 2) / size, s: size };
+  /** The view at this scale that has the place now under `from` under `to`. */
+  const carry = (v: View, from: { x: number; y: number }, to: { x: number; y: number }, s = v.s): View => {
+    const g = lens(v, w, h).find(from.x - w / 2, from.y - h / 2);
+    let n = hold({ ...v, s }, w, h);
+    for (let i = 0; i < 4; i++) {
+      const L = lens(n, w, h), [x, y] = L.at(g.lat, g.lon);
+      n = { ...L.find(x - (to.x - w / 2), y - (to.y - h / 2)), s: n.s };
+    }
+    return hold(n, w, h);
   };
   const go = (to: View | null) => {
     cancelAnimationFrame(glide.current);
-    const from = live.current.view, end = to ?? around([], w, h, least), t0 = performance.now();
+    const from = live.current.view, end = to ?? around([], w, h, closest), t0 = performance.now(), dLon = turn(end.lon - from.lon);
     const step = (t: number) => {
       const k = Math.min(1, (t - t0) / 320), e = 1 - (1 - k) ** 3, s = from.s * (end.s / from.s) ** e;
       // Moves as the scale does, so the place it closes in on stays put.
-      const m = Math.abs(end.s - from.s) < 1 ? e : (1 / from.s - 1 / s) / (1 / from.s - 1 / end.s);
-      setMoved({ x: from.x + (end.x - from.x) * m, y: from.y + (end.y - from.y) * m, s });
+      const m = Math.abs(end.s / from.s - 1) < 0.01 ? e : (1 / from.s - 1 / s) / (1 / from.s - 1 / end.s);
+      setMoved({ lon: from.lon + dLon * m, lat: from.lat + (end.lat - from.lat) * m, s });
       if (k < 1) glide.current = requestAnimationFrame(step);
     };
     glide.current = requestAnimationFrame(step);
@@ -218,7 +280,7 @@ export function GeoMap({ pins = [], lines = [], names, least = 9, onPin, pin, cl
     const b = box.current!.getBoundingClientRect(), k = w / b.width;
     return { x: (e.clientX - b.left) * k, y: (e.clientY - b.top) * k };
   };
-  const far = view.s < w * 2.5;
+  const base = least(w), far = view.s < base * 2.5;
   const touch = onPin && {
     onPointerDown: (e: React.PointerEvent) => {
       if ((e.target as Element).closest('button')) return;
@@ -236,32 +298,28 @@ export function GeoMap({ pins = [], lines = [], names, least = 9, onPin, pin, cl
       still.current = false;
       const other = [...f].find(([id]) => id !== e.pointerId)?.[1], v = live.current.view;
       f.set(e.pointerId, now);
-      let next: View;
       if (other) {
-        const d0 = Math.hypot(was.x - other.x, was.y - other.y), d1 = Math.hypot(now.x - other.x, now.y - other.y), m0 = { x: (was.x + other.x) / 2, y: (was.y + other.y) / 2 }, m1 = { x: (now.x + other.x) / 2, y: (now.y + other.y) / 2 };
-        const z = near(v, m0.x, m0.y, v.s * (d1 / Math.max(20, d0)));
-        next = { ...z, x: z.x - (m1.x - m0.x) / z.s, y: z.y - (m1.y - m0.y) / z.s };
-      } else next = { ...v, x: v.x - (now.x - was.x) / v.s, y: v.y - (now.y - was.y) / v.s };
-      live.current.view = hold(next, h);
+        const d0 = Math.hypot(was.x - other.x, was.y - other.y), d1 = Math.hypot(now.x - other.x, now.y - other.y);
+        live.current.view = carry(v, { x: (was.x + other.x) / 2, y: (was.y + other.y) / 2 }, { x: (now.x + other.x) / 2, y: (now.y + other.y) / 2 }, v.s * (d1 / Math.max(20, d0)));
+      } else live.current.view = carry(v, was, now);
       setMoved(live.current.view);
     },
     onPointerUp: (e: React.PointerEvent) => {
       const had = fingers.current.delete(e.pointerId);
       if (!had || !still.current || fingers.current.size) return;
-      const p = local(e), v = live.current.view;
+      const p = local(e), v = live.current.view, g = lens(v, w, h).find(p.x - w / 2, p.y - h / 2);
       // The whole world is too small to aim at: the first tap goes there, the next one pins it.
-      if (far) return go(hold({ x: v.x + (p.x - w / 2) / v.s, y: v.y + (p.y - h / 2) / v.s, s: w * 6 }, h));
-      onPin({ lat: +latAt(v.y + (p.y - h / 2) / v.s).toFixed(3), lng: +lonAt(v.x + (p.x - w / 2) / v.s).toFixed(3) });
+      if (far) return go(hold({ ...g, s: base * 6 }, w, h));
+      onPin({ lat: +(g.lat / RAD).toFixed(3), lng: +(g.lon / RAD).toFixed(3) });
     },
     onPointerCancel: (e: React.PointerEvent) => void fingers.current.delete(e.pointerId),
-    onWheel: (e: React.WheelEvent) => { const p = local(e); setMoved(hold(near(live.current.view, p.x, p.y, live.current.view.s * 1.0015 ** -e.deltaY), h)); },
+    onWheel: (e: React.WheelEvent) => { const p = local(e), v = live.current.view; setMoved(carry(v, p, p, v.s * 1.0015 ** -e.deltaY)); },
   };
   const dropped = pin && at(pin.lat, pin.lng);
   return (
     <div ref={box} className={`geo ${onPin ? 'live' : ''} ${className}`} role={onPin ? undefined : 'img'} aria-label={onPin ? undefined : `Map${pins.some((p) => p.label) ? ` showing ${pins.map((p) => p.label).filter(Boolean).join(', ')}` : ''}`} {...touch}>
       <canvas ref={canvas} />
       {w > 0 && <svg width={w} height={h} viewBox={`0 0 ${w} ${h}`} aria-hidden>
-        {words.map((t) => <text key={t.t + t.x} x={t.x} y={t.y} fontSize={t.px} className={`geo-name ${t.big ? 'big' : ''}`} textAnchor="middle">{t.t}</text>)}
         {lines.map(([a, b], i) => spots[a] && spots[b] && <line key={i} x1={spots[a][0]} y1={spots[a][1]} x2={spots[b][0]} y2={spots[b][1]} pathLength={1} className="geo-line" stroke={pins[b].star ? pins[a].color : undefined} strokeWidth={px * 0.2} style={{ animationDelay: `${0.5 + i * 0.2}s` }} />)}
         {pins.map((p, i) => {
           const [x, y] = spots[i], tag = tags[i];
@@ -279,9 +337,9 @@ export function GeoMap({ pins = [], lines = [], names, least = 9, onPin, pin, cl
         </g></g>}
       </svg>}
       {onPin && <div className="geo-zoom">
-        <button type="button" aria-label="Zoom in" disabled={view.s > w * 55} onClick={() => go(hold(near(view, w / 2, h / 2, view.s * 2), h))}>+</button>
-        <button type="button" aria-label="Zoom out" disabled={view.s <= w * 1.01} onClick={() => go(hold(near(view, w / 2, h / 2, view.s / 2), h))}>−</button>
-        <button type="button" aria-label="Whole world" disabled={view.s <= w * 1.01} onClick={() => go(null)}>🌍</button>
+        <button type="button" aria-label="Zoom in" disabled={view.s > base * 55} onClick={() => go(hold({ ...view, s: view.s * 2 }, w, h))}>+</button>
+        <button type="button" aria-label="Zoom out" disabled={view.s <= base * 1.01} onClick={() => go(hold({ ...view, s: view.s / 2 }, w, h))}>−</button>
+        <button type="button" aria-label="Whole world" disabled={view.s <= base * 1.01} onClick={() => go(null)}>🌍</button>
       </div>}
     </div>
   );

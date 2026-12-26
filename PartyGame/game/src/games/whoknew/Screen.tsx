@@ -297,7 +297,7 @@ function Reveal({ v, get, studio }: { v: any; get: Get; /** The points are on th
         {(q.map || q.chart) && (
           <div className="wk-reveal-side">
             {q.map ? (
-              <GeoMap names pins={q.map.points.map((p: any) => ({ lat: p.lat, lon: p.lon, label: p.label, color: colorOf(p.player) }))} lines={q.map.lines} />
+              <GeoMap pins={q.map.points.map((p: any) => ({ lat: p.lat, lon: p.lon, label: p.label, color: colorOf(p.player) }))} lines={q.map.lines} />
             ) : (
               <div className="bar-chart">
                 {q.chart.map((c: any) => (

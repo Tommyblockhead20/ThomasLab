@@ -228,7 +228,8 @@
       "answer": 100,
       "unit": "degrees Celsius",
       "min": 0,
-      "max": 240
+      "max": 240,
+      "imperial": {"q": "At what temperature does pure water boil at standard sea-level pressure, in degrees Fahrenheit?", "answer": 212, "unit": "degrees Fahrenheit", "max": 460}
     },
     {
       "id": "food-018",

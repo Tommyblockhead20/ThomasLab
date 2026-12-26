@@ -451,7 +451,8 @@
       "answer": 300,
       "unit": "thousand km/s",
       "min": 0,
-      "max": 700
+      "max": 700,
+      "imperial": {"q": "In thousands of miles per second, how fast does light travel in a vacuum? Round to a whole number.", "answer": 186, "unit": "thousand miles per second", "max": 430}
     },
     {
       "id": "science-036",

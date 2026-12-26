@@ -620,7 +620,8 @@
       "answer": 30,
       "unit": "meters",
       "min": 0,
-      "max": 75
+      "max": 75,
+      "imperial": {"q": "To the nearest 10 feet, how long can blue whales in Antarctic waters grow?", "answer": 110, "unit": "feet", "max": 250}
     },
     {
       "id": "animals-050",

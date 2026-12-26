@@ -160,7 +160,7 @@ function KingBody({ snap, view: v, throne }: { snap: GameViewProps['snap']; view
           {o?.note && <p className="ks-froze">❄️ {o.note}</p>}
           {/* Map and results sit side by side so the whole reveal fits on one screen. */}
           <div className={v.answerPt ? 'ks-revealgrid' : undefined}>
-          {v.answerPt && <GeoMap names least={24} pins={[...v.pins.map((p: any) => ({ lat: p.lat, lon: p.lng, color: get(p.id)?.color, label: get(p.id)?.name })), { lat: v.answerPt.lat, lon: v.answerPt.lng, label: String(v.answer).length < 30 ? v.answer : undefined, star: true }]} lines={v.pins.map((_: any, i: number) => [i, v.pins.length])} />}
+          {v.answerPt && <GeoMap closest={24} pins={[...v.pins.map((p: any) => ({ lat: p.lat, lon: p.lng, color: get(p.id)?.color, label: get(p.id)?.name })), { lat: v.answerPt.lat, lon: v.answerPt.lng, label: String(v.answer).length < 30 ? v.answer : undefined, star: true }]} lines={v.pins.map((_: any, i: number) => [i, v.pins.length])} />}
           <table className="ks-results">
             <tbody>
               {v.results.map((r: any) => (
@@ -168,7 +168,7 @@ function KingBody({ snap, view: v, throne }: { snap: GameViewProps['snap']; view
                   <td>
                     <Avatar p={get(r.id)} size="sm" />
                   </td>
-                  {r.marks ? <td className="ks-run-marks">{v.question.run.slice(1).map((_: any, k: number) => <span key={k} className={`ks-mark ${r.marks[k] === true ? 'yes' : r.marks[k] === false ? 'no' : 'void'}`}>{r.marks[k] === true ? '✓' : r.marks[k] === false ? '✗' : '–'}</span>)}</td> : <td><span className={`ks-mark ${r.correct === true ? 'yes' : r.correct === false ? 'no' : ''}`}>{r.correct === true ? '✓' : r.correct === false ? '✗' : ''}</span> {r.text}</td>}
+                  {r.marks ? <td className="ks-run-marks">{v.question.run.slice(1).map((_: any, k: number) => <span key={k} className={`ks-mark ${r.marks[k] === true ? 'yes' : r.marks[k] === false ? 'no' : 'void'}`}>{r.marks[k] === true ? '✓' : r.marks[k] === false ? '✗' : '–'}</span>)}</td> : <td><span className={`ks-mark ${r.correct === true ? 'yes' : r.correct === false ? 'no' : ''}`}>{r.correct === true ? '✓' : r.correct === false ? '✗' : ''}</span> {/* A pin is on the map already. */ r.text === '📍' ? '' : r.text}</td>}
                   <td>
                     {r.miss}
                     {r.miss && r.ms != null ? ' · ' : ''}

@@ -6,7 +6,8 @@ import collections, json, math, sys
 
 SRC, OUT = sys.argv[1], sys.argv[2]
 UNIT = 100  # steps per degree
-LAND_TOL, LINE_TOL = 0.022, 0.03
+# How far a line may stray, in degrees. The full 1:10m shoreline is fussier than a party game needs.
+LAND_TOL, LINE_TOL = 0.034, 0.038
 
 
 def load(name):
@@ -83,7 +84,7 @@ for c, (p, g) in enumerate(countries):
     for poly in polys(g):
         for r, ring in enumerate(poly):
             pts = [key(q) for q in ring]
-            if len(pts) > 3 and (area(pts) >= 0.004 or p['pop_est'] < 2e6 and area(pts) >= 0.0012):
+            if len(pts) > 3 and (area(pts) >= 0.02 or p['pop_est'] < 2e6 and area(pts) >= 0.003):
                 rings.append((c, r > 0, pts[:-1] if pts[0] == pts[-1] else pts))
 owners = collections.defaultdict(set)
 for c, _, pts in rings:
@@ -133,13 +134,14 @@ by = collections.defaultdict(list)
 for c, ring in land:
     by[c].append(ring)
 
-# ---- states and provinces: 0 = shown from far out, 1 = closer, 2 = only close up
-BIG = {'United States of America', 'Canada', 'Australia', 'Brazil', 'Mexico', 'India', 'China', 'Russia', 'Argentina'}
-states = [[], [], []]
+# ---- states and provinces: 0 = shown from far out, 1 = closer. Counties and small provinces are left out.
+BIG = {'India', 'China', 'Argentina'}
+FUSSY = {'Russia'}  # over eighty, most of them tiny
+states = [[], []]
 for p, g in load('ne_10m_admin_1_states_provinces_lines'):
     z = p.get('min_zoom') or 10
-    tier = 0 if p['adm0_name'] in {'United States of America', 'Canada', 'Australia', 'Brazil', 'Mexico'} else 1 if p['adm0_name'] in BIG or z <= 5.5 else 2 if z <= 7.8 else None
-    if tier is None:
+    tier = 0 if p['adm0_name'] in {'United States of America', 'Canada', 'Australia', 'Brazil', 'Mexico'} else 1 if p['adm0_name'] in BIG or z <= 5.5 else None
+    if tier is None or p['adm0_name'] in FUSSY:
         continue
     for l in lines(g):
         states[tier].append([key(q) for q in l])
@@ -169,28 +171,23 @@ def join(ls):
     return list(live.values())
 
 
-states = [[s for s in (simplify(l, LINE_TOL * (1 if t < 2 else 1.3)) for l in join(ls)) if len(s) > 1] for t, ls in enumerate(states)]
+states = [[s for s in (simplify(l, LINE_TOL) for l in join(ls)) if len(s) > 1] for t, ls in enumerate(states)]
 
 # ---- water
 lakes = []
 for p, g in load('ne_10m_lakes'):
     for poly in polys(g):
         a = area(poly[0])
-        if a >= 0.03:
-            lakes.append((a, [simplify([key(q) for q in r], LAND_TOL) for r in poly if area(r) >= 0.03]))
+        if a >= 0.12:
+            lakes.append((a, [simplify([key(q) for q in r], LAND_TOL) for r in poly if area(r) >= 0.06]))
 lakes = [[r for r in rs if len(r) > 3] for _, rs in sorted(lakes, key=lambda x: -x[0])]
-rivers = [[], []]
+rivers = []
 for p, g in load('ne_10m_rivers_lake_centerlines'):
-    if 'Lake' in (p['featurecla'] or '') or (p['scalerank'] or 12) > 7:
+    if 'Lake' in (p['featurecla'] or '') or (p['scalerank'] or 12) > 4:
         continue
     for l in lines(g):
-        rivers[0 if p['scalerank'] <= 4 else 1].append([key(q) for q in l])
-rivers = [[s for s in (simplify(l, LINE_TOL * 1.3) for l in join(ls)) if len(s) > 1] for ls in rivers]
-
-# ---- names
-STATES = '''AL 32.8 -86.8|AK 64.5 -152|AZ 34.3 -111.7|AR 34.8 -92.4|CA 37.2 -119.6|CO 39 -105.5|CT 41.6 -72.7|DE 39 -75.5|FL 28.4 -81.7|GA 32.7 -83.4|HI 20.4 -156.5|ID 43.8 -114.6|IL 40 -89.2|IN 39.9 -86.3|IA 42 -93.5|KS 38.5 -98.4|KY 37.5 -85.3|LA 31 -92.3|ME 45.3 -69.2|MD 39.2 -76.8|MA 42.3 -71.9|MI 43.8 -84.7|MN 46.3 -94.3|MS 32.7 -89.7|MO 38.4 -92.5|MT 47 -109.6|NE 41.5 -99.8|NV 39.4 -116.7|NH 43.7 -71.6|NJ 40.1 -74.6|NM 34.4 -106.1|NY 42.9 -75.6|NC 35.5 -79.2|ND 47.4 -100.5|OH 40.3 -82.8|OK 35.5 -97.4|OR 43.9 -120.6|PA 40.9 -77.8|RI 41.7 -71.6|SC 33.9 -80.9|SD 44.4 -100.2|TN 35.8 -86.4|TX 31.4 -99.3|UT 39.3 -111.7|VT 44.1 -72.7|VA 37.5 -78.7|WA 47.4 -120.4|WV 38.7 -80.7|WI 44.6 -89.8|WY 43 -107.5|BC 54.5 -125|AB 55 -115|SK 54.5 -106|MB 55 -97.5|ON 50.5 -86.5|QC 52.5 -72|NB 46.6 -66.4|NS 45 -63.3|NL 53 -60|YT 63.5 -135.5|NT 64.5 -119|NU 66 -94|WA -26 122|NT -19.8 133.5|SA -30 135|QLD -23 144.5|NSW -32.3 146.5|VIC -36.9 144.4|TAS -42.1 146.6'''
-places = [[p['name'], round(p['label_y'], 1), round(p['label_x'], 1), round(p['min_label'], 1)] for p, _ in countries]
-places.sort(key=lambda p: p[3])  # the best known first, so they get the room
+        rivers.append([key(q) for q in l])
+rivers = [s for s in (simplify(l, LINE_TOL * 1.3) for l in join(rivers)) if len(s) > 1]
 
 q = lambda s: json.dumps(s, ensure_ascii=True)
 arr = lambda ls: '[' + ',\n'.join(q(encode(l)) for l in ls) + ']'
@@ -201,10 +198,8 @@ with open(OUT, 'w', encoding='utf8', newline='\n') as o:
         o.write(f'[{colour[c]},{arr(rs)}],\n')
     o.write('];\n')
     o.write(f'export const BORDERS: string[] = {arr(list(borders))};\n')
-    o.write('/** State and province lines: seen from far out, closer, and only close up. */\nexport const STATES: string[][] = [' + ',\n'.join(arr(x) for x in states) + '];\n')
+    o.write('/** State and province lines: seen from far out, and only closer in. */\nexport const STATES: string[][] = [' + ',\n'.join(arr(x) for x in states) + '];\n')
     o.write('/** Biggest first. The first outline of each is the shore, the rest are islands. */\nexport const LAKES: string[][] = [' + ',\n'.join(arr(x) for x in lakes) + '];\n')
-    o.write('export const RIVERS: string[][] = [' + ',\n'.join(arr(x) for x in rivers) + '];\n')
-    o.write('/** Name, latitude, longitude, and how close to be before it shows. */\nexport const COUNTRY_NAMES: [string, number, number, number][] = ' + json.dumps(places, ensure_ascii=False, separators=(',', ':')) + ';\n')
-    o.write('export const STATE_NAMES: [string, number, number][] = ' + json.dumps([[a, float(b), float(c)] for a, b, c in (s.split() for s in STATES.split('|'))], separators=(',', ':')) + ';\n')
+    o.write('export const RIVERS: string[] = ' + arr(rivers) + ';\n')
 count = lambda ls: sum(map(len, ls))
-print('land', len(land), count(r for _, r in land), 'borders', len(borders), count(borders), 'states', [(len(s), count(s)) for s in states], 'lakes', len(lakes), sum(count(l) for l in lakes), 'rivers', [(len(s), count(s)) for s in rivers])
+print('land', len(land), count(r for _, r in land), 'borders', len(borders), count(borders), 'states', [(len(s), count(s)) for s in states], 'lakes', len(lakes), sum(count(l) for l in lakes), 'rivers', len(rivers), count(rivers))

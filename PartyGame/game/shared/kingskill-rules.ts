@@ -27,6 +27,7 @@ import trends from './king-of-the-skill/bank/trends-2020s.json';
 import tv from './king-of-the-skill/bank/tv.json';
 import uspolitics from './king-of-the-skill/bank/us-politics.json';
 import { deal, topicsFor, type Run } from './king-of-the-skill/runs';
+import { far, KM_PER_MILE, metric, type Units } from './units';
 
 export type Difficulty = 'easy' | 'medium' | 'hard';
 export type ClosestKind = 'number' | 'year' | 'percent' | 'duration' | 'location' | 'order' | 'hilo';
@@ -50,9 +51,15 @@ export const CATEGORIES = Object.keys(BANK);
 
 // ---------- higher or lower ----------
 export { topicsFor };
-export function hiloQuestion(run: Run, difficulty: Difficulty): HiLo {
+/** The question in the room's units. The ones that differ carry their imperial wording and answer beside the metric. */
+export const inUnits = (q: KQuestion, u: Units | undefined): KQuestion => {
+  const { imperial, ...base } = q as KQuestion & { imperial?: Partial<KQuestion> };
+  return (metric(u) || !imperial ? base : { ...base, ...imperial }) as KQuestion;
+};
+
+export function hiloQuestion(run: Run, difficulty: Difficulty, u?: Units): HiLo {
   const t = run.topic;
-  return { id: `run-${t.id}`, difficulty, type: 'closest', kind: 'hilo', q: t.q, up: t.up, down: t.down, items: run.items.map(([name, value]) => ({ name, value, text: t.show(value) })) };
+  return { id: `run-${t.id}`, difficulty, type: 'closest', kind: 'hilo', q: t.q, up: t.up, down: t.down, items: run.items.map(([name, value]) => ({ name, value, text: t.show(value, u, name) })) };
 }
 export const dealRun = deal;
 /** What each step's answer is: true for the bigger-number button. */
@@ -127,9 +134,9 @@ export function closestError(q: Extract<KQuestion, { type: 'closest' }>, guess: 
   return Math.abs(guess - q.answer) / Math.max(1, (q.max - q.min) * 0.25);
 }
 /** Readable distance for the reveal. */
-export function describeMiss(q: Extract<KQuestion, { type: 'closest' }>, guess: any): string {
+export function describeMiss(q: Extract<KQuestion, { type: 'closest' }>, guess: any, u?: Units): string {
   if (q.kind === 'hilo') return `${hiloMarks(q, guess).filter(Boolean).length} of ${q.items.length - 1}`;
-  if (q.kind === 'location') return `${Math.round(km(q.answer, guess)).toLocaleString()} km off`;
+  if (q.kind === 'location') return `${far(km(q.answer, guess) / KM_PER_MILE, u)} off`;
   if (q.kind === 'order') {
     const e = closestError(q, guess);
     return e === 0 ? 'perfect' : `${Math.round(e * 6)} swap${Math.round(e * 6) === 1 ? '' : 's'} off`;

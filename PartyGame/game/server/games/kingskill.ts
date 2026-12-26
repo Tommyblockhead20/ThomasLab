@@ -23,7 +23,7 @@
 //    grace faster. Before 2026-12-21 the king always won closest ties, and there was no grace mode.
 import { botDumb } from '../framework/bots';
 import { seen } from '../seen';
-import { BANK, CATEGORIES, CATEGORY_NAMES, answerText, closestError, dealRun, describeMiss, hiloMarks, hiloQuestion, hiloTruth, km, topicsFor, typedMatches, type Difficulty, type HiLo, type KQuestion } from '../../shared/kingskill-rules';
+import { BANK, CATEGORIES, CATEGORY_NAMES, answerText, closestError, dealRun, describeMiss, hiloMarks, hiloQuestion, hiloTruth, inUnits, km, topicsFor, typedMatches, type Difficulty, type HiLo, type KQuestion } from '../../shared/kingskill-rules';
 import { ACHIEVEMENT_TARGETS, type EarnedAchievement } from '../../shared/achievements';
 import { GRACE_MS } from '../framework/scheduler';
 import { BaseGame, GameError, clampInt, type GameContext, type GameModule } from '../framework/game';
@@ -202,7 +202,7 @@ export class KingSkill extends BaseGame {
     if (!run) return null;
     this.hadRun = true;
     this.used.add(`run-${run.topic.id}`);
-    return hiloQuestion(run, diff);
+    return hiloQuestion(run, diff, this.ctx.global.units);
   }
 
   private draw(diff: Difficulty): KQuestion {
@@ -228,7 +228,7 @@ export class KingSkill extends BaseGame {
   }
 
   private ask(diff: Difficulty) {
-    const q = this.draw(diff);
+    const q = inUnits(this.draw(diff), this.ctx.global.units);
     this.q = q;
     this.qSeq++;
     this.answers.clear();
@@ -355,7 +355,7 @@ export class KingSkill extends BaseGame {
       correctOrder = mobRank;
       for (const [id, a] of this.answers) {
         const pts = Math.round(CLOSE_MAX * Math.max(0, 1 - a.err!));
-        const r: Result = { id, text: this.show(a.value), miss: describeMiss(q, a.value), points: pts, marks: q.kind === 'hilo' ? hiloMarks(q, a.value) : undefined };
+        const r: Result = { id, text: this.show(a.value), miss: describeMiss(q, a.value, this.ctx.global.units), points: pts, marks: q.kind === 'hilo' ? hiloMarks(q, a.value) : undefined };
         // Only a tie shows the race: both times, with the mob's grace added.
         if (tied.length && (id === solo || tied.includes(id))) Object.assign(r, { ms: a.ms, penaltyMs: id === solo ? undefined : grace });
         this.results.push(r);

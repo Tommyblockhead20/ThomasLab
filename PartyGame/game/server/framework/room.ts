@@ -75,7 +75,7 @@ export class Room {
   /** "Play every game once": games still to come, front = next. */
   playlist: GameId[] = [];
   settings = new Map<GameId, Record<string, unknown>>(GAMES.map((g) => [g.id, defaultSettings(g.id)]));
-  global: GlobalSettings = { rating: 'mature', timerScale: 1, botSpeed: 'normal', botSkill: 'smart', rules: 'first' };
+  global: GlobalSettings = { rating: 'mature', timerScale: 1, botSpeed: 'normal', botSkill: 'smart', rules: 'first', units: 'imperial' };
   /** Bots without the other developer tools (ALLOW_BOTS=1). */
   allowBots = false;
   get botsAllowed() {
@@ -393,7 +393,7 @@ export class Room {
     this.loggedPhase = '';
     this.playtest?.record('start', {
       schema: 1, game: this.gameId, settings: this.settings.get(this.gameId) ?? {},
-      timerScale: this.global.timerScale, rating: this.global.rating, botSkill: this.global.botSkill, botSpeed: this.global.botSpeed,
+      timerScale: this.global.timerScale, rating: this.global.rating, units: this.global.units, botSkill: this.global.botSkill, botSpeed: this.global.botSpeed,
       devTools: this.dev, players: this.playtestPlayers(),
     });
     this.votes.clear();
@@ -546,7 +546,7 @@ export class Room {
         this.settings.set(this.gameId, defaultSettings(this.gameId));
         if (this.gameId === 'seektopia') this.hiders = [];
         // Sound belongs to the TV, not the game settings: a reset keeps the host's volume and mute.
-        this.global = { rating: 'mature', timerScale: 1, botSpeed: 'normal', botSkill: 'smart', rules: 'first', volume: this.global.volume, muted: this.global.muted };
+        this.global = { rating: 'mature', timerScale: 1, botSpeed: 'normal', botSkill: 'smart', rules: 'first', units: 'imperial', volume: this.global.volume, muted: this.global.muted };
         break;
       case 'groupSignIn': {
         const acc = this.io.accounts;
@@ -575,6 +575,7 @@ export class Room {
         if ([1, 1.5, 2].includes(Number(data?.timerScale))) this.global.timerScale = Number(data.timerScale);
         if (data?.botSpeed === 'slow' || data?.botSpeed === 'normal' || data?.botSpeed === 'fast') this.global.botSpeed = data.botSpeed;
         if (data?.rules === 'always' || data?.rules === 'first' || data?.rules === 'never') this.global.rules = data.rules;
+        if (data?.units === 'imperial' || data?.units === 'metric') this.global.units = data.units;
         if (data?.botSkill === 'dumb' || data?.botSkill === 'smart') this.global.botSkill = data.botSkill;
         if (typeof data?.volume === 'number' && Number.isFinite(data.volume)) this.global.volume = Math.max(0, Math.min(1, data.volume));
         if (typeof data?.muted === 'boolean') this.global.muted = data.muted;

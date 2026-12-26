@@ -609,7 +609,8 @@
       "answer": 1435,
       "unit": "millimeters",
       "min": 0,
-      "max": 3200
+      "max": 3200,
+      "imperial": {"q": "What is the standard railway track gauge, in inches, in countries using 'standard gauge'?", "answer": 56.5, "unit": "inches", "max": 125}
     },
     {
       "id": "transportation-049",

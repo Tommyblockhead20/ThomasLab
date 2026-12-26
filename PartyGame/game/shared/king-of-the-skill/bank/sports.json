@@ -735,7 +735,8 @@
       "answer": 42,
       "unit": "kilometers",
       "min": 0,
-      "max": 100
+      "max": 100,
+      "imperial": {"q": "To the nearest mile, how long is a standard marathon?", "answer": 26, "unit": "miles", "max": 60}
     },
     {
       "id": "sports-059",

@@ -52,6 +52,8 @@ export interface GlobalSettings {
   botSkill?: 'dumb' | 'smart';
   /** When a game's opening rules are shown: every time, only its first time tonight (default), or never. */
   rules?: 'always' | 'first' | 'never';
+  /** What distances, heights, weights and temperatures are shown in. Imperial unless chosen otherwise. */
+  units?: 'imperial' | 'metric';
   /** The host's sound level, which every phone follows (0..1). */
   volume?: number;
   /** The host's mute switch; mutes phones too. */

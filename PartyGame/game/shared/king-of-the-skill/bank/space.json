@@ -454,7 +454,8 @@
       "answer": 150,
       "unit": "million kilometers",
       "min": 0,
-      "max": 350
+      "max": 350,
+      "imperial": {"q": "To the nearest million miles, how far is one astronomical unit?", "answer": 93, "unit": "million miles", "max": 215}
     },
     {
       "id": "space-036",
@@ -869,7 +870,8 @@
       "answer": 384,
       "unit": "thousand kilometers",
       "min": 0,
-      "max": 850
+      "max": 850,
+      "imperial": {"q": "About how many thousand miles is the average distance between Earth and the Moon?", "answer": 239, "unit": "thousand miles", "max": 530}
     },
     {
       "id": "space-070",

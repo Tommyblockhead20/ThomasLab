@@ -220,7 +220,8 @@
       "answer": 16,
       "unit": "centimeters",
       "min": 0,
-      "max": 45
+      "max": 45,
+      "imperial": {"q": "How many inches is the perimeter of a square with 4-inch sides?", "unit": "inches"}
     },
     {
       "id": "math-018",
@@ -854,7 +855,8 @@
       "answer": 81,
       "unit": "square centimeters",
       "min": 0,
-      "max": 180
+      "max": 180,
+      "imperial": {"q": "If one side of a square measures 9 inches, what is its area in square inches?", "unit": "square inches"}
     },
     {
       "id": "math-069",
@@ -920,7 +922,8 @@
         "10 cm",
         "Ten cm"
       ],
-      "exact": false
+      "exact": false,
+      "imperial": {"q": "A rectangle's perimeter is 34 inches. Its length is 3 inches more than its width. What's its length in inches?", "answers": ["10", "Ten", "10 inches", "Ten inches", "10 in"]}
     },
     {
       "id": "math-074",

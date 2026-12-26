@@ -20,6 +20,7 @@ import { BaseGame, GameError, leaders, type GameContext, type GameModule } from 
 import { seen } from '../seen';
 import { botDumb, botGood, botSkill, botSpread } from '../framework/bots';
 import { LANDMARKS, miles, type Place } from '../places';
+import { far as milesText, KM_PER_MILE, metric, tall as height, type Units } from '../../shared/units';
 import { BANK_GENERATORS, botBankAnswer, cleanBankAnswer, fmtNum, formatsFor, hasBankAnswer, opt, rawAnswer } from './whoknew-bankgen';
 import { OPINIONS } from './whoknew-content';
 import { makeBets } from './whoknew-bets';
@@ -95,10 +96,6 @@ export interface Person {
 
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 
-const fmtHeight = (cm: number) => {
-  const inches = Math.round(cm / 2.54);
-  return `${Math.floor(inches / 12)}′${inches % 12}″`;
-};
 const fmtDate = (d: { m: number; d: number }) => `${MONTHS[d.m - 1]} ${d.d}`;
 const place = (v: unknown) => v as Place;
 const describePlace = (p: Place) => p.label;
@@ -132,6 +129,8 @@ export interface Gen {
   people: Person[];
   today: Date;
   rating: Rating;
+  /** Imperial when left out. */
+  units?: Units;
   /** Bank questions usable as trivia right now. */
   bank: BankQ[];
   /** The room's shared city, when most players live in one. */
@@ -208,8 +207,8 @@ const PROFILE_GENERATORS: { cat: Category; weight: number; quality?: number; mak
         about: [a.id, b.id],
         options: [opt(a), opt(b)],
         correct: [tall.id],
-        fact: `${a.name} is ${fmtHeight(ha)} and ${b.name} is ${fmtHeight(hb)}.`,
-        chart: [a, b].map((x) => ({ label: x.name, value: numOf(x, 'height'), display: fmtHeight(numOf(x, 'height')), player: x.id, hit: x === tall })),
+        fact: `${a.name} is ${height(ha, g.units)} and ${b.name} is ${height(hb, g.units)}.`,
+        chart: [a, b].map((x) => ({ label: x.name, value: numOf(x, 'height'), display: height(numOf(x, 'height'), g.units), player: x.id, hit: x === tall })),
       };
     },
   },
@@ -257,7 +256,7 @@ const PROFILE_GENERATORS: { cat: Category; weight: number; quality?: number; mak
         about: [a.id, b.id],
         options: [opt(a), opt(b)],
         correct: [near.id],
-        fact: `${a.name} was born in ${describePlace(place(a.p.birthplace))}, ${fmtNum(da)} miles away. ${b.name} was born in ${describePlace(place(b.p.birthplace))}, ${fmtNum(db)} miles away.`,
+        fact: `${a.name} was born in ${describePlace(place(a.p.birthplace))}, ${milesText(da, g.units)} away. ${b.name} was born in ${describePlace(place(b.p.birthplace))}, ${milesText(db, g.units)} away.`,
         map: {
           points: [
             { label: lm.name.replace(/^the /, ''), lat: lm.lat, lon: lm.lon },
@@ -292,7 +291,7 @@ const PROFILE_GENERATORS: { cat: Category; weight: number; quality?: number; mak
         about: [a.id, b.id],
         options: [opt(a), opt(b)],
         correct: [far.id],
-        fact: `${a.name}: ${place(a.p.birthplace).short} → ${place(a.p.home).short}, ${fmtNum(da)} miles. ${b.name}: ${place(b.p.birthplace).short} → ${place(b.p.home).short}, ${fmtNum(db)} miles.`,
+        fact: `${a.name}: ${place(a.p.birthplace).short} → ${place(a.p.home).short}, ${milesText(da, g.units)}. ${b.name}: ${place(b.p.birthplace).short} → ${place(b.p.home).short}, ${milesText(db, g.units)}.`,
         map: {
           points: [
             { label: `${a.name} (born)`, lat: place(a.p.birthplace).lat, lon: place(a.p.birthplace).lon, player: a.id },
@@ -328,7 +327,7 @@ const PROFILE_GENERATORS: { cat: Category; weight: number; quality?: number; mak
         about: [a.id, b.id],
         options: [opt(a), opt(b)],
         correct: [far.id],
-        fact: `${a.name} has been to ${place(a.p.farthest).label} (${fmtNum(da)} miles). ${b.name} has been to ${place(b.p.farthest).label} (${fmtNum(db)} miles).`,
+        fact: `${a.name} has been to ${place(a.p.farthest).label} (${milesText(da, g.units)}). ${b.name} has been to ${place(b.p.farthest).label} (${milesText(db, g.units)}).`,
         map: {
           points: [
             { label: `${a.name}'s home`, lat: place(a.p.home).lat, lon: place(a.p.home).lon, player: a.id },
@@ -427,8 +426,8 @@ const PROFILE_GENERATORS: { cat: Category; weight: number; quality?: number; mak
         about: [],
         options: list.map(opt),
         correct: [win[0].id],
-        fact: `${name} is ${fmtHeight(cm)}. ${win[0].name} is ${fmtHeight(numOf(win[0], 'height'))}.`,
-        chart: [...list.map((x) => ({ label: x.name, value: numOf(x, 'height'), display: fmtHeight(numOf(x, 'height')), player: x.id, hit: x === win[0] })), { label: name, value: cm, display: fmtHeight(cm), hit: false }].sort((a, b) => b.value - a.value),
+        fact: `${name} is ${height(cm, g.units)}. ${win[0].name} is ${height(numOf(win[0], 'height'), g.units)}.`,
+        chart: [...list.map((x) => ({ label: x.name, value: numOf(x, 'height'), display: height(numOf(x, 'height'), g.units), player: x.id, hit: x === win[0] })), { label: name, value: cm, display: height(cm, g.units), hit: false }].sort((a, b) => b.value - a.value),
       };
     },
   },
@@ -450,7 +449,7 @@ const PROFILE_GENERATORS: { cat: Category; weight: number; quality?: number; mak
       } else {
         vals = list.map((x) => miles(place(x.p[key]), place(x.p.home)));
         text = kind === 'moved' ? 'Who lives farthest from where they were born?' : 'Whose farthest trip took them farthest from home?';
-        show = (_x, v) => `${Math.round(v).toLocaleString('en-US')} miles`;
+        show = (_x, v) => milesText(v, g.units);
       }
       const best = Math.max(...vals);
       const win = list.filter((_, i) => vals[i] === best);
@@ -514,8 +513,8 @@ const PROFILE_GENERATORS: { cat: Category; weight: number; quality?: number; mak
         about: [],
         options: list.map(opt),
         correct: win.map((x) => x.id),
-        fact: `${win[0].name}, at ${fmtHeight(best)}.`,
-        chart: list.map((x) => ({ label: x.name, value: numOf(x, 'height'), display: fmtHeight(numOf(x, 'height')), player: x.id, hit: win.includes(x) })).sort((a, b) => b.value - a.value),
+        fact: `${win[0].name}, at ${height(best, g.units)}.`,
+        chart: list.map((x) => ({ label: x.name, value: numOf(x, 'height'), display: height(numOf(x, 'height'), g.units), player: x.id, hit: win.includes(x) })).sort((a, b) => b.value - a.value),
       };
     },
   },
@@ -589,7 +588,7 @@ const PROFILE_GENERATORS: { cat: Category; weight: number; quality?: number; mak
         about: [],
         options: list.map(opt),
         correct: win.map((x) => x.id),
-        fact: `${win[0].name}, born in ${place(win[0].p.birthplace).label}: ${fmtNum(best)} miles away.`,
+        fact: `${win[0].name}, born in ${place(win[0].p.birthplace).label}: ${milesText(best, g.units)} away.`,
         map: {
           points: [{ label: lm.name.replace(/^the /, ''), lat: lm.lat, lon: lm.lon }, ...list.map((x) => ({ label: x.name, lat: place(x.p.birthplace).lat, lon: place(x.p.birthplace).lon, player: x.id }))],
           lines: [[0, 1 + list.indexOf(win[0])]],
@@ -640,14 +639,14 @@ const PROFILE_GENERATORS: { cat: Category; weight: number; quality?: number; mak
         key: `est-born-${[a.id, b.id].sort()}`,
         category: 'estimate',
         input: 'number',
-        text: `${a.name} and ${b.name} were born how many miles apart?`,
+        text: `${a.name} and ${b.name} were born how many ${metric(g.units) ? 'kilometers' : 'miles'} apart?`,
         about: [a.id, b.id],
-        correct: Math.round(d),
-        unit: 'miles',
+        correct: Math.round(metric(g.units) ? d * KM_PER_MILE : d),
+        unit: metric(g.units) ? 'kilometers' : 'miles',
         min: 0,
-        max: 13000,
+        max: metric(g.units) ? 21000 : 13000,
         scale: 'log',
-        fact: `${place(a.p.birthplace).label} to ${place(b.p.birthplace).label}: ${fmtNum(d)} miles as the crow flies.`,
+        fact: `${place(a.p.birthplace).label} to ${place(b.p.birthplace).label}: ${milesText(d, g.units)} as the crow flies.`,
         map: {
           points: [
             { label: a.name, lat: place(a.p.birthplace).lat, lon: place(a.p.birthplace).lon, player: a.id },
@@ -655,7 +654,7 @@ const PROFILE_GENERATORS: { cat: Category; weight: number; quality?: number; mak
           ],
           lines: [[0, 1]],
         },
-        botGuess: [50, 3000],
+        botGuess: metric(g.units) ? [80, 4800] : [50, 3000],
       };
     },
   },
@@ -691,20 +690,20 @@ const PROFILE_GENERATORS: { cat: Category; weight: number; quality?: number; mak
       const list = has(g, 'height');
       if (list.length < 3) return null;
       const cm = list.reduce((s, x) => s + numOf(x, 'height'), 0);
-      const ft = Math.round((cm / 30.48) * 10) / 10;
+      const ft = Math.round((cm / 30.48) * 10) / 10, si = metric(g.units), size = si ? Math.round(cm / 10) / 10 : ft;
       return {
         key: 'est-stack',
         category: 'estimate',
         input: 'number',
-        text: `If ${list.length === g.people.length ? 'everyone here' : `these ${list.length} players`} stood on each other's heads, how many feet tall would the tower be?`,
+        text: `If ${list.length === g.people.length ? 'everyone here' : `these ${list.length} players`} stood on each other's heads, how many ${si ? 'meters' : 'feet'} tall would the tower be?`,
         about: [],
-        correct: Math.round(ft),
-        unit: 'feet',
+        correct: Math.round(size),
+        unit: si ? 'meters' : 'feet',
         min: 0,
-        max: 200,
-        scale: Math.max(4, ft * 0.25),
-        fact: `${fmtNum(ft)} feet of people, about ${Math.max(1, Math.round(ft / 10))} storey${Math.round(ft / 10) === 1 ? '' : 's'}.`,
-        botGuess: [list.length * 4, list.length * 7],
+        max: si ? 60 : 200,
+        scale: Math.max(si ? 1.5 : 4, size * 0.25),
+        fact: `${fmtNum(size)} ${si ? 'meters' : 'feet'} of people, about ${Math.max(1, Math.round(ft / 10))} storey${Math.round(ft / 10) === 1 ? '' : 's'}.`,
+        botGuess: si ? [list.length * 1.2, list.length * 2.1] : [list.length * 4, list.length * 7],
       };
     },
   },
@@ -775,7 +774,7 @@ const PROFILE_GENERATORS: { cat: Category; weight: number; quality?: number; mak
       if (new Set(pick.map(val)).size < n) return null;
       const order = pick.slice().sort((a, b) => val(b) - val(a));
       const phrase = key === 'height' ? 'tallest to shortest' : 'oldest to youngest';
-      const disp = (x: Person) => (key === 'height' ? fmtHeight(numOf(x, key)) : ageYears(x.p, g.today) != null ? `age ${ageYears(x.p, g.today)}` : '');
+      const disp = (x: Person) => (key === 'height' ? height(numOf(x, key), g.units) : ageYears(x.p, g.today) != null ? `age ${ageYears(x.p, g.today)}` : '');
       return {
         key: `rank-${key}-${pick.map((x) => x.id).sort()}`,
         category: 'ranking',
@@ -1112,6 +1111,7 @@ export class WhoKnew extends BaseGame {
       rng: this.ctx.rng,
       people,
       today: this.today,
+      units: this.ctx.global.units,
       rating: this.ctx.global.rating,
       // Only ones somebody has answered: drawing from the whole bank mostly missed, and good answers never came up.
       bank: BANK.filter((q) => (!q.mature || adultOk(this.ctx.global.rating)) && (!q.city || city) && people.some((x) => rawAnswer(x, q) !== undefined)),
@@ -1328,7 +1328,7 @@ export class WhoKnew extends BaseGame {
     const id = can.includes(asked) ? asked : this.ctx.rng.pick(can.filter((x) => !had.has(x)));
     this.tried.add(id);
     if (id === 'bets') {
-      this.bets = makeBets(this.people(), BANK.filter((q) => !asksAge(q) && !q.city && (!q.mature || adultOk(this.ctx.global.rating))), this.ctx.rng, this.today, BETS.length, this.ages || this.ageKind !== 'plain' ? new Set([...this.usedQuestions, 'bet-ages']) : this.usedQuestions);
+      this.bets = makeBets(this.people(), BANK.filter((q) => !asksAge(q) && !q.city && (!q.mature || adultOk(this.ctx.global.rating))), this.ctx.rng, this.today, BETS.length, this.ages || this.ageKind !== 'plain' ? new Set([...this.usedQuestions, 'bet-ages']) : this.usedQuestions, this.ctx.global.units);
       this.ages += this.bets.filter(isAge).length;
       if (!this.bets.length) return this.startFinale();
     }

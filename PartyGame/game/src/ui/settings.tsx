@@ -72,7 +72,7 @@ function HiderPicker({ snap }: { snap: Snapshot }) {
 }
 
 const RULES_LABEL = { first: 'First time only', always: 'Every time', never: 'Never' } as const;
-/** Content, timers and the rules screen. */
+/** Content, units, timers and the rules screen. */
 export function PlayOptions({ snap }: { snap: Snapshot }) {
   const set = (data: Record<string, unknown>) => void getNet().host('setGlobal', data);
   return (
@@ -89,6 +89,13 @@ export function PlayOptions({ snap }: { snap: Snapshot }) {
         <span>Show rules</span>
         <select value={snap.global.rules ?? 'first'} onChange={(e) => set({ rules: e.target.value })}>
           {(['first', 'always', 'never'] as const).map((r) => <option key={r} value={r}>{RULES_LABEL[r]}</option>)}
+        </select>
+      </label>
+      <label className="setting">
+        <span>Units</span>
+        <select value={snap.global.units ?? 'imperial'} onChange={(e) => set({ units: e.target.value })}>
+          <option value="imperial">Imperial (miles, °F)</option>
+          <option value="metric">Metric (km, °C)</option>
         </select>
       </label>
       <label className="setting">

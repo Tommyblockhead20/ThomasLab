@@ -438,7 +438,8 @@
       "answer": 40000,
       "unit": "kilometers",
       "min": 0,
-      "max": 80000
+      "max": 80000,
+      "imperial": {"q": "How long is Earth's equator, in miles to the nearest thousand?", "answer": 25000, "unit": "miles", "max": 50000}
     },
     {
       "id": "geography-035",
@@ -587,7 +588,8 @@
       "answer": 5900,
       "unit": "meters",
       "min": 0,
-      "max": 10000
+      "max": 10000,
+      "imperial": {"q": "To the nearest 100 feet, what is the elevation of Kilimanjaro's summit above sea level?", "answer": 19300, "unit": "feet", "max": 33000}
     },
     {
       "id": "geography-047",
