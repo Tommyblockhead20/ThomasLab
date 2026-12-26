@@ -130,6 +130,16 @@ class Net {
 }
 
 let net: Net | null = null;
+const reported = new Set<string>();
+/** Tells the server something broke on this screen, once per kind, so it ends up in the playtest log. */
+export function report(kind: string, detail: unknown) {
+  if (reported.has(kind) || reported.size > 20) return;
+  reported.add(kind);
+  const text = detail instanceof Error ? `${detail.message} | ${(detail.stack ?? '').split('\n').slice(1, 4).join(' | ')}` : String(detail);
+  void getNet().request('screen:problem', { kind, detail: text.slice(0, 600), device: navigator.userAgent.slice(0, 200) }).catch(() => reported.delete(kind));
+}
+window.addEventListener('error', (e) => { if (e.error) report('page error: ' + String(e.message).slice(0, 80), e.error); });
+window.addEventListener('unhandledrejection', (e) => { if (e.reason instanceof Error && !(e.reason instanceof TemporaryNetworkError)) report('page error: ' + e.reason.message.slice(0, 80), e.reason); });
 export function getNet() {
   return (net ??= new Net());
 }

@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import { AccountStore } from '../../game/server/accounts';
 import { Room } from '../../game/server/framework/room';
-import { WhoKnew } from '../../game/server/games/whoknew';
+import { seen as askedAnywhere } from '../../game/server/seen';
 import { BANK } from '../../game/shared/kingskill-rules';
 
 test('a host-opened group saves players by name; guests and the TV stay unsaved', () => {
@@ -79,7 +79,7 @@ test('a group never gets the same question again until the pool runs out, even o
     assert.equal(play(night(2, 'crew-one'), 1).length, 1, 'then the pool starts over');
     // Who Knew: a second night (after a server restart) asks this group different things about themselves.
     const asks = (seed: number) => {
-      WhoKnew.recentAsks = [];
+      askedAnywhere.load();
       const room = night(seed, 'crew-one');
       for (const n of ['Ann', 'Bo', 'Cy', 'Di']) room.addPlayer(n, n);
       room.gameId = 'whoknew';

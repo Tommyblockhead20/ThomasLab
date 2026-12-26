@@ -10,6 +10,8 @@ if (!files.length) {
 
 const totals = new Map();
 const events = new Map();
+let triviaRounds = 0, triviaOpinions = 0, triviaWanted = 0;
+const fates = new Map(), problems = new Map();
 let hidingRounds = 0;
 let found = 0;
 let drawings = 0;
@@ -53,6 +55,8 @@ for (const file of files) {
     }
   }
 
+  // Who Knew?: what became of each question people answered about themselves, as of the end of the game.
+  const lastWord = new Map();
   for (const row of rows) {
     if (row?.event === 'hiding-round') {
       hidingRounds++;
@@ -64,11 +68,25 @@ for (const file of files) {
       // Events driven by phone log final values instead of robot builds and incidents.
       item.robots += (row.data.robots ?? row.data.values ?? []).length;
       item.incidents += (row.data.incidents ?? []).length;
+    } else if (row?.event === 'trivia-plan') {
+      triviaRounds++;
+      triviaOpinions += row.data.opinions;
+      triviaWanted += row.data.wanted;
+      for (const q of row.data.asked) lastWord.set(q.id, q.why);
+    } else if (row?.event === 'screen-problem') {
+      const key = `${row.data.on} | ${start.game} ${row.data.phase ?? ''} | ${row.data.kind}`;
+      problems.set(key, { times: (problems.get(key)?.times ?? 0) + 1, detail: row.data.detail });
     } else if (row?.event === 'drawing-result') {
       drawings++;
       guessed += row.data.correct;
       eligible += row.data.eligible;
     }
+  }
+  for (const [id, why] of lastWord) {
+    const x = fates.get(why) ?? { why, questions: 0, ids: new Set() };
+    fates.set(why, x);
+    x.questions++;
+    x.ids.add(id);
   }
 }
 
@@ -79,6 +97,11 @@ console.table([...totals.values()].map(({ completedMinutes, ...total }) => ({
 if (hidingRounds) console.log(`Seektopia: seekers found the hider in ${found} of ${hidingRounds} resolved rounds.`);
 if (drawings) console.log(`Barely Drawn: ${guessed} correct out of ${eligible} guessing opportunities across ${drawings} drawings.`);
 if (events.size) console.table([...events.values()]);
+if (triviaRounds) {
+  console.log(`Who Knew?: ${triviaOpinions} of ${triviaWanted} questions were opinion votes. What became of the questions people answered about themselves:`);
+  console.table([...fates.values()].sort((a, b) => b.questions - a.questions).map(({ ids, ...x }) => ({ ...x, examples: [...ids].slice(0, 6).join(', ') })));
+}
+if (problems.size) { console.log('Things that broke on a screen:'); console.table([...problems].map(([where, x]) => ({ where, times: x.times, detail: String(x.detail).slice(0, 120) }))); }
 if (skippedRows) console.warn(`Skipped ${skippedRows} unreadable journal rows.`);
 // Reveals and scores always run their full time; what to look for is a step people act in that keeps running out.
 const slow = [...phases.values()].filter(item => item.times > 1).sort((a, b) => a.phase.localeCompare(b.phase));

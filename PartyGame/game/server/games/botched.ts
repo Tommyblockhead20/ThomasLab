@@ -688,6 +688,10 @@ export class Botched extends BaseGame {
     this.ctx.finish({ headline, awards, stats, achievements });
   }
 
+  waitsForScreen() {
+    return this.phase === 'run';
+  }
+
   // ---------- input ----------
   action(id: string, type: string, data: any): void | 'private' {
     switch (type) {

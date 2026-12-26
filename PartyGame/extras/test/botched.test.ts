@@ -553,3 +553,17 @@ test('Manual Mode is never offered; driving belongs to the Remote control part',
   assert.ok(!seen.has('manual'));
   assert.equal(seen.size, EVENTS.length - 1, 'everything else still comes up');
 });
+
+test('a TV that stalls while loading a race gets that time back, 40 seconds at most', () => {
+  const { room } = makeRoom(4, 5, 'botched');
+  room.start();
+  for (let i = 0; i < 20 && (room.game as any).phase !== 'run'; i++) room.host('advance', {});
+  assert.equal((room.game as any).phase, 'run');
+  const left = () => room.scheduler.phaseView()!.endsAt - Date.now(), before = left();
+  room.screenLate(5);
+  room.screenLate(5);
+  assert.ok(Math.abs(left() - before - 5000) < 200);
+  room.screenLate(500);
+  assert.ok(Math.abs(left() - before - 40000) < 200);
+  room.toLobby();
+});

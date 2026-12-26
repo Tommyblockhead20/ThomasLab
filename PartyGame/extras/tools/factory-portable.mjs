@@ -58,7 +58,7 @@ await bundle({
     const saves=join(__dirname,'..','saves');
     mkdirSync(saves,{recursive:true});
     const server=createPartyServer({port,allowedOrigins,maxRooms:8,roomIdleMinutes:30,devTools:false,allowBots:true,staticDir:join(__dirname,'web'),
-      localAtlas:true,wholePack:true,lanHost:lanAddresses()[0],accountsFile:join(saves,'accounts.json'),storiesFile:join(saves,'host-stories.json')});
+      localAtlas:true,wholePack:true,lanHost:lanAddresses()[0],accountsFile:join(saves,'accounts.json'),storiesFile:join(saves,'host-stories.json'),askedFile:join(saves,'asked.json'),playtestDir:join(saves,'logs')});
     const tv='http://localhost:'+port+'/party/#host';
     /** Edge has the natural narrator voices; without it, the usual browser. */
     const openTv=()=>{

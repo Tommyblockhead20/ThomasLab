@@ -787,6 +787,28 @@ export const BANK: BankQ[] = [
   t({ id: "robotName", ask: "Name your robot vacuum:", short: "Robot vacuum name", placeholder: "e.g. Dustin" }),
 ];
 
+// ---------- what kind of truth a question is after ----------
+/** fact: something that really happened or that they really do. taste: what they like, or how they see themselves. whatIf: pure imagination. */
+export type Nature = 'fact' | 'taste' | 'whatIf';
+const WHAT_IF = new Set(`drive shave silent nophone hotdogs geese wild moon quit giveaway cricket haunted line walk run pushups breath pizza stairs trivia
+  spiderRoom karaoke tattoo snake bungee celebDinner ticket shoesPrice coffeePrice haircut island elevator noSugar sameMeal awake iceBath plank grapes throw bags lost
+  clones cliff hold happyAge liveTo sharks candles lyrics capitals presidents pullups laps jump eggs paperPlane lottery friendsCall badgeDesign libraryWindow trayCarry
+  quietVacation deskDrawers sofaCushions lostPuzzlePiece giantBubble rentalBoxes sandcastleTime cornMazeTime dreamRooms ducks statue mascot swapPhone nickname sameSong
+  hideSeek robotVac wedding sandwichPay parkFar spaceTrip lemons joust storyTime cityDinner cityStay cityLeave
+  power timeTravel zombie oddPet lastMeal found100 mosquito animals space rewind ocean dragon treehouse senses beAnimal mythical richFamous giveUp brainChip aliensLand
+  ghostHouse islandItem superRole horrorRole kangaroo instantSkill dessert roadTrip heist museumAfterDark houseSound publicStatue smellCandle yardContest pocketTreasure
+  townFestival floorSeat genie raceVehicle museumNight roboChore invisibleHour bandRole bakeOff elevatorTalk lostPet oneCard dreamBoat fence raffle oddJob ghostDeal
+  timeSkip fortuneTell twinSwap mainSide escapeRoom search peek snowDay jarMoney early bakeSale campJob condiment xEx
+  dreamJob dragonName erase memoir heroName bandName shopName sidekick sandwichName holidayNew planetName robotName`.split(/\s+/));
+const TASTE = new Set('late movieLength partySize feelAge battery thermostat leftovers fiveSec'.split(' '));
+const FACT = new Set(`music firstCar chats mixtape slang concerts unread photos tabs texts bed fakeCall lastPage regift xBody xPublic xNudes xThree xToy xFake xOne xWalk xApp xText
+  xWork xSkinny xTattoo messy oldPosts cartwheel whistle tongue bedSide sleepPos alarms voicemail readReceipts darkMode badges showerTime toothpaste dishes laundry sleepLight
+  fan pay gym homework classRole workStyle camera phoneNight selfies posting packing luggage bookFormat carAlone subtitles movieSeat wrapping costume feast sneeze dreams
+  sleepTalk driverType gas cart groceryList collect hand birthOrder videoStore encyclopedia flipPhone unknownCall phoneBook rotary firstSmartphone checks gzFirstConsole
+  mlRenting mlSocial gxLatchkey gxBedtime bmNews cityNeighbors eraPhotos eraHomework texting phonePhoto coldPillow closetDoor stepCount hotelTake lastLaugh photoWall phoneFace
+  grocList selfCheck walkSpeed beachDo stairsLift callText groupPhoto signoff desk carClean fridge hungry tired gxBackPain singShower weirdFood hiddenTalent`.split(/\s+/));
+export const natureOf = (q: BankQ): Nature => (WHAT_IF.has(q.id) ? 'whatIf' : TASTE.has(q.id) ? 'taste' : FACT.has(q.id) || q.kind === 'num' ? 'fact' : 'taste');
+
 export const BANK_BY_ID: Record<string, BankQ> = Object.fromEntries(BANK.map((q) => [q.id, q]));
 
 /** Profile key a bank answer is stored under. */

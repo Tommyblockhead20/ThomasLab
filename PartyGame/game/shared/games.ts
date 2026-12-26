@@ -313,6 +313,7 @@ export const GAMES: GameMeta[] = [
     rules: [
       'On your turn, pick a category. Five questions, getting harder.',
       'Stay on the hill by being right and faster than everyone else.',
+      'Don’t guess! You get one try, and a wrong pick freezes the whole mob.',
       'Five in a row: bank the jackpot or go double or nothing.',
     ],
     settings: [
@@ -323,7 +324,7 @@ export const GAMES: GameMeta[] = [
       { key: 'guillotine', label: 'Cartoon guillotine', options: yesNo, default: true, help: 'One of the random dethroning animations.' },
       { key: 'openTime', label: 'Question stays open for', options: [{ value: 10, label: '10 s' }, { value: 15, label: '15 s' }, { value: 20, label: '20 s' }], default: 15, advanced: true, help: 'After the read. Once someone is right, everyone else gets a few last seconds.' },
       { key: 'choiceWindow', label: 'Mob time to answer after the read (multiple choice)', options: [{ value: 3, label: '3 s' }, { value: 4, label: '4 s' }, { value: 6, label: '6 s' }], default: 3, advanced: true },
-      { key: 'typedWindow', label: 'Mob time to answer after the read (typed)', options: [{ value: 4, label: '4 s' }, { value: 6, label: '6 s' }, { value: 9, label: '9 s' }], default: 6, advanced: true },
+      { key: 'typedWindow', label: 'Mob time to answer after the read (typed)', options: [{ value: 5, label: '5 s' }, { value: 7, label: '7 s' }, { value: 10, label: '10 s' }], default: 7, advanced: true },
       { key: 'closestTime', label: 'Closest-answer time', options: [{ value: 15, label: '15 s' }, { value: 20, label: '20 s' }, { value: 30, label: '30 s' }], default: 20, advanced: true },
       { key: 'mobDelay', label: 'Extra mob wait per player over 3', options: [{ value: 0, label: 'None' }, { value: 300, label: '0.3 s' }, { value: 500, label: '0.5 s' }], default: 300, advanced: true },
     ],

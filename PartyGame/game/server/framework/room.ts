@@ -908,6 +908,25 @@ export class Room {
     if (this.botsAllowed) this.scheduleBots();
   }
 
+  /** A screen hit an error: kept in the playtest log, and shown in the server window. */
+  problem(what: { on: string; kind: string; detail: string; device: string }) {
+    console.warn(`[${this.code}] ${what.on}: ${what.kind}: ${what.detail}`);
+    this.playtest?.record('screen-problem', { ...what, phase: (this.game as { phase?: string } | null)?.phase });
+  }
+  private late = { seq: -1, given: 0 };
+  /** The TV has lost `seconds` of this playback so far: end it that much later, 40 s at most. */
+  screenLate(seconds: number) {
+    if (this.stage !== 'playing' || !this.game?.waitsForScreen?.() || !Number.isFinite(seconds)) return;
+    const seq = (this.game as unknown as { phaseSeq: number }).phaseSeq + this.gameSeq * 1e6;
+    if (this.late.seq !== seq) this.late = { seq, given: 0 };
+    const more = Math.min(40, seconds) - this.late.given;
+    if (more <= 0) return;
+    this.late.given += more;
+    this.scheduler.extendPhase(more * 1000);
+    this.playtest?.record('screen-late', { seconds: Math.round(this.late.given * 10) / 10 });
+    this.publish();
+  }
+
   private playtestPlayers() {
     return this.participants().map(id => ({ seat: this.playtest!.seat(id), bot: !!this.players.get(id)?.bot,
       connected: !!this.players.get(id)?.connected, score: this.scores.get(id) ?? 0 }));

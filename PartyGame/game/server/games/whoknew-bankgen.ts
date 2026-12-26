@@ -60,6 +60,8 @@ export function statement(q: BankQ, name: string, v: number | string, city: stri
 }
 const cmpOf = (q: BankQ, city: string | null) => fillCity(q.kind === 'scale' ? `rated ${q.rate} higher` : q.cmp, city);
 export const topOf = (q: BankQ, city: string | null, low: boolean) => fillCity(q.kind === 'scale' ? `rated ${q.rate} the ${low ? 'lowest' : 'highest'}` : low ? q.low : q.top, city);
+/** "has taken the most" → "have taken the most", for two people at once. */
+const plural = (does: string) => does.replace(/^\w+/, (w) => ({ has: 'have', is: 'are', was: 'were', does: 'do' } as Record<string, string>)[w] ?? w.replace(/([^s])s$/, '$1'));
 /** "Is this difference big enough to be a fair question?" */
 function distinct(q: BankQ, a: number, b: number): boolean {
   if (a === b) return false;
@@ -335,7 +337,8 @@ export const BANK_GENERATORS: { cat: Category; weight: number; quality: number; 
       const q = g.rng.pick(bankPool(g, (q) => q.kind === 'num' && !!q.sum && q.cap === undefined));
       if (!q) return null;
       const list = numericBy(g, q);
-      if (list.length < 3) return null;
+      // A pair playing together adds up too: each of them knows only their own half.
+      if (list.length < Math.min(3, g.people.length)) return null;
       const total = list.reduce((s, x) => s + numAnswer(x, q)!, 0);
       if (total <= 0) return null;
       const who = list.length === g.people.length ? 'everyone' : `these ${list.length} players`;
@@ -692,6 +695,147 @@ export const BANK_GENERATORS: { cat: Category; weight: number; quality: number; 
       } as Question;
     },
   },
+  // ---- formats for answers the others can't use: spread out, tied, or with no clear favourite ----
+  // Nobody said it: one real option that no one picked, among ones that someone did. Works even when everyone disagrees.
+  {
+    cat: 'majority',
+    weight: 2,
+    quality: 0.75,
+    make: (g) => {
+      const q = g.rng.pick(bankPool(g, (q) => q.kind === 'choice' && q.options!.length >= 3));
+      if (!q) return null;
+      const list = answeredBy(g, q);
+      if (list.length < Math.max(2, g.people.length - 1)) return null;
+      const said = q.options!.filter((o) => list.some((x) => rawAnswer(x, q) === o)), unsaid = q.options!.filter((o) => !said.includes(o));
+      if (said.length < 2 || !unsaid.length) return null;
+      const none = g.rng.pick(unsaid), shown = new Set([none, ...g.rng.sample(said, Math.min(3, said.length))]);
+      return {
+        ...base(q, g, {}),
+        key: `none-${q.id}`,
+        category: 'majority',
+        input: 'pick',
+        text: `One of these answers was picked by nobody. Which one?`,
+        about: [],
+        options: q.options!.filter((o) => shown.has(o)).map((o) => ({ value: o, label: o })),
+        correct: [none],
+        fact: `Nobody said “${none}”.`,
+        chart: q.options!.filter((o) => shown.has(o)).map((o) => ({ label: o, value: list.filter((x) => rawAnswer(x, q) === o).length, display: String(list.filter((x) => rawAnswer(x, q) === o).length), hit: o === none })),
+      } as Question;
+    },
+  },
+  // This or that: which of two answers was more popular. For questions without one clear favourite.
+  {
+    cat: 'majority',
+    weight: 2,
+    quality: 0.65,
+    make: (g) => {
+      const q = g.rng.pick(bankPool(g, (q) => q.kind === 'choice'));
+      if (!q) return null;
+      const list = answeredBy(g, q);
+      if (list.length < 4) return null;
+      const count = (o: string) => list.filter((x) => rawAnswer(x, q) === o).length;
+      const [a, b] = g.rng.sample(q.options!, 2);
+      if (count(a) === count(b) || Math.max(count(a), count(b)) < 2) return null;
+      const win = count(a) > count(b) ? a : b;
+      return {
+        ...base(q, g, {}),
+        key: `duel-${q.id}`,
+        category: 'majority',
+        input: 'pick',
+        text: `Which answer got more votes in this room: “${a}” or “${b}”?`,
+        about: [],
+        options: [a, b].map((o) => ({ value: o, label: o })),
+        correct: [win],
+        fact: `“${a}” ${count(a)}, “${b}” ${count(b)}.`,
+        chart: [a, b].map((o) => ({ label: o, value: count(o), display: String(count(o)), hit: o === win })),
+      } as Question;
+    },
+  },
+  // Answer twin: exactly one other person said the same as this player.
+  {
+    cat: 'shared',
+    weight: 2,
+    quality: 0.8,
+    make: (g) => {
+      const q = g.rng.pick(bankPool(g, (q) => q.kind === 'choice' || q.kind === 'scale'));
+      if (!q) return null;
+      const list = answeredBy(g, q);
+      if (list.length < 4) return null;
+      const twins = list.filter((x) => list.filter((y) => sameText(rawAnswer(x, q), rawAnswer(y, q))).length === 2);
+      if (!twins.length) return null;
+      const who = g.rng.pick(twins), twin = twins.find((y) => y !== who && sameText(rawAnswer(who, q), rawAnswer(y, q)))!;
+      return {
+        ...base(q, g, {}),
+        key: `twin-${q.id}-${who.id}`,
+        category: 'shared',
+        input: 'pick',
+        text: `Exactly one person gave the same answer as ${who.name}. Who?`,
+        about: [who.id],
+        options: list.filter((x) => x !== who).map(opt),
+        correct: [twin.id],
+        fact: `${who.name} and ${twin.name} both said ${show(q, rawAnswer(who, q)!)}.`,
+      } as Question;
+    },
+  },
+  // Tied at the top: two people share the highest answer, which rules out "who has the most".
+  {
+    cat: 'shared',
+    weight: 2,
+    quality: 0.8,
+    make: (g) => {
+      const low = g.rng.chance(0.3);
+      const q = g.rng.pick(bankPool(g, (q) => isNumeric(q) && !!topOf(q, g.city, low)));
+      if (!q) return null;
+      const list = numericBy(g, q);
+      if (list.length < 4) return null;
+      const vals = list.map((x) => numAnswer(x, q)!), best = low ? Math.min(...vals) : Math.max(...vals), win = list.filter((x) => numAnswer(x, q) === best);
+      if (win.length !== 2) return null;
+      return {
+        ...base(q, g, {}),
+        key: `tied-${q.id}-${low ? 'min' : 'max'}`,
+        category: 'shared',
+        input: 'multi',
+        pickCount: 2,
+        text: `It’s a tie! Which two ${plural(topOf(q, g.city, low))}?`,
+        about: [],
+        options: list.map(opt),
+        correct: win.map((x) => x.id),
+        fact: `${names(win)}: ${show(q, rawAnswer(win[0], q)!)} each.`,
+        chart: averageChart(q, list).map((c) => ({ ...c, hit: win.some((x) => x.id === c.player) })),
+      } as Question;
+    },
+  },
+  // How many of us: a headcount past a line. Never spoiled by ties.
+  {
+    cat: 'predict',
+    weight: 2,
+    quality: 0.6,
+    make: (g) => {
+      const q = g.rng.pick(bankPool(g, (q) => q.kind === 'num' || q.kind === 'scale'));
+      if (!q) return null;
+      const list = numericBy(g, q);
+      if (list.length < 4) return null;
+      const vals = [...new Set(list.map((x) => numAnswer(x, q)!))].sort((a, b) => a - b);
+      if (vals.length < 2) return null;
+      const line = g.rng.pick(vals.slice(1)), hits = list.filter((x) => numAnswer(x, q)! >= line);
+      return {
+        ...base(q, g, {}),
+        key: `tally-${q.id}`,
+        category: 'predict',
+        input: 'number',
+        text: `Of the ${list.length} players who answered, how many said ${show(q, line).replace(/\+/, '')} or more?`,
+        about: [],
+        correct: hits.length,
+        unit: 'players',
+        min: 0,
+        max: list.length,
+        exactish: true,
+        fact: `${hits.length} of ${list.length}: ${names(hits)}.`,
+        chart: averageChart(q, list).map((c) => ({ ...c, hit: hits.some((x) => x.id === c.player) })),
+        botGuess: [0, list.length],
+      } as Question;
+    },
+  },
   // Generation gap: older half of the room vs younger half (later rounds only).
   {
     cat: 'gengap',
@@ -732,6 +876,15 @@ export const BANK_GENERATORS: { cat: Category; weight: number; quality: number; 
     },
   },
 ];
+
+/** Which formats can use this one question's answers, for the playtest log. */
+export function formatsFor(g: Gen, q: BankQ): Category[] {
+  const out = new Set<Category>();
+  for (const gen of BANK_GENERATORS) for (let i = 0; i < 6 && !out.has(gen.cat); i++) {
+    try { if (gen.make({ ...g, bank: [q] })) out.add(gen.cat); } catch { /* not this one */ }
+  }
+  return [...out];
+}
 
 /** A believable wrong answer for "two fibs": someone else's real answer if possible. */
 function fakeAnswer(g: Gen, q: BankQ, x: Person): number | string | undefined {

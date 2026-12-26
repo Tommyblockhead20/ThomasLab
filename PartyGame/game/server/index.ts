@@ -51,6 +51,7 @@ const server = createPartyServer({
   tls,
   accountsFile: accountsFile && accountsFile !== 'off' ? resolve(accountsFile) : undefined,
   storiesFile: process.env.STORIES_FILE === 'off' ? undefined : resolve(process.env.STORIES_FILE || '.host-stories.json'),
+  askedFile: process.env.ASKED_FILE === 'off' ? undefined : resolve(process.env.ASKED_FILE || '.asked.json'),
   // SAVE_ROOMS=off keeps everything in memory only.
   saveFile: process.env.SAVE_ROOMS === 'off' ? undefined : (process.env.SAVE_ROOMS || '.rooms-save.json'),
   playtestDir: process.env.PARTY_PLAYTEST_DIR && process.env.PARTY_PLAYTEST_DIR !== 'off' ? resolve(process.env.PARTY_PLAYTEST_DIR) : undefined,

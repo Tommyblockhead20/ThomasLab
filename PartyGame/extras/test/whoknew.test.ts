@@ -6,7 +6,8 @@ import { cleanProfile } from '../../game/server/games/whoknew-profile';
 import { numberCredit, questionTopic, rankCredit } from '../../game/server/games/whoknew';
 import { MAX_SLOTS, makeSlots, settle, stakeLimit, winningSlot } from '../../game/shared/whoknew-bets';
 import { cleanDay, hourAt, whereAt } from '../../game/shared/whoknew-day';
-import { BANK, bankKey } from '../../game/shared/whoknew-bank';
+import { BANK, BANK_BY_ID, bankKey, natureOf } from '../../game/shared/whoknew-bank';
+import { seen as asked } from '../../game/server/seen';
 import { evenness, fits, makeClues, makeFinale, spotPays, tellsOf } from '../../game/server/games/whoknew-finales';
 import { READY, layout, lightPays, makeSpecial } from '../../game/server/games/whoknew-specials';
 import { findKey, runGame } from './harness';
@@ -189,7 +190,7 @@ for (const [id, n] of [['dollhouse', 3], ['dollhouse', 12], ['map', 4], ['map', 
         if (phase === 'forgeVote') for (const s of views) if (s.view.special.card.options.some((o: any) => 'real' in o || 'by' in o)) leaks.push('forgery');
       },
     });
-    for (let k = 0; k < 4 && (!k || !paid.some((x) => x > 0)); k++) assert.deepEqual(play(90 + n + k * 7).errors, []);
+    for (let k = 0; k < 12 && (!k || !paid.some((x) => x > 0)); k++) assert.deepEqual(play(90 + n + k * 7).errors, []);
     assert.deepEqual(leaks, []);
     if (id === 'line' || id === 'split') assert.ok(paid.some((x) => x > 0));
     assert.ok(seen.length >= 3, `played: ${seen}`);
@@ -364,4 +365,43 @@ test('Prove it: only the referee counts, and they and the performer cannot bet',
   next();
   assert.equal((special.view() as any).did, false, 'one short');
   assert.deepEqual(got, { [y]: 75, [ref]: 38 });
+});
+
+test('Who Knew? never asks more than two age questions in a game, whoever is playing', () => {
+  // Judged by the words on the screen, not by the game's own bookkeeping, which is what let them through before.
+  const words = /\b(old|older|oldest|young|younger|youngest|ages?|birthdays?|elders)\b|counting the year/i;
+  for (const n of [2, 3, 4, 6, 9, 16])
+    for (let seed = 1; seed <= 8; seed++) {
+      const seen = new Map<string, string>();
+      const r = runGame({
+        game: 'whoknew', players: n, seed: seed * 17 + n, settings: seed % 2 ? {} : { finale: 'bets' },
+        setup: (room, ps) => { const rng = new Rng(seed); for (const p of ps) if (seed % 3) room.profiles.delete(p.id); else room.profiles.set(p.id, randomProfile(rng, 1)); },
+        inspect: ({ room }) => {
+          const g = room.game as any;
+          for (const q of [...(g?.questions ?? []), ...(g?.bets ?? [])]) if (q.category !== 'opinion') seen.set(q.key, [q.text, q.sub, ...(q.category === 'fibs' ? q.options.map((o: any) => o.label) : [])].join(' '));
+        },
+      });
+      assert.deepEqual(r.errors, []);
+      const age = [...seen.values()].filter((t) => words.test(t));
+      assert.ok(age.length <= 2, `${n} players, seed ${seed}: ${age.join(' | ')}`);
+    }
+});
+
+test('Who Knew? gives one group nothing twice while there is anything new, and strangers something different', () => {
+  asked.load();
+  const played = (seeds: number[], used = new Map<string, Set<string>>()) => {
+    const ids: string[] = [];
+    for (const seed of seeds) {
+      let bank: string[] = [];
+      runGame({ game: 'whoknew', players: 5, seed, setup: (room, ps) => { room.used = used; for (const p of ps) room.profiles.delete(p.id); }, inspect: ({ room }) => { bank = [...((room.game as any)?.askedBank ?? [])]; } });
+      ids.push(...bank);
+    }
+    return ids;
+  };
+  const ours = played([1, 2, 3, 4, 5, 6]);
+  assert.equal(new Set(ours).size, ours.length);
+  assert.ok(!played([7, 8]).some((id) => ours.includes(id)));
+  const natures = ours.map((id) => natureOf(BANK_BY_ID[id]));
+  for (const k of ['fact', 'taste', 'whatIf']) assert.ok(natures.filter((x) => x === k).length >= ours.length * 0.2, `${k}: ${natures}`);
+  asked.load();
 });

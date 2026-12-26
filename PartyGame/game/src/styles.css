@@ -1070,6 +1070,18 @@ button.zo-card:active { transform: translateY(3px); box-shadow: 0 2px 0 #13315c;
 .ks-run-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
 .ks-run-list li { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 8px 12px; border-radius: 12px; background: rgba(255,255,255,.1); font-weight: 700; }
 .ks-run-list b { color: #ffc93c; text-align: right; flex: none; max-width: 55%; }
+.ks-run-card[data-link] { position: relative; }
+.ks-run-card[data-link]::before { content: attr(data-link); position: absolute; left: -.5rem; top: 50%; translate: -50% -50%; z-index: 1; padding: .15rem .4rem; border-radius: 99px; background: #06d6a0; color: #10231d; font: 900 .95rem/1.2 system-ui, sans-serif; white-space: nowrap; }
+.ks-run-how { margin: 0; font-size: 1.5rem; } .ks-run-how b { color: #06d6a0; }
+.ks-run-from small { font-weight: 800; color: #ffb4b6; } .ks-run-from.yes small { color: #7be8ab; }
+.ks-run-next small { opacity: .75; font-size: .85rem; }
+.ks-run-ask { margin: 0; font-weight: 800; }
+.ks-run-btns .btn { display: grid; justify-items: center; gap: 2px; line-height: 1.15; min-width: 0; }
+.ks-run-btns i { font-style: normal; font-size: 1.3rem; }
+.ks-run-btns small { font-size: .78rem; font-weight: 700; opacity: .8; overflow-wrap: anywhere; }
+.ks-risk { font-size: .95rem; color: #bfe6ff; }
+.ks-froze { margin: .2rem auto; padding: .3rem 1rem; border-radius: 12px; background: #bfe6ff; color: #12344d; font-size: 1.3rem; font-weight: 800; animation: ks-pop .4s ease-out both; }
+:root.calm .ks-froze { animation: none; }
 :root.calm .ks-run-card, :root.calm .ks-run-pair, :root.calm .ks-run-val { animation: none; }
 .screen-center .ks-style { font-size: 1.5rem; }
 .ks-revealgrid { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 1.2rem; align-items: start; width: min(1500px, 96vw); margin: 0 auto; }

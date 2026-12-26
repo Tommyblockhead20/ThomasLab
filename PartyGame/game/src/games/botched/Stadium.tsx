@@ -10,6 +10,7 @@ import { lerpFrame } from './Robot';
 import { playSfx } from '../../audio';
 import { characterPic } from '../../ui/character';
 import { graphics } from '../../ui/graphics';
+import { getNet, report } from '../../net';
 
 /** Seconds of "3, 2, 1, GO" before the frames start. Matches COUNTDOWN in server/games/botched.ts. */
 export const COUNTDOWN = 3;
@@ -33,6 +34,8 @@ interface Cam { x: number; y: number; z: number; s: number; cx: number; cy: numb
 // ---------- 3D ----------
 type World3D = typeof import('./three/world');
 let world3D: World3D | null = null, fetching: Promise<unknown> | null = null;
+/** This computer can't keep up with the 3D stadium, so the rest of its races are drawn flat. */
+let tooSlow = false;
 /** Fetches the 3D stadium (big, so only when Botched is on). Without it, or without WebGL, everything is drawn flat as before. */
 export function loadStadium3D() {
   fetching ??= import('./three/world').then((m) => (world3D = m)).catch((e) => console.warn('The 3D stadium is unavailable; drawing it flat.', e));
@@ -572,7 +575,9 @@ export function Stadium({ sim, robots, players, crowd = [] }: { sim: any; robots
     let buzz = 0;
     /** Set while a replay is running; `done` once it has been shown. */
     let replay: { t: number; who: number; at: number } | null = null, replayed = false, endedAt = 0, now3 = 0;
-    let world: World | null = null, flat = false;
+    let world: World | null = null, flat = tooSlow;
+    // A computer that stalls (building the stadium on a weak graphics chip can take seconds) would miss the race, so the clock waits for it.
+    let held = 0, told3 = 0, drawn = 0, crawl = 0, failed = 0;
     loadStadium3D();
     const say = (text: string, el: number, color?: string) => { buzz = 1; if (replay) return; msgs.push({ text, at: el, color }); if (msgs.length > 4) msgs.shift(); };
 
@@ -585,14 +590,29 @@ export function Stadium({ sim, robots, players, crowd = [] }: { sim: any; robots
     resize();
     const ro = new ResizeObserver(resize);
     ro.observe(cv);
+    /** From here on it is drawn flat. */
+    const dropWorld = () => {
+      try { world?.dispose(); } catch { /* it was already broken */ }
+      world = null;
+      flat = true;
+      cam.view = undefined;
+      Object.assign(cam, { x: 0, y: arena ? 0 : TW / 2, z: 0, s: 22, cx: VW / 2, cy: VH * 0.56 });
+    };
 
-    const tick = (now: number) => {
+    const frame = (now: number) => {
       const { sim: S, robots: built, players: PL } = live.current;
       // In a fight the decoy drives itself, so it isn't on its robot.
       const R = arena || shared ? built.map((r) => { const s = SLOTS.find((x) => r[x] === 'decoy'); return s ? { ...r, [s]: undefined } : r; }) : built.slice();
-      const dtR = Math.min(0.1, (now - last) / 1000);
-      last = now;
-      const el = (now - t0) / 1000;
+      // The first frame can be stamped a moment before the race was set up, so time never runs backwards.
+      const gap = Math.max(0, (now - last) / 1000), dtR = Math.min(0.1, gap);
+      last = Math.max(last, now);
+      if (!S.live && gap > 0.25) held += gap - 0.1;
+      if (held - told3 > 0.5) { told3 = held; void getNet().request('screen:late', { seconds: held }).catch(() => {}); }
+      if (world && ++drawn > 5 && document.visibilityState === 'visible') {
+        crawl = gap > 0.12 ? crawl + 1 : Math.max(0, crawl - 1);
+        if (crawl > 12) { report('3D stadium too slow', `${Math.round(gap * 1000)} ms a frame`); tooSlow = true; dropWorld(); }
+      }
+      const el = Math.max(0, (now - t0) / 1000 - held);
       const end = S.frames.length - 1;
       if (S.live) {
         head = Math.min(end, head + dtR / S.dt);
@@ -823,10 +843,11 @@ export function Stadium({ sim, robots, players, crowd = [] }: { sim: any; robots
           }, hostRef.current!);
         } catch (e) {
           console.warn('The 3D stadium could not start; drawing it flat.', e);
+          report('3D stadium could not start', e);
           flat = true;
         }
       }
-      if (world && !world3D!.healthy()) { world.dispose(); world = null; flat = true; cam.view = undefined; }
+      if (world && !world3D!.healthy()) { report('3D graphics stopped', 'context lost'); dropWorld(); }
       buzz = Math.max(0, buzz - dtR * 0.6);
       if (world) {
         const ago = (list: [number, number, ...number[]][] | undefined, i: number) => (list ?? []).reduce((a, q) => (q[1] === i && q[0] <= simT ? Math.min(a, (simT - q[0]) / S.speed) : a), 9);
@@ -1185,7 +1206,15 @@ export function Stadium({ sim, robots, players, crowd = [] }: { sim: any; robots
         ctx.fillStyle = '#ffd166';
         ctx.fillText(t, VW / 2 - 100, 60);
       }
+    };
+    /** One bad frame must never leave the race blank: it goes flat if 3D was to blame, and always carries on. */
+    const tick = (now: number) => {
       raf = requestAnimationFrame(tick);
+      try { frame(now); } catch (e) {
+        if (!failed++) { console.error('A race frame failed.', e); report('race frame failed', e); }
+        if (world) dropWorld();
+        ctx.globalAlpha = 1;
+      }
     };
     raf = requestAnimationFrame(tick);
     return () => { cancelAnimationFrame(raf); ro.disconnect(); world?.dispose(); };
@@ -1633,7 +1662,7 @@ export function Robot3D({ robot, color, size = 160 }: { robot: Robot; color: str
     loadStadium3D();
     const tick = (now: number) => {
       const t = (now - t0) / 1000;
-      if (world3D?.healthy() && !flat && !graphics.classic) {
+      if (world3D?.healthy() && !flat && !tooSlow && !graphics.classic) {
         raf = requestAnimationFrame(tick);
         // 30 a second is plenty for a dozen little turntables.
         if (now - last < 30) return;

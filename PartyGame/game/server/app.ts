@@ -11,6 +11,7 @@ import { Server, type Socket } from 'socket.io';
 import { GameError } from './framework/game';
 import { MAX_PLAYERS, Room, type PlayerRec } from './framework/room';
 import { playtestFactory } from './framework/playtest';
+import { seen } from './seen';
 import { AccountStore } from './accounts';
 import { lanAddresses } from './lan';
 import { GAME_BY_ID } from '../shared/games';
@@ -36,6 +37,8 @@ export interface ServerOptions {
   tls?: TlsOptions;
   /** Local directory for anonymous playtest journals. */
   playtestDir?: string;
+  /** Which questions have been asked on this computer, so other groups get different ones first. */
+  askedFile?: string;
   devTools: boolean;
   /** Lets any host add bots (ALLOW_BOTS=1) without the rest of the developer tools. */
   allowBots?: boolean;
@@ -65,6 +68,7 @@ export function createPartyServer(opts: ServerOptions) {
   const rooms = new Map<string, Room>();
   let accounts: AccountStore | undefined;
   const stories = new StoryStore(opts.storiesFile);
+  seen.load(opts.askedFile);
   if (opts.accountsFile) {
     try {
       if (opts.staticDir) {
@@ -281,6 +285,14 @@ export function createPartyServer(opts: ServerOptions) {
       if (typeof d.type !== 'string' || d.type.length > 40) throw new GameError('Bad action.');
       return st.room.action(st.player, d.type, d.data);
     }, 1);
+
+    // Something broke or stalled on a screen: for the playtest log.
+    handle('screen:problem', (d) => {
+      const text = (v: unknown, n: number) => String(v ?? '').slice(0, n);
+      st.room?.problem({ on: st.screen ? 'TV' : 'phone', kind: text(d.kind, 120), detail: text(d.detail, 600), device: text(d.device, 200) });
+    }, 2);
+    // A TV that froze for a while while loading a race asks for that time back.
+    handle('screen:late', (d) => { if (st.screen) st.room?.screenLate(Number(d.seconds)); });
 
     handle('profile:get', () => {
       if (!st.room || st.player?.socketId !== socket.id) throw new GameError('Join a room first.');

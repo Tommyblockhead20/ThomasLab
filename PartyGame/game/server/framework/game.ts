@@ -82,6 +82,8 @@ export interface Game {
   skip?(): void;
   /** Called when a host forces the current phase to end and no timer is running. */
   advance?(): void;
+  /** True while the TV plays back something timed: if it stalls, the phase waits for it. */
+  waitsForScreen?(): boolean;
   /** Extend a game-managed countdown when the shared scheduler has no phase timer. */
   extendTime?(seconds: number): void;
   onPadChange?(padId: string, owner: string): void;

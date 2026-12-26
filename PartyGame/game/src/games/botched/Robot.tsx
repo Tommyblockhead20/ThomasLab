@@ -148,6 +148,7 @@ export function usePlayback(frames: number, dt: number, speed: number) {
 
 /** Linear interpolation between two frames for one robot (angles take the short way round). */
 export function lerpFrame(frames: number[][][], k: number, r: number): number[] {
+  k = Math.max(0, Math.min(frames.length - 1, k || 0));
   const a = frames[Math.floor(k)][r],
     b = frames[Math.min(frames.length - 1, Math.floor(k) + 1)][r];
   const f = k - Math.floor(k);

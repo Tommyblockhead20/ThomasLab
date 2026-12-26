@@ -113,9 +113,11 @@ function KingBody({ snap, view: v, throne }: { snap: GameViewProps['snap']; view
               ))}
             </ol>
           )}
+          {v.question.run && <p className="ks-run-how">Is each one <b>{v.question.up.toLowerCase()}</b> or <b>{v.question.down.toLowerCase()}</b>{v.question.up === 'After' ? '' : ' than'} the card to its left?</p>}
           {v.question.run && <RunCards q={v.question} />}
           {v.question.items && <p className="ks-order">{v.question.items.map((x: any) => x.label).join(' · ')}</p>}
           {v.question.type !== 'closest' && (v.question.graceMs ? <p className="ks-lock">Everyone go! Mob times +{v.question.graceMs / 1000} s</p> : <MobLock readMs={v.question.readMs} seq={v.question.seq} />)}
+          {!!v.wrong?.length && <p key={v.wrong.length} className="ks-froze">❄️ {nm(v.wrong.at(-1))} guessed wrong. The mob is frozen for {v.freezeMs / 1000} s!</p>}
           {!throne && <div className="zo-done">
             {Object.keys(v.scores).map((id) => (
               <Avatar key={id} p={get(id)} size="sm" dim={!v.answered.includes(id)} badge={v.answered.includes(id) ? '✓' : undefined} />
@@ -152,6 +154,7 @@ function KingBody({ snap, view: v, throne }: { snap: GameViewProps['snap']; view
           <h1 className="ks-q small">{v.question?.q}</h1>
           {v.question?.run ? <RunCards q={v.question} open /> : <h2 className="ks-answer ks-answer-in">✔ {v.answer}</h2>}
           <h2 className={bad ? 'ks-bad' : 'ks-good'}>{o?.text}</h2>
+          {o?.note && <p className="ks-froze">❄️ {o.note}</p>}
           {/* Map and results sit side by side so the whole reveal fits on one screen. */}
           <div className={v.answerPt ? 'ks-revealgrid' : undefined}>
           {v.answerPt && <WorldMap answer={v.answerPt} pins={v.pins} colorOf={(id) => get(id)?.color ?? '#ccc'} />}
@@ -197,7 +200,7 @@ function RunCards({ q, open }: { q: any; open?: boolean }) {
   return (
     <div className={`ks-run ${open ? 'open' : ''}`}>
       {q.run.map((x: any, k: number) => (
-        <div key={k} className={`ks-run-card ${k ? '' : 'first'}`} style={{ animationDelay: `${150 + k * 130}ms` }}>
+        <div key={k} className={`ks-run-card ${k ? '' : 'first'}`} data-link={k && !open ? (q.up === 'After' ? '◀ ▶' : '▲▼') : undefined} style={{ animationDelay: `${150 + k * 130}ms` }}>
           <span className="ks-run-name">{x.name}</span>
           {open && k > 0 ? (
             <b className="ks-run-val" style={{ animationDelay: `${300 + k * 350}ms` }}><small>{x.higher ? q.up : q.down}</small>{x.text}</b>

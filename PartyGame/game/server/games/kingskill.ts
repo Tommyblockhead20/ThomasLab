@@ -21,6 +21,7 @@
 //    In both modes, a closest-answer tie (king and mob equally close) goes to the mob only if they were more than the
 //    grace faster. Before 2026-12-21 the king always won closest ties, and there was no grace mode.
 import { botDumb } from '../framework/bots';
+import { seen } from '../seen';
 import { BANK, CATEGORIES, CATEGORY_NAMES, answerText, closestError, dealRun, describeMiss, hiloMarks, hiloQuestion, hiloTruth, km, topicsFor, typedMatches, type Difficulty, type HiLo, type KQuestion } from '../../shared/kingskill-rules';
 import { ACHIEVEMENT_TARGETS, type EarnedAchievement } from '../../shared/achievements';
 import { BaseGame, GameError, clampInt, type GameContext, type GameModule } from '../framework/game';
@@ -35,6 +36,8 @@ const FREEZE_MS = 1500;
 const MIN_MS = 150;
 /** Read mode: once someone is right, everyone else still gets at least this long (and the mob never less than its window). */
 const LAST_CALL_MS = 2000;
+/** Typing takes a moment longer. */
+const LAST_CALL_TYPED_MS = 3000;
 /** Seconds for the dethroning scene; its beats are in Dethrone.tsx and dethrone.css. */
 const DETHRONE_TIME = 6;
 /** How often a question is a higher-or-lower run, until the reign has had one. */
@@ -80,7 +83,7 @@ export class KingSkill extends BaseGame {
   openMs = 0;
   answers = new Map<string, Ans>();
   results: Result[] = [];
-  outcome: { kind: 'survived' | 'dethroned' | 'redraw' | 'retired' | 'don-win' | 'don-lose'; by?: string; anim?: string; text: string } | null = null;
+  outcome: { kind: 'survived' | 'dethroned' | 'redraw' | 'retired' | 'don-win' | 'don-lose'; by?: string; anim?: string; text: string; /** What a wrong guess cost the mob. */ note?: string } | null = null;
   streakPts = 0;
   nextUp: string | null = null;
   jackpotChoice: 'bank' | 'double' | null = null;
@@ -207,7 +210,10 @@ export class KingSkill extends BaseGame {
     }
     const base = pool.length ? pool : every;
     const fresh = base.filter((x) => !subjectKeys(x).some((k) => this.streakKeys.has(k)));
-    const q = this.ctx.rng.pick(fresh.length ? fresh : base);
+    // Ones no other group on this computer has had lately, while there are any.
+    const choices = fresh.length ? fresh : base, elsewhere = seen.order('kingskill'), unheard = choices.filter((x) => !elsewhere.has(x.id));
+    const q = unheard.length ? this.ctx.rng.pick(unheard) : this.ctx.rng.pick(choices.slice().sort((a, b) => elsewhere.get(a.id)! - elsewhere.get(b.id)!).slice(0, Math.max(1, Math.ceil(choices.length / 3))));
+    seen.add('kingskill', [q.id]);
     for (const k of subjectKeys(q)) this.streakKeys.add(k);
     this.used.add(q.id);
     this.asked.add(q.id);
@@ -238,12 +244,12 @@ export class KingSkill extends BaseGame {
       this.readEst = this.readMs;
       // Grace mode: no read lock; the mob's handicap is the time added to their answers instead.
       if (this.graceMode) this.readMs = 0;
-      this.windowMs = (q.type === 'choice' ? this.s('choiceWindow', 3) : this.s('typedWindow', 6)) * 1000;
+      this.windowMs = (q.type === 'choice' ? this.s('choiceWindow', 3) : this.s('typedWindow', 7)) * 1000;
     }
     // Choice/typed: the first right answer (king or mob) settles who holds the hill, but the question stays open until
     // the mob has had windowMs after the read and LAST_CALL_MS after that answer. With nobody right it runs to openMs.
     this.openMs = q.type === 'closest' ? this.windowMs : Math.max(this.windowMs, this.s('openTime', 15) * 1000);
-    this.ctx.narrate(q.type === 'closest' && q.kind === 'hilo' ? `Higher or lower, ${q.items.length - 1} in a row. ${q.q}` : q.q, true);
+    this.ctx.narrate(q.type === 'closest' && q.kind === 'hilo' ? `Higher or lower, ${q.items.length - 1} in a row. ${q.q} Compare each one with the card to its left.` : q.q, true);
     this.go('question', Math.ceil((this.readMs + this.openMs) / 1000) + 1, () => this.resolve(), { fixed: true, label: this.isDon ? 'Double or nothing' : 'Answer' });
     this.armBots();
   }
@@ -263,7 +269,7 @@ export class KingSkill extends BaseGame {
       return;
     }
     const right = [...this.answers.values()].filter((a) => a.correct && !a.void);
-    if (right.length) this.closeBy(Math.max(this.qStart + this.readMs + this.windowMs, Math.min(...right.map((a) => a.at)) + LAST_CALL_MS));
+    if (right.length) this.closeBy(Math.max(this.qStart + this.readMs + this.windowMs, Math.min(...right.map((a) => a.at)) + (this.q?.type === 'typed' ? LAST_CALL_TYPED_MS : LAST_CALL_MS)));
   }
 
   /** End the question at server time `at` (only ever moves earlier, except when the king answers). */
@@ -299,7 +305,7 @@ export class KingSkill extends BaseGame {
     /** The mob had it first, but the added grace kept the king on top. */
     let graceSaved = false;
     let survived: boolean;
-    let firstMob: string | undefined;
+    let firstMob: string | undefined, blocked: string | undefined;
     let correctOrder: string[] = [];
 
     if (q.type === 'closest') {
@@ -329,14 +335,16 @@ export class KingSkill extends BaseGame {
     } else {
       // Mob answers in phone-time order; on multiple choice a wrong one freezes the rest of the mob for FREEZE_MS.
       const mobAns = mob.filter((id) => this.answers.has(id)).sort((a, b) => this.answers.get(a)!.ms - this.answers.get(b)!.ms);
-      let frozenUntil = -1;
+      let frozenUntil = -1, froze = '';
+      const cost = new Map<string, string[]>();
       if (q.type === 'choice') for (const id of mobAns) {
         const a = this.answers.get(id)!;
         if (a.ms < frozenUntil) {
           a.void = true;
+          if (a.correct) cost.set(froze, [...(cost.get(froze) ?? []), id]);
           continue;
         }
-        if (!a.correct) frozenUntil = a.ms + FREEZE_MS;
+        if (!a.correct) (frozenUntil = a.ms + FREEZE_MS), (froze = id);
       }
       correctOrder = mobAns.filter((id) => this.answers.get(id)!.correct && !this.answers.get(id)!.void);
       const soloOk = !!sa?.correct;
@@ -347,11 +355,14 @@ export class KingSkill extends BaseGame {
       graceSaved = survived && !!firstMob && this.answers.get(firstMob)!.ms < sa!.ms;
       for (const [id, a] of this.answers)
         this.results.push({ id, text: this.show(a.value), correct: !!a.correct, ms: a.ms, void: a.void, points: 0, penaltyMs: pen && soloOk && id !== solo ? pen : undefined });
+      if (q.type === 'choice') for (const r of this.results) if (r.id !== solo && !r.correct && !r.void) r.tag = 'Froze the mob';
+      // Someone had it right but was frozen: say whose guess did that.
+      if (cost.size) blocked = [...cost].map(([by, who]) => `${nm(by)}’s wrong guess froze out ${who.map(nm).join(' and ')}, who had it right.`).join(' ');
       if (!soloOk && !firstMob && !this.isDon && !this.redrawn.has(LADDER[this.step])) {
         // Nobody got it: same level, new question (once per level, never on double-or-nothing).
         this.ctx.playtest?.record('skill-question', { kind: q.type, level: LADDER[this.step], submitted: this.answers.size, outcome: 'redraw' });
         this.redrawn.add(LADDER[this.step]);
-        this.outcome = { kind: 'redraw', text: 'Nobody got it! Redraw at the same level.' };
+        this.outcome = { kind: 'redraw', text: 'Nobody got it! Redraw at the same level.', note: blocked };
         this.ctx.sfx('whoosh');
         this.ctx.narrate('Nobody got that one. New question, same level.', false, 'nobody');
         return this.go('reveal', 6, () => this.ask(LADDER[this.step]), { fixed: true });
@@ -402,7 +413,7 @@ export class KingSkill extends BaseGame {
       if (survived) {
         this.ctx.addScore(solo, this.streakPts * 2);
         if (this.stats.has(solo) && this.n >= 3) this.stats.get(solo)!.donWins++;
-        this.outcome = { kind: 'don-win', text: `${nm(solo)} doubled it! +${this.streakPts * 2}${graceSaved ? ` Saved by the mob's +${grace / 1000} s.` : ''}` };
+        this.outcome = { kind: 'don-win', text: `${nm(solo)} doubled it! +${this.streakPts * 2}${graceSaved ? ` Saved by the mob's +${grace / 1000} s.` : ''}`, note: blocked };
         this.ctx.sfx('win');
       } else {
         this.outcome = { kind: 'don-lose', by: firstMob, anim: anim(), text: `${nm(solo)} lost the jackpot${firstMob ? ` to ${nm(firstMob)}` : ''}.` };
@@ -417,7 +428,7 @@ export class KingSkill extends BaseGame {
       if (firstMob) this.stats.get(firstMob)!.dethrones++;
       return this.dethrone(nextFrom);
     }
-    this.outcome = { kind: 'survived', text: `${nm(solo)} survives! ${this.step + 1} in a row.${graceSaved ? ` Saved by the mob's +${grace / 1000} s.` : ''}` };
+    this.outcome = { kind: 'survived', text: `${nm(solo)} survives! ${this.step + 1} in a row.${graceSaved ? ` Saved by the mob's +${grace / 1000} s.` : ''}`, note: blocked };
     this.ctx.sfx('correct');
     this.ctx.narrate(this.outcome.text, false, 'good');
     this.go('reveal', 7, () => {
@@ -599,7 +610,7 @@ export class KingSkill extends BaseGame {
       case 'pick':
         return { ...base, offered: this.offered };
       case 'question':
-        return { ...base, question: this.qView(), answered: [...this.answers.keys()] };
+        return { ...base, question: this.qView(), answered: [...this.answers.keys()], wrong: this.q?.type === 'choice' ? [...this.answers].filter(([id, a]) => id !== this.solo && !a.correct && !a.void).map(([id]) => id) : [], freezeMs: FREEZE_MS };
       case 'dethrone':
         return { ...base, outcome: this.outcome };
       case 'reveal':

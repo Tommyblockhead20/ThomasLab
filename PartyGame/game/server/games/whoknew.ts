@@ -13,13 +13,14 @@
 // matching and multi-selects, accuracy-based credit (plus a closest-guess bonus) for numbers. Opinion
 // questions pay whoever agreed with the room.
 import { adultOk, adultOnly, type Rating } from '../../shared/types';
-import type { Rng } from '../../shared/rng';
-import { BANK, BANK_BY_ID, bankForPhone, bankKey, fillCity, generationOf, NA, SKIP, type BankQ, type Generation } from '../../shared/whoknew-bank';
+import { Rng } from '../../shared/rng';
+import { BANK, BANK_BY_ID, natureOf, type Nature, bankForPhone, bankKey, fillCity, generationOf, NA, SKIP, type BankQ, type Generation } from '../../shared/whoknew-bank';
 import { ACHIEVEMENT_TARGETS, type EarnedAchievement } from '../../shared/achievements';
 import { BaseGame, GameError, leaders, type GameContext, type GameModule } from '../framework/game';
+import { seen } from '../seen';
 import { botDumb, botGood, botSkill, botSpread } from '../framework/bots';
 import { LANDMARKS, miles, type Place } from '../places';
-import { BANK_GENERATORS, botBankAnswer, cleanBankAnswer, fmtNum, hasBankAnswer, opt } from './whoknew-bankgen';
+import { BANK_GENERATORS, botBankAnswer, cleanBankAnswer, fmtNum, formatsFor, hasBankAnswer, opt, rawAnswer } from './whoknew-bankgen';
 import { OPINIONS } from './whoknew-content';
 import { makeBets } from './whoknew-bets';
 import { makeFinale } from './whoknew-finales';
@@ -901,6 +902,8 @@ const COOP_SYNC = 150;
 const PACE: Record<string, number> = { fast: 15, normal: 20, slow: 30 };
 const ROUNDS = 3;
 const MAX_TEXT = 3;
+/** The mix of questions asked about people: mostly real things, with some taste and some imagination. Votes on each other come on top. */
+const MIX: Record<Nature, number> = { fact: 3, taste: 2, whatIf: 2 };
 /** Rough head start for each player a question is about: knowing your own half of a comparison helps. */
 const EDGE: Partial<Record<Category, number>> = { head2head: 0.2, fibs: 0.15, math: 0.1, ranking: 0.1, match: 0.1, estimate: 0.1 };
 /** Points per question by round. Flat today; if later rounds ever pay more, raise these and edges scale with them. */
@@ -932,8 +935,17 @@ export class WhoKnew extends BaseGame {
   fresh = new Set<string>();
   textAsked = 0;
   shortfall = 0;
+  /** Age and birthday questions so far this game. Never more than MAX_AGE. */
+  ages = 0;
+  /**
+   * Which age questions this game may ask, if any. Plain ones (who is older, add up your ages) only turn up in one game in ten: a group knows them
+   * after one night. Birthdays set against an event or a celebrity bring some trivia of their own, so they get four in ten.
+   */
+  ageKind: 'plain' | 'anchored' | 'firsts' | null = null;
   topicHistory = new Map<string, number>();
   catHistory = new Map<Category, number>();
+  /** Facts, tastes and what-ifs asked so far this game. */
+  natures = new Map<Nature, number>();
   /** Running head start per player from the questions planned so far (see EDGE). */
   edge = new Map<string, number>();
   usedOpinions: Set<string>;
@@ -965,6 +977,8 @@ export class WhoKnew extends BaseGame {
   constructor(ctx: GameContext) {
     super(ctx);
     for (const id of ctx.ids()) this.stats.set(id, { right: 0, asked: 0, featuredHit: 0, featured: 0, estimates: 0, estPts: 0 });
+    const roll = ctx.rng.next();
+    this.ageKind = roll < 0.1 ? 'plain' : roll < 0.5 ? 'anchored' : roll < 0.65 ? 'firsts' : null;
     this.usedOpinions = ctx.used('whoknew-opinion');
     this.usedQuestions = ctx.used('whoknew-q');
     this.groupAsks = ctx.used('whoknew-ask');
@@ -1005,10 +1019,11 @@ export class WhoKnew extends BaseGame {
   }
 
   // ---- questionnaire: everyone answers the same few questions about themselves ----
-  /** Bank questions this server asked lately, across rooms and games (newest last). A fresh room (new profiles)
-   *  would otherwise draw the same few tailored questions for the same age group every game. Resets on restart. */
-  static recentAsks: string[] = [];
-  /** Picks the next questions to ask everyone: a mix of kinds, tailored ones first after round 1. */
+  /**
+   * Picks the next questions to ask everyone, tailored ones first after round 1. Repeats: nothing this group has had comes back until it has
+   * had everything that fits it. What other groups on this computer have had goes further down the list, and is only used when nothing newer
+   * keeps the mix of facts, tastes and what-ifs even.
+   */
   chooseAsk(count: number): string[] {
     const people = this.people();
     const city = this.city();
@@ -1016,41 +1031,46 @@ export class WhoKnew extends BaseGame {
     const r = this.ctx.rng;
     const twin = (q: BankQ) => (q.same ? BANK_BY_ID[q.same] : BANK.find((x) => x.same === q.id));
     const answeredBy = (q: BankQ) => people.filter((x) => hasBankAnswer(x, q)).length;
-    const fits = BANK.filter((q) => bankFits(q, people, this.ctx.global.rating, city) && !this.askedBank.has(q.id) && !(q.same && this.askedBank.has(q.same)) && !BANK.some((x) => x.same === q.id && this.askedBank.has(x.id)) && (!opening || !q.later) && answeredBy(q) < people.length / 2 && !(twin(q) && answeredBy(twin(q)!) >= people.length / 2));
-    // Prefer questions not asked lately; fall back to the least recently asked when the room has run through them.
-    // What this group has had counts as more recent than what other rooms on this server had.
-    const recent = [...WhoKnew.recentAsks.filter((id) => !this.groupAsks.has(id)), ...this.groupAsks];
-    const age = (q: BankQ) => recent.lastIndexOf(q.id); // -1 = not recent
-    const unseen = fits.filter((q) => age(q) < 0);
-    const cands = unseen.length >= count + 2 ? unseen : [...unseen, ...fits.filter((q) => age(q) >= 0).sort((a, b) => age(a) - age(b)).slice(0, count + 2 - unseen.length)];
+    const fits = BANK.filter((q) => bankFits(q, people, this.ctx.global.rating, city) && (this.ageKind === 'firsts' || !asksAge(q)) && !this.askedBank.has(q.id) && !(q.same && this.askedBank.has(q.same)) && !BANK.some((x) => x.same === q.id && this.askedBank.has(x.id)) && (!opening || !q.later) && answeredBy(q) < people.length / 2 && !(twin(q) && answeredBy(twin(q)!) >= people.length / 2));
+    const elsewhere = seen.order('whoknew-ask'), ours = new Map([...this.groupAsks].map((id, i) => [id, i]));
+    const fresh = r.shuffle(fits.filter((q) => !ours.has(q.id) && !elsewhere.has(q.id)));
+    const others = fits.filter((q) => !ours.has(q.id) && elsewhere.has(q.id)).sort((a, b) => elsewhere.get(a.id)! - elsewhere.get(b.id)!);
+    const again = fits.filter((q) => ours.has(q.id)).sort((a, b) => ours.get(a.id)! - ours.get(b.id)!);
     const out: BankQ[] = [];
-    const take = (q: BankQ | undefined) => {
-      if (!q || out.includes(q) || out.some((x) => x.same === q.id || q.same === x.id)) return;
-      if (q.kind === 'text' && this.textAsked + out.filter((x) => x.kind === 'text').length >= MAX_TEXT) return;
-      out.push(q);
-    };
-    if (!opening) for (const q of r.shuffle(unseen.filter((q) => q.gens || q.city || q.era)).slice(0, 2)) take(q);
-    const order = ['num', 'choice', 'scale', 'num', 'choice', 'scale', 'num', 'text', 'choice', 'num', 'scale', 'choice'];
-    const buckets = new Map(['num', 'scale', 'choice', 'text'].map((k) => [k, r.shuffle(cands.filter((q) => q.kind === k))]));
-    for (let i = 0; out.length < count && i < 40; i++) {
-      const kind = order[(i + (opening ? 0 : r.int(order.length))) % order.length];
-      if (kind === 'text' && (opening ? out.length < 4 : !r.chance(0.5))) continue;
-      take(buckets.get(kind)!.shift());
+    const asked = () => [...[...this.askedBank].map((id) => BANK_BY_ID[id]).filter(Boolean), ...out];
+    const can = (q: BankQ) =>
+      !out.includes(q) && !out.some((x) => x.same === q.id || q.same === x.id)
+      && !(q.kind === 'text' && (this.textAsked + out.filter((x) => x.kind === 'text').length >= MAX_TEXT || (opening && out.length < 4) || out.some((x) => x.kind === 'text')))
+      && !(asksAge(q) && asked().some(asksAge));
+    if (!opening) for (const q of fresh.filter((q) => q.gens || q.city || q.era).slice(0, 1)) out.push(q);
+    while (out.length < count) {
+      // Whichever nature this game is furthest behind on, then whichever way of answering it has had least.
+      const had = asked(), behind = (Object.keys(MIX) as Nature[]).sort((a, b) => had.filter((q) => natureOf(q) === a).length / MIX[a] - had.filter((q) => natureOf(q) === b).length / MIX[b] || MIX[b] - MIX[a]);
+      const kinds = (q: BankQ) => had.filter((x) => x.kind === q.kind).length + (had.at(-1)?.kind === q.kind ? 1 : 0);
+      const best = (list: BankQ[], among: number) => list.filter(can).slice(0, among).sort((a, b) => kinds(a) - kinds(b))[0];
+      let next: BankQ | undefined;
+      for (const nature of behind) if ((next = best(fresh.filter((q) => natureOf(q) === nature), 12) ?? best(others.filter((q) => natureOf(q) === nature), 6))) break;
+      next ??= best(again, 4);
+      if (!next) break;
+      out.push(next);
     }
-    return out.slice(0, count).map((q) => q.id);
+    // Mixed up, so the kinds don't come in blocks. Typing is slow, so it is never what people start on.
+    const order = r.shuffle(out);
+    if (order[0]?.kind === 'text' && order.length > 1) order.push(order.shift()!);
+    return order.map((q) => q.id);
   }
 
   startAsk() {
     const opening = this.round === 0;
-    const count = opening ? Number(this.ctx.settings.opening) || 7 : Math.min(6, 3 + this.shortfall);
+    const count = opening ? Number(this.ctx.settings.opening) || 7 : Math.min(7, 4 + this.shortfall);
     this.askList = this.chooseAsk(count);
     for (const id of this.askList) {
       this.askedBank.add(id);
-      WhoKnew.recentAsks = [...WhoKnew.recentAsks.filter((x) => x !== id), id].slice(-150);
       this.groupAsks.delete(id);
       this.groupAsks.add(id);
       if (BANK_BY_ID[id].kind === 'text') this.textAsked++;
     }
+    seen.add('whoknew-ask', this.askList);
     this.fresh = new Set(this.askList);
     this.askDone.clear();
     this.askPos.clear();
@@ -1093,7 +1113,8 @@ export class WhoKnew extends BaseGame {
       people,
       today: this.today,
       rating: this.ctx.global.rating,
-      bank: BANK.filter((q) => (!q.mature || adultOk(this.ctx.global.rating)) && (!q.city || city)),
+      // Only ones somebody has answered: drawing from the whole bank mostly missed, and good answers never came up.
+      bank: BANK.filter((q) => (!q.mature || adultOk(this.ctx.global.rating)) && (!q.city || city) && people.some((x) => rawAnswer(x, q) !== undefined)),
       city,
       round: this.round,
     };
@@ -1146,6 +1167,8 @@ export class WhoKnew extends BaseGame {
           .map((x) => x.p);
         for (const q of tryGen({ ...g, people: subset }, isPeople, 1)) {
           const sid = subset.map((p) => p.id).sort();
+          // The fact it is built on is read from the key, so pin it down before the key changes.
+          q.topic ??= questionTopic(q.key);
           q.key = `sub-${sid.join('.')}-${q.key}`;
           if (keys.has(q.key) || this.usedQuestions.has(q.key)) continue;
           q.about = sid;
@@ -1156,17 +1179,24 @@ export class WhoKnew extends BaseGame {
         }
       }
     }
-    const wantOpinion = this.ctx.settings.opinion && size >= 4 ? 1 : 0;
-    const chosen = selectQuestions(pool, size - wantOpinion, this.ctx.rng, this.ctx.ids(), { topics: this.topicHistory, cats: this.catHistory, fresh: this.fresh, edge: this.edge, weight: ROUND_WEIGHT[this.round - 1] ?? 1 });
+    const wantOpinion = this.ctx.settings.opinion && size >= 4 ? (people.length >= 4 && size >= 5 && this.round !== 2 ? 2 : 1) : 0;
+    const dropped: Dropped = { factUsed: 0, ageLimit: 0, notPicked: 0 };
+    // Some formats can be dealt dozens of ways from the same answers and others only a few, so each gets the same number of tickets.
+    const tickets = new Map<Category, number>();
+    const draw = this.ctx.rng.shuffle([...pool]).filter((q) => {
+      if (!this.ageOk(q)) return dropped.ageLimit++, false; const n = tickets.get(q.category) ?? 0; tickets.set(q.category, n + 1); return n < 8; });
+    const chosen = selectQuestions(draw, size - wantOpinion, this.ctx.rng, this.ctx.ids(), { topics: this.topicHistory, cats: this.catHistory, fresh: this.fresh, edge: this.edge, weight: ROUND_WEIGHT[this.round - 1] ?? 1, ages: this.ages, natures: this.natures, dropped });
+    /** Room for another age question, once the one at `out` is gone? */
+    const ageRoom = (q: Question, out: number) => !isAge(q) || this.ages + chosen.filter((x, i) => i !== out && isAge(x)).length < MAX_AGE;
     // Rounds 2 and 3 always get at least one tailored question when one can be made (swapped in mid-round).
     if (this.round >= 2 && chosen.length >= 3 && !chosen.some(isTailored)) {
       const used = new Set(chosen.flatMap(topicsOf));
-      const t = this.ctx.rng.shuffle(pool.filter((q) => isTailored(q) && !topicsOf(q).some((x) => used.has(x) || (this.topicHistory.get(x) ?? 0) > 0)))[0];
+      const t = this.ctx.rng.shuffle(pool.filter((q) => isTailored(q) && this.ageOk(q) && !topicsOf(q).some((x) => used.has(x) || (this.topicHistory.get(x) ?? 0) > 0)))[0];
       if (t) {
         let at = 1 + this.ctx.rng.int(chosen.length - 1);
         const clash = (i: number) => (chosen[i - 1] && isBday(chosen[i - 1]) && isBday(t)) || (chosen[i + 1] && isBday(chosen[i + 1]) && isBday(t));
         for (let k = 0; k < chosen.length && clash(at); k++) at = 1 + ((at + k) % (chosen.length - 1));
-        chosen[at] = t;
+        if (ageRoom(t, at)) chosen[at] = t;
       }
     }
     // Spotlight ("brake"): at most one per round, about whoever has had the biggest head start so far.
@@ -1176,29 +1206,36 @@ export class WhoKnew extends BaseGame {
       const top = people.reduce((a, b) => (edgeNow(b.id) > edgeNow(a.id) ? b : a));
       if (Math.max(...edges) - Math.min(...edges) >= 0.3 && this.ctx.rng.chance(0.35)) {
         const usedTopics = new Set(chosen.flatMap(topicsOf));
-        const cands = tryGen({ ...g, people: [top] }, (q) => q.about.length === 1 && q.about[0] === top.id && q.category !== 'opinion', 3).filter(
+        const cands = tryGen({ ...g, people: [top] }, (q) => q.about.length === 1 && q.about[0] === top.id && q.category !== 'opinion' && this.ageOk(q), 3).filter(
           (q) => !this.usedQuestions.has(`brake-${q.key}`) && !topicsOf(q).some((t) => usedTopics.has(t) || (this.topicHistory.get(t) ?? 0) > 0),
         );
         if (cands.length) {
           const q = this.ctx.rng.pick(cands);
+          q.topic ??= questionTopic(q.key);
           q.key = `brake-${q.key}`;
           q.brake = top.id;
           q.edge = { [top.id]: -0.15 };
-          chosen[1 + this.ctx.rng.int(chosen.length - 1)] = q;
+          const at = 1 + this.ctx.rng.int(chosen.length - 1);
+          if (ageRoom(q, at)) chosen[at] = q;
         }
       }
     }
+    // The last word on the age limit, whatever happened above: anything over it is thrown out here.
+    for (let i = 0; i < chosen.length; i++) if (isAge(chosen[i]) && ++this.ages > MAX_AGE) { this.ages--; chosen.splice(i--, 1); dropped.ageLimit++; }
     for (const q of chosen) {
       for (const [id, e] of Object.entries(edgeOf(q))) this.edge.set(id, (this.edge.get(id) ?? 0) + e * (ROUND_WEIGHT[this.round - 1] ?? 1));
       for (const t of topicsOf(q)) this.topicHistory.set(t, (this.topicHistory.get(t) ?? 0) + 1);
       this.catHistory.set(q.category, (this.catHistory.get(q.category) ?? 0) + 1);
+      this.natures.set(natureOfQ(q), (this.natures.get(natureOfQ(q)) ?? 0) + 1);
     }
     this.shortfall = Math.max(0, size - wantOpinion - chosen.length);
     // Opinion questions need no answers, so they also fill any gap.
     const canAsk = OPINIONS.filter((o) => !o.mature || adultOk(this.ctx.global.rating));
     // This group has had them all: start over, apart from the ones asked earlier in this game.
     if (canAsk.filter((o) => !this.usedOpinions.has(o.id)).length < size - chosen.length) for (const o of canAsk) if (!this.opinionsThisGame.has(o.id)) this.usedOpinions.delete(o.id);
-    const opinionPool = this.ctx.rng.shuffle(canAsk.filter((o) => !this.usedOpinions.has(o.id)));
+    const votedElsewhere = seen.order('whoknew-opinion');
+    // Ones no other group has had lately come first.
+    const opinionPool = this.ctx.rng.shuffle(canAsk.filter((o) => !this.usedOpinions.has(o.id))).sort((a, b) => (votedElsewhere.get(a.id) ?? -1) - (votedElsewhere.get(b.id) ?? -1));
     // 18+ only rooms draw the spicy opinions first and fall back to clean ones when those run out.
     if (adultOnly(this.ctx.global.rating)) opinionPool.sort((a, b) => Number(!!b.mature) - Number(!!a.mature));
     const opinions: Question[] = [];
@@ -1212,9 +1249,36 @@ export class WhoKnew extends BaseGame {
       opinions.push({ key: `op-${o.id}`, category: 'opinion', input: 'pick', text: o.text, about: [], options: people.map(opt), correct: null, fact: '' });
       need--;
     }
+    this.logPlan(g, size, chosen, opinions.length, pool, dropped);
     const merged = chosen.slice();
     opinions.forEach((o, i) => merged.splice(Math.min(merged.length, Math.round(((i + 1) * (merged.length + 1)) / (opinions.length + 1))), 0, o));
     return merged.slice(0, size);
+  }
+
+  private ageOk(q: Question) {
+    if (!isAge(q)) return true;
+    const kind = q.key.includes('grp-tailor-') ? 'anchored' : topicsOf(q).some((t) => BANK_BY_ID[t] && asksAge(BANK_BY_ID[t])) ? 'firsts' : 'plain';
+    return kind === this.ageKind;
+  }
+
+  /** For the playtest log: what was picked, and what became of every question people answered about themselves. No names or answers. */
+  private logPlan(g: Gen, size: number, chosen: Question[], opinions: number, pool: Question[], dropped: Dropped) {
+    const log = this.ctx.playtest;
+    if (!log) return;
+    // Its own dice, so logging never changes a game.
+    const gg: Gen = { ...g, rng: new Rng(this.round) };
+    const asked = [...this.askedBank].map((id) => {
+      const q = BANK_BY_ID[id], answers = g.people.map((x) => rawAnswer(x, q)).filter((v) => v !== undefined), made = pool.filter((x) => topicsOf(x).includes(id));
+      const skipped = g.people.filter((x) => x.p[bankKey(id)] === SKIP).length, works = made.length ? [] : formatsFor(gg, q);
+      const why = chosen.some((x) => topicsOf(x).includes(id)) ? 'used' : this.topicHistory.has(id) ? 'used in an earlier round' : answers.length < 2 ? 'too few answers'
+        : made.length ? (made.every(isAge) && this.ages ? 'age limit' : 'other questions were picked first') : works.length ? 'could work, but never came up'
+        : new Set(answers.map(String)).size === 1 ? 'everyone gave the same answer' : 'no format fits these answers (ties, or answers at the very end of the scale)';
+      return { id, kind: q.kind, nature: natureOf(q), answered: answers.length, skipped, different: new Set(answers.map((v) => String(v).trim().toLowerCase())).size, candidates: made.length, why };
+    });
+    log.record('trivia-plan', {
+      round: this.round, ageKind: this.ageKind, wanted: size, opinions, ageQuestionsSoFar: this.ages, candidates: pool.length, dropped,
+      picked: chosen.map((q) => ({ about: topicsOf(q), category: q.category, nature: natureOfQ(q), players: q.about.length, age: isAge(q) })), asked,
+    });
   }
 
   private next(): void {
@@ -1239,6 +1303,7 @@ export class WhoKnew extends BaseGame {
     if (q.category === 'opinion') {
       this.usedOpinions.add(q.key.slice(3));
       this.opinionsThisGame.add(q.key.slice(3));
+      seen.add('whoknew-opinion', [q.key.slice(3)]);
     }
     this.answers.clear();
     this.brakeGuess = null;
@@ -1263,7 +1328,8 @@ export class WhoKnew extends BaseGame {
     const id = can.includes(asked) ? asked : this.ctx.rng.pick(can.filter((x) => !had.has(x)));
     this.tried.add(id);
     if (id === 'bets') {
-      this.bets = makeBets(this.people(), BANK.filter((q) => !q.city && (!q.mature || adultOk(this.ctx.global.rating))), this.ctx.rng, this.today, BETS.length, this.usedQuestions);
+      this.bets = makeBets(this.people(), BANK.filter((q) => !asksAge(q) && !q.city && (!q.mature || adultOk(this.ctx.global.rating))), this.ctx.rng, this.today, BETS.length, this.ages || this.ageKind !== 'plain' ? new Set([...this.usedQuestions, 'bet-ages']) : this.usedQuestions);
+      this.ages += this.bets.filter(isAge).length;
       if (!this.bets.length) return this.startFinale();
     }
     this.finale = id;
@@ -1945,6 +2011,18 @@ export const isBday = (q: Question) => q.key.includes('grp-tailor-') || topicsOf
 /** Built for this particular room: its birth years, generation, shared city or age spread. */
 export const isTailored = (q: Question) => q.key.includes('grp-tailor-') || q.category === 'gengap' || (!!q.topic && !!(BANK_BY_ID[q.topic]?.gens || BANK_BY_ID[q.topic]?.city || BANK_BY_ID[q.topic]?.era));
 
+/** Age, birthday and "how old were you" questions allowed in a whole game. A hard limit: see planRound. */
+export const MAX_AGE = 2;
+const AGE_WORDS = /\b(old|older|oldest|young|younger|youngest|youngsters|ages?|birthdays?|elders)\b|counting the year/i;
+/** A bank question about how old someone was, is or feels, or about birthdays. */
+export const asksAge = (q: BankQ) => q.unit === 'years old' || AGE_WORDS.test(`${q.ask} ${q.short}`);
+/** Judged by what players read as well as by what it is built on, so a new format can't slip past the limit. */
+export const isAge = (q: Question) =>
+  q.category !== 'opinion' && (q.category === 'gengap' || topicsOf(q).some((t) => t === 'bday-year' || t === 'bday-md' || (!!BANK_BY_ID[t] && asksAge(BANK_BY_ID[t]))) || AGE_WORDS.test([q.text, q.sub, q.unit, ...(q.category === 'fibs' ? (q.options ?? []).map((o) => o.label) : [])].join(' ')));
+
+/** What a question is really about: the lobby profile is all facts, the bank says for itself. */
+export const natureOfQ = (q: Question): Nature => { const b = BANK_BY_ID[topicsOf(q)[0]]; return b ? natureOf(b) : 'fact'; };
+
 export function questionTopic(key: string): string {
   const parts = key.split('-');
   return ['place', 'text', 'choice', 'lm', 'diff', 'total'].includes(parts[1]) ? parts[2] ?? parts[1] : parts[1] ?? key;
@@ -1955,7 +2033,8 @@ export function questionTopic(key: string): string {
  * rounds, via `topics`), nobody featured far more than others. Better formats and facts players just
  * answered (`fresh`) get a nudge.
  */
-export function selectQuestions(pool: Question[], target: number, rng: Rng, ids: string[], opts: { topics?: Map<string, number>; cats?: Map<Category, number>; fresh?: Set<string>; edge?: Map<string, number>; weight?: number } = {}): Question[] {
+interface Dropped { factUsed: number; ageLimit: number; notPicked: number }
+export function selectQuestions(pool: Question[], target: number, rng: Rng, ids: string[], opts: { topics?: Map<string, number>; cats?: Map<Category, number>; fresh?: Set<string>; edge?: Map<string, number>; weight?: number; /** Age questions already asked this game. */ ages?: number; /** Filled in with why candidates were left out. */ natures?: Map<Nature, number>; dropped?: Dropped } = {}): Question[] {
   const out: Question[] = [];
   const featured = new Map(ids.map((id) => [id, 0]));
   const catCount = new Map<Category, number>();
@@ -1972,7 +2051,8 @@ export function selectQuestions(pool: Question[], target: number, rng: Rng, ids:
     for (const [id, e] of Object.entries(edgeOf(q))) m.set(id, (m.get(id) ?? 0) + e * (opts.weight ?? 1));
     return m;
   };
-  let remaining = rng.shuffle(pool);
+  let remaining = rng.shuffle(pool), ages = opts.ages ?? 0;
+  const natures = new Map(opts.natures ?? []);
   while (out.length < target && remaining.length) {
     const last = out[out.length - 1];
     let best: Question | null = null,
@@ -1981,8 +2061,16 @@ export function selectQuestions(pool: Question[], target: number, rng: Rng, ids:
       // A fact is used at most three times per game; an empty slot is filled by an opinion question instead.
       // Each fact (one answer someone gave) is used once per game; an empty slot is filled by an opinion question instead.
       if (topicsOf(q).some((t) => (topicCount.get(t) ?? 0) >= 1)) continue;
-      let s = rng.next() + (q.quality ?? 0.6) * 0.8;
+      // Age questions: two a game at the very most, and only when they beat the alternatives by a distance.
+      const age = isAge(q);
+      // With four or more, an opinion vote is a better way to fill the round than a second one.
+      if (age && ages >= (ids.length >= 4 ? 1 : MAX_AGE)) continue;
+      let s = rng.next() + (q.quality ?? 0.6) * 0.8 - (age ? 2 + ages * 20 : 0);
       if (opts.fresh?.has(topicOf(q))) s += 0.4;
+      // Keep real facts, tastes and what-ifs in proportion, and never the same sort three times running.
+      const nature = natureOfQ(q);
+      s -= ((natures.get(nature) ?? 0) / MIX[nature]) * 2.2;
+      if (out.length > 1 && out.slice(-2).every((x) => natureOfQ(x) === nature)) s -= 2;
       if (q.category === last?.category) s -= 3;
       if (last && topicOf(q) === topicOf(last)) s -= 10;
       if (last && isBday(q) && isBday(last)) s -= 10;
@@ -2009,8 +2097,11 @@ export function selectQuestions(pool: Question[], target: number, rng: Rng, ids:
     for (const t of topicsOf(best)) topicCount.set(t, (topicCount.get(t) ?? 0) + 1);
     for (const id of best.about) featured.set(id, (featured.get(id) ?? 0) + 1);
     for (const [id, e] of withQ(best)) edge.set(id, e);
+    if (isAge(best)) ages++;
+    natures.set(natureOfQ(best), (natures.get(natureOfQ(best)) ?? 0) + 1);
     remaining = remaining.filter((q) => q !== best);
   }
+  if (opts.dropped) for (const q of remaining) opts.dropped[topicsOf(q).some((t) => (topicCount.get(t) ?? 0) >= 1) ? 'factUsed' : isAge(q) && ages ? 'ageLimit' : 'notPicked']++;
   return out;
 }
 

@@ -73,12 +73,14 @@ function Question({ v, send, busy, error }: { v: any; send: ReturnType<typeof us
   const blocked = busy || lockLeft > 100;
   // The status line always takes up its space (blank when there's nothing to say), so the buttons never jump.
   const status = lockLeft > 0 ? `Wait… ${(lockLeft / 1000).toFixed(1)}` : frozen ? 'Frozen: an answer now can’t knock them off, but a right one still scores.' : q.graceMs ? `Your time gets +${q.graceMs / 1000} s against the king.` : '';
+  // What a wild guess costs, for as long as there is nothing more urgent to say.
+  const risk = v.isSolo ? 'Wrong and you fall.' : q.type === 'choice' ? `One try. A wrong pick freezes your whole side for ${v.freezeMs / 1000} s.` : 'One try, so make it count.';
   const head = (
     <>
       <p className="ks-role">{v.isSolo ? 'You’re on the hill' : 'Knock them off'}{q.don ? ' · Double or nothing' : ''}</p>
       <AnswerStyle q={q} />
-      <p className="phone-label">{q.q}</p>
-      {q.type !== 'closest' && !v.isSolo && <p className="ks-lock">{status || ' '}</p>}
+      {!q.run && <p className="phone-label">{q.q}</p>}
+      {q.type !== 'closest' && <p className="ks-lock">{lockLeft > 0 ? `${status} ` : status}{(!status || lockLeft > 0) && <span className="ks-risk">{risk}</span>}</p>}
     </>
   );
   let input: React.ReactNode = null;
@@ -139,17 +141,24 @@ function RunInput({ q, t0, send, busy }: { q: any; t0: number; send: ReturnType<
       <RunMarks q={q} />
       <div className="ks-run-pair" key={k}>
         <div className={`ks-run-from ${k ? (q.marks[k - 1] ? 'yes' : 'no') : ''}`}>
+          {k > 0 && <small>{q.marks[k - 1] ? '✓ Right!' : '✗ Wrong.'}</small>}
           <span>{from.name}</span>
           <b>{from.text}</b>
         </div>
-        <div className="ks-run-next">{next.name}</div>
+        <p className="ks-run-ask">{q.q}</p>
+        <div className="ks-run-next"><small>{k + 1} of {q.run.length - 1}</small><span>{next.name}</span></div>
       </div>
       <div className="ks-run-btns">
-        <button className="btn big" disabled={busy} onClick={() => go(false)}>{q.down}</button>
-        <button className="btn big" disabled={busy} onClick={() => go(true)}>{q.up}</button>
+        <button className="btn big" disabled={busy} onClick={() => go(false)}><RunArrow word={q.down} />{q.down}<small>{q.up === 'After' ? '' : 'than '}{from.name}</small></button>
+        <button className="btn big" disabled={busy} onClick={() => go(true)}><RunArrow word={q.up} up />{q.up}<small>{q.up === 'After' ? '' : 'than '}{from.name}</small></button>
       </div>
     </>
   );
+}
+
+/** Up for the bigger number, down for the smaller one; dates point back and forward instead. */
+function RunArrow({ word, up }: { word: string; up?: boolean }) {
+  return <i aria-hidden="true">{word === 'After' ? '▶' : word === 'Before' ? '◀' : up ? '▲' : '▼'}</i>;
 }
 
 function PinInput({ onSubmit, busy }: { onSubmit: (p: { lat: number; lng: number }) => void; busy: boolean }) {
