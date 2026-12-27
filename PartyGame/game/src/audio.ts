@@ -309,7 +309,7 @@ function duck() {
 /** `line`: the piece of the caption to show now, or null. `talking`: the narrator is mid-line, captioned or not. */
 type OnCaption = (line: string | null, talking: boolean, who: Speaker | null) => void;
 const captionListeners = new Set<OnCaption>();
-interface Line { text: string; /** Somebody other than this game's host. */ who?: Speaker; aside?: boolean; /** Letters to be said before it makes sense to stop, when others answer it. */ whole?: number; /** Called once it has been said to the end. */ after?: () => void }
+interface Line { text: string; /** Somebody other than this game's host. */ who?: Speaker; aside?: boolean; /** The rest of the game's own line, so it is let in a little later than a joke would be. */ half?: boolean; /** Letters to be said before it makes sense to stop, when others answer it. */ whole?: number; /** Called once it has been said to the end. */ after?: () => void }
 let queue: Line[] = [];
 let current: Line | undefined;
 /** How long until the screen moves on, so an aside is never cut off halfway. Endless while people are answering. */
@@ -444,9 +444,11 @@ function entrance() {
 }
 /** The last word of a game: the next chapter of the host's story, or when that's all told, a goodbye. */
 function goodbye(): Line | null {
-  const id = talker(), at = heard[id] ?? 0, chapter = STORIES[id][at], over = NARRATORS[id].asides.over;
-  if (chapter) return { text: (rating === 'adult' && AFTER_DARK[id]?.story?.[at + 1]) || chapter.close, aside: true, after: () => { heard[id] = at + 1; onHeard(id, at + 1); } };
-  return over ? { text: oneOf(rated(over, BOLD[id]?.over, AFTER_DARK[id]?.asides.over, rating)), aside: true } : null;
+  // Two hosts take turns to tell the next bit of their story: whoever is further behind.
+  const host = talker(), duo = coHost(), id = duo && (heard[duo.who] ?? 0) < (heard[host] ?? 0) ? duo.who : host, who = id === host ? undefined : id;
+  const at = heard[id] ?? 0, chapter = STORIES[id][at], over = NARRATORS[id].asides.over;
+  if (chapter) return { who, text: (rating === 'adult' && AFTER_DARK[id]?.story?.[at + 1]) || chapter.close, aside: true, after: () => { heard[id] = at + 1; onHeard(id, at + 1); } };
+  return over ? { who, text: oneOf(rated(over, BOLD[id]?.over, AFTER_DARK[id]?.asides.over, rating)), aside: true } : null;
 }
 /** Settings: hear the host, or the new voice. */
 function sayHello() {
@@ -466,8 +468,9 @@ function next() {
   current?.after?.();
   cutting = false;
   queueMicrotask(duck);
-  // An aside only goes ahead if there is time to finish it.
-  if (queue[0]?.aside && timeLeft() < 900 + (queue[0].whole ?? queue[0].text.length) * 75) queue = [];
+  // An aside only goes ahead if there is time to finish it, and what follows would make no sense without it.
+  const first = queue[0], letters = first?.whole ?? first?.text.length ?? 0;
+  if (first?.aside && timeLeft() < (first.half ? 300 + letters * 62 : 900 + letters * 75)) queue = [];
   current = queue.shift();
   const text = current?.text;
   pieceTimers.forEach(clearTimeout);
@@ -512,34 +515,53 @@ function next() {
 /** Said one after the other, or not at all: the first only starts if there is time for all of them. */
 const chat = (x: Exchange): Line[] => x.map(([who, text], i) => ({ who: who === talker() ? undefined : who, text, aside: true, whole: x.slice(i).reduce((n, l) => n + l[1].length + 12, 0) }));
 const picked = (xs: Exchange[]) => { const first = oneOf(xs.map((x) => x[0][1])); return xs.find((x) => x[0][1] === first)!; };
-/** Whether the co-host has introduced themselves, ever and this game, and whether a guest has already dropped in on it. */
-let metCoHost = false, coHostDue = false, guestCame = false;
+const coHost = () => (onlyHost || !onAir ? undefined : CO_HOST[onAir]);
+/** Whether the co-host has introduced themselves yet, and whether this is one of the few games with a guest, who hasn't spoken so far. */
+let metCoHost = false, guest = false, guestQuiet = false;
+/** The TV can draw a guest who is here for this game. */
+export const guestHere = () => guest;
 function chatter(cue: NarrationCue): Line[] | null {
   if (onlyHost || !onAir) return null;
-  const duo = CO_HOST[onAir], guests = CAMEOS[onAir]?.[cue];
-  if (guests && !guestCame && Math.random() < CAMEO_CHANCE) { guestCame = true; return chat(picked(guests)); }
+  const guests = CAMEOS[onAir]?.[cue], duo = coHost();
+  if (guests && guest && guestQuiet && Math.random() < 0.6) { guestQuiet = false; return chat(picked(guests)); }
   const banter = duo ? banterFor(duo, cue, rating) : [];
-  return banter.length && Math.random() < 0.6 ? chat(picked(banter)) : null;
+  return banter.length && Math.random() < 0.75 ? chat(picked(banter)) : null;
+}
+/** A line for two is marked with who has the next part: "[rita] Welcome! [bob] Don't get comfortable." One host alone says all of it. */
+function parts(text: string): Line[] {
+  const bits = text.split(/\s*\[([a-z]+)\]\s*/), duo = coHost(), host = talker();
+  if (!duo) return [{ text: bits.filter((_, i) => i % 2 === 0).join(' ').trim() }];
+  const out: Line[] = [];
+  for (let i = 0; i < bits.length; i += 2) if (bits[i].trim()) out.push({ text: bits[i].trim(), who: i && bits[i - 1] !== host ? (bits[i - 1] as NarratorId) : undefined });
+  return out;
 }
 
 export function narrate(text: string, interrupt = false, hello = false, cue?: NarrationCue, game?: GameId) {
-  if (narrator === 'skip') return;
   if (game) onAir = game;
+  const duo = coHost();
+  // Decided even when nobody is talking, because a guest may be seen as well as heard.
+  if (hello) guest = guestQuiet = !onlyHost && !!(onAir && CAMEOS[onAir]) && Math.random() < CAMEO_CHANCE;
+  if (narrator === 'skip') return;
+  let main = parts(text);
   // A host introduces themselves, which makes "Welcome to…" one welcome too many.
-  if (hello) text = `${entrance()} ${text.replace(/^Welcome to [^.!?]+[.!?]\s*/, '')}`.trim();
-  const asides = cue && NARRATORS[talker()].asides[cue];
-  const duo = onlyHost || !onAir ? undefined : CO_HOST[onAir];
-  if (hello) { guestCame = false; coHostDue = !!duo; }
-  const lead = duo && cue && duo.leads.includes(cue) ? duo.who : undefined, entering = !!lead && coHostDue;
-  if (entering) { text = `${metCoHost ? oneOf(duo!.back) : duo!.hello} ${text}`; coHostDue = false; metCoHost = true; }
-  const often = cue && OFTEN.has(cue) && Math.random() >= 0.6;
+  if (hello) {
+    const plain = (main[0]?.who ? '' : main.shift()?.text ?? '').replace(/^Welcome to [^.!?]+[.!?]\s*/, '');
+    main = [{ text: `${entrance()} ${duo ? '' : plain}`.trim() }, ...(duo ? [{ who: duo.who, text: metCoHost ? oneOf(duo.back) : duo.hello }, ...(plain ? [{ text: plain }] : [])] : []), ...main];
+    if (duo) metCoHost = true;
+  } else {
+    // The winner of a game with two hosts is hers to announce.
+    if (cue === 'over' && duo) main[0].who = duo.who;
+    // The second half of a line for two is dropped rather than cut short.
+    main = main.map((l, i) => (i ? { ...l, aside: true, half: true } : l));
+  }
+  // Two hosts have mostly said it between them already, so there is less to add.
+  const often = cue && OFTEN.has(cue) && Math.random() >= (main.length > 1 ? 0.45 : 0.6), asides = cue && NARRATORS[talker()].asides[cue];
   const extra: Line | null = cue === 'over' ? goodbye() : asides && !often ? { text: oneOf(rated(asides, BOLD[talker()]?.[cue!], AFTER_DARK[talker()]?.asides[cue!], rating)), aside: true } : null;
+  const more = cue && !often ? chatter(cue) : null;
   // Only the newest pending line is kept: lines are tied to phases, and a backlog would leave the
   // captions describing a phase that already ended. The line being spoken finishes first.
-  const main: Line = { text, who: lead };
-  queue = cutting && !interrupt ? [queue[0], main] : [main];
-  const more = cue && !often && !entering ? chatter(cue) : null;
-  if (more) queue.push(...more); else if (extra && !entering) queue.push(extra);
+  queue = cutting && !interrupt ? [queue[0], ...main] : main;
+  if (more) queue.push(...more); else if (extra) queue.push(extra);
   if (!speaking) return next();
   if (!interrupt) return;
   cutting = true;

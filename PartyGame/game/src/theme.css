@@ -106,6 +106,7 @@ body { overflow-x: hidden; text-rendering: optimizeLegibility; -webkit-font-smoo
 @keyframes nar-glow { to { fill: #fff; } }
 .nar-card { position: relative; flex: none; align-self: flex-end; width: 54px; height: 54px; margin-bottom: 1px; transition: width .45s var(--ease-pop), height .45s var(--ease-pop); }
 .nar-card .nar-face { border-radius: 14px; box-shadow: 0 0 0 2px rgba(255,255,255,.25); transition: box-shadow .3s; }
+.nar-card.waiting { opacity: .55; } .nar-card + .nar-card { margin-left: -4px; }
 .nar-card.talking .nar-face { box-shadow: 0 0 0 3px var(--accent, #ffd166); }
 /* The opening: stands up tall in the corner, nameplate and all, then settles into the bar. The caption moves over to make room. */
 .nar-card.grand { width: 170px; height: 170px; margin-bottom: 8px; animation: nar-enter .6s 1.6s var(--ease-pop) backwards; }

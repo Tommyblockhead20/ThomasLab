@@ -9,6 +9,7 @@ import { BASE_IDS, PLAYED, dealStartingHand, dealTinkerHand, TINKER_HANDS, apply
 import { Rng } from '../../shared/rng';
 import { ACHIEVEMENT_TARGETS, type EarnedAchievement } from '../../shared/achievements';
 import { BaseGame, GameError, clampInt, placementPoints, type GameContext, type GameModule } from '../framework/game';
+import * as booth from './botched-booth';
 
 /** 30 s ran out in 10 of 16 rounds people really played. It ends as soon as everyone is ready. */
 const MODIFY_TIME = 40;
@@ -17,7 +18,7 @@ const CROWN = 3;
 const VOTE_TIME = 20;
 /** Seconds to look the robots over, on top of the host's negotiation time: both happen on one screen. */
 const LOOK_TIME = 5;
-const RESULTS_TIME = 12;
+const RESULTS_TIME = 14;
 /** Playback is sped up so no event takes longer than this on the TV. */
 const MAX_PLAYBACK = 30;
 /** The TV counts down this long before the event starts, and lingers on the finish this long. Matches COUNTDOWN in the TV's Stadium. */
@@ -127,14 +128,9 @@ export class Botched extends BaseGame {
     // Each heated event is three runs, so play fewer events (5 → 3).
     if (this.heats) this.total = Math.max(3, this.total - 2);
     const pairs = this.leads().filter((l) => this.members(l).length > 1);
-    ctx.narrate(
-      pairs.length
-        ? `Welcome to Botched. Here are your teams: ${pairs.map((l) => this.teamName(l)).join('; ')}. Build a robot together, then vote for a course.`
-        : 'Welcome to Botched. Build your robot with the parts you’re dealt. Then vote for the course it’s most likely to survive.',
-      true,
-    );
-    if (this.heats) ctx.narrate(`With ${this.leads().length} robots, every event runs in two heats. The top ${QUALIFY} from each heat race again in the final.`);
-    this.go('intro', 10, () => this.startBuild(), { fixed: true });
+    // Both hosts say hello here, and explain the rules once everybody has something to do.
+    ctx.narrate(`Welcome to Botched.${pairs.length ? ` [rita] Here are your teams: ${pairs.map((l) => this.teamName(l)).join('; ')}. Build a robot together!` : ''}`, true);
+    this.go('intro', 12 + (pairs.length ? 3 + 2 * pairs.length : 0), () => this.startBuild(), { fixed: true });
   }
 
   private leadOf(id: string) {
@@ -161,7 +157,7 @@ export class Botched extends BaseGame {
   private startBuild() {
     const secs = clampInt(this.ctx.settings.buildTime, 30, 180) ?? 90;
     this.ready.clear();
-    this.ctx.narrate('The pits are open! Pick your parts, and build something that moves.', false, 'build');
+    this.ctx.narrate(booth.rules(this.ctx.rng, this.heats ? `With ${this.leads().length} robots, every event runs in two heats. The top ${QUALIFY} from each race again in the final. The rest of you can watch.` : undefined), false, 'build');
     this.go('build', secs, () => this.startRound(), { label: 'Build' });
   }
 
@@ -186,7 +182,7 @@ export class Botched extends BaseGame {
     if (this.crown) {
       this.candidates = this.ctx.rng.sample(PLAYED.filter((e) => !(e.id === 'relay' && this.leads().length < 4)), 6);
       this.ctx.sfx('sting');
-      this.ctx.narrate('The Triple Crown! Vote for two of these six courses. The top three all run, one after another.', true);
+      this.ctx.narrate(booth.crownVote, true);
       return this.go('vote', this.scaled(VOTE_TIME + 10, 1), () => this.crownCourses(), { label: 'Pick two' });
     }
     this.ctx.sfx('sting');
@@ -210,7 +206,7 @@ export class Botched extends BaseGame {
       );
     }
     this.overclock();
-    this.ctx.narrate(`Competition ${this.round}. The candidates are ${this.candidates.map((c) => c.name).join(', ')}. Remove as many parts as you like, and add or upgrade one.`, false, 'build');
+    this.ctx.narrate(booth.tinker(this.ctx.rng, this.round, this.options()), false, 'build');
     this.go('modify', MODIFY_TIME, () => this.applyChanges(), { label: 'Tinker' });
   }
 
@@ -223,7 +219,7 @@ export class Botched extends BaseGame {
     this.candidates = this.crown!.courses;
     for (const l of this.leads()) this.hands.set(l, dealTinkerHand(this.ctx.rng, TINKER_HANDS(3), this.robots.get(l)!, this.hands.get(l) ?? [], partsOf(this.robots.get(l) ?? {}), 1));
     this.ctx.sfx('reveal');
-    this.ctx.narrate(`It’s ${this.candidates.map((c) => c.name).join(', then ')}. One last change, and your robot has to get through all three.`, true, 'last');
+    this.ctx.narrate(booth.crownLast(this.candidates.map((c) => c.name).join(', then ')), true, 'last');
     this.go('modify', MODIFY_TIME, () => this.applyChanges(), { label: 'Last tinker' });
   }
   private nextCourse() {
@@ -268,6 +264,12 @@ export class Botched extends BaseGame {
     this.lobby();
   }
 
+  /** "Drag Race, Sumo or Mud Bog". */
+  private options() {
+    const names = this.candidates.map((c) => c.name);
+    return names.length > 1 ? `${names.slice(0, -1).join(', ')} or ${names.at(-1)}` : names[0];
+  }
+
   /** Robots, the events up for a vote, and the arguing, all at once. */
   private lobby() {
     const secs = clampInt(this.ctx.settings.lobbyTime, 5, 90) ?? 10;
@@ -278,8 +280,7 @@ export class Botched extends BaseGame {
       this.robots.set(l, open);
       this.changeLabel.set(l, [this.changeLabel.get(l), `mystery box: ${PART_BY_ID[open[open.box]!].name}`].filter(Boolean).join(', '));
     }
-    const names = this.candidates.map((c) => c.name);
-    this.ctx.narrate(`${this.round === 1 ? `The robots are ready. It could be ${names.slice(0, -1).join(', ')} or ${names.at(-1)}. ` : ''}Negotiate! Which event suits your robot?`);
+    this.ctx.narrate(booth.negotiate(this.ctx.rng, this.round === 1 ? this.options() : undefined));
     this.go('lobby', this.scaled(secs + LOOK_TIME, secs / 10), () => this.startVote(), { label: 'Negotiate' });
   }
 
@@ -400,10 +401,10 @@ export class Botched extends BaseGame {
       });
     }
     this.ctx.sfx('start');
-    if (stage === 'heat1') this.ctx.narrate(`${ev.name}, heat one! ${ev.blurb}`, true);
-    else if (stage === 'heat2') this.ctx.narrate(`Heat two of the ${ev.name}.`, true);
-    else if (stage === 'final') this.ctx.narrate(`The ${ev.name} final! ${ids.map((id) => this.teamName(id)).join(', ')}.`, true);
-    else this.ctx.narrate(`${ev.name}! ${ev.blurb}`, true);
+    if (stage === 'heat1') this.ctx.narrate(booth.course(ev.id, ev.name, ', heat one'), true);
+    else if (stage === 'heat2') this.ctx.narrate(booth.heatTwo(ev.name), true);
+    else if (stage === 'final') this.ctx.narrate(booth.final(ev.name, ids.map((id) => this.teamName(id)).join(', ')), true);
+    else this.ctx.narrate(booth.course(ev.id, ev.name), true);
     this.go('run', Math.ceil(playback) + COUNTDOWN + LINGER + replayFor(ev.id, stage), () => this.afterRun(), { fixed: true, label: stage ? `${ev.name} · ${STAGE_NAME[stage]}` : ev.name });
   }
 
@@ -428,7 +429,7 @@ export class Botched extends BaseGame {
     this.live = { S, ids, acts: ids.map(() => null), stage, frames: [], started: false, rng: new Rng(seed + 1) };
     this.sim = null;
     this.ctx.sfx('start');
-    this.ctx.narrate(`${ev.name}${stage ? `, ${STAGE_NAME[stage].toLowerCase()}` : ''}! Grab your phones: jump the logs, duck the bars.`, true);
+    this.ctx.narrate(booth.course(ev.id, ev.name, `${stage ? `, ${STAGE_NAME[stage].toLowerCase()}` : ''}! Grab your phones`), true);
     this.go('live', COUNTDOWN + MANUAL.time + 2, () => this.endLive(), { fixed: true, label: stage ? `${ev.name} · ${STAGE_NAME[stage]}` : ev.name });
     const seq = this.phaseSeq;
     this.ctx.after(COUNTDOWN * 1000, () => {
@@ -469,7 +470,7 @@ export class Botched extends BaseGame {
     this.sim = null;
     this.ctx.sfx('start');
     const who = ids.filter((_, i) => this.fight!.drivers[i].length).map((id) => this.teamName(id));
-    this.ctx.narrate(`${ev.name}${stage ? `, ${STAGE_NAME[stage].toLowerCase()}` : ''}! ${who.join(' and ')} ${who.length > 1 ? 'have' : 'has'} a remote control. Grab your phone${arena ? ' and drive' : ' and hold go to drive'}!`, true);
+    this.ctx.narrate(booth.remote(ev.name + (stage ? `, ${STAGE_NAME[stage].toLowerCase()}` : ''), who.join(' and '), who.length > 1, arena), true);
     this.go('fight', COUNTDOWN + liveTime(ev.id) + LINGER + 2 + replayFor(ev.id, stage), () => this.endFight(), { fixed: true, label: stage ? `${ev.name} · ${STAGE_NAME[stage]}` : ev.name });
     const seq = this.phaseSeq;
     this.ctx.after(COUNTDOWN * 1000, () => {
@@ -557,7 +558,7 @@ export class Botched extends BaseGame {
     const through = s.ids.map((id, i) => ({ id, p: pl[i], i })).sort((a, b) => a.p - b.p || a.i - b.i).slice(0, QUALIFY).map((x) => x.id);
     this.finalists.push(...through);
     this.ctx.sfx('sting');
-    this.ctx.narrate(`Through to the final: ${through.map((id) => this.teamName(id)).join(', ')}.`);
+    this.ctx.narrate(booth.through(this.ctx.rng, through.map((id) => this.teamName(id)).join(', ')));
     this.go('heat', HEAT_TIME, () => this.nextStage(), { fixed: true, label: `${STAGE_NAME[s.stage]} results` });
   }
 
@@ -643,7 +644,10 @@ export class Botched extends BaseGame {
     this.ctx.sfx('win');
     const names = winners.map(({ id }) => this.teamName(id)).join(' and ');
     const eventName = EVENT_BY_ID[s.event].name;
-    this.ctx.narrate(`${tiedEveryone ? `All robots tied in the ${eventName}.` : winners.length > 1 ? `${names} tie for first in the ${eventName}.` : `${names} wins the ${eventName}.`} ${this.notes[0] ?? ''}`, false, 'win');
+    // Why the others didn't win: their mishaps, each once, and never the winner's.
+    const first = new Set(winners.map((w) => w.id));
+    const failed = [...new Set(s.notes.filter(([i, t]) => !first.has(s.ids[i]) && !booth.WENT_WELL.test(t)).map(([i, t]) => t.replace('%', nm(i))))];
+    this.ctx.narrate(tiedEveryone ? booth.allTied(eventName) : booth.result(this.ctx.rng, winners.length > 1 ? `${names} tie for first in the ${eventName}!` : `${names} wins the ${eventName}!`, this.notes.find((t) => /^Photo finish|took first/.test(t)) ?? s.notes.filter(([i, t]) => first.has(s.ids[i]) && booth.WENT_WELL.test(t)).map(([i, t]) => t.replace('%', nm(i)))[0] ?? '', failed), false, 'win');
     this.go('results', RESULTS_TIME, () => (this.round >= this.total || this.done.size >= PLAYED.length ? this.finishGame() : this.startRound()), { fixed: true });
   }
 

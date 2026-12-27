@@ -552,7 +552,7 @@ function RecapScroll({ recap, name }: { recap: ResultsRecap; name: (id: string) 
  * The host and what they are saying, at the left of the bottom bar: the one part of the TV no game draws on, so captions
  * never cover anything. A tip waits here for a gap in the talking. `grand`: the opening, where the host stands up tall.
  */
-export function Presenter({ tip, who: host, bare, grand }: { tip?: string | null; who: NarratorId; bare?: boolean; grand?: boolean }) {
+export function Presenter({ tip, who: host, pair, bare, grand }: { tip?: string | null; who: NarratorId; /** Everyone in charge, when there are two: they sit side by side and take turns. */ pair?: NarratorId[]; bare?: boolean; grand?: boolean }) {
   const [said, setSaid] = useState<{ line: string | null; talking: boolean; who: Speaker | null }>({ line: null, talking: false, who: null });
   useEffect(() => {
     const off = onCaption((line, talking, by) => setSaid({ line, talking, who: by }));
@@ -562,13 +562,15 @@ export function Presenter({ tip, who: host, bare, grand }: { tip?: string | null
   const text = said.line ?? tip, who = said.talking || said.line ? said.who ?? host : host, later = who !== 'zion' && bare && NARRATORS[who].later, name = later || speakerName(who);
   return (
     <div className="presenter">
-      <span className={`nar-card${grand ? ' grand' : ''}${said.talking ? ' talking' : ''}`} title={name}>
-        <SpeakerFace key={who} who={who} talking={said.talking} bare={bare} />
-        {grand && <b>{name}</b>}
-      </span>
+      {(pair && pair.length > 1 ? pair : [who]).map((id, i) => (
+        <span key={i} className={`nar-card${grand ? ' grand' : ''}${said.talking && id === who ? ' talking' : ''}${said.talking && id !== who ? ' waiting' : ''}`} title={id === who ? name : speakerName(id)}>
+          <SpeakerFace key={id} who={id} talking={said.talking && id === who} bare={bare} />
+          {grand && <b>{id === who ? name : speakerName(id)}</b>}
+        </span>
+      ))}
       {text && (
         <p key={text} className="caption" aria-live="polite">
-          {!said.line ? <b>Tip </b> : who !== host && <b>{who === 'zion' ? 'Zion' : name.split(' ').at(-1)} </b>}
+          {!said.line ? <b>Tip </b> : (who !== host || (pair && pair.length > 1)) && <b>{who === 'zion' ? 'Zion' : name.split(' ').at(-1)} </b>}
           {text}
         </p>
       )}
