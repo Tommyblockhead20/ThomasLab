@@ -169,9 +169,9 @@ function Prizes({ outcomes, quests }: { outcomes: boolean[]; quests: number }) {
 function Votes({ rows, name }: { rows: { id: string; alias: number; marks: string }[]; name: (id: string) => string | undefined }) {
   return (
     <div className="mm-record">
-      <h3>Votes so far</h3>
-      {rows.map((r) => <div key={r.id} className="mm-row"><Knight a={r.alias} name={name(r.id)} /><span>{[...r.marks].slice(-7).map((m, i) => <i key={i} className={MARK[m][1]}>{MARK[m][0]}</i>)}</span></div>)}
-      <p><i className="trap">✕</i> trap <i className="safe">✓</i> safe{rows.some((r) => r.marks.slice(-7).includes('?')) && <> <i className="unknown">?</i> another way</>}</p>
+      <h3>Votes this quest</h3>
+      {rows.map((r) => <div key={r.id} className="mm-row"><Knight a={r.alias} name={name(r.id)} /><span>{[...r.marks].map((m, i) => <i key={i} className={MARK[m][1]}>{MARK[m][0]}</i>)}</span></div>)}
+      <p><i className="trap">✕</i> trap <i className="safe">✓</i> safe{rows.some((r) => r.marks.includes('?')) && <> <i className="unknown">?</i> another way</>}</p>
     </div>
   );
 }

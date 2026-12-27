@@ -231,17 +231,8 @@ export const PLACE_ART: Art[][] = [FOREST, LAKE, HILLS, WASTE, PEAKS].map((a, i)
 export const GOAL_ART = GOALS;
 /** Trodden ground for a place shown on its own: phones have no map under it. */
 const YARD = ['#a9bf72', '#a9bd84', '#a3bd68', '#d6b67e', '#e9eef1'];
-/** A place as a picture of its own, for phones. */
-/** Somewhere too far off to make out, or that nobody is going to any more: a shape, in one flat colour. The same few everywhere, so they give nothing away. */
-const vague = (d: string) => `<path d="${d}" fill="#7f8577"/>`;
-export const VAGUE: string[] = [
-  vague('M-52 8V-24L-28 -48L-4 -24V8zM8 8L14 -14Q-6 -20 4 -42Q8 -66 28 -64Q50 -62 52 -40Q62 -20 40 -14L42 8z'),
-  vague('M-20 8V-62H-26V-76H-16V-70H-8V-76H4V-70H12V-76H22V-62H16V8zM16 8V-22L38 -40L60 -22V8zM-60 8Q-70 -30 -44 -34Q-22 -32 -28 8z'),
-  vague('M-62 8L-50 -18H-58L-44 -40H-50L-36 -66L-22 -40H-28L-14 -18H-22L-12 8zM2 8V-26L30 -52L58 -26V8zM40 -40V-60H50V-30z'),
-  vague('M-60 8Q-70 -16 -48 -26Q-50 -50 -28 -52Q-8 -58 -4 -36Q14 -46 28 -34Q50 -36 50 -14Q64 -4 56 8z'),
-];
-export const vagueUri = (n: number) => `data:image/svg+xml;utf8,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="-90 -100 180 120">${VAGUE[n % VAGUE.length]}</svg>`)}`;
 
+/** A place as a picture of its own, for phones. */
 export const artUri = (a: Art, box = '-90 -126 180 170', quest = -1) => `data:image/svg+xml;utf8,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${box}">${quest < 0 ? '' : `<ellipse cx="0" cy="8" rx="84" ry="27" fill="${YARD[quest]}"/>${a.wet ?? ''}`}${a.still}</svg>`)}`;
 
 /** The fog of the map: clouds, drawn with the same pen as everything else. Three shapes, each 320 by 170 with room to spare. */

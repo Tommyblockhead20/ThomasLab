@@ -5,7 +5,7 @@ import type { Snapshot } from '../../../shared/types';
 import { ALIASES, CAMP, cap, CARDS, FOLK, NOT_ROAMING, QUESTS, type CardId, type Spot } from '../../../shared/mordred-rules';
 import { ChoiceList, ErrorText, LookAtTV, usePlayers, useSend, Waiting } from '../../ui/common';
 import type { GameViewProps } from '../index';
-import { artUri, CASTLE_ART, PLACE_ART, vagueUri } from './art/places';
+import { artUri, CASTLE_ART, cloudUri, PLACE_ART } from './art/places';
 import { Portrait } from './Locals';
 import { knightUri } from './art/knights';
 
@@ -15,7 +15,7 @@ const spotAt = (v: any, n: number): Spot | undefined => v.map.spots.find((s: Spo
 /** What to call a place in a sentence. Somebody roaming gets a rough idea of the ones still in the fog. */
 const nameAt = (v: any, n: number) => { const s = spotAt(v, n); return s?.place === undefined ? s?.called ?? 'the fog' : QUESTS[v.map.quest].places[s.place].name; };
 const whoAt = (v: any, n: number) => spotAt(v, n)?.who ?? '';
-const pictureOf = (v: any, n: number) => { const s = spotAt(v, n); return s?.place === undefined ? vagueUri(v.map.quest + n * 5) : artUri(PLACE_ART[v.map.quest][s.place], undefined, v.map.quest); };
+const pictureOf = (v: any, n: number) => { const s = spotAt(v, n); return s?.place === undefined ? cloudUri[(v.map.quest + n * 5) % 3] : artUri(PLACE_ART[v.map.quest][s.place], undefined, v.map.quest); };
 /** Hills and marshes, where scouts see better or worse. */
 const LAND = { hill: '⛰️', marsh: '🌫️' };
 

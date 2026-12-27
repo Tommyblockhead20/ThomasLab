@@ -113,7 +113,7 @@ function play(n: number, seed: number, settings: Record<string, unknown> = {}, e
       if (phase !== 'questEnd' && (sv.left || sv.posed)) leaks.add(`the TV shows traps in ${phase}`);
       if (phase === 'questEnd' && !g.winner && sv.left.length) leaks.add('the TV shows the traps they missed');
       if (phase === 'questEnd' && !g.winner && sv.posed.some((x: any) => !x.met || !g.q.caught.has(x.place) || !g.q.posers.has(x.place))) leaks.add('the TV unmasks somebody nobody saw through');
-      if (sv.record && !g.winner) for (const r of sv.record) g.history.filter((_: any, i: number) => i < r.marks.length).forEach((b: any, i: number) => { if (/[xo]/.test(r.marks[i]) && b.shown[r.id] !== b.chosen) leaks.add('a vote for another way was marked'); });
+      if (sv.record && !g.winner) for (const r of sv.record) g.history.filter((b: any) => b.quest === g.no).slice(0, r.marks.length).forEach((b: any, i: number) => { if (/[xo]/.test(r.marks[i]) && b.shown[r.id] !== b.chosen) leaks.add('a vote for another way was marked'); });
       if (phase === 'talk' && g.q.votes.size && JSON.stringify(sv).includes('"shown"')) leaks.add('votes show before they are all in');
       for (const [id, s] of players) {
         const v = s.view as any;

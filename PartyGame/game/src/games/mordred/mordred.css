@@ -175,9 +175,9 @@
 .mm-option h3 img { width: 2.7em; margin: -.5em 0 -.3em -.3em; }
 .mm-option em { margin-left: auto; font-style: normal; font-size: 1.3em; color: #a3301b; }
 .mm-option > div { display: flex; flex-wrap: wrap; gap: 5px; font-size: clamp(.8rem, .92vw, 1.08rem); }
-.mm-record { padding: 9px 13px; font-size: clamp(.78rem, .92vw, 1.08rem); }
+.mm-record { align-self: flex-end; box-sizing: border-box; width: max-content; max-width: 100%; padding: 9px 13px; font-size: clamp(.78rem, .92vw, 1.08rem); }
 .mm-record h3 { margin: 0 0 4px; font-family: var(--display); }
-.mm-record p { margin: 5px 0 0; opacity: .85; }
+.mm-record p { width: 0; min-width: 100%; margin: 5px 0 0; opacity: .85; }
 .mm-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 2px 0; }
 .mm-row .mm-knight { border: 0; background: none; padding: 0; }
 .mm-row > .mm-knight { min-width: 0; }

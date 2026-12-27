@@ -5,7 +5,7 @@ import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import { CAMP, cap, QUESTS, TRIP, type Spot } from '../../../shared/mordred-rules';
 import { L, LAMP, P, pool, reeds } from './art/ink';
 import { knightUri, treasureUri } from './art/knights';
-import { CASTLE_ART, cloudUri, GOAL_ART, PLACE_ART, VAGUE } from './art/places';
+import { CASTLE_ART, cloudUri, GOAL_ART, PLACE_ART } from './art/places';
 import { endOf, GOAL, groundOf, MAP_H, MAP_W, paintMap, patch, pathOf, roadOf, sizeFor, standAt, wetAt, type Point, type Stand } from './art/terrain';
 
 export interface MapView { quest: number; at: number; path: number[]; hits: number[]; options: number[]; step: number; spots: Spot[]; roads: [number, number][]; /** How many places there are at each stop. */ rows: number[]; /** Places the road ends at. */ ends: number[] }
@@ -104,7 +104,7 @@ const BOG = (water: string) => pool(118, 40, water, 10) + reeds(-96, 16, 0.9) + 
 const Ground = memo(function Ground({ quest, n, x, y, z, kind, place, land }: { quest: number; n: number; x: number; y: number; z: number } & Pick<Spot, 'kind' | 'place' | 'land'>) {
   const g = groundOf(quest), a = place === undefined ? null : PLACE_ART[quest][place], yard = a ? a.yard ?? 74 : 0;
   const under = (land === 'hill' ? `<g transform="scale(.84 1)">${MOUND(g.high, g.low)}</g><g transform="translate(0 ${-UP})">` : land === 'marsh' ? BOG(g.water) : '') + (yard ? P(patch(0, 9, yard + 14, quest * 100 + n), g.earth, 1.8) : '');
-  return <g className={`mm-spot ${kind}`} transform={`translate(${x} ${y}) scale(${z})`} dangerouslySetInnerHTML={html(under + (a ? `<ellipse cx="14" cy="8" rx="76" ry="17" fill="#2d2013" opacity=".18"/>${land === 'marsh' ? '' : a.wet ?? ''}${a.still}` : `<g opacity="${kind === 'past' ? 0.45 : 0.8}">${VAGUE[(quest + n * 5) % VAGUE.length]}</g>`) + (land === 'hill' ? '</g>' : ''))} />;
+  return <g className={`mm-spot ${kind}`} transform={`translate(${x} ${y}) scale(${z})`} dangerouslySetInnerHTML={html(under + (a ? `<ellipse cx="14" cy="8" rx="76" ry="17" fill="#2d2013" opacity=".18"/>${land === 'marsh' ? '' : a.wet ?? ''}${a.still}` : `<image href="${cloudUri[(quest + n * 5) % 3]}" x="-112" y="-76" width="224" height="119"${kind === 'past' ? ' opacity=".75"' : ''}/>`) + (land === 'hill' ? '</g>' : ''))} />;
 });
 /** Sails, smoke, flags and fires, over the top of the pictures. */
 const Lively = memo(function Lively({ x, y, z, move }: { x: number; y: number; z: number; move?: string }) {

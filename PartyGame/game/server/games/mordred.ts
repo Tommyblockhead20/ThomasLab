@@ -666,11 +666,11 @@ export class Mordred extends BaseGame {
   }
 
   // ---------- views ----------
-  /** How each player has voted so far: into a trap, somewhere safe, or another way than the party went. Public: it only uses what the TV has shown. */
+  /** How each player has voted on this quest: into a trap, somewhere safe, or another way than the party went. Public: it only uses what the TV has shown. */
   private record() {
     return [...this.alias].sort(([, a], [, b]) => a - b).map(([id, alias]) => ({
       id, alias,
-      marks: this.history.filter((b) => this.phase !== 'tally' || b !== this.history.at(-1)).map((b) => {
+      marks: this.history.filter((b) => b.quest === this.no && (this.phase !== 'tally' || b !== this.history.at(-1))).map((b) => {
         if (!(id in b.shown)) return '-';
         const to = b.shown[id];
         if (b.known) return b.traps.includes(to) ? 'x' : 'o';
@@ -679,7 +679,7 @@ export class Mordred extends BaseGame {
     }));
   }
 
-  /** What's on the map: names on the next stop and where the party has been, shapes for the stop after that, and nothing past it. Every name comes out when the quest is over.
+  /** What's on the map: names on the next stop and where the party has been, clouds over the stop after that, and nothing past it. Every name comes out when the quest is over.
    *  Whoever is roaming has the whole map on their phone, with the side paths. */
   private map(id?: string) {
     const whole = id !== undefined, found = id === undefined ? undefined : this.q.found.get(id), q = this.q, m = this.m, left = ahead(m, q.at), known = new Set([CAMP, ...q.path]), over = this.phase === 'questEnd' || this.phase === 'finale', all = whole || over;
