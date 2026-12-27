@@ -1,7 +1,7 @@
 // The people on the road (the animals are in creatures.ts), King Arthur and Guinevere, and the Minion who might be wearing one of them.
 import { arm, BADGE, beard, body, cord, draw, face, fist, fringe, g, hair, hat, HOLD, mirror, mouth, p, sleeve, under, W } from './bust';
 import { CREATURES } from './creatures';
-import { C, dim, E, G, INK, L, O } from './ink';
+import { C, dim, E, G, INK, L, lit, O } from './ink';
 
 const soot = '<g fill="#3a3230" opacity=".38"><ellipse cx="94" cy="136" rx="11" ry="6"/><ellipse cx="140" cy="142" rx="8" ry="4"/></g>';
 const pale = '#f7d8bd', tan = '#d9a06f', brown = '#a56f48', deep = '#7d5236', ruddy = '#eeae8c', GREEN = '#a9b27a';
@@ -10,6 +10,8 @@ const merlin = g('loc-body', p('M8 272Q38 232 30 150Q24 78 58 52Q88 34 120 34Q15
   G(12, 14, 0.9, p('M22 272Q26 204 84 188Q120 178 156 188Q214 204 218 272z', '#4d4a86') + face({ skin: pale, shape: 'long', nose: 'hook', old: true, brow: '#f6f3ea', browAt: -1 }) + under(hair.sides('#f6f3ea')) + beard.long('#f6f3ea') + mouth(0.6, 153, 10) + hat.wizard('#4d4a86')) +
   p('M8 272Q22 246 42 238Q120 262 198 238Q218 246 232 272z', C.woodD) + L('M34 252q14 8 26 8M92 262q20 4 34 1M168 260q18 -2 30 -10', INK, 2.4, 'opacity=".55"') + fist(66, 240, pale) + mirror(fist(66, 240, pale)) +
   p('M206 100Q222 84 236 92Q230 110 208 108zM30 172Q12 160 4 172Q12 186 31 182z', C.leaf, 2.6) + p('M33 247h10l1 14h-12z', '#fbf4df', 2.4) + p('M24 246Q24 232 38 231Q52 232 52 246Q38 251 24 246z', C.red, 2.6) + O(33, 239, 2.4, '#fbf4df', 0) + O(43, 238, 2.4, '#fbf4df', 0));
+/** Sunglasses, slid down far enough to look at you over. */
+const shades = L('M78 107L88 108M152 108L162 107M112 109Q120 103 128 109', INK, 4) + p('M87 103H114Q116 127 101 128Q85 127 87 103zM126 103H153Q155 127 139 128Q124 127 126 103z', '#2a2438', 2.8) + lit('M92 107H101L93 119Q91 113 92 107zM131 107H140L132 119Q130 113 131 107z', 0.55);
 /** By name, as in shared/mordred-rules.ts. */
 const PEOPLE: Record<string, string> = {
   'the miller': draw({ nose: 'big', brow: '#e8e0d0', hair: hair.sides('#e8e0d0'), hat: hat.cap('#f6f0e0'), beard: beard.tash('#f6f0e0'), wear: 'apron', a: '#8fa3b5', b: '#f6f0e0', holds: 'wheat' }),
@@ -43,6 +45,7 @@ const PEOPLE: Record<string, string> = {
   'King Pellinore': draw({ skin: ruddy, nose: 'big', brow: '#efe9dc', browAt: 3, look: -1, hair: hair.sides('#efe9dc'), beard: beard.tash('#efe9dc'), hat: hat.helm('#9aa3ae'), wear: 'mail', a: '#8f96a4', b: '#7fa35a', badge: p('M106 252Q104 236 120 234Q136 236 134 252Q126 260 120 256Q114 260 106 252z', '#e3ad4f', 2.4) + O(103, 234, 5, '#e3ad4f', 2.2) + O(113, 223, 5, '#e3ad4f', 2.2) + O(127, 223, 5, '#e3ad4f', 2.2) + O(137, 234, 5, '#e3ad4f', 2.2), holds: 'horn', mood: 0.8 }),
   'Sir Dagonet': draw({ skin: tan, freckles: true, brow: '#3a2a22', browAt: -2, look: 1, hat: hat.jester(), wear: 'coat', a: C.leaf, b: C.red, holds: 'marotte', mood: 1.2 }),
   'Taliesin': draw({ skin: deep, shape: 'long', lashes: true, brow: '#1f1715', browAt: 1, hair: hair.sides('#1f1715'), hat: hat.feather(C.blue), wear: 'coat', a: '#8b3f4f', b: '#e4d4b2', holds: 'lute', mood: 1 }),
+  'Alexis': draw({ skin: pale, shape: 'long', brow: '#5a3584', browAt: 2, look: 1, hair: hair.long('#7d4fb0'), back: true, hat: hat.witch('#2f2b3d', '#7fdcae'), wear: 'coat', a: '#3a3550', b: '#7fdcae', holds: 'broom', mood: 0.9, extra: shades }),
   'King Mark': draw({ skin: ruddy, shape: 'square', nose: 'big', brow: '#5b3a22', browAt: 2, look: -1, hair: hair.crop('#6b4a34'), beard: beard.short('#6b4a34'), hat: hat.crown(), wear: 'king', a: '#3f5f6e', b: C.gold, holds: 'horn', mood: -0.6 }),
   'the knocker': draw({ skin: tan, nose: 'big', old: true, brow: '#c9c4bb', beard: beard.wild('#c9c4bb'), hat: hat.kerchief('#8a5a34'), wear: 'tunic', a: '#6b5a4a', b: '#3f3a38', holds: 'hammer', mood: 0.8 }),
   'Sir Gareth': draw({ skin: pale, freckles: true, brow: '#a8743f', hair: hair.crop('#c08a4a'), wear: 'mail', a: '#8f96a4', b: '#f1e6cc', badge: BADGE.sash, holds: 'ladle', mood: 1 }),

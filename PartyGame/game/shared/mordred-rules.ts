@@ -448,7 +448,7 @@ export const QUESTS: Quest[] = [
     ],
   },
 ];
-/** These wander. Now and then one of them turns up instead of whoever is usually there: the king who hunts the Questing Beast, Arthur’s jester, a bard, and Arthur’s dog. */
+/** These wander. Now and then one of them turns up instead of whoever is usually there: the king who hunts the Questing Beast, Arthur’s jester, a bard, Arthur’s dog, a witch, and the beagle from her story to talk. */
 export const WANDERERS: Local[] = [
   by('King Pellinore', 'Which way did it go? Big neck. Barks from the middle.',
         'My family has always hunted the Questing Beast. None of us has ever worked out what we’d do with it.',
@@ -466,6 +466,15 @@ export const WANDERERS: Local[] = [
         'I hunted the Great Boar with Arthur! I ran so hard I left my paw in a stone! You can still see it! That’s my paw!',
     ['I ran to {place} and back! And again! Nothing there! Can we go? Can we go?', 'I buried a bone at {place}! Nobody else has buried anything! Let’s go!'],
     ['Grrr. Bad men at {place}. One said good boy, and he didn’t mean it.', 'I dug at {place}, and somebody had already dug! I don’t like it! Woof!'], 'Woof! Nearly there! And then can we go home to Arthur?'),
+  // Friends of the family. Elsewhere in the pack Zion only speaks dog (see narrator-guests.ts), so here it's the collar.
+  by('Alexis', 'Oh, hey. Nice helmet. Do you want it to float?',
+        'I taught a beagle to talk once. He only uses it to ask for ham. Honestly? Best spell I’ve ever done.',
+    ['I flew over {place} this morning. Totally calm. A sheep waved at me.', 'My cards say {place} is fine. They also say you should drink more water.'],
+    ['I’d skip {place}. I asked my crystal ball, and it just said “nope”.', 'Somebody’s put a hole at {place}, and it isn’t mine. Mine have better lighting.'], 'You’re basically there. I’d give you a lift, but it’s a one-witch broom.'),
+  by('Zion', 'Hello! I’m Zion! I can talk now! Have you got any ham?',
+        'A witch put a spell on my collar, and now I can talk! I’d been saving it all up! It was mostly about ham!',
+    ['I sniffed all of {place}! Twice! It’s only grass, and one very old sock!', 'I had a nap at {place}, right in the sunny bit! Nobody stepped on me! Ten out of ten!'],
+    ['Something smells wrong at {place}. And I like things that smell wrong!', 'There’s free ham at {place}. It’s on a string, under a net. I’m being so brave about it.'], 'It’s right there! I smelled it before you saw it! Is it ham o’clock?'),
 ];
 /** Everybody, by name. */
 export const FOLK: Record<string, Local> = Object.fromEntries([...QUESTS.flatMap((q) => q.places.flatMap((p) => p.who)), ...WANDERERS].map((l) => [l.name, l]));

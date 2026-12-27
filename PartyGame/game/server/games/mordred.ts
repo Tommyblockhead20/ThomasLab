@@ -232,7 +232,7 @@ export class Mordred extends BaseGame {
     this.rode.push({ map: shape.name, level });
     const strays = WANDERERS.filter((w) => !this.wandered.has(w.name));
     this.q = {
-      shape, level, why, places: new Map(), folk: new Map(), stray: strays.length && rng.chance(0.6) ? rng.pick(strays).name : null, sighted: new Set(), named: new Set(), found: new Map(), snares: 0, turns: [], turn: { scoutsRight: 0, scoutsWrong: 0, cutOff: 0, cards: [] },
+      shape, level, why, places: new Map(), folk: new Map(), stray: strays.length && rng.chance(0.85) ? rng.pick(strays).name : null, sighted: new Set(), named: new Set(), found: new Map(), snares: 0, turns: [], turn: { scoutsRight: 0, scoutsWrong: 0, cutOff: 0, cards: [] },
       roamers: new Set(roamers), at: CAMP, step: 1, path: [], hits: [], traps: new Map(), posers: new Map(),
       supply: new Map(roamers.map((id) => [id, 1])),
       pos: new Map(ids.map((id) => [id, CAMP])), acts: new Map(), reports: new Map(ids.map((id) => [id, []])),
