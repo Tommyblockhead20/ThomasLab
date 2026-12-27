@@ -111,6 +111,8 @@ function play(n: number, seed: number, settings: Record<string, unknown> = {}, e
       }
       if (phase === 'scout' && findKey(sv, 'done')) leaks.add('the TV says who is still busy scouting');
       if (phase !== 'questEnd' && (sv.left || sv.posed)) leaks.add(`the TV shows traps in ${phase}`);
+      if (phase === 'questEnd' && !g.winner && sv.left.length) leaks.add('the TV shows the traps they missed');
+      if (sv.record && !g.winner) for (const r of sv.record) g.history.filter((_: any, i: number) => i < r.marks.length).forEach((b: any, i: number) => { if (/[xo]/.test(r.marks[i]) && b.shown[r.id] !== b.chosen) leaks.add('a vote for another way was marked'); });
       if (phase === 'talk' && g.q.votes.size && JSON.stringify(sv).includes('"shown"')) leaks.add('votes show before they are all in');
       for (const [id, s] of players) {
         const v = s.view as any;
@@ -129,11 +131,12 @@ function play(n: number, seed: number, settings: Record<string, unknown> = {}, e
   return { ...res, leaks: [...leaks], game, logged };
 }
 
-/** The rule, written out again: even, unless one side takes the first two, and even again if the other takes the third. */
-function fair(before: { won: boolean; late: boolean }[]) {
+/** The rule, written out again: even for two quests, then easier for a side that has lost both, harder for one that has won both, and even again if the other takes the third. */
+function fair(before: { won: boolean }[]) {
   const [a, b, c] = before;
-  if (!b || a.won !== b.won || c) return 50;
-  return a.won ? 30 : a.late || b.late ? 60 : 70;
+  if (!b) return 50;
+  if (a.won !== b.won || c) return 60;
+  return a.won ? 40 : 70;
 }
 
 test('Mordred: the maps get harder for whoever is running away with it', () => {
@@ -141,9 +144,9 @@ test('Mordred: the maps get harder for whoever is running away with it', () => {
   room.start();
   const g = room.game as any, level = (outcomes: boolean[], late = [false, false, false]) => { g.outcomes = outcomes; g.late = late; return g.level().level; };
   assert.deepEqual([level([]), level([true]), level([false])], [50, 50, 50]);
-  assert.deepEqual([level([true, true]), level([true, false]), level([false, true])], [30, 50, 50]);
-  assert.deepEqual([level([false, false]), level([false, false], [true, false]), level([false, false], [false, true])], [70, 60, 60]);
-  assert.deepEqual([level([true, true, false]), level([false, false, true]), level([false, false, true, true])], [50, 50, 50]);
+  assert.deepEqual([level([true, true]), level([true, false]), level([false, true])], [40, 60, 60]);
+  assert.deepEqual([level([false, false]), level([false, false], [true, false]), level([false, false], [false, true])], [70, 70, 70]);
+  assert.deepEqual([level([true, true, false]), level([false, false, true]), level([false, false, true, true])], [60, 60, 60]);
   g.ctx.settings.level = 40;
   assert.equal(level([true, true]), 40, 'unless the host has picked');
   room.dispose();

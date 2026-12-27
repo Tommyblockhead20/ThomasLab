@@ -186,12 +186,14 @@ export class Mordred extends BaseGame {
     if (LEVELS.includes(set)) return { level: set, why: 'host' };
     if (this.quests === 3) return { level: 50, why: 'short' };
     if (this.outcomes.length < 2) return { level: 50, why: 'start' };
-    if (a !== b) return { level: 50, why: 'even' };
+    // From here on it's a notch easier than it says on the map. The maps were sorted when every trap came out after each quest, and keeping
+    // them secret costs the heroes about that much. So these play like a 50, a 50, a 30, and (there is nothing above a 70) a 60.
+    if (a !== b) return { level: 60, why: 'even' };
     // The side that was behind won the third one, so it's a fair fight again.
-    if (this.outcomes.length > 2) return { level: 50, why: 'comeback' };
-    if (a) return { level: 30, why: 'good-ahead' };
+    if (this.outcomes.length > 2) return { level: 60, why: 'comeback' };
+    if (a) return { level: 40, why: 'good-ahead' };
     // Close: at least one of the two was lost with only the end of the road left to go.
-    return this.late.some(Boolean) ? { level: 60, why: 'evil-just' } : { level: 70, why: 'evil-easily' };
+    return { level: 70, why: this.late.some(Boolean) ? 'evil-just' : 'evil-easily' };
   }
   /** Loose Helmet waits until Mordred needs just one more. */
   private get loose() {
@@ -410,8 +412,6 @@ export class Mordred extends BaseGame {
     const line = won ? this.quest.win : this.quest.lose;
     this.q.won = won;
     this.outcomes.push(won);
-    // Every trap comes out now, and with it who was arguing for them.
-    for (const b of this.history) b.known = true;
     const good = this.outcomes.filter(Boolean).length, bad = this.outcomes.length - good;
     const q = this.q, late = !won && !this.ways.length, snares = [...q.traps.values()].filter((by) => !by).length;
     this.late.push(late);
@@ -419,11 +419,13 @@ export class Mordred extends BaseGame {
       quest: this.no, players: this.ctx.ids().length, bots: this.ctx.ids().filter((id) => this.ctx.isBot(id)).length, level: q.level, why: q.why, map: q.shape.name, won, late, hits: q.hits.length, stop: q.step,
       laid: q.traps.size - snares + q.hits.length - (q.snares - snares), snares: q.snares, snaresSprung: q.snares - snares, disguises: q.posers.size, disguisesMet: q.path.filter((n) => q.posers.has(n)).length,
       // The rules it was ridden under, so that old logs still make sense after a change.
-      lives: this.lives, fog: this.fog, supply: 1, walk: WALK, cards: this.ctx.settings.cards !== false, turns: q.turns,
+      lives: this.lives, fog: this.fog, supply: 1, walk: WALK, secret: true, cards: this.ctx.settings.cards !== false, turns: q.turns,
     });
     if (good >= this.need) this.winner = 'good';
     else if (bad >= this.need) this.winner = 'evil';
     else this.pickMap();
+    // The traps they missed stay secret, or the votes would sort everybody out. With nothing left to play for, they all come out.
+    if (this.winner) for (const b of this.history) b.known = true;
     this.ctx.narrate(line, true);
     this.ctx.sfx(won ? 'win' : 'lose');
     this.go('questEnd', won ? 18 : 13, () => (this.winner ? this.finale() : this.startQuest()), { fixed: true });
@@ -661,7 +663,7 @@ export class Mordred extends BaseGame {
   }
 
   // ---------- views ----------
-  /** How each player has voted so far: into a trap, somewhere safe, or not known yet. Public: it only uses what the TV has shown. */
+  /** How each player has voted so far: into a trap, somewhere safe, or another way than the party went. Public: it only uses what the TV has shown. */
   private record() {
     return [...this.alias].sort(([, a], [, b]) => a - b).map(([id, alias]) => ({
       id, alias,
@@ -674,7 +676,7 @@ export class Mordred extends BaseGame {
     }));
   }
 
-  /** What's on the map: names on the next stop and where the party has been, shapes for the stop after that, and nothing past it. Everything comes out when the quest is over.
+  /** What's on the map: names on the next stop and where the party has been, shapes for the stop after that, and nothing past it. Every name comes out when the quest is over.
    *  Whoever is roaming has the whole map on their phone, with the side paths. */
   private map(id?: string) {
     const whole = id !== undefined, found = id === undefined ? undefined : this.q.found.get(id), q = this.q, m = this.m, left = ahead(m, q.at), known = new Set([CAMP, ...q.path]), over = this.phase === 'questEnd' || this.phase === 'finale', all = whole || over;
@@ -708,7 +710,7 @@ export class Mordred extends BaseGame {
       case 'talk': return { ...shared, done: [...q.votes.keys()], peeked: q.peeked, local: q.local, says: q.claims.map(({ id, place, clear }) => ({ id, place, clear })) };
       case 'tally': return { ...shared, options: last!.options, shown: last!.shown, votes: Object.keys(last!.shown).length, chosen: last!.chosen, missing: q.ballots.size };
       case 'arrive': return { ...shared, hit: last!.hit, trapLine: last!.hit ? q.trapLine : null, lost: q.hits.length >= this.lives, bye: q.bye };
-      case 'questEnd': return { ...shared, won: q.won, left: [...q.traps.keys()], posed: [...q.posers].map(([place, p]) => ({ place, about: p.about, clear: p.clear, met: q.path.includes(place) })), over: !!this.winner };
+      case 'questEnd': return { ...shared, won: q.won, left: this.winner ? [...q.traps.keys()] : [], posed: [...q.posers.keys()].map((place) => ({ place, met: q.path.includes(place) })), over: !!this.winner };
       case 'finale': return { ...shared, winner: this.winner, cast: this.ctx.ids().map((id) => ({ id, alias: this.alias.get(id), evil: this.evil(id) })) };
     }
     return shared;
@@ -829,7 +831,7 @@ export class Mordred extends BaseGame {
     const odds = new Map(ids.map((id) => [id, 0])), add = (id: string, by: number) => odds.has(id) && odds.set(id, odds.get(id)! + by);
     const done = this.phase === 'tally' ? this.history.slice(0, -1) : this.history;
     for (const b of done) {
-      // Until the quest is over, all anybody knows about is the way the party went.
+      // All anybody ever knows about is the way the party went.
       const trap = (at: number) => (b.known ? b.traps.includes(at) : at === b.chosen ? b.hit : null);
       for (const c of b.claims) if (trap(c.place) !== null) add(c.id, c.clear !== trap(c.place) ? Math.log(0.5 / Math.max(0.5, 1 - c.fog)) : Math.log(0.5 / Math.max(0.05, c.fog)));
       for (const [who, to] of Object.entries(b.shown)) if (trap(to) !== null) add(who, trap(to) ? Math.log(0.6 / 0.4) : Math.log(0.4 / 0.6));
