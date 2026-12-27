@@ -108,7 +108,7 @@ function KingBody({ snap, view: v, throne }: { snap: GameViewProps['snap']; view
         <div className="screen-center ks-stage">
           {king}
           {v.question.don ? <h3 className="ks-don">Double or nothing</h3> : ladder}
-          <div className="ks-tags">{throne && chip}<AnswerStyle q={v.question} /></div>
+          <div className="ks-tags">{throne && chip}<AnswerStyle q={v.question} />{v.question.graceMs ? <p className="ks-style ks-style-mob">Mob +{v.question.graceMs / 1000} s</p> : null}</div>
           <h1 className="ks-q">{v.question.q}</h1>
           {v.question.options && (
             <ol className="ks-options">
@@ -119,7 +119,7 @@ function KingBody({ snap, view: v, throne }: { snap: GameViewProps['snap']; view
           )}
           {v.question.run && <RunCards q={v.question} />}
           {v.question.items && <p className="ks-order">{v.question.items.map((x: any) => x.label).join(' · ')}</p>}
-          {v.question.type !== 'closest' && (v.question.graceMs ? <p className="ks-lock">Everyone go! Mob times +{v.question.graceMs / 1000} s</p> : <MobLock readMs={v.question.readMs} seq={v.question.seq} />)}
+          {!v.question.graceMs && v.question.type !== 'closest' && <MobLock readMs={v.question.readMs} seq={v.question.seq} />}
           <Frost wrong={v.wrong ?? []} ms={v.freezeMs} cost={v.cost} name={nm} />
           {!throne && <div className="zo-done">
             {Object.keys(v.scores).map((id) => (

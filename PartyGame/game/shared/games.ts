@@ -318,14 +318,14 @@ export const GAMES: GameMeta[] = [
     settings: [
       { key: 'rounds', label: 'Turns each', options: [{ value: 0, label: 'Auto (3 up to 5 players, 2 for 6–8, 1 for 9+)' }, { value: 1, label: '1' }, { value: 2, label: '2' }, { value: 3, label: '3' }], default: 0 },
       { key: 'round2Order', label: 'Round 2 order', options: [{ value: 'chain', label: 'Same as round 1' }, { value: 'worst', label: 'Worst to best' }], default: 'chain' },
-      { key: 'timing', label: 'King’s head start', options: [{ value: 'read', label: 'Mob waits for the question to be read' }, { value: 'grace', label: 'Everyone answers at once, mob gets extra time added' }], default: 'read', help: 'Read: the mob unlocks after the question is read and must beat the king’s time. Extra time: anyone can answer straight away, but the mob’s times get the penalty below added.' },
-      { key: 'grace', label: 'Mob time penalty', options: [{ value: 2, label: '+2 s' }, { value: 3, label: '+3 s' }, { value: 5, label: '+5 s' }], default: 3, help: 'Added to the mob’s times with “Everyone answers at once”, and in both modes when someone ties the king on a closest-answer question.' },
+      { key: 'timing', label: 'King’s head start', options: [{ value: 'grace', label: 'Everyone answers at once, mob gets extra time added' }, { value: 'read', label: 'Mob waits for the question to be read' }], default: 'grace', help: 'Extra time: anyone can answer straight away, but the mob’s times get the penalty below added. Read: the mob unlocks after the question is read and must beat the king’s time.' },
+      { key: 'grace', label: 'Mob time penalty', options: [{ value: 2, label: '+2 s' }, { value: 3, label: '+3 s' }, { value: 4, label: '+4 s' }, { value: 6, label: '+6 s' }], default: 4, help: 'Added to the mob’s times with “Everyone answers at once”, and in both modes when someone ties the king on a closest-answer or higher-or-lower question. Bigger mobs, typed questions and longer runs get a little more.' },
       { key: 'guillotine', label: 'Cartoon guillotine', options: yesNo, default: true, help: 'One of the random dethroning animations.' },
       { key: 'openTime', label: 'Question stays open for', options: [{ value: 10, label: '10 s' }, { value: 15, label: '15 s' }, { value: 20, label: '20 s' }], default: 15, advanced: true, help: 'After the read. Once someone is right, everyone else gets a few last seconds.' },
       { key: 'choiceWindow', label: 'Mob time to answer after the read (multiple choice)', options: [{ value: 3, label: '3 s' }, { value: 4, label: '4 s' }, { value: 6, label: '6 s' }], default: 3, advanced: true },
       { key: 'typedWindow', label: 'Mob time to answer after the read (typed)', options: [{ value: 5, label: '5 s' }, { value: 7, label: '7 s' }, { value: 10, label: '10 s' }], default: 7, advanced: true },
       { key: 'closestTime', label: 'Closest-answer time', options: [{ value: 15, label: '15 s' }, { value: 20, label: '20 s' }, { value: 30, label: '30 s' }], default: 20, advanced: true },
-      { key: 'mobDelay', label: 'Extra mob wait per player over 3', options: [{ value: 0, label: 'None' }, { value: 300, label: '0.3 s' }, { value: 500, label: '0.5 s' }], default: 300, advanced: true },
+      { key: 'mobDelay', label: 'Extra mob penalty per player over 3', options: [{ value: 0, label: 'None' }, { value: 300, label: '0.3 s' }, { value: 500, label: '0.5 s' }], default: 300, advanced: true },
     ],
   },
   {

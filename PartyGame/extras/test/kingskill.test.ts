@@ -67,9 +67,9 @@ for (const n of [3, 6, 10]) {
   });
 }
 
-// ---------- timing: read lock (default) vs grace, and closest ties ----------
-test('grace mode plays through with 5 players', () => {
-  const res = runGame({ game: 'kingskill', players: 5, seed: 11, settings: { timing: 'grace', grace: 2 } });
+// ---------- timing: grace (default) vs read lock, and closest ties ----------
+test('read mode still plays through with 5 players', () => {
+  const res = runGame({ game: 'kingskill', players: 5, seed: 11, settings: { timing: 'read', grace: 2 } });
   assert.deepEqual(res.errors, []);
   assert.ok(res.results);
 });
@@ -103,8 +103,8 @@ function play(g: any, q: any, answers: Record<string, { value: any; ms: number }
 }
 
 test('read mode: the mob must be strictly faster', () => {
-  assert.equal(play(stubGame(), choiceQ, { k: { value: 1, ms: 4000 }, a: { value: 1, ms: 3000 } }), 'dethroned');
-  assert.equal(play(stubGame(), choiceQ, { k: { value: 1, ms: 3000 }, a: { value: 1, ms: 3500 } }), 'survived');
+  assert.equal(play(stubGame({ timing: 'read' }), choiceQ, { k: { value: 1, ms: 4000 }, a: { value: 1, ms: 3000 } }), 'dethroned');
+  assert.equal(play(stubGame({ timing: 'read' }), choiceQ, { k: { value: 1, ms: 3000 }, a: { value: 1, ms: 3500 } }), 'survived');
 });
 
 test('grace mode: mob times get the grace added, shown as a penalty', () => {
@@ -113,6 +113,40 @@ test('grace mode: mob times get the grace added, shown as a penalty', () => {
   assert.equal(g.results.find((r: any) => r.id === 'a').penaltyMs, 3000);
   assert.match(g.outcome.text, /\+3 s/);
   assert.equal(play(stubGame({ timing: 'grace', grace: 3 }), choiceQ, { k: { value: 1, ms: 6000 }, a: { value: 1, ms: 2000 } }), 'dethroned');
+});
+
+test('by default nobody waits: the king gets a margin over the fastest of the mob, and the time to use it', () => {
+  const { g } = askFor(['choice']);
+  assert.equal(g.readMs, 0);
+  assert.equal(g.playerView('a').question.graceMs, 4000);
+  g.qStart -= 9000; // The mob gets it late: the question may not close before the king has had the margin.
+  g.action('a', 'answer', { seq: g.qSeq, ms: 9000, value: g.q.answer });
+  assert.ok(g.closeAt - g.qStart >= 13000, `${g.closeAt - g.qStart}`);
+  g.action('k', 'answer', { seq: g.qSeq, ms: 12900, value: g.q.answer });
+  g.resolve();
+  assert.equal(g.outcome.kind, 'survived');
+  // Bigger mobs, typing and longer runs each add to it.
+  g.q = { ...choiceQ, type: 'typed', answers: ['x'] };
+  assert.equal(g.graceMs, 5000);
+  g.ctx.activeIds = () => Array.from({ length: 10 }, (_, i) => 'p' + i);
+  assert.equal(g.graceMs, 7000);
+});
+
+test('a long typed answer keeps the question open longer, and leaves more time after somebody has it', () => {
+  const time = (answer: string, timing: string) => {
+    const g = stubGame({ timing });
+    g.draw = () => ({ id: 't', type: 'typed', difficulty: 'easy', q: 'Who?', answers: [answer] });
+    g.ask('easy');
+    const all = g.readMs + g.openMs;
+    g.qStart -= 14000;
+    g.action('k', 'answer', { seq: g.qSeq, ms: 14000, value: answer });
+    return { all, left: g.closeAt - g.qStart - 14000 };
+  };
+  for (const timing of ['grace', 'read']) {
+    const short = time('Paris', timing), long = time('Octavia E. Butler', timing);
+    assert.equal(long.all - short.all, 5000);
+    assert.ok(Math.abs(long.left - short.left - 5000) < 50);
+  }
 });
 
 test('closest: a tie is a race with the grace added to the mob (before: king always won)', () => {
@@ -174,9 +208,9 @@ test('bots hold back until the last second on multiple choice and typed question
   assert.equal(timers.length, 1);
   assert.ok(timers[0].ms > end - 1000 && timers[0].ms < end, `${timers[0].ms} of ${end}`);
   // Both people wrong: the bot goes shortly afterwards instead of stalling to the end.
-  g.qStart -= g.readMs + 1000;
+  g.qStart -= g.readEst + 1000;
   const wrong = g.q.type === 'choice' ? (g.q.answer + 1) % 4 : 'zzzzzz';
-  for (const id of ['k', 'a']) g.action(id, 'answer', { seq: g.qSeq, ms: g.readMs + 900, value: wrong });
+  for (const id of ['k', 'a']) g.action(id, 'answer', { seq: g.qSeq, ms: g.readEst + 900, value: wrong });
   assert.ok(timers.at(-1)!.ms < 1500, `${timers.at(-1)!.ms}`);
 });
 
@@ -298,8 +332,8 @@ test('higher or lower: the longest right run wins, speed breaks a tie, and an un
   const all = [true, false, true], two = [true, false, false];
   assert.equal(play({ k: [all, 9000], a: [two, 5000], b: [two, 5000] }).outcome.kind, 'survived');
   assert.equal(play({ k: [two, 5000], a: [all, 15000], b: [two, 5000] }).outcome.by, 'a');
-  assert.equal(play({ k: [all, 9000], a: [all, 7000], b: [two, 5000] }).outcome.kind, 'survived', 'the mob needs to be 3 s faster');
-  assert.equal(play({ k: [all, 9000], a: [all, 5000], b: [two, 5000] }).outcome.by, 'a');
+  assert.equal(play({ k: [all, 9000], a: [all, 7000], b: [two, 5000] }).outcome.kind, 'survived', 'the mob needs to be 5 s faster on a run of three');
+  assert.equal(play({ k: [all, 9000], a: [all, 3500], b: [two, 5000] }).outcome.by, 'a');
   const g = play({ k: [two, 9000], a: [[true, false], 4000] });
   assert.equal(g.outcome.kind, 'survived', 'the same score goes to the king');
   assert.deepEqual(g.results.find((r: any) => r.id === 'a').miss, '2 of 3');
@@ -309,7 +343,7 @@ test('higher or lower: the longest right run wins, speed breaks a tie, and an un
 // ---------- wrong guesses from the mob ----------
 /** One multiple-choice question, answered in the order given: [who, option, when it goes off, when it was tapped]. */
 function mobPlay(...answers: [string, number, number, number?][]) {
-  const g = stubGame();
+  const g = stubGame({ timing: 'read' });
   g.ctx.activeIds = g.ctx.ids = () => ['k', 'a', 'b', 'c', 'd'];
   for (const id of ['c', 'd']) g.stats.set(id, { best: 0, dethrones: 0, donWins: 0 });
   g.draw = () => choiceQ;

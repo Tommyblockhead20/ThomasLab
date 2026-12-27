@@ -16,11 +16,13 @@
 //    question whose error is the share of the run got wrong. Each guess goes to the server on its own, which shows that player, and
 //    nobody else, the number they were guessing. The phone's clock stops while it waits for that, so a slow connection costs nothing.
 //    Every reign has at most one.
-//  - Timing setting. "read" (default): the mob can't answer until the question has been read, and must then be strictly
-//    faster than the king. "grace": everyone can answer as soon as the question appears, but every mob time gets the
-//    grace setting (default 3 s) added before it is compared with the king's, shown on the reveal as "+3 s".
+//  - Timing setting. "grace" (default since 2026-12-27): everyone can answer as soon as the question appears, but every mob
+//    time gets a margin added before it is compared with the king's (see graceMs), shown while answering and on the reveal.
+//    "read": the mob can't answer until the question has been read, and must then be strictly faster than the king. That made
+//    the king race the reading clock: in the playtests the mob's best answers all landed the moment the lock opened.
 //    In both modes, a closest-answer tie (king and mob equally close) goes to the mob only if they were more than the
-//    grace faster. Before 2026-12-21 the king always won closest ties, and there was no grace mode.
+//    margin faster. Higher or lower is mostly ties (a perfect run each), so it shows its margin too.
+//  - Typed answers with a long answer keep the question open longer (see typingMs).
 import { botDumb } from '../framework/bots';
 import { seen } from '../seen';
 import { BANK, CATEGORIES, CATEGORY_NAMES, answerText, closestError, dealRun, describeMiss, hiloMarks, hiloQuestion, hiloTruth, inUnits, km, topicsFor, typedMatches, type Difficulty, type HiLo, type KQuestion } from '../../shared/kingskill-rules';
@@ -45,6 +47,9 @@ const MIN_MS = 150;
 const LAST_CALL_MS = 2000;
 /** Typing takes a moment longer. */
 const LAST_CALL_TYPED_MS = 3000;
+/** Long answers get more time to type: this much for each letter past the first few, in whole seconds. */
+const LETTER_MS = 400, SHORT_ANSWER = 6;
+const typingMs = (q: KQuestion) => (q.type === 'typed' ? 1000 * Math.ceil((Math.max(0, q.answers[0].length - SHORT_ANSWER) * LETTER_MS) / 1000) : 0);
 /** Seconds for the dethroning scene; its beats are in Dethrone.tsx and dethrone.css. */
 const DETHRONE_TIME = 6;
 /** How often a question is a higher-or-lower run, until the reign has had one. */
@@ -117,13 +122,15 @@ export class KingSkill extends BaseGame {
   private get n() {
     return this.ctx.activeIds().length;
   }
-  /** Everyone answers at once and the mob's times get the grace added (the setup alternative to the read lock). */
+  /** Everyone answers at once and the mob's times get the grace added (the setup alternative is the read lock). */
   private get graceMode() {
-    return this.ctx.settings.timing === 'grace';
+    return this.ctx.settings.timing !== 'read';
   }
-  /** ms added to mob times: on every choice/typed question in grace mode, and on closest ties in both modes. */
+  /** ms added to mob times: on every choice/typed question in grace mode, and on closest ties in both modes. A bigger mob has a faster
+   *  fastest player, typing varies more than tapping, and a longer run has more to read, so each adds some. In half seconds. */
   private get graceMs() {
-    return this.s('grace', 3) * 1000;
+    const q = this.q, more = q?.type === 'typed' ? 1000 : q?.type === 'closest' && q.kind === 'hilo' ? (q.items.length - 3) * 1000 : 0;
+    return Math.round((this.s('grace', 4) * 1000 + more + Math.max(0, this.n - 3) * this.s('mobDelay', 300)) / 500) * 500;
   }
 
   // ---------- turn order ----------
@@ -253,18 +260,17 @@ export class KingSkill extends BaseGame {
       this.readEst = 0;
       this.windowMs = (this.s('closestTime', 20) + (q.kind === 'hilo' ? (q.items.length - 4) * 4 : 0)) * 1000; // a longer run gets longer
     } else {
-      // +1 s on top of the reading estimate before the mob can answer.
-      this.readMs = Math.min(7000, Math.max(2000, 1200 + 40 * q.q.length + (q.type === 'choice' ? 120 * q.options.join(' ').length / 10 : 0))) + 1000 + extra;
-      // The mob can type while it waits, so it waits a little longer.
-      if (q.type === 'typed') this.readMs += 1200;
-      this.readEst = this.readMs;
+      // +1 s on top of the reading estimate, and typed ones a little longer still.
+      this.readEst = Math.min(7000, Math.max(2000, 1200 + 40 * q.q.length + (q.type === 'choice' ? 120 * q.options.join(' ').length / 10 : 0))) + 1000 + (q.type === 'typed' ? 1200 : 0);
+      if (!this.graceMode) this.readEst += extra;
       // Grace mode: no read lock; the mob's handicap is the time added to their answers instead.
-      if (this.graceMode) this.readMs = 0;
-      this.windowMs = (q.type === 'choice' ? this.s('choiceWindow', 3) : this.s('typedWindow', 7)) * 1000;
+      this.readMs = this.graceMode ? 0 : this.readEst;
+      this.windowMs = (q.type === 'choice' ? this.s('choiceWindow', 3) : this.s('typedWindow', 7)) * 1000 + typingMs(q);
     }
     // Choice/typed: the first right answer (king or mob) settles who holds the hill, but the question stays open until
-    // the mob has had windowMs after the read and LAST_CALL_MS after that answer. With nobody right it runs to openMs.
-    this.openMs = q.type === 'closest' ? this.windowMs : Math.max(this.windowMs, this.s('openTime', 15) * 1000);
+    // the mob has had windowMs after the read and LAST_CALL_MS after that answer. With nobody right it runs to openMs
+    // (counted from the end of the lock, so without one it takes in the reading time).
+    this.openMs = q.type === 'closest' ? this.windowMs : Math.max(this.windowMs, this.s('openTime', 15) * 1000 + typingMs(q)) + this.readEst - this.readMs;
     this.ctx.narrate(q.type === 'closest' && q.kind === 'hilo' ? `Higher or lower, ${q.items.length - 1} in a row. ${q.q}` : q.q, true);
     this.go('question', Math.ceil((this.readMs + this.openMs) / 1000) + 1, () => this.resolve(), { fixed: true, answers: true, label: this.isDon ? 'Double or nothing' : 'Answer' });
     this.armBots();
@@ -273,19 +279,13 @@ export class KingSkill extends BaseGame {
   /** Choice/typed: bring the end forward once the outcome is settled (see ask). */
   private checkClose() {
     if (this.phase !== 'question' || this.q?.type === 'closest') return;
-    const sa = this.answers.get(this.solo!);
-    if (this.graceMode) {
-      const mobRight = [...this.answers].filter(([id, a]) => id !== this.solo && a.correct);
-      // King right: the mob keeps its usual window after that to pick up points, but can no longer beat them.
-      if (sa?.correct) return this.closeBy(sa.at + this.windowMs);
-      // King wrong: the first correct mob answer settles it.
-      if (sa) return void (mobRight.length && this.closeBy(this.clock()));
-      // King not in yet: a correct mob answer only wins if the king doesn't answer within the grace, so wait that long.
-      if (mobRight.length) this.closeBy(Math.min(...mobRight.map(([, a]) => a.at)) + this.graceMs + 400);
-      return;
-    }
     const right = [...this.answers.values()].filter((a) => a.correct);
-    if (right.length) this.closeBy(Math.max(this.qStart + this.readMs + this.windowMs, Math.min(...right.map((a) => a.at)) + (this.q?.type === 'typed' ? LAST_CALL_TYPED_MS : LAST_CALL_MS)));
+    if (!right.length) return;
+    const first = Math.min(...right.map((a) => a.at)), q = this.q!;
+    let at = Math.max(this.qStart + this.readEst + this.windowMs, first + (q.type === 'typed' ? LAST_CALL_TYPED_MS + typingMs(q) : LAST_CALL_MS));
+    // King not in yet: with the grace added, a right answer from the mob only wins once the king has had that long too.
+    if (this.graceMode && !this.answers.has(this.solo!)) at = Math.max(at, first + this.graceMs + 400);
+    this.closeBy(at);
   }
 
   /** End the question at server time `at` (only ever moves earlier, except when the king answers), plus a moment for answers still on their way. */
@@ -612,7 +612,7 @@ export class KingSkill extends BaseGame {
   private qView(open = false) {
     const q = this.q;
     if (!q) return null;
-    const base: any = { seq: this.qSeq, asked: this.clock() - this.qStart, q: q.q, type: q.type, difficulty: q.difficulty, step: this.step, don: this.isDon, readMs: this.readMs, windowMs: this.windowMs, openMs: this.openMs, graceMs: this.graceMode && q.type !== 'closest' ? this.graceMs : 0 };
+    const base: any = { seq: this.qSeq, asked: this.clock() - this.qStart, q: q.q, type: q.type, difficulty: q.difficulty, step: this.step, don: this.isDon, readMs: this.readMs, graceMs: (q.type === 'closest' ? q.kind === 'hilo' : this.graceMode) ? this.graceMs : 0 };
     if (q.type === 'choice') base.options = q.options;
     if (q.type === 'closest') {
       base.kind = q.kind;

@@ -1106,6 +1106,7 @@ button.zo-card:active { transform: translateY(3px); box-shadow: 0 2px 0 #13315c;
 .ks-style-typed { background: #ffc93c; color: #111; }
 .ks-style-closest { background: #b388ff; color: #111; }
 .ks-style-hilo { background: #06d6a0; color: #111; }
+.ks-style-mob { background: #1a0f33; color: #ffc93c; box-shadow: inset 0 0 0 2px #ffc93c; }
 .ks-run { display: flex; justify-content: center; gap: 1rem; width: 100%; margin: .4rem auto; }
 .ks-run-card { flex: 1 1 0; max-width: 25rem; min-width: 0; display: flex; flex-direction: column; justify-content: space-between; gap: .7rem; padding: 1.4rem 1rem; border-radius: 18px; background: rgba(255,255,255,.1); border: 3px solid rgba(255,255,255,.16); font-size: 1.75rem; font-weight: 700; line-height: 1.2; animation: rise-in .4s ease-out both; }
 .ks-run-card.first { border-color: #ffc93c; }
