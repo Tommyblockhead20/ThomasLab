@@ -140,9 +140,12 @@ function KingBody({ snap, view: v, throne }: { snap: GameViewProps['snap']; view
           text={v.outcome?.text ?? ''}
         />
       );
+    case 'measure':
     case 'reveal':
     case 'retired': {
       const o = v.outcome;
+      // Pins and their rows land together, furthest first; the rows run closest first, so they fill in from the bottom.
+      const drops: number[] | undefined = v.drops, rowAt = (i: number, r: any) => (drops ? (v.pins.some((p: any) => p.id === r.id) ? drops[drops.length - 1 - i] * 1000 : 0) : 1100 + i * 90);
       const bad = o?.kind === 'dethroned' || o?.kind === 'don-lose';
       return (
         <div className="screen-center ks-stage">
@@ -157,15 +160,15 @@ function KingBody({ snap, view: v, throne }: { snap: GameViewProps['snap']; view
           <KsCallout v={v} name={get(v.solo)?.name} />
           <h1 className="ks-q small">{v.question?.q}</h1>
           {v.question?.run ? <RunCards q={v.question} open /> : <h2 className="ks-answer ks-answer-in">✔ {v.answer}</h2>}
-          <h2 className={bad ? 'ks-bad' : 'ks-good'}>{o?.text}</h2>
+          <h2 className={bad ? 'ks-bad' : 'ks-good'}>{o?.text ?? '\u00a0'}</h2>
           {o?.note && <p className="ks-froze">❄️ {o.note}</p>}
           {/* Map and results sit side by side so the whole reveal fits on one screen. */}
           <div className={v.answerPt ? 'ks-revealgrid' : undefined}>
-          {v.answerPt && <GeoMap closest={24} pins={[...v.pins.map((p: any) => ({ lat: p.lat, lon: p.lng, color: get(p.id)?.color, label: get(p.id)?.name })), { lat: v.answerPt.lat, lon: v.answerPt.lng, label: String(v.answer).length < 30 ? v.answer : undefined, star: true }]} lines={v.pins.map((_: any, i: number) => [i, v.pins.length])} />}
+          {v.answerPt && <GeoMap closest={24} pins={[...v.pins.map((p: any, i: number) => ({ at: drops?.[i], lat: p.lat, lon: p.lng, color: get(p.id)?.color, label: get(p.id)?.name })), { lat: v.answerPt.lat, lon: v.answerPt.lng, label: String(v.answer).length < 30 ? v.answer : undefined, star: true, at: drops && 0.6 }]} lines={v.pins.map((_: any, i: number) => [i, v.pins.length])} />}
           <table className="ks-results">
             <tbody>
               {v.results.map((r: any) => (
-                <tr key={r.id} className={`ks-row ${r.id === v.solo ? 'solo' : ''}`} style={{ animationDelay: `${1100 + v.results.indexOf(r) * 90}ms` }}>
+                <tr key={r.id} className={`ks-row ${r.id === v.solo ? 'solo' : ''}`} style={{ animationDelay: `${rowAt(v.results.indexOf(r), r)}ms` }}>
                   <td>
                     <Avatar p={get(r.id)} size="sm" />
                   </td>

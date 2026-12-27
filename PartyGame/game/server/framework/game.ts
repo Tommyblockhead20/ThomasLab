@@ -1,6 +1,7 @@
 import type { Rng } from '../../shared/rng';
 import type { EarnedAchievement } from '../../shared/achievements';
 import type { Award, ResultsRecap, StatRow, GameId, GlobalSettings, NarrationCue, SfxName } from '../../shared/types';
+import { andList } from '../../shared/text';
 import type { Pads } from './pads';
 import type { PlaytestContext } from './playtest';
 
@@ -172,6 +173,12 @@ export function leaders<T extends string | number>(votes: Iterable<T>): T[] {
   const t = tally(votes);
   if (!t.length) return [];
   return t.filter((x) => x.count === t[0].count).map((x) => x.option);
+}
+
+/** Whoever has the top score, for a headline: "Ann", or "Ann and Bob" when they tie. More than three is a count. */
+export function winners(ctx: { ids(): string[]; name(id: string): string; scores: Map<string, number> }) {
+  const at = (id: string) => ctx.scores.get(id) ?? 0, best = Math.max(...ctx.ids().map(at)), top = ctx.ids().filter((id) => at(id) === best);
+  return { who: top.length > 3 ? `${top.length} people` : andList(top.map((id) => ctx.name(id))), tied: top.length > 1 };
 }
 
 /**

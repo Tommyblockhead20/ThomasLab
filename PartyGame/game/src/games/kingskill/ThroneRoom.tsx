@@ -32,6 +32,7 @@ function courtOf(snap: Snapshot, v: any): Court {
     mood[id] = v.phase === 'question' ? (v.answered?.includes(id) ? 'clap' : 'think')
       : v.phase === 'handoff' ? (id === king ? 'cheer' : 'clap')
       : v.phase === 'jackpot' ? (id === king ? 'think' : 'shock')
+      : v.phase === 'measure' ? 'think'
       : v.phase === 'pick' ? (id === king ? 'think' : 'idle')
       : !over ? 'idle'
       : o?.kind !== 'survived' && !rich && !fell ? (id === king ? 'idle' : 'sad')

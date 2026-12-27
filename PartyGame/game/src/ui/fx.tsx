@@ -279,7 +279,8 @@ export function useSceneChange(k: string, ref: React.RefObject<HTMLElement | nul
 /** A stable key for "the screen changed": phase plus whichever counters the view has. */
 export function phaseKey(view: any): string {
   if (!view || typeof view !== 'object') return '';
-  return [view.phase, view.round, view.q?.id ?? (typeof view.q === 'number' ? view.q : ''), view.turn, view.step, typeof view.event === 'string' ? view.event : view.event?.id ?? '', view.index].join('|');
+  // `scene`: phases that share one screen, so nothing starts over between them.
+  return [view.scene ?? view.phase, view.round, view.q?.id ?? (typeof view.q === 'number' ? view.q : ''), view.turn, view.step, typeof view.event === 'string' ? view.event : view.event?.id ?? '', view.index].join('|');
 }
 
 // ---------------------------------------------------------------- numbers and lists

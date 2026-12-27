@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { BANK, CATEGORIES, hiloTruth, normalize, typedMatches } from '../../game/shared/kingskill-rules';
 import { STEPS, TOPICS, deal, fits, topicsFor, type Level } from '../../game/shared/king-of-the-skill/runs';
+import { winners } from '../../game/server/framework/game';
 import { KingSkill } from '../../game/server/games/kingskill';
 import { Rng } from '../../game/shared/rng';
 import { runGame } from './harness';
@@ -87,6 +88,27 @@ function stubGame(settings: Record<string, unknown> = {}) {
   g.cat = CATEGORIES[0];
   return g;
 }
+test('map questions: pins land furthest first, nothing names the winner until they have, and a tied game shares the crown', () => {
+  const g = stubGame(), at = (lat: number) => ({ value: { lat, lng: 0 }, ms: 1000 });
+  g.q = { id: 't-map', type: 'closest', kind: 'location', difficulty: 'easy', q: 'Where?', answer: { lat: 0, lng: 0 } };
+  for (const [id, a] of Object.entries({ a: at(20), k: at(2), b: at(50) })) g.answers.set(id, { ...a, at: Date.now() });
+  g.phase = 'question';
+  g.resolve();
+  const v = g.screenView();
+  assert.equal(v.phase, 'measure');
+  assert.ok(!v.outcome);
+  assert.deepEqual(v.pins.map((p: any) => p.id), ['b', 'a', 'k']);
+  assert.deepEqual(v.results.map((r: any) => r.id), ['k', 'a', 'b']);
+  assert.ok(v.drops[0] < v.drops[1] && v.drops[1] < v.drops[2]);
+  g.resolve();
+  const w = g.screenView();
+  assert.equal(w.phase, 'reveal');
+  assert.equal(w.outcome.kind, 'survived');
+  assert.deepEqual([w.pins, w.drops, w.scene, w.results.map((r: any) => r.id)], [v.pins, v.drops, v.scene, v.results.map((r: any) => r.id)], 'the same map stays up');
+  const ctx = (s: number[]) => ({ ids: () => s.map((_, i) => 'abcd'[i]), name: (id: string) => id.toUpperCase(), scores: new Map(s.map((n, i) => ['abcd'[i], n])) });
+  assert.deepEqual([winners(ctx([5, 9, 9])), winners(ctx([5, 9])), winners(ctx([1, 1, 1, 1]))], [{ who: 'B and C', tied: true }, { who: 'B', tied: false }, { who: '4 people', tied: true }]);
+});
+
 const choiceQ = { id: 't-choice', type: 'choice', difficulty: 'easy', q: 'Pick B', options: ['A', 'B', 'C', 'D'], answer: 1 };
 const numberQ = { id: 't-num', type: 'closest', kind: 'number', difficulty: 'easy', q: 'How many?', min: 0, max: 100, answer: 50, unit: '' };
 function play(g: any, q: any, answers: Record<string, { value: any; ms: number }>) {

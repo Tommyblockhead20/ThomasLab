@@ -29,7 +29,7 @@ import { BANK, CATEGORIES, CATEGORY_NAMES, answerText, closestError, dealRun, de
 import { anonymous } from '../framework/playtest';
 import { ACHIEVEMENT_TARGETS, type EarnedAchievement } from '../../shared/achievements';
 import { GRACE_MS } from '../framework/scheduler';
-import { BaseGame, GameError, clampInt, type GameContext, type GameModule } from '../framework/game';
+import { BaseGame, GameError, clampInt, winners, type GameContext, type GameModule } from '../framework/game';
 
 const LADDER: Difficulty[] = ['easy', 'easy', 'medium', 'medium', 'hard'];
 const SOLO_PTS: Record<Difficulty, number> = { easy: 100, medium: 200, hard: 300 };
@@ -330,8 +330,34 @@ export class KingSkill extends BaseGame {
     return this.isDon ? e / 2 : e;
   }
 
+  /** Closest questions: best first, whoever never answered last. The same order all the way through a reveal. */
+  private byCloseness = (a: string, b: string) => {
+    const x = this.answers.get(a), y = this.answers.get(b);
+    return (x?.err ?? 9) - (y?.err ?? 9) || (x?.ms ?? 0) - (y?.ms ?? 0);
+  };
+
+  /** Map questions: when each pin lands, in seconds, furthest first, with a beat before the closest one (owner, 2026-12-27). */
+  private drops(): number[] {
+    const n = this.answers.size, step = Math.max(0.35, Math.min(0.9, 5.4 / n));
+    return [...this.answers.keys()].map((_, i) => 1.5 + i * step + (i === n - 1 ? 0.8 : 0));
+  }
+
+  /** The pins land one at a time before anything is decided, so nothing gives away who won. */
+  private measure() {
+    const q = this.q!;
+    if (q.type !== 'closest') return;
+    this.cancelClose?.();
+    this.cancelClose = null;
+    for (const a of this.answers.values()) a.err = closestError(q, a.value);
+    const drops = this.drops();
+    this.go('measure', drops[drops.length - 1] + 1.6, () => this.resolve(), { fixed: true });
+    const seq = this.phaseSeq;
+    drops.forEach((s, i) => this.ctx.after(s * 1000, () => { if (this.phaseSeq === seq) this.ctx.sfx(i === drops.length - 1 ? 'reveal' : 'pop'); }));
+  }
+
   private resolve() {
     const q = this.q!;
+    if (this.phase === 'question' && q.type === 'closest' && q.kind === 'location' && this.answers.size > 1) return this.measure();
     const solo = this.solo!;
     const sa = this.answers.get(solo);
     const nm = (id: string) => this.ctx.name(id);
@@ -432,7 +458,8 @@ export class KingSkill extends BaseGame {
       answers: [...this.answers.values()].map(({ correct, ms, tap, iced, err }) => ({ correct, ms, tap, frozen: !!iced, error: err })),
     });
     if (!sr) this.results.push({ id: solo, text: '(no answer)', points: 0 });
-    this.results.sort((a, b) => (a.id === solo ? -1 : b.id === solo ? 1 : (a.ms ?? 0) - (b.ms ?? 0)));
+    if (q.type === 'closest') this.results.sort((a, b) => this.byCloseness(a.id, b.id));
+    else this.results.sort((a, b) => (a.id === solo ? -1 : b.id === solo ? 1 : (a.ms ?? 0) - (b.ms ?? 0)));
     const st = this.stats.get(solo);
     if (st && survived && !this.isDon) st.best = Math.max(st.best, this.step + 1);
 
@@ -542,7 +569,8 @@ export class KingSkill extends BaseGame {
         return [id, list];
       }),
     );
-    this.ctx.finish({ headline: `${this.ctx.name(ranked[0])} is King of the Skill`, awards, stats, achievements });
+    const { who, tied } = winners(this.ctx);
+    this.ctx.finish({ headline: tied ? `${who} share the crown` : `${who} is King of the Skill`, awards, stats, achievements });
   }
 
   // ---------- input ----------
@@ -629,16 +657,32 @@ export class KingSkill extends BaseGame {
     }
     return base;
   }
+  /** Furthest first. */
+  private pinView() {
+    return { pins: [...this.answers.keys()].sort(this.byCloseness).reverse().map((id) => ({ id, ...this.answers.get(id)!.value })) };
+  }
+  private measureView() {
+    const q = this.q!, ids = [...this.answers.keys()];
+    if (!this.answers.has(this.solo!)) ids.push(this.solo!);
+    return {
+      scene: 'map', drops: this.drops(), answer: answerText(q), answerPt: (q as any).answer, ...this.pinView(),
+      results: ids.sort(this.byCloseness).map((id) => this.answers.has(id) ? { id, text: '📍', miss: describeMiss(q as any, this.answers.get(id)!.value, this.ctx.global.units), points: 0 } : { id, text: '(no answer)', points: 0 }),
+    };
+  }
   private revealView() {
     const q = this.q!;
     const loc = q.type === 'closest' && q.kind === 'location';
     return {
       answer: answerText(q),
       answerPt: loc ? q.answer : undefined,
-      pins: loc ? [...this.answers].map(([id, a]) => ({ id, ...a.value })) : undefined,
+      ...(loc ? this.pinView() : {}),
       results: this.results,
       outcome: this.outcome,
     };
+  }
+  /** Still on the map the pins just landed on, with no dethroning in between. */
+  private get mapUp() {
+    return this.q?.type === 'closest' && this.q.kind === 'location' && this.answers.size > 1 && this.outcome?.kind !== 'dethroned' && this.outcome?.kind !== 'don-lose';
   }
   private common() {
     return { phase: this.phase, round: this.round, rounds: this.rounds, solo: this.solo, cat: this.cat, catName: CATEGORY_NAMES[this.cat], streak: this.step, streakPts: this.streakPts, scores: Object.fromEntries(this.ctx.scores) };
@@ -653,11 +697,14 @@ export class KingSkill extends BaseGame {
         return { ...base, offered: this.offered };
       case 'question':
         return { ...base, question: this.qView(), answered: [...this.answers.keys()], wrong: this.q?.type === 'choice' ? [...this.answers].filter(([id, a]) => id !== this.solo && !a.correct).map(([id]) => id) : [], freezeMs: FREEZE_MS, cost: WRONG };
+      case 'measure':
+        return { ...base, question: this.qView(true), ...this.measureView() };
       case 'dethrone':
         return { ...base, outcome: this.outcome };
       case 'reveal':
       case 'retired':
-        return { ...base, question: this.qView(true), ...this.revealView() };
+        // The king held on: the map from before stays up, and only the verdict is new.
+        return { ...base, question: this.qView(true), ...this.revealView(), ...(this.phase === 'reveal' && this.mapUp ? { scene: 'map', drops: this.drops() } : {}) };
       case 'jackpot':
         return base;
     }

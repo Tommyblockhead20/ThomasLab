@@ -2,7 +2,7 @@
 // and rivers, more of them the closer in it is. The land is drawn on a canvas; pins and names sit on top as SVG.
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 
-export interface GeoPin { lat: number; lon: number; label?: string; color?: string; /** The right answer: bigger, with a star, and last to land. */ star?: boolean }
+export interface GeoPin { lat: number; lon: number; label?: string; color?: string; /** The right answer: bigger, with a star, and last to land. */ star?: boolean; /** When it lands, in seconds, instead of one after the other. */ at?: number }
 /** Every point of a line, six numbers each: where it is on a globe (x, y, z), its longitude, and its Equal Earth width and height. */
 interface Shape { v: Float32Array; /** The middle of it on the globe, and how far round from there it reaches. */ c: Vec; r: number }
 type Vec = [number, number, number];
@@ -320,12 +320,12 @@ export function GeoMap({ pins = [], lines = [], closest = 9, onPin, pin, classNa
     <div ref={box} className={`geo ${onPin ? 'live' : ''} ${className}`} role={onPin ? undefined : 'img'} aria-label={onPin ? undefined : `Map${pins.some((p) => p.label) ? ` showing ${pins.map((p) => p.label).filter(Boolean).join(', ')}` : ''}`} {...touch}>
       <canvas ref={canvas} />
       {w > 0 && <svg width={w} height={h} viewBox={`0 0 ${w} ${h}`} aria-hidden>
-        {lines.map(([a, b], i) => spots[a] && spots[b] && <line key={i} x1={spots[a][0]} y1={spots[a][1]} x2={spots[b][0]} y2={spots[b][1]} pathLength={1} className="geo-line" stroke={pins[b].star ? pins[a].color : undefined} strokeWidth={px * 0.2} style={{ animationDelay: `${0.5 + i * 0.2}s` }} />)}
+        {lines.map(([a, b], i) => spots[a] && spots[b] && <line key={i} x1={spots[a][0]} y1={spots[a][1]} x2={spots[b][0]} y2={spots[b][1]} pathLength={1} className="geo-line" stroke={pins[b].star ? pins[a].color : undefined} strokeWidth={px * 0.2} style={{ animationDelay: `${pins[a].at !== undefined ? pins[a].at! + 0.3 : 0.5 + i * 0.2}s` }} />)}
         {pins.map((p, i) => {
           const [x, y] = spots[i], tag = tags[i];
           // Where it is and how it lands are two layers: an animated transform replaces the one that says where.
           return <g key={i} transform={`translate(${x},${y})`}>
-            <g className={`geo-pin ${p.star ? 'star' : ''}`} style={{ animationDelay: `${p.star ? 0.7 : 0.15 + i * 0.12}s` }}>
+            <g className={`geo-pin ${p.star ? 'star' : ''}`} style={{ animationDelay: `${p.at ?? (p.star ? 0.7 : 0.15 + i * 0.12)}s` }}>
               <circle r={p.star ? r * 1.5 : r} fill={p.color ?? '#fff'} stroke="#1b1b2f" strokeWidth={px * 0.14} />
               {p.star && <text y={px * 0.42} fontSize={px * 1.2} textAnchor="middle" className="geo-star">★</text>}
               {tag && <text x={tag.x - x} y={tag.y - y} fontSize={px} textAnchor={tag.a} className="geo-tag">{p.label}</text>}

@@ -17,7 +17,7 @@ import { Rng } from '../../shared/rng';
 import { andList } from '../../shared/text';
 import { BANK, BANK_BY_ID, natureOf, type Nature, bankForPhone, bankKey, fillCity, generationOf, NA, SKIP, type BankQ, type Generation } from '../../shared/whoknew-bank';
 import { ACHIEVEMENT_TARGETS, type EarnedAchievement } from '../../shared/achievements';
-import { BaseGame, GameError, leaders, type GameContext, type GameModule } from '../framework/game';
+import { BaseGame, GameError, leaders, winners, type GameContext, type GameModule } from '../framework/game';
 import { seen } from '../seen';
 import { botDumb, botGood, botSkill, botSpread } from '../framework/bots';
 import { LANDMARKS, miles, type Place } from '../places';
@@ -1716,8 +1716,8 @@ export class WhoKnew extends BaseGame {
       { label: 'Room guessed you', value: st(id).featured ? `${Math.round((100 * st(id).featuredHit) / st(id).featured)}%` : '-' },
       { label: 'Estimate points', value: st(id).estPts },
     ]]));
-    const top = [...this.ctx.ids()].sort((a, b) => (this.ctx.scores.get(b) ?? 0) - (this.ctx.scores.get(a) ?? 0))[0];
-    this.ctx.finish({ headline: top ? `${this.ctx.name(top)} knows this room best` : 'Game over', awards, stats, achievements: buildAch(), recap: this.recap() });
+    const { who, tied } = winners(this.ctx);
+    this.ctx.finish({ headline: who ? `${who} ${tied ? 'know' : 'knows'} this room best` : 'Game over', awards, stats, achievements: buildAch(), recap: this.recap() });
   }
 
   // ---- views ----

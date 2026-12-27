@@ -8,7 +8,7 @@ import { typedMatches } from '../../shared/kingskill-rules';
 import { FIRST_BONUS, HOT, TALKER_SHARE, THANKS_BONUS, WARM_BONUS, hotSeats, hotSecs, potAt, type Bit } from '../../shared/sayless-rules';
 import { ACHIEVEMENT_TARGETS, type EarnedAchievement } from '../../shared/achievements';
 import { botDumb } from '../framework/bots';
-import { BaseGame, GameError, assignTeams, teamSizes, type GameContext, type GameModule } from '../framework/game';
+import { BaseGame, GameError, assignTeams, teamSizes, winners, type GameContext, type GameModule } from '../framework/game';
 import { seen } from '../seen';
 import { BANK, CAT_NAMES, COUNT_WORDS, LENGTH_AFTER, LETTER_AFTER, SECRETS, SPICY_BANK, TEMPLATES, firstLetter, letterCount, slotsOf, tplKind, usesGuess, wordCount, type Cat, type Secret, type Slot, type Template } from './sayless-content';
 
@@ -722,7 +722,7 @@ export class SayLess extends BaseGame {
         return [id, list];
       }),
     );
-    this.ctx.finish({ headline: this.sides.length ? this.teamHeadline() : `${this.ctx.name(ranked[0])} said the most with the least`, awards, stats, achievements });
+    this.ctx.finish({ headline: this.sides.length ? this.teamHeadline() : `${winners(this.ctx).who} said the most with the least`, awards, stats, achievements });
   }
 
   private teamHeadline() {
