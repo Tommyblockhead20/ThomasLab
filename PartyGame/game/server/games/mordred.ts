@@ -26,7 +26,7 @@ interface Report { place: number; deed: 'search' | 'raven'; /** What came back: 
 interface Ballot { quest: number; step: number; /** By player, as the TV showed them. */ shown: Record<string, number>; options: number[]; chosen: number; hit: boolean; /** Where the traps were when they voted. */ traps: number[]; known: boolean; claims: Claim[]; /** Somebody's ballot was lost, so the numbers prove nothing. */ missing: boolean }
 interface Claim { id: string; place: number; clear: boolean; true: boolean; /** How often a scout gets that place wrong. */ fog: number }
 /** Why a quest is as hard as it is. For the playtest logs. */
-type Why = 'host' | 'short' | 'start' | 'even' | 'good-ahead' | 'evil-just' | 'evil-easily' | 'comeback';
+type Why = 'host' | 'short' | 'start' | 'even' | 'good-just' | 'good-easily' | 'evil-just' | 'evil-easily' | 'comeback';
 /** One vote, for the playtest logs: only counts, and nothing about who. */
 interface Turn { ways: number; trapped: number; hit: boolean; goodRight: number; goodWrong: number; minionRight: number; minionWrong: number; tie: boolean; scoutsRight: number; scoutsWrong: number; cutOff: number; cards: CardId[] }
 interface QuestState {
@@ -54,6 +54,8 @@ interface QuestState {
   /** Whose each trap is. Nobody's, for an old snare. */
   traps: Map<number, string>;
   posers: Map<number, { by: string; about: number; clear: boolean }>;
+  /** Places where the party was lied to about the way it went on to take, so everybody can tell that was no local. */
+  caught: Set<number>;
   supply: Map<string, number>;
   pos: Map<string, number>;
   acts: Map<string, Act>;
@@ -95,8 +97,8 @@ export class Mordred extends BaseGame {
   private wandered = new Set<string>();
   q!: QuestState;
   outcomes: boolean[] = [];
-  /** For each quest: was it lost at the very last stop? */
-  private late: boolean[] = [];
+  /** For each quest: was it close? See `level`. */
+  private close: boolean[] = [];
   /** The maps ridden so far, and how hard each was. */
   private rode: { map: string; level: number }[] = [];
   /** The map for the next quest. Picked while everybody is looking at something else, so that the TV can paint it in the meantime. */
@@ -180,20 +182,19 @@ export class Mordred extends BaseGame {
   private fogAt(node: number) {
     return this.fog ? fogOf(this.m, node) ?? this.fog : 0;
   }
-  /** How hard the next quest is: about how many games in a hundred Good would win on maps like it. Whoever is running away with it gets a harder third quest. */
+  /** How hard the next quest is: about how many games in a hundred Good would win on maps like it. Whoever is running away with it gets a harder third quest, and harder still if neither win was close. */
   private level(): { level: number; why: Why } {
     const set = Number(this.ctx.settings.level), [a, b] = this.outcomes;
     if (LEVELS.includes(set)) return { level: set, why: 'host' };
     if (this.quests === 3) return { level: 50, why: 'short' };
     if (this.outcomes.length < 2) return { level: 50, why: 'start' };
-    // From here on it's a notch easier than it says on the map. The maps were sorted when every trap came out after each quest, and keeping
-    // them secret costs the heroes about that much. So these play like a 50, a 50, a 30, and (there is nothing above a 70) a 60.
-    if (a !== b) return { level: 60, why: 'even' };
+    if (a !== b) return { level: 50, why: 'even' };
     // The side that was behind won the third one, so it's a fair fight again.
-    if (this.outcomes.length > 2) return { level: 60, why: 'comeback' };
-    if (a) return { level: 40, why: 'good-ahead' };
-    // Close: at least one of the two was lost with only the end of the road left to go.
-    return { level: 70, why: this.late.some(Boolean) ? 'evil-just' : 'evil-easily' };
+    if (this.outcomes.length > 2) return { level: 50, why: 'comeback' };
+    // Close: Good rode into a trap on the way to winning one, or lost one with only the end of the road left to go.
+    const close = this.close.some(Boolean);
+    if (a) return close ? { level: 30, why: 'good-just' } : { level: 20, why: 'good-easily' };
+    return close ? { level: 70, why: 'evil-just' } : { level: 80, why: 'evil-easily' };
   }
   /** Loose Helmet waits until Mordred needs just one more. */
   private get loose() {
@@ -235,7 +236,7 @@ export class Mordred extends BaseGame {
     const strays = WANDERERS.filter((w) => !this.wandered.has(w.name));
     this.q = {
       shape, level, why, places: new Map(), folk: new Map(), stray: strays.length && rng.chance(0.85) ? rng.pick(strays).name : null, sighted: new Set(), named: new Set(), found: new Map(), snares: 0, turns: [], turn: { scoutsRight: 0, scoutsWrong: 0, cutOff: 0, cards: [] },
-      roamers: new Set(roamers), at: CAMP, step: 1, path: [], hits: [], traps: new Map(), posers: new Map(),
+      roamers: new Set(roamers), at: CAMP, step: 1, path: [], hits: [], traps: new Map(), posers: new Map(), caught: new Set(),
       supply: new Map(roamers.map((id) => [id, 1])),
       pos: new Map(ids.map((id) => [id, CAMP])), acts: new Map(), reports: new Map(ids.map((id) => [id, []])),
       local: null, ballots: new Set(), sure: new Set(), peeked: [], votes: new Map(), played: new Map(), claims: [], trapLine: '', bye: null, won: null,
@@ -379,6 +380,7 @@ export class Mordred extends BaseGame {
   private arrive() {
     if (this.phase !== 'tally') return;
     const q = this.q, b = this.history.at(-1)!;
+    for (const l of [q.local, q.local?.more]) if (l?.about === b.chosen && l.clear === b.hit) q.caught.add(q.at);
     q.at = b.chosen;
     q.path.push(b.chosen);
     if (b.hit) {
@@ -414,17 +416,18 @@ export class Mordred extends BaseGame {
     this.outcomes.push(won);
     const good = this.outcomes.filter(Boolean).length, bad = this.outcomes.length - good;
     const q = this.q, late = !won && !this.ways.length, snares = [...q.traps.values()].filter((by) => !by).length;
-    this.late.push(late);
+    this.close.push(won ? q.hits.length > 0 : late);
     this.ctx.playtest?.record('quest-result', {
       quest: this.no, players: this.ctx.ids().length, bots: this.ctx.ids().filter((id) => this.ctx.isBot(id)).length, level: q.level, why: q.why, map: q.shape.name, won, late, hits: q.hits.length, stop: q.step,
-      laid: q.traps.size - snares + q.hits.length - (q.snares - snares), snares: q.snares, snaresSprung: q.snares - snares, disguises: q.posers.size, disguisesMet: q.path.filter((n) => q.posers.has(n)).length,
+      laid: q.traps.size - snares + q.hits.length - (q.snares - snares), snares: q.snares, snaresSprung: q.snares - snares, disguises: q.posers.size, disguisesMet: q.path.filter((n) => q.posers.has(n)).length, disguisesCaught: q.caught.size,
       // The rules it was ridden under, so that old logs still make sense after a change.
-      lives: this.lives, fog: this.fog, supply: 1, walk: WALK, secret: true, cards: this.ctx.settings.cards !== false, turns: q.turns,
+      lives: this.lives, fog: this.fog, supply: 1, walk: WALK, secret: true, maps: 4, cards: this.ctx.settings.cards !== false, turns: q.turns,
     });
     if (good >= this.need) this.winner = 'good';
     else if (bad >= this.need) this.winner = 'evil';
     else this.pickMap();
-    // The traps they missed stay secret, or the votes would sort everybody out. With nothing left to play for, they all come out.
+    // The traps they missed stay secret, or the votes would sort everybody out, and so do costumes nobody has seen through: a local who was real
+    // told the truth, so knowing which is which would give the traps away too. With nothing left to play for, it all comes out.
     if (this.winner) for (const b of this.history) b.known = true;
     this.ctx.narrate(line, true);
     this.ctx.sfx(won ? 'win' : 'lose');
@@ -710,7 +713,7 @@ export class Mordred extends BaseGame {
       case 'talk': return { ...shared, done: [...q.votes.keys()], peeked: q.peeked, local: q.local, says: q.claims.map(({ id, place, clear }) => ({ id, place, clear })) };
       case 'tally': return { ...shared, options: last!.options, shown: last!.shown, votes: Object.keys(last!.shown).length, chosen: last!.chosen, missing: q.ballots.size };
       case 'arrive': return { ...shared, hit: last!.hit, trapLine: last!.hit ? q.trapLine : null, lost: q.hits.length >= this.lives, bye: q.bye };
-      case 'questEnd': return { ...shared, won: q.won, left: this.winner ? [...q.traps.keys()] : [], posed: [...q.posers.keys()].map((place) => ({ place, met: q.path.includes(place) })), over: !!this.winner };
+      case 'questEnd': return { ...shared, won: q.won, left: this.winner ? [...q.traps.keys()] : [], posed: (this.winner ? [...q.posers.keys()] : [...q.caught]).map((place) => ({ place, met: q.path.includes(place) })), over: !!this.winner };
       case 'finale': return { ...shared, winner: this.winner, cast: this.ctx.ids().map((id) => ({ id, alias: this.alias.get(id), evil: this.evil(id) })) };
     }
     return shared;

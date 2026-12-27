@@ -145,7 +145,7 @@ if (rides.length) {
     'votes into a trap': percent(sum(all, (x) => x.turns.filter((t) => t.hit).length), sum(all, (x) => x.turns.length)),
     'Good voted right': percent(sum(all, (x) => sum(x.turns, (t) => t.goodRight)), sum(all, (x) => sum(x.turns, (t) => t.goodRight + t.goodWrong))),
     'scouts wrong': percent(sum(all, (x) => sum(x.turns, (t) => t.scoutsWrong)), sum(all, (x) => sum(x.turns, (t) => t.scoutsRight + t.scoutsWrong))),
-    'disguises met': `${sum(all, (x) => x.disguisesMet)} of ${sum(all, (x) => x.disguises)}`, 'roamers cut off': sum(all, (x) => sum(x.turns, (t) => t.cutOff)),
+    'disguises met': `${sum(all, (x) => x.disguisesMet)} of ${sum(all, (x) => x.disguises)}`, 'seen through': sum(all, (x) => x.disguisesCaught ?? 0), 'roamers cut off': sum(all, (x) => sum(x.turns, (t) => t.cutOff)),
   });
   console.log('Minions of Mordred: quests, by how hard the map was meant to be (30 is hardest for Good) and traps it took to lose:');
   console.table(grouped(rides, (x) => `${crowd(x)} ${x.players} ${x.level} ${x.lives}`).map((all) => ({ who: crowd(all[0]), players: all[0].players, map: all[0].level, traps: all[0].lives, ...row(all) })));
