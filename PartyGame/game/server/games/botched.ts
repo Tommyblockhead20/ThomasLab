@@ -5,7 +5,7 @@
 // to the TV) → results]. Robots are fully repaired between events because every simulation starts fresh.
 // Event votes are weighted by the standings. The TV shows the raw headcount.
 import { botDumb, botGood, botWeighted } from '../framework/bots';
-import { BASE_IDS, PLAYED, dealStartingHand, dealTinkerHand, TINKER_HANDS, applyTinker, type Tinker, EVENT_BY_ID, MAX_EXTRAS, START_PART_LIMIT, PART_BY_ID, SLOTS, SLOT_NAME, cannotAdd, cannotBuildAdd, cannotUpgrade, closeBox, extras, openBox, partsOf, pickEventCandidates, simulate, stats, upgradableOn, manualStart, manualStep, manualAutoMove, manualResult, MANUAL, ARENA_EVENTS, liveRun, liveTime, stickToArena, type LiveRun, type ManualMove, type ManualState, validStartingRobot, type EventDef, type EventId, type PartId, type Robot, type SimOpts, type SimResult, type Slot } from '../../shared/botched-rules';
+import { BASE_IDS, spotsFor, PLAYED, dealStartingHand, dealTinkerHand, TINKER_HANDS, applyTinker, type Tinker, EVENT_BY_ID, MAX_EXTRAS, START_PART_LIMIT, PART_BY_ID, SLOTS, SLOT_NAME, cannotAdd, cannotBuildAdd, cannotUpgrade, closeBox, extras, openBox, partsOf, pickEventCandidates, simulate, stats, upgradableOn, manualStart, manualStep, manualAutoMove, manualResult, MANUAL, ARENA_EVENTS, liveRun, liveTime, stickToArena, type LiveRun, type ManualMove, type ManualState, validStartingRobot, type EventDef, type EventId, type PartId, type Robot, type SimOpts, type SimResult, type Slot } from '../../shared/botched-rules';
 import { Rng } from '../../shared/rng';
 import { ACHIEVEMENT_TARGETS, type EarnedAchievement } from '../../shared/achievements';
 import { BaseGame, GameError, clampInt, placementPoints, type GameContext, type GameModule } from '../framework/game';
@@ -918,7 +918,7 @@ export class Botched extends BaseGame {
       const r: Robot = { base: rng.pick(BASE_IDS) };
       for (const p of rng.shuffle(hand.slice())) {
         if (extras(r) >= START_PART_LIMIT) break;
-        const slot = rng.shuffle(p.slots).find((s) => !cannotBuildAdd(r, p.id, s));
+        const slot = rng.shuffle(spotsFor(r, p.id)).find((s) => !cannotBuildAdd(r, p.id, s));
         if (slot) r[slot] = p.id;
       }
       return r;
@@ -955,13 +955,13 @@ export class Botched extends BaseGame {
           // Upgrade it where it already sits, else add it; if the robot is full, swap out a random part.
           const at = owned.find((s) => r[s] === p.id && !cannotUpgrade(r, s));
           if (at) tryT({ removes: [], add: { part: p.id, slot: at } });
-          const slot = p.slots.find((s) => !cannotAdd(r, p.id, s));
+          const slot = spotsFor(r, p.id).find((s) => !cannotAdd(r, p.id, s));
           if (slot) tryT({ removes: [], add: { part: p.id, slot } });
           else if (owned.length) {
             const drop = rng.pick(owned);
             const after = { ...r };
             delete after[drop];
-            const s2 = p.slots.find((s) => !cannotAdd(after, p.id, s));
+            const s2 = spotsFor(after, p.id).find((s) => !cannotAdd(after, p.id, s));
             if (s2) tryT({ removes: [drop], add: { part: p.id, slot: s2 } });
           }
         }
@@ -980,7 +980,7 @@ export class Botched extends BaseGame {
       const roll = rng.next();
       if (roll < 0.4 && extras(r) < MAX_EXTRAS) {
         for (const p of rng.shuffle(hand.slice())) {
-          const slot = p.slots.find((s) => !cannotAdd(r, p.id, s));
+          const slot = spotsFor(r, p.id).find((s) => !cannotAdd(r, p.id, s));
           if (slot) return this.action(id, 'modify', { op: 'set', removes: [], add: { part: p.id, slot } });
         }
       }

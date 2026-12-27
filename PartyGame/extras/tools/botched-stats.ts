@@ -13,11 +13,11 @@ const byRarity = B.PARTS.slice().sort((a, b) => ['common', 'uncommon', 'rare'].i
 const COLS = B.BLOCK_KEYS;
 const stock = B.blocks({ base: 'box' });
 const rawRow = (r: B.Robot) => { const s = B.blocks(r); return COLS.map((k) => { const v = s[k] - stock[k]; return v ? `${v > 0 ? '+' : ''}${v}` : ''; }); };
-const SHORT: Record<B.Slot, string> = { wheels: 'wheels', front: 'front', topFront: 'top front', topRear: 'top rear', rear: 'rear', under: 'under' };
+const SHORT: Partial<Record<B.Slot, string>> = { wheels: 'wheels', front: 'front', topFront: 'top front', topRear: 'top rear', rear: 'rear', under: 'under' };
 const partRows = byRarity.flatMap((p) => {
   // One line per spot, folding together the spots that give the same numbers.
   const seen = new Map<string, string[]>();
-  for (const s of p.slots) { const k = JSON.stringify(rawRow({ base: 'box', [s]: p.id })); seen.set(k, [...(seen.get(k) ?? []), SHORT[s]]); }
+  for (const s of p.slots) { const k = JSON.stringify(rawRow({ base: 'box', [s]: p.id })); seen.set(k, [...(seen.get(k) ?? []), SHORT[s]!]); }
   return [...seen].map(([k, slots]) => [`${p.name} (${slots.join(', ')})`, p.rarity, ...JSON.parse(k)]);
 });
 

@@ -1,7 +1,7 @@
 // Botched phone controller: robot builder, tinkering, lobby stats and voting.
 import { useEffect, useRef, useState } from 'react';
 import { getNet } from '../../net';
-import { BASES, EVENT_BY_ID, MULTI, PART_BY_ID, SLOTS, SLOT_NAME, ST, START_PART_LIMIT, STEEL, applyTinker, bars, cannotAdd, cannotBuildAdd, cannotUpgrade, extras, filledSlots, type EventDef, type PartId, type Robot, type Slot } from '../../../shared/botched-rules';
+import { BASES, EVENT_BY_ID, MULTI, PART_BY_ID, SLOTS, SLOT_NAME, ST, START_PART_LIMIT, STEEL, applyTinker, bars, rebase, spotsFor, cannotAdd, cannotBuildAdd, cannotUpgrade, extras, filledSlots, type EventDef, type PartId, type Robot, type Slot } from '../../../shared/botched-rules';
 import { ErrorText, LookAtTV, Waiting, usePlayers, useSend } from '../../ui/common';
 import type { GameViewProps } from '../index';
 import { RobotPic } from './Robot';
@@ -124,8 +124,8 @@ function Builder({ robot, hand, color, busy, error, onChange }: { robot: Robot; 
   const count = extras(robot);
   // A part picked but not placed yet still counts in the bars.
   const [trying, setTrying] = useState(false);
-  const fits = part ? PART_BY_ID[part].slots.filter((s) => !cannotBuildAdd(robot, part, s)) : [];
-  const tryOn = (p: PartId): Robot | null => { const s = PART_BY_ID[p].slots.find((x) => !cannotBuildAdd(robot, p, x)); return s ? { ...robot, [s]: p } : null; };
+  const fits = part ? spotsFor(robot, part).filter((s) => !cannotBuildAdd(robot, part, s)) : [];
+  const tryOn = (p: PartId): Robot | null => { const s = spotsFor(robot, p).find((x) => !cannotBuildAdd(robot, p, x)); return s ? { ...robot, [s]: p } : null; };
   const tried = trying && part ? tryOn(part) : null;
   const onSlot = (s: Slot) => {
     setTrying(false);
@@ -142,7 +142,7 @@ function Builder({ robot, hand, color, busy, error, onChange }: { robot: Robot; 
     setPart(null);
     onChange({ ...robot, [s]: part }, false);
   };
-  const usable = (p: PartId) => (spot ? [spot] : PART_BY_ID[p].slots).some((s) => PART_BY_ID[p].slots.includes(s) && !cannotBuildAdd(robot, p, s));
+  const usable = (p: PartId) => (spot ? [spot] : spotsFor(robot, p)).some((s) => spotsFor(robot, p).includes(s) && !cannotBuildAdd(robot, p, s));
   const pickPart = (p: PartId) => {
     setMsg(null);
     if (spot) { setSpot(null); setTrying(false); return onChange({ ...robot, [spot]: p }, false); }
@@ -157,7 +157,7 @@ function Builder({ robot, hand, color, busy, error, onChange }: { robot: Robot; 
       </div>
       <div className="bt-bases">
         {BASES.map((b) => (
-          <button key={b.id} className={`bt-base ${(robot.base ?? 'box') === b.id ? 'on' : ''}`} aria-pressed={(robot.base ?? 'box') === b.id} disabled={busy} onClick={() => (setTrying(false), onChange({ ...robot, base: b.id }, false))} title={b.good}>
+          <button key={b.id} className={`bt-base ${(robot.base ?? 'box') === b.id ? 'on' : ''}`} aria-pressed={(robot.base ?? 'box') === b.id} disabled={busy} onClick={() => (setTrying(false), setSpot(null), onChange(rebase(robot, b.id), false))} title={b.good}>
             <RobotPic robot={{ base: b.id }} color={color} size={76} compact />
             <b>{b.name}</b>
           </button>
@@ -211,7 +211,7 @@ function Modify({ robot, color, v, send, busy, error }: { robot: Robot; color: s
     delete mid[s];
     delete mid.lv![s];
   }
-  const targets = (p: PartId) => SLOTS.filter((s) => (mid[s] === p ? !cannotUpgrade(mid, s) : PART_BY_ID[p].slots.includes(s) && !cannotAdd(mid, p, s, v.limit)));
+  const targets = (p: PartId) => SLOTS.filter((s) => (mid[s] === p ? !cannotUpgrade(mid, s) : spotsFor(mid, p).includes(s) && !cannotAdd(mid, p, s, v.limit)));
   const res = applyTinker(robot, { removes, add: add ?? undefined }, hand);
   const preview = 'robot' in res ? res.robot : mid;
   const fits = part ? targets(part) : [];

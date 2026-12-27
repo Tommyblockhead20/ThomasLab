@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { Rng } from '../../game/shared/rng';
-import { BLOCK_KEYS, DECOY, EVENTS, PARTS, PART_BY_ID, SINK_DEPTH, blocks, lowDrag, ringAt, rumbleWidth, sinkRate, TINKER_HANDS, applyTinker, bars, cannotAdd, closeBox, dealStartingHand, dealTinkerHand, openBox, pickEventCandidates, potatoFuse, simulate, stats, liveRun, liveTime, HOT_KINDS, surfaceTrial, stickToArena, POTATO, type HotRun, type Robot } from '../../game/shared/botched-rules';
+import { BLOCK_KEYS, DECOY, EVENTS, PARTS, PART_BY_ID, SINK_DEPTH, blocks, lowDrag, ringAt, rumbleWidth, sinkRate, TINKER_HANDS, applyTinker, bars, rebase, cannotAdd, closeBox, dealStartingHand, dealTinkerHand, openBox, pickEventCandidates, potatoFuse, simulate, stats, liveRun, liveTime, HOT_KINDS, surfaceTrial, stickToArena, POTATO, type HotRun, type Robot } from '../../game/shared/botched-rules';
 import { makeRoom, runGame } from './harness';
 import type { Botched } from '../../game/server/games/botched';
 
@@ -566,4 +566,23 @@ test('a TV that stalls while loading a race gets that time back, 40 seconds at m
   room.screenLate(500);
   assert.ok(Math.abs(left() - before - 40000) < 200);
   room.toLobby();
+});
+
+test('each body has its own spots: no underside on the Lowrider, a mast on the Tower, a chin on the Dome, a keel on the Skiff', () => {
+  assert.ok(cannotAdd({ base: 'lowrider' }, 'suspension', 'under'));
+  assert.ok(!cannotAdd({ base: 'lowrider' }, 'wings', 'roofMid'));
+  assert.ok(!cannotAdd({ base: 'tower' }, 'balloon', 'mast'));
+  assert.ok(cannotAdd({ base: 'box' }, 'balloon', 'mast'));
+  assert.ok(!cannotAdd({ base: 'dome' }, 'plow', 'chin'));
+  assert.ok(!cannotAdd({ base: 'skiff', under: 'magnet' }, 'floats', 'keel'));
+  // Up high tips you more; floats on the keel count as underneath.
+  assert.ok(blocks({ base: 'tower', mast: 'solar' }).stability < blocks({ base: 'tower', topRear: 'solar' }).stability);
+  assert.ok(stats({ base: 'skiff', keel: 'floats', topRear: 'floats' }).waterTip < stats({ base: 'skiff', topRear: 'floats' }).waterTip);
+  // Six parts at most, even with seven spots.
+  const full: Robot = { base: 'tower', front: 'armor', topFront: 'hammer', topRear: 'wings', rear: 'booster', under: 'suspension', wheels: 'treads' };
+  assert.ok(cannotAdd(full, 'balloon', 'mast'));
+  // Switching bodies moves parts to a spot that fits, or takes them off.
+  const moved = rebase({ base: 'skiff', under: 'magnet', keel: 'floats' }, 'lowrider');
+  assert.equal(moved.under, undefined);
+  assert.ok(Object.values(moved).includes('floats') && !Object.values(moved).includes('magnet'));
 });

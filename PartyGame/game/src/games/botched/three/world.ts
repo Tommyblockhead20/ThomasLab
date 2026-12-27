@@ -2,7 +2,7 @@
 // happening from the simulation's frames and calls draw() once a frame; names, scores and commentary stay on its flat canvas on top.
 import * as T from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
-import { COURSE, JUMP, ST, SLOTS, type EventId, type Leg, type Robot } from '../../../../shared/botched-rules';
+import { COURSE, JUMP, ST, SLOTS, partsOf, type EventId, type Leg, type Robot } from '../../../../shared/botched-rules';
 import type { PlayerInfo } from '../../../../shared/types';
 import type { Mood, Rig as Person } from '../../../ui/character-models';
 import { Build, PI, finishes, scrap, shape, sign } from './build';
@@ -531,7 +531,7 @@ export class World {
     a.swing += dt;
     if (b.health < a.health - 0.004) { if (a.hit > 0.15) a.hit = 0; if (b.health < a.health - 0.12) this.shake = Math.max(this.shake, 0.5); }
     // The simulation swings a hammer about once a second at anyone in reach in front.
-    if (a.swing > 1.1 && (b.r.topFront === 'hammer' || b.r.front === 'hammer' || b.r.topRear === 'hammer') && b.st !== ST.out && b.st !== ST.flipped && f.el > f.countdown &&
+    if (a.swing > 1.1 && partsOf(b.r).includes('hammer') && b.st !== ST.out && b.st !== ST.flipped && f.el > f.countdown &&
       f.bots.some((o, j) => j !== i && o.st !== ST.out && Math.hypot(o.x - b.x, o.y - b.y) < 2.9 && Math.cos(Math.atan2(o.y - b.y, o.x - b.x) - b.yaw) > 0.55)) a.swing = 0;
     if (b.st === ST.out && a.st !== ST.out && b.wrecked) this.wreck(a, b, f.ground);
     Object.assign(a, { x: b.x, y: b.y, z: b.z, yaw: b.yaw, health: b.health, st: b.st });

@@ -3,11 +3,22 @@
 // Every tuning number lives in this file. Units are loose "game physics": metres, seconds, G = 10.
 import { Rng } from './rng';
 
-export type Slot = 'front' | 'topFront' | 'topRear' | 'rear' | 'under' | 'wheels';
-export const SLOTS: Slot[] = ['front', 'topFront', 'topRear', 'rear', 'under', 'wheels'];
-export const SLOT_NAME: Record<Slot, string> = { front: 'Front', topFront: 'Top front', topRear: 'Top rear', rear: 'Rear', under: 'Underside', wheels: 'Wheels' };
+export type Slot = 'front' | 'topFront' | 'topRear' | 'rear' | 'under' | 'wheels' | 'chin' | 'roofMid' | 'mast' | 'keel';
+/** Every spot any body has. Each body uses some of them (BASE_SLOTS). */
+export const SLOTS: Slot[] = ['front', 'chin', 'topFront', 'roofMid', 'mast', 'topRear', 'rear', 'under', 'keel', 'wheels'];
+export const SLOT_NAME: Record<Slot, string> = { front: 'Front', topFront: 'Top front', topRear: 'Top rear', rear: 'Rear', under: 'Underside', wheels: 'Wheels', chin: 'Chin', roofMid: 'Roof middle', mast: 'Mast', keel: 'Keel' };
+/** The extra spots work like one of the six standard ones: same parts fit, same effects. */
+export const SLOT_AS: Record<Slot, Slot> = { front: 'front', topFront: 'topFront', topRear: 'topRear', rear: 'rear', under: 'under', wheels: 'wheels', chin: 'front', roofMid: 'topRear', mast: 'topRear', keel: 'under' };
+export const kindOf = (s: Slot) => SLOT_AS[s];
 /** Slot position on the robot (x forward, y up), used for balance and drawing. Chassis spans x −1..1. */
-export const SLOT_POS: Record<Slot, [number, number]> = { front: [1, 0.45], topFront: [0.5, 1.15], topRear: [-0.5, 1.15], rear: [-1, 0.45], under: [0, 0.1], wheels: [0, 0.3] };
+export const SLOT_POS: Record<Slot, [number, number]> = { front: [1, 0.45], topFront: [0.5, 1.15], topRear: [-0.5, 1.15], rear: [-1, 0.45], under: [0, 0.1], wheels: [0, 0.3], chin: [1, 0.2], roofMid: [0, 0.8], mast: [0, 1.9], keel: [-0.45, -0.15] };
+/** Where a body moves its spots: the Lowrider's roof is low, the Dome's front sits up on the shell, the Skiff's underside goes forward to make room for the keel. */
+const BASE_POS: Partial<Record<string, Partial<Record<Slot, [number, number]>>>> = {
+  lowrider: { topFront: [0.45, 0.8], roofMid: [-0.2, 0.8], topRear: [-0.8, 0.8] },
+  dome: { front: [1, 0.6] },
+  skiff: { under: [0.4, 0.1] },
+};
+export const slotPos = (base: string | undefined, s: Slot): [number, number] => BASE_POS[base ?? 'box']?.[s] ?? SLOT_POS[s];
 
 export type PartId =
   | 'booster' | 'motor' | 'bigWheels' | 'grippy' | 'armor' | 'counterweight' | 'hammer' | 'wedge' | 'battery' | 'suspension' | 'wings' | 'floats'
@@ -95,6 +106,7 @@ export const UPGRADE_MULT = 1.5;
 /** Could this robot still use the part if dealt? Not owned, stackable, or upgradable and not yet upgraded. */
 export function usefulTo(r: Robot | undefined, part: PartId): boolean {
   if (!r) return true;
+  if (!spotsFor(r, part).length) return false;
   const at = SLOTS.filter((s) => r[s] === part);
   if (!at.length || MULTI.includes(part)) return true;
   return UPGRADABLE.includes(part) && at.some((s) => r.lv?.[s] !== 2);
@@ -250,10 +262,40 @@ export const BASE_LEANS: Record<BaseId, PartId[]> = {
   skiff: ['floats', 'waterJet', 'fan', 'bigWheels', 'battery', 'wings', 'gyro', 'pontoons', 'ballast', 'sail'],
 };
 export const BASE_IDS = BASES.map((b) => b.id);
+/** The spots on each body. Boxy has the standard six; the others trade or add one. Every body still holds at most MAX_EXTRAS parts. */
+export const BASE_SLOTS: Record<BaseId, Slot[]> = {
+  box: ['front', 'topFront', 'topRear', 'rear', 'under', 'wheels'],
+  // Too low for anything underneath, but a long roof.
+  lowrider: ['front', 'topFront', 'roofMid', 'topRear', 'rear', 'wheels'],
+  tower: ['front', 'topFront', 'mast', 'topRear', 'rear', 'under', 'wheels'],
+  dome: ['front', 'chin', 'topFront', 'topRear', 'rear', 'under', 'wheels'],
+  skiff: ['front', 'topFront', 'topRear', 'rear', 'under', 'keel', 'wheels'],
+};
+export const slotsOf = (r: Robot) => BASE_SLOTS[r.base ?? 'box'] ?? BASE_SLOTS.box;
+/** The spots on this robot's body where the part fits (taken or not). */
+export const spotsFor = (r: Robot, part: PartId) => slotsOf(r).filter((s) => PART_BY_ID[part]?.slots.includes(kindOf(s)));
+/** Moves parts onto a new body: a part whose spot the new body lacks goes to the first free spot that fits, or comes off. */
+export function rebase(r: Robot, base: BaseId): Robot {
+  const out: Robot = { base };
+  const moved: [PartId, Slot][] = [];
+  for (const s of SLOTS) {
+    const p = r[s];
+    if (!p) continue;
+    if (BASE_SLOTS[base].includes(s)) { out[s] = p; if (r.lv?.[s]) out.lv = { ...out.lv, [s]: r.lv[s] }; }
+    else moved.push([p, s]);
+  }
+  for (const [p, s] of moved) {
+    const to = BASE_SLOTS[base].find((x) => !out[x] && PART_BY_ID[p].slots.includes(kindOf(x)));
+    if (!to) continue;
+    out[to] = p;
+    if (r.lv?.[s]) out.lv = { ...out.lv, [to]: r.lv[s] };
+  }
+  return out;
+}
 
 export type Robot = Partial<Record<Slot, PartId>> & { base?: BaseId; /** Upgraded slots. */ lv?: Partial<Record<Slot, 2>>; /** This spot holds a mystery box, opened for this event: the part there is what it turned into. */ box?: Slot };
-/** Every slot can be filled. */
-export const MAX_EXTRAS = SLOTS.length;
+/** Six parts at most, whatever the body. */
+export const MAX_EXTRAS = 6;
 export const START_PART_LIMIT = 3;
 export const START_UNCOMMON_LIMIT = 1;
 
@@ -265,7 +307,8 @@ export const filledSlots = (r: Robot) => SLOTS.filter((s) => r[s]);
 export function cannotAdd(r: Robot, part: PartId, slot: Slot, limit = MAX_EXTRAS): string | null {
   const d = PART_BY_ID[part];
   if (!d) return 'Unknown part.';
-  if (!d.slots.includes(slot)) return `${d.name} can't go there.`;
+  if (!slotsOf(r).includes(slot)) return 'This body has no spot there.';
+  if (!d.slots.includes(kindOf(slot))) return `${d.name} can't go there.`;
   if (r[slot]) return 'That spot is taken.';
   if (!MULTI.includes(part) && partsOf(r).includes(part)) return `You already have ${d.name.toLowerCase()}.`;
   if (WHEEL_PARTS.includes(part) && r.wheels) return 'One wheel upgrade at a time.';
@@ -539,7 +582,7 @@ const weighted = (r: Robot, p: PartId, val: (s: Slot) => number = () => 1) =>
 /** Total strength of a part (0 if absent, 1 for one plain copy). */
 export const amt = (r: Robot, p: PartId) => weighted(r, p);
 
-const fxOf = (p: PartId, s: Slot): Fx => { const f = PART_FX[p]; return typeof f === 'function' ? f(s) : f; };
+const fxOf = (p: PartId, s: Slot): Fx => { const f = PART_FX[p]; return typeof f === 'function' ? f(kindOf(s)) : f; };
 /** Upgrades add no weight. */
 const partMass = (r: Robot, s: Slot) => (r[s] ? PART_BY_ID[r[s]!].mass : 0);
 /** The robot's stats in whole blocks. */
@@ -563,8 +606,8 @@ export function blocks(r: Robot): Blocks {
       const m = partMass(r, s);
       b.weight += m;
       b.air += 1;
-      mx += m * SLOT_POS[s][0];
-      my += m * SLOT_POS[s][1];
+      mx += m * slotPos(base, s)[0];
+      my += m * slotPos(base, s)[1];
     });
   }
   b.boost = boost;
@@ -576,17 +619,18 @@ export function blocks(r: Robot): Blocks {
 export function stats(r: Robot): Stats {
   const b = blocks(r), u = (k: Block) => b[k] * BLOCKS[k].unit;
   const has = (p: PartId) => where(r, p);
-  const cgX = SLOTS.reduce((a, s) => a + partMass(r, s) * SLOT_POS[s][0], 0) / b.weight;
-  const booster = has('booster'), nitro = has('nitro'), wingSlot = has('wings');
-  const floatsUnder = r.under === 'floats', floatsTop = r.topFront === 'floats' || r.topRear === 'floats';
+  const cgX = SLOTS.reduce((a, s) => a + partMass(r, s) * slotPos(r.base, s)[0], 0) / b.weight;
+  const booster = has('booster'), nitro = has('nitro'), wing = has('wings'), wingSlot = wing && kindOf(wing);
+  const floatsAt = SLOTS.filter((s) => r[s] === 'floats').map(kindOf);
+  const floatsUnder = floatsAt.includes('under'), floatsTop = floatsAt.includes('topFront') || floatsAt.includes('topRear');
   // The stronger rocket fires, from where it is mounted.
   const useNitro = !!nitro && (!booster || Math.round((fxOf('booster', booster).boost ?? 0) * lvMul(r, booster)) < fxOf('nitro', nitro).boost!);
-  const cwPitch = weighted(r, 'counterweight', (s) => (s === 'front' ? 0.15 : 0));
+  const cwPitch = weighted(r, 'counterweight', (s) => (kindOf(s) === 'front' ? 0.15 : 0));
   return {
     mass: b.weight,
     cgX,
     drive: u('drive'),
-    depletedDrive: r.under === 'flywheel' ? 0.5 : 0.25,
+    depletedDrive: has('flywheel') ? 0.5 : 0.25,
     top: u('top'),
     mu: u('grip'),
     rr: u('roll'),
@@ -595,7 +639,7 @@ export function stats(r: Robot): Stats {
     drain: b.drain,
     boost: u('boost'),
     boostDrain: BOOST_DRAIN,
-    boostSlot: useNitro ? nitro : booster,
+    boostSlot: (() => { const s = useNitro ? nitro : booster; return s && kindOf(s); })(),
     stability: u('stability'),
     clearance: u('clearance'),
     rough: u('rough'),
@@ -610,7 +654,7 @@ export function stats(r: Robot): Stats {
     waterTip: has('ballast') ? 0 : floatsTop ? (floatsUnder ? 0.2 : 0.45) : 0,
     paddle: u('paddle'),
     waterJetDrain: has('waterJet') ? 2 : 0,
-    armor: SLOTS.filter((x) => r[x] === 'armor'),
+    armor: SLOTS.filter((x) => r[x] === 'armor').map(kindOf),
     n: extras(r),
     logHop: has('riserBlocks') ? 0.6 : has('springLegs') ? 0.3 : 0,
     planted: has('counterweight') ? b.weight : 0,
@@ -621,7 +665,7 @@ export function stats(r: Robot): Stats {
     grapple: !!has('grappler'),
     decoy: has('decoy') ? DECOY.hp : 0,
     bumper: !!has('bumper'),
-    plow: r.front === 'plow',
+    plow: !!has('plow'),
     minibot: !!has('minibot'),
     oil: !!has('oil'),
     spikeGun: !!has('spikeGun'),

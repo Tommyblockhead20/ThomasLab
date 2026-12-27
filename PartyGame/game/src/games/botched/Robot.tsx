@@ -1,6 +1,6 @@
 // Robot drawings for Botched: a side view (used on phones and in side-on events) and a top-down token.
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
-import { PART_BY_ID, SLOT_NAME, SLOTS, type Robot, type Slot } from '../../../shared/botched-rules';
+import { PART_BY_ID, SLOT_NAME, kindOf, slotsOf, type Robot, type Slot } from '../../../shared/botched-rules';
 import { MountedPart } from './WorkshopArt';
 
 /**
@@ -18,13 +18,20 @@ export function RobotSide({ robot, color, boost, flipped, onSlot, highlight = []
   const L = -lift;
   const roof = base === 'tower' ? -1.22 : base === 'dome' ? -.86 : base === 'lowrider' ? -.59 : base === 'skiff' ? -.72 : -.77;
   const length = base === 'tower' ? .78 : base === 'lowrider' ? 1.13 : 1;
-  const attachments = {
-    front: { x: length, y: -.43, angle: -90, dx: .20, dy: 0 },
+  const low = base === 'lowrider', tower = base === 'tower', dome = base === 'dome', skiff = base === 'skiff';
+  const attachments: Record<Exclude<Slot, 'wheels'>, { x: number; y: number; angle: number; dx: number; dy: number }> = {
+    front: { x: length, y: dome ? -.66 : -.43, angle: -90, dx: .20, dy: 0 },
+    chin: { x: length, y: -.2, angle: -90, dx: .20, dy: 0 },
     rear: { x: -length, y: -.48, angle: 90, dx: -.20, dy: 0 },
-    topFront: { x: .46, y: roof, angle: 0, dx: 0, dy: -.16 },
-    topRear: { x: -.46, y: roof, angle: 0, dx: 0, dy: -.16 },
-    under: { x: 0, y: -.29, angle: 180, dx: 0, dy: .12 },
+    topFront: { x: low ? .5 : tower ? .4 : .46, y: low ? -.55 : roof, angle: 0, dx: 0, dy: -.16 },
+    roofMid: { x: -.2, y: -.62, angle: 0, dx: 0, dy: -.16 },
+    mast: { x: 0, y: roof - .42, angle: 0, dx: 0, dy: -.16 },
+    topRear: { x: low ? -.82 : tower ? -.4 : -.46, y: low ? -.65 : roof, angle: 0, dx: 0, dy: -.16 },
+    under: { x: skiff ? .38 : 0, y: -.29, angle: 180, dx: 0, dy: .12 },
+    keel: { x: -.48, y: -.12, angle: 180, dx: 0, dy: .12 },
   };
+  /** Smaller parts where the spots sit close together. */
+  const size = (s: Slot) => (dome && (s === 'front' || s === 'chin')) || (tower && kindOf(s) !== 'front' && kindOf(s) !== 'rear' && s !== 'under') || (low && kindOf(s) === 'topRear') || (low && s === 'topFront') || s === 'keel' ? .5 : .68;
   // Chassis outline per base, in robot units (y up is negative in SVG).
   const shell =
     base === 'lowrider'
@@ -80,13 +87,15 @@ export function RobotSide({ robot, color, boost, flipped, onSlot, highlight = []
       <circle cx={eye[0]} cy={eye[1]} r={0.1} fill="#fff" stroke="#111" strokeWidth={0.02} />
       <circle cx={eye[0] + 0.03} cy={eye[1]} r={0.05} fill="#111" className="bt-eye" />
       {boost && <path d="M-1.02-.5Q-1.4-.63-1.64-.41Q-1.37-.24-1.02-.33Z" transform={`translate(0 ${-lift})`} className="bt-flame" fill="#ffab63" stroke="#ffdf9d" strokeWidth={.04} />}
-      {SLOTS.filter((s) => s !== 'wheels').map((s) => {
-        const p = robot[s];
+      {tower && <line x1={0} y1={roof + L} x2={0} y2={roof + L - .42} stroke="#5a6670" strokeWidth={.06} />}
+      {skiff && <path d={`M-.62 ${L - .27} L-.34 ${L - .27} L-.42 ${L - .12} L-.54 ${L - .12} Z`} fill="#5a6670" />}
+      {slotsOf(robot).filter((s): s is Exclude<Slot, 'wheels'> => s !== 'wheels').map((s) => {
+        const p = robot[s], k = kindOf(s);
         const { x, y, angle, dx, dy } = attachments[s];
         const px = x + dx, py = y + L + dy;
-        const mirror = s === 'front' && p === 'wedge';
-        const rotation = p === 'magnet' ? 180 : p === 'spikes' ? angle + (s === 'front' ? 180 : s === 'rear' ? -180 : 0) :
-          s === 'under' && (p === 'booster' || p === 'fan') ? -90 : 0;
+        const mirror = k === 'front' && p === 'wedge';
+        const rotation = p === 'magnet' ? 180 : p === 'spikes' ? angle + (k === 'front' ? 180 : k === 'rear' ? -180 : 0) :
+          k === 'under' && (p === 'booster' || p === 'fan') ? -90 : 0;
         const hot = highlight.includes(s);
         return (
           <g key={s} {...mount(s)}>
@@ -100,7 +109,7 @@ export function RobotSide({ robot, color, boost, flipped, onSlot, highlight = []
               <circle cx=".195" cy=".026" r=".024" fill="#c9c9b6" stroke="#26343a" strokeWidth=".01" />
             </g>}
             {p && <g transform={`translate(${px} ${py})`}><MountedPart part={p}
-              width={s === 'under' ? .51 : p === 'wings' ? .82 : .68} angle={rotation} mirror={mirror} /></g>}
+              width={k === 'under' ? .51 : p === 'wings' ? size(s) * 1.2 : size(s)} angle={rotation} mirror={mirror} /></g>}
             {p && robot.lv?.[s] === 2 && (
               <text x={px + .23} y={py - .16} fontSize={.2} textAnchor="middle" className="bt-lv">
                 ★2
@@ -120,8 +129,10 @@ export function RobotSide({ robot, color, boost, flipped, onSlot, highlight = []
 
 /** A standalone side-view picture. */
 export function RobotPic({ robot, color, size = 120, compact = false, ...rest }: { robot: Robot; color: string; size?: number; compact?: boolean } & Omit<Parameters<typeof RobotSide>[0], 'robot' | 'color'>) {
+  // The Tower's mast reaches higher.
+  const tall = robot.base === 'tower' && !compact ? 2.15 : 1.8;
   return (
-    <svg viewBox={compact ? '-1.35 -1.3 2.7 1.4' : '-1.72 -1.8 3.44 1.9'} width={size} height={size * (compact ? 1.4 / 2.7 : 1.9 / 3.44)} className="bt-pic">
+    <svg viewBox={compact ? '-1.35 -1.3 2.7 1.4' : `-1.72 ${-tall} 3.44 ${tall + 0.1}`} width={size} height={size * (compact ? 1.4 / 2.7 : (tall + 0.1) / 3.44)} className="bt-pic">
       <RobotSide robot={robot} color={color} {...rest} />
     </svg>
   );

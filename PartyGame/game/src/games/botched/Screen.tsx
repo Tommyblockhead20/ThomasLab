@@ -343,12 +343,12 @@ function Arena({ sim, k, players, robots }: SceneProps) {
           <g key={i} transform={`translate(${cx + x * s} ${cy + y * s})`} opacity={out ? 0.25 : 1}>
             <g transform={`rotate(${(h * 180) / Math.PI})`}>
               <rect x={-0.9 * s} y={-0.7 * s} width={1.8 * s} height={1.4 * s} rx={0.3 * s} fill={flipped ? '#555' : p?.color} stroke="#111" strokeWidth={2} />
-              {r.front === 'wedge' && <polygon points={`${0.9 * s},${-0.7 * s} ${1.4 * s},0 ${0.9 * s},${0.7 * s}`} fill="#ccc" />}
-              {r.front === 'armor' && <rect x={0.8 * s} y={-0.75 * s} width={0.25 * s} height={1.5 * s} fill="#999" />}
+              {(r.front === 'wedge' || r.chin === 'wedge') && <polygon points={`${0.9 * s},${-0.7 * s} ${1.4 * s},0 ${0.9 * s},${0.7 * s}`} fill="#ccc" />}
+              {(r.front === 'armor' || r.chin === 'armor') && <rect x={0.8 * s} y={-0.75 * s} width={0.25 * s} height={1.5 * s} fill="#999" />}
               <circle cx={0.55 * s} cy={0} r={0.15 * s} fill="#fff" />
             </g>
             <text y={4} textAnchor="middle" fontSize={0.8 * s}>
-              {flipped ? 'FLIP' : r.topFront === 'hammer' || r.front === 'hammer' || r.topRear === 'hammer' ? 'HMR' : ''}
+              {flipped ? 'FLIP' : partsOf(r).includes('hammer') ? 'HMR' : ''}
             </text>
             {sim.event === 'battle' && !out && <rect x={-0.9 * s} y={-1.2 * s} width={Math.max(0, (hp / max) * 1.8 * s)} height={5} fill={hp / max > 0.4 ? '#06d6a0' : '#ef476f'} />}
             <text y={-1.4 * s} className="bt-tag" textAnchor="middle" fill={p?.color}>

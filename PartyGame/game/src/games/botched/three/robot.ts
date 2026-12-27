@@ -1,6 +1,6 @@
 // A 3D robot: its body, wheels and parts, and how it carries itself. Built from code, so there are no model files.
 import * as T from 'three';
-import { ST, type Robot } from '../../../../shared/botched-rules';
+import { ST, kindOf, slotsOf, type Robot } from '../../../../shared/botched-rules';
 import { Build, PI, finishes, scrap } from './build';
 import { DARK, GOLD, PARTS3D, STEEL, type Anim, type Doing } from './parts';
 
@@ -32,7 +32,8 @@ export function buildRobot3D(r: Robot, color: string): Rig {
   const base = r.base ?? 'box', low = base === 'lowrider';
   const big = r.wheels === 'bigWheels', grippy = r.wheels === 'grippy', treads = r.wheels === 'treads', pontoons = r.wheels === 'pontoons';
   const wr = big ? 0.42 : treads ? 0.25 : pontoons ? 0.32 : 0.28;
-  const lift = wr - 0.27 + (r.under === 'riserBlocks' ? 0.12 : r.under === 'springLegs' || r.under === 'suspension' ? 0.07 : 0);
+  const has = (p: string) => (Object.values(r) as unknown[]).includes(p);
+  const lift = wr - 0.27 + (has('riserBlocks') ? 0.12 : has('springLegs') || has('suspension') ? 0.07 : 0);
   const y0 = 0.28 + lift, top = (low ? 0.62 : base === 'tower' ? 1.15 : base === 'dome' ? 0.85 : base === 'skiff' ? 0.72 : 0.8) + lift;
   const hl = low ? 1.12 : base === 'tower' ? 0.8 : base === 'skiff' ? 1.2 : 1, hw = low ? 0.62 : base === 'tower' ? 0.47 : 0.55;
   const light = lighten(color, 0.32), dark = shade(color, 0.55), h = top - y0, mid = (y0 + top) / 2;
@@ -114,14 +115,23 @@ export function buildRobot3D(r: Robot, color: string): Rig {
 
   // ---- parts
   const mounts: T.Group[] = [];
-  for (const slot of ['front', 'topFront', 'topRear', 'rear', 'under'] as const) {
-    const part = r[slot];
+  // The mast stands on a post; the keel hangs on a fin.
+  if (base === 'tower') new Build().cyl('#5a6670', [0, top + 0.22, 0], 0.035, 0.035, 0.45, 'y', 'metal').into(body, mats);
+  if (base === 'skiff') new Build().box('#5a6670', [-0.55, y0 - 0.06, 0], [0.3, 0.12, 0.04], 0.01, undefined, 'metal').into(body, mats);
+  for (const spot of slotsOf(r)) {
+    if (spot === 'wheels') continue;
+    const part = r[spot], slot = kindOf(spot);
     if (!part || !(part in PARTS3D)) continue;
     const isTop = slot === 'topFront' || slot === 'topRear', rocket = part === 'booster' || part === 'nitro';
     const g = new T.Group(), inner = new T.Group();
-    if (isTop) g.position.set((slot === 'topFront' ? 0.45 : -0.45) * hl, base === 'dome' ? top - 0.12 : top + 0.02, 0);
-    else if (slot === 'under') g.position.set(0, y0, 0);
-    else g.position.set(slot === 'front' ? hl + 0.02 : -hl - 0.02, low ? y0 + 0.2 : y0 + Math.min(0.34, h * 0.6), 0);
+    const roofY = base === 'dome' ? top - 0.12 : top + 0.02;
+    if (spot === 'mast') g.position.set(0, top + 0.47, 0);
+    else if (spot === 'roofMid') g.position.set(-0.2, roofY, 0);
+    else if (isTop) g.position.set(low ? (slot === 'topFront' ? 0.45 : -0.82) : (slot === 'topFront' ? 1 : -1) * (base === 'tower' ? 0.42 : 0.45 * hl), roofY, 0);
+    else if (spot === 'keel') g.position.set(-0.55, y0 - 0.12, 0);
+    else if (slot === 'under') g.position.set(base === 'skiff' ? 0.4 : 0, y0, 0);
+    else if (spot === 'chin') g.position.set(hl + 0.02, y0 + 0.08, 0);
+    else g.position.set(slot === 'front' ? hl + 0.02 : -hl - 0.02, low ? y0 + 0.2 : base === 'dome' && slot === 'front' ? y0 + 0.4 : y0 + Math.min(0.34, h * 0.6), 0);
     // Rear mounts face backwards; so does anything that pushes from the top or underneath.
     if (slot === 'rear' || (slot !== 'front' && (rocket || part === 'fan' || part === 'waterJet' || part === 'motor'))) g.rotation.y = PI;
     g.add(inner);
@@ -133,7 +143,7 @@ export function buildRobot3D(r: Robot, color: string): Rig {
       b: pb, g: inner, mats, anim, color, slot, top: isTop,
       piece: (at, f) => { const q = new T.Group(), qb = new Build(); q.position.set(...at); f(qb); qb.into(q, mats); inner.add(q); return q; },
     });
-    if (r.lv?.[slot] === 2) {
+    if (r.lv?.[spot] === 2) {
       // Upgraded: a gold star spins on it.
       const s = new T.Group(), star = Array.from({ length: 10 }, (_, i): [number, number] => { const a = PI / 2 + (i * PI) / 5, q = i % 2 ? 0.05 : 0.11; return [Math.cos(a) * q, Math.sin(a) * q]; });
       new Build().plate(GOLD, [0, 0, 0], star, 0.05, undefined, 'metal', 0.008).into(s, mats);

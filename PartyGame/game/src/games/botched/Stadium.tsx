@@ -4,7 +4,7 @@
 // The simulation is untouched: this only draws the frames the server sent.
 import { useEffect, useRef, useState } from 'react';
 import type { Bot, Frame, World } from './three/world';
-import { ARENA_EVENTS, BRAWL_EVENTS, COURSE, DECOY, JUMP, OIL, SAIL, POND, POTATO, RUMBLE, SLOTS, ST, TUG_TIE, hillAngle, hotHeight, hotLegs, legAt, legHeight, ringAt, rumbleLine, rumbleWidth, type EventId, type GadgetLog, type HotRun, type Leg, type PartId, type Robot, type Slot } from '../../../shared/botched-rules';
+import { ARENA_EVENTS, BRAWL_EVENTS, COURSE, DECOY, JUMP, kindOf, partsOf, slotsOf, OIL, SAIL, POND, POTATO, RUMBLE, SLOTS, ST, TUG_TIE, hillAngle, hotHeight, hotLegs, legAt, legHeight, ringAt, rumbleLine, rumbleWidth, type EventId, type GadgetLog, type HotRun, type Leg, type PartId, type Robot, type Slot } from '../../../shared/botched-rules';
 import type { PlayerInfo } from '../../../shared/types';
 import { lerpFrame } from './Robot';
 import { playSfx } from '../../audio';
@@ -147,17 +147,26 @@ function buildRobot(r: Robot, color: string): Built {
   polys.push(box(-0.7, -0.56, -0.07, 0.07, top + 0.45, top + 0.58, '#ff5d5d', { glow: true }));
   let booster: Built['booster'] = null;
   let waterJet: V3 | null = null;
+  const low = base === 'lowrider', dome = base === 'dome', skiff = base === 'skiff';
   const slotBox: Record<Exclude<Slot, 'wheels'>, [number, number, number, number]> = {
-    front: [hl - .04, hl + .36, z0 + .03, visorTop + .04],
-    topFront: [.25, .75, top, top + .32],
-    topRear: [-.75, -.25, top, top + .32],
+    front: dome ? [hl - .04, hl + .36, z0 + .26, z0 + .52] : [hl - .04, hl + .36, z0 + .03, visorTop + .04],
+    chin: [hl - .04, hl + .36, z0 - .04, z0 + .22],
+    topFront: low ? [.42, .88, top, top + .32] : [.25, .75, top, top + .32],
+    roofMid: [-.23, .23, top, top + .32],
+    mast: [-.22, .22, top + .45, top + .77],
+    topRear: low ? [-.88, -.42, top, top + .32] : [-.75, -.25, top, top + .32],
     rear: [-hl - .36, -hl + .04, z0 + .05, visorTop + .04],
-    under: [-0.35, 0.35, z0 - 0.14, z0],
+    under: skiff ? [0.1, 0.7, z0 - 0.14, z0] : [-0.35, 0.35, z0 - 0.14, z0],
+    keel: [-0.85, -0.25, z0 - 0.26, z0 - 0.12],
   };
-  for (const slot of ['front', 'topFront', 'topRear', 'rear', 'under'] as const) {
-    const part = r[slot];
+  // The mast stands on a post; the keel hangs on a fin.
+  if (base === 'tower') polys.push(box(-.04, .04, -.04, .04, top, top + .45, '#5a6670'));
+  if (base === 'skiff') polys.push(box(-.6, -.5, -.03, .03, z0 - .12, z0, '#5a6670'));
+  for (const spot of slotsOf(r)) {
+    if (spot === 'wheels') continue;
+    const part = r[spot], slot = kindOf(spot);
     if (!part) continue;
-    const [x0, x1, za, zb] = slotBox[slot];
+    const [x0, x1, za, zb] = slotBox[spot];
     const c = PART_COLOR[part];
     const x = (x0 + x1) / 2, z = (za + zb) / 2;
     const cap = '#404b52';
@@ -171,8 +180,8 @@ function buildRobot(r: Robot, color: string): Built {
       for (const inset of [-.36, .29]) polys.push(box(plane - .09, plane + .09, inset, inset + .07, za + .02, zb - .02, '#74888a'));
     }
     if (part === 'wings') {
-      polys.push(box(x0 + 0.1, x1 - 0.1, -0.06, 0.06, slot === 'under' ? za : top, slot === 'under' ? zb : top + 0.3, '#666'));
-      const zw = slot === 'under' ? z0 - 0.05 : top + 0.3;
+      polys.push(box(x0 + 0.1, x1 - 0.1, -0.06, 0.06, za, slot === 'under' ? zb : za + 0.3, '#666'));
+      const zw = slot === 'under' ? z0 - 0.05 : za + 0.3;
       for (const side of [-1, 1]) {
         const [inner, outer] = side < 0 ? [-1.35, -.02] : [.02, 1.35];
         polys.push(box(x0 - .1, x1 + .1, inner, outer, zw, zw + .06, c, { wing: true }));
@@ -236,8 +245,8 @@ function buildRobot(r: Robot, color: string): Built {
       for (const y of [-.24, .17]) polys.push(box(x0 - .012, x1 + .012, y, y + .07, za + band, zb + .032, part === 'forcefield' ? '#9cebe0' : cap));
     }
   }
-  if (r.wheels === 'suspension' || r.under === 'suspension') for (const x of [-0.62, 0.62]) polys.push(box(x - 0.05, x + 0.05, -0.5, -0.4, wr, z0, '#ffb703'));
-  const b = { polys, top: top + 0.1, booster, waterJet };
+  if (partsOf(r).includes('suspension')) for (const x of [-0.62, 0.62]) polys.push(box(x - 0.05, x + 0.05, -0.5, -0.4, wr, z0, '#ffb703'));
+  const b = { polys, top: (r.mast ? top + 0.77 : top) + 0.1, booster, waterJet };
   built.set(key, b);
   return b;
 }
