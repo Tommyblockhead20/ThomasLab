@@ -23,6 +23,7 @@ import { nextBotStrokes } from '../framework/bot-doodles';
 import { matchesAnswer, normalizeAnswer, cleanText } from '../../shared/text';
 import { ACHIEVEMENT_TARGETS, type EarnedAchievement } from '../../shared/achievements';
 import { BaseGame, GameError, type GameContext, type GameModule } from '../framework/game';
+import { seen } from '../seen';
 import { PROMPTS, type Prompt } from './barelydrawn-prompts';
 import { LOOKALIKES } from './barelydrawn-lookalikes';
 import { SETS, type PromptSet } from './barelydrawn-sets';
@@ -158,7 +159,7 @@ export class BarelyDrawn extends BaseGame {
       for (const p of PROMPTS) if (p.value === value) this.used.delete(p.key);
       list = PROMPTS.filter(ok);
     }
-    return list;
+    return seen.freshest('barelydrawn', list, (p) => p.key);
   }
   private setFor(value: number, taken: Set<string>): Prompt {
     const rating = this.ctx.global.rating;
@@ -170,9 +171,11 @@ export class BarelyDrawn extends BaseGame {
     }
     // 18+ only rooms draw from the 18+ sets first.
     if (adultOnly(rating) && list.some((s) => s.mature)) list = list.filter((s) => s.mature);
-    const set = this.ctx.rng.pick(list);
+    const set = this.ctx.rng.pick(seen.freshest('barelydrawn', list, (s) => 'set:' + s.id));
     taken.add('set:' + set.id);
-    const p = this.ctx.rng.pick(set.prompts);
+    // A topic that comes round again brings a different prompt.
+    const left = set.prompts.filter((p) => !this.used.has(p.key));
+    const p = this.ctx.rng.pick(seen.freshest('barelydrawn', left.length ? left : set.prompts, (p) => p.key));
     this.setOf.set(p.key, set);
     return p;
   }
@@ -223,6 +226,7 @@ export class BarelyDrawn extends BaseGame {
     this.used.add(p.key);
     const set = this.setOf.get(p.key);
     if (set) this.used.add('set:' + set.id);
+    seen.add('barelydrawn', set ? [p.key, 'set:' + set.id] : [p.key]);
   }
 
   private endPick() {

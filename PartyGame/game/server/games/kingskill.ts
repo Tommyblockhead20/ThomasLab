@@ -199,10 +199,11 @@ export class KingSkill extends BaseGame {
     const all = topicsFor(this.cat, diff);
     if (!all.some((t) => !this.used.has(`run-${t.id}`))) for (const t of all) this.used.delete(`run-${t.id}`);
     const fresh = all.filter((t) => !this.used.has(`run-${t.id}`));
-    const run = fresh.length ? dealRun(this.ctx.rng.pick(fresh), diff, this.ctx.rng) : null;
+    const run = fresh.length ? dealRun(this.ctx.rng.pick(seen.freshest('kingskill', fresh, (t) => `run-${t.id}`)), diff, this.ctx.rng) : null;
     if (!run) return null;
     this.hadRun = true;
     this.used.add(`run-${run.topic.id}`);
+    seen.add('kingskill', [`run-${run.topic.id}`]);
     return hiloQuestion(run, diff, this.ctx.global.units);
   }
 
@@ -219,8 +220,8 @@ export class KingSkill extends BaseGame {
     const base = pool.length ? pool : every;
     const fresh = base.filter((x) => !subjectKeys(x).some((k) => this.streakKeys.has(k)));
     // Ones no other group on this computer has had lately, while there are any.
-    const choices = fresh.length ? fresh : base, elsewhere = seen.order('kingskill'), unheard = choices.filter((x) => !elsewhere.has(x.id));
-    const q = unheard.length ? this.ctx.rng.pick(unheard) : this.ctx.rng.pick(choices.slice().sort((a, b) => elsewhere.get(a.id)! - elsewhere.get(b.id)!).slice(0, Math.max(1, Math.ceil(choices.length / 3))));
+    const choices = fresh.length ? fresh : base;
+    const q = this.ctx.rng.pick(seen.freshest('kingskill', choices, (x) => x.id));
     seen.add('kingskill', [q.id]);
     for (const k of subjectKeys(q)) this.streakKeys.add(k);
     this.used.add(q.id);

@@ -29,4 +29,9 @@ export const seen = {
   },
   /** How recently each was asked: missing = never, higher = more recent. */
   order: (key: string) => new Map((lists[key] ?? []).map((id, i) => [id, i])),
+  /** The ones to pick from: those never used on this computer, or else the third it has been longest since. */
+  freshest<T>(key: string, list: T[], id: (x: T) => string): T[] {
+    const at = seen.order(key), never = list.filter((x) => !at.has(id(x)));
+    return never.length ? never : list.slice().sort((a, b) => at.get(id(a))! - at.get(id(b))!).slice(0, Math.ceil(list.length / 3));
+  },
 };

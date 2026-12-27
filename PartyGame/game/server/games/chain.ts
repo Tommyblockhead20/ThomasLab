@@ -27,6 +27,7 @@ import { botDumb, botGood } from '../framework/bots';
 import { cleanText } from '../../shared/text';
 import type { Rng } from '../../shared/rng';
 import { BaseGame, FOUND_MS, GameError, assignRoles, tally, type GameContext, type GameModule } from '../framework/game';
+import { seen } from '../seen';
 import { CATEGORIES, CATEGORY_BY_KEY, CRIMES, SUSPECT_NAMES, narrowCategory, type AttrCategory } from './chain-content';
 
 export type ChainRole = 'murderer' | 'accomplice' | 'detective';
@@ -226,8 +227,12 @@ export class ChainOfCustody extends BaseGame {
     const n = ids.length;
     const s = ctx.settings;
     const mature = adultOk(ctx.global.rating);
-    const pool = (mature ? CRIMES.mature : CRIMES.family).filter((c) => c !== this.crime);
-    this.crime = ctx.rng.pick(pool.length ? pool : mature ? CRIMES.mature : CRIMES.family);
+    // New to this group first; once it has had them all, start over.
+    const crimes = mature ? CRIMES.mature : CRIMES.family, had = ctx.used('chain');
+    if (crimes.every((c) => had.has(c))) for (const c of crimes) if (c !== this.crime) had.delete(c);
+    this.crime = ctx.rng.pick(seen.freshest('chain', crimes.filter((c) => !had.has(c)), (c) => c));
+    had.add(this.crime);
+    seen.add('chain', [this.crime]);
 
     // Roles
     const e = evilCount(n, Number(s.evil) || 0);

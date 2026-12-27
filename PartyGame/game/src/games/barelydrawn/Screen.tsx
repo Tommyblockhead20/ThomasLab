@@ -202,7 +202,7 @@ export function BarelyDrawnScreen({ snap, view }: GameViewProps) {
               </div>
             </div>
             <div className="bd-side">
-              <h1 className="bd-answer">{e.prompt}</h1>
+              <h1 className={`bd-answer${e.prompt.length > 18 ? ' long' : ''}`}>{e.prompt}</h1>
               <div className="bd-math steps">
                 <div>
                   <b>{e.value}</b>
@@ -376,7 +376,7 @@ function LineupReveal({ v, get }: { v: any; get: ReturnType<typeof usePlayers> }
             <div className="bd-by">by <Avatar p={get(d.artist)} size="sm" /></div>
           </div>
           <div className="bd-side">
-            <h1 className="bd-answer late">{d.prompt}</h1>
+            <h1 className={`bd-answer late${d.prompt.length > 18 ? ' long' : ''}`}>{d.prompt}</h1>
             <h3 className="bd-who">{d.correct.length ? `${d.correct.length} of ${d.eligible} got it` : 'Nobody got it'}</h3>
             <div className="bd-got">
               {d.correct.map((id: string, i: number) => <div key={id} className="bd-got-one" style={{ animationDelay: `${1300 + i * 90}ms` }}><Avatar p={get(id)} size="sm" /></div>)}
@@ -386,13 +386,14 @@ function LineupReveal({ v, get }: { v: any; get: ReturnType<typeof usePlayers> }
         </div>
       </div>
     );
+  const across = n === 3 ? 3 : cols(n), rows = Math.ceil(n / across);
   return (
-    <div className="bd-stage">
+    <div className="bd-stage bd-together" style={{ '--rows': rows, '--size': [1.6, 1.25, 1, 0.9][rows - 1] ?? 0.9 } as React.CSSProperties}>
       <div className="bd-head">
         <span className="bd-chip">All together</span>
         {v.decoys?.length > 0 && <span className="hint">Never drawn: {v.decoys.join(', ')}</span>}
       </div>
-      <div className="drawing-grid bd-fit" style={{ gridTemplateColumns: `repeat(${cols(n)}, 1fr)`, '--rows': Math.ceil(n / cols(n)) } as React.CSSProperties}>
+      <div className="drawing-grid bd-fit" style={{ gridTemplateColumns: `repeat(${across}, auto)` }}>
         {v.drawings.map((x: any, i: number) => (
           <div key={x.label} className="bd-lineup-item revealed" style={{ animationDelay: `${i * 0.07}s` }}>
             <span className="bd-letter">{x.label}</span>

@@ -14,7 +14,7 @@ export function useFit(ref: React.RefObject<HTMLElement | null>, key: string, ba
     if (!el || off) return;
     let size = 1, stuck = false, cut = 0;
     el.style.zoom = ''; el.style.removeProperty('--fit');
-    const tall = () => lowest(el) * size;
+    const tall = () => lowest(el) * size, clipped = () => atRest(el, () => clip(el));
     const fit = () => {
       const room = window.innerHeight - bar - (window.scrollY + el.getBoundingClientRect().top), had = tall();
       if (stuck || had <= room + 3 || size <= SMALLEST || room < 200) return;
@@ -33,14 +33,14 @@ export function useFit(ref: React.RefObject<HTMLElement | null>, key: string, ba
     /** The biggest size at which nothing leaves the screen, and no name or box gets cut that was whole before. */
     const grow = () => {
       const room = window.innerHeight - bar - (window.scrollY + el.getBoundingClientRect().top), most = biggest();
-      cut = clipped(el);
+      cut = clipped();
       if (room < 200 || most < 1.04) return;
       const good = (z: number) => {
         size = z;
         el.style.zoom = String(z);
         // Scenery stays the size it was, so the room goes to the words.
         el.style.setProperty('--fit', String(z));
-        return tall() <= room + 3 && clipped(el) <= cut + 6;
+        return tall() <= room + 3 && clipped() <= cut + 6;
       };
       if (good(most)) return;
       let lo = 1, hi = most;
@@ -52,7 +52,7 @@ export function useFit(ref: React.RefObject<HTMLElement | null>, key: string, ba
     /** A sentence that got longer after its screen grew must not slide under something: give some of the growth back. */
     const watch = () => {
       fit();
-      while (size > 1 && clipped(el) > cut + 6) {
+      while (size > 1 && clipped() > cut + 6) {
         size = Math.max(1, size * 0.93);
         el.style.zoom = String(size);
         el.style.setProperty('--fit', String(size));
@@ -63,8 +63,20 @@ export function useFit(ref: React.RefObject<HTMLElement | null>, key: string, ba
     return () => { clearInterval(t); clearTimeout(once); window.removeEventListener('resize', resized); el.style.zoom = ''; el.style.removeProperty('--fit'); };
   }, [ref, key, bar, off]);
 }
+/** Measures with every entrance over: something stamped on at three times its size would look as if it didn't fit. Nothing is drawn in between. */
+function atRest<T>(el: HTMLElement, measure: () => T): T {
+  const moved: [Animation, CSSNumberish | null][] = [];
+  for (const a of el.getAnimations?.({ subtree: true }) ?? []) {
+    const end = Number(a.effect?.getComputedTiming().endTime);
+    if (!Number.isFinite(end) || a.playState === 'finished') continue;
+    moved.push([a, a.currentTime]);
+    a.currentTime = end;
+  }
+  try { return measure(); } finally { for (const [a, t] of moved) a.currentTime = t; }
+}
+
 /** How far things stick out sideways or don't fit inside their own box, all added up. */
-function clipped(el: HTMLElement) {
+function clip(el: HTMLElement) {
   let sum = Math.max(0, el.scrollWidth - el.clientWidth);
   for (const x of el.querySelectorAll<HTMLElement>('*')) {
     // Inline text has no box, and a character's or a robot's picture may hang out of its frame.

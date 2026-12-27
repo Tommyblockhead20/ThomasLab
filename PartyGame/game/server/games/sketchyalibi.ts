@@ -21,6 +21,7 @@ import { nextBotStrokes } from '../framework/bot-doodles';
 import type { Rng } from '../../shared/rng';
 import { ACHIEVEMENT_TARGETS, type EarnedAchievement } from '../../shared/achievements';
 import { BaseGame, FOUND_MS, GameError, assignRoles, tally, type GameContext, type GameModule } from '../framework/game';
+import { seen } from '../seen';
 import { EVENTS, FIRST_PROMPT, MURDERER_FIRST_PROMPT, SECOND_PROMPTS, type AlibiEvent } from './alibi-content';
 
 const BRIEF_TIME = 20;
@@ -128,9 +129,15 @@ export class SketchyAlibi extends BaseGame {
       had.clear();
       freshEvents = inGame;
     }
-    const event = rng.pick(freshEvents.length ? freshEvents : EVENTS);
+    const event = rng.pick(seen.freshest('sketchyalibi', freshEvents.length ? freshEvents : EVENTS, (e) => e.key));
     this.usedEvents.add(event.key);
     had.add(event.key);
+    seen.add('sketchyalibi', [event.key]);
+    const hadSecond = this.ctx.used('sketchyalibi-second');
+    if (SECOND_PROMPTS.every((p) => hadSecond.has(p))) hadSecond.clear();
+    const prompt2 = rng.pick(seen.freshest('sketchyalibi-second', SECOND_PROMPTS.filter((p) => !hadSecond.has(p)), (p) => p));
+    hadSecond.add(prompt2);
+    seen.add('sketchyalibi-second', [prompt2]);
     const decoyEvent = rng.pick(EVENTS.filter((e) => e.key !== event.key));
     this.cur = {
       n: this.caseNo,
@@ -139,7 +146,7 @@ export class SketchyAlibi extends BaseGame {
       pairHint: `It was either ${rng.shuffle([event.name, decoyEvent.name]).join(' or ')}.`,
       murderer,
       crime: this.mature ? event.crime.mature : event.crime.family,
-      prompt2: rng.pick(SECOND_PROMPTS),
+      prompt2,
       pads1: new Map(),
       pads2: new Map(),
       order: this.firstSpeakersInnocent(rng.shuffle(ids), murderer),

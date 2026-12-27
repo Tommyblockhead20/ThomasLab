@@ -9,6 +9,7 @@ import { FIRST_BONUS, HOT, TALKER_SHARE, THANKS_BONUS, WARM_BONUS, hotSeats, hot
 import { ACHIEVEMENT_TARGETS, type EarnedAchievement } from '../../shared/achievements';
 import { botDumb } from '../framework/bots';
 import { BaseGame, GameError, assignTeams, teamSizes, type GameContext, type GameModule } from '../framework/game';
+import { seen } from '../seen';
 import { BANK, CAT_NAMES, COUNT_WORDS, LENGTH_AFTER, LETTER_AFTER, SECRETS, SPICY_BANK, TEMPLATES, firstLetter, letterCount, slotsOf, tplKind, usesGuess, wordCount, type Cat, type Secret, type Slot, type Template } from './sayless-content';
 
 type Spice = 'clean' | 'mixed' | 'afterdark';
@@ -199,7 +200,7 @@ export class SayLess extends BaseGame {
       const fresh = pool.filter((x) => !used.has(x.key));
       // Once a category runs dry for the session, start it over.
       if (!fresh.length) for (const x of SECRETS) if (x.cat === cat) used.delete(x.key);
-      const pick = this.ctx.rng.pick(fresh.length ? fresh : pool.length ? pool : SECRETS.filter((x) => x.cat === cat && !out.includes(x) && !not.includes(x)));
+      const pick = this.ctx.rng.pick(seen.freshest('sayless', fresh.length ? fresh : pool.length ? pool : SECRETS.filter((x) => x.cat === cat && !out.includes(x) && !not.includes(x)), (x) => x.key));
       out.push(pick);
     }
     return out;
@@ -221,6 +222,7 @@ export class SayLess extends BaseGame {
     d.secret = secret;
     this.seen.add(secret.key);
     this.ctx.used('sayless').add(secret.key);
+    seen.add('sayless', [secret.key]);
     this.buildOptions(d, secret);
   }
 
