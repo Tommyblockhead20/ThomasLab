@@ -111,7 +111,7 @@ export class KingSkill extends BaseGame {
     this.rounds = (Number(ctx.settings.rounds) ? clampInt(ctx.settings.rounds, 1, 3) : null) ?? (n0 <= 5 ? 3 : n0 <= 8 ? 2 : 1);
     this.used = ctx.used('kingskill');
     for (const id of ctx.ids()) this.stats.set(id, { best: 0, dethrones: 0, donWins: 0 });
-    ctx.narrate('Welcome to King of the Skill. One of you takes the hill and picks a category. Everyone else tries to knock them off.', true);
+    ctx.narrate('Welcome to King of the Skill. One of you takes the hill, and the rest of you are the mob. A word of advice, mob. On multiple choice, only tap if you know it: one wrong guess freezes the lot of you. On anything else, guess away.', true);
     this.go('intro', 9, () => this.nextSolo(null), { fixed: true });
   }
 
@@ -339,6 +339,8 @@ export class KingSkill extends BaseGame {
     const grace = this.graceMs;
     /** The mob had it first, but the added grace kept the king on top. */
     let graceSaved = false;
+    /** Closest: somebody in the mob did as well or better, but not by enough to beat the king's edge. */
+    let edgeSaved = false;
     let survived: boolean;
     let firstMob: string | undefined, blocked: string | undefined;
     let correctOrder: string[] = [];
@@ -357,7 +359,10 @@ export class KingSkill extends BaseGame {
       else if (tied.length) {
         survived = this.answers.get(tied[0])!.ms + grace >= sa.ms;
         graceSaved = survived && this.answers.get(tied[0])!.ms < sa.ms;
-      } else survived = soloErr < bestErr;
+      } else {
+        survived = soloErr < bestErr;
+        edgeSaved = survived && bestErr <= sa.err!;
+      }
       if (!survived && best) firstMob = best;
       correctOrder = mobRank;
       for (const [id, a] of this.answers) {
@@ -441,7 +446,7 @@ export class KingSkill extends BaseGame {
       if (survived) {
         this.ctx.addScore(solo, this.streakPts * 2);
         if (this.stats.has(solo) && this.n >= 3) this.stats.get(solo)!.donWins++;
-        this.outcome = { kind: 'don-win', text: `${nm(solo)} doubled it! +${this.streakPts * 2}${graceSaved ? ` Saved by the mob's +${grace / 1000} s.` : ''}`, note: blocked };
+        this.outcome = { kind: 'don-win', text: `${nm(solo)} doubled it! +${this.streakPts * 2}${graceSaved ? ` Saved by the mob's +${grace / 1000} s.` : edgeSaved ? ' Close calls go to the king.' : ''}`, note: blocked };
         this.ctx.sfx('win');
       } else {
         this.outcome = { kind: 'don-lose', by: firstMob, anim: anim(), text: `${nm(solo)} lost the jackpot${firstMob ? ` to ${nm(firstMob)}` : ''}.` };
@@ -456,7 +461,7 @@ export class KingSkill extends BaseGame {
       if (firstMob) this.stats.get(firstMob)!.dethrones++;
       return this.dethrone(nextFrom);
     }
-    this.outcome = { kind: 'survived', text: `${nm(solo)} survives! ${this.step + 1} in a row.${graceSaved ? ` Saved by the mob's +${grace / 1000} s.` : ''}`, note: blocked };
+    this.outcome = { kind: 'survived', text: `${nm(solo)} survives! ${this.step + 1} in a row.${graceSaved ? ` Saved by the mob's +${grace / 1000} s.` : edgeSaved ? ' Close calls go to the king.' : ''}`, note: blocked };
     this.ctx.sfx('correct');
     this.ctx.narrate(this.outcome.text, false, 'good');
     this.go('reveal', 7, () => {

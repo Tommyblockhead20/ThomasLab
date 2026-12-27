@@ -35,7 +35,7 @@ export function KingScreen({ snap, view }: GameViewProps) {
   if (!throne || v.phase === 'dethrone' || !v.phase) return body;
   return (
     <div className="ks-hall">
-      <ThroneRoom snap={snap} v={v} short={!!v.answerPt} />
+      <ThroneRoom snap={snap} v={v} short={!!v.answerPt || v.phase === 'intro'} />
       {body}
     </div>
   );
@@ -47,13 +47,14 @@ function KingBody({ snap, view: v, throne }: { snap: GameViewProps['snap']; view
   const nm = (id?: string) => (id ? (get(id)?.name ?? '?') : '?');
   if (v.phase === 'intro')
     return (
-      <div className="screen-center">
-        <h1 className="screen-title ks-logo">King of the Skill</h1>
-        <ul className="zo-rules">
-          {GAME_BY_ID.kingskill.rules.map((r) => (
+      <div className="screen-center ks-intro">
+        {!throne && <h1 className="screen-title ks-logo">King of the Skill</h1>}
+        <ul className="zo-rules ks-introrules">
+          {GAME_BY_ID.kingskill.rules.slice(0, 3).map((r) => (
             <li key={r}>{r}</li>
           ))}
         </ul>
+        <IntroCards />
       </div>
     );
   const ladder = (
@@ -196,6 +197,26 @@ function KingBody({ snap, view: v, throne }: { snap: GameViewProps['snap']; view
     default:
       return null;
   }
+}
+
+/** The three ways to win a question, under the same labels the questions carry, and whether the mob should risk a guess. */
+function IntroCards() {
+  const cards = [
+    { on: [answerStyle({ type: 'choice' })], win: '⚡ Fastest right answer', guess: '❄️ Don’t guess!', why: '−50, and the mob freezes', bad: true },
+    { on: [answerStyle({ type: 'typed' })], win: '⚡ Fastest right answer', guess: '👍 Guess away', why: 'Wrong costs nothing' },
+    { on: [{ cls: 'closest', text: 'Closest' }, answerStyle({ type: 'closest', kind: 'hilo' })], win: '🎯 Best answer', guess: '👍 Take your time', why: 'Speed only breaks perfect ties' },
+  ];
+  return (
+    <div className="ks-introcards">
+      {cards.map((c, k) => (
+        <div key={k} className={`ks-introcard ${c.bad ? 'bad' : ''}`} style={{ animationDelay: `${600 + k * 350}ms` }}>
+          <div className="ks-tags">{c.on.map((t) => <p key={t.cls} className={`ks-style ks-style-${t.cls}`}>{t.text}</p>)}</div>
+          <b>{c.win}</b>
+          <div className="ks-introguess"><strong>{c.guess}</strong><span>{c.why}</span></div>
+        </div>
+      ))}
+    </div>
+  );
 }
 
 /** A higher-or-lower run, left to right: only the first number until the reveal, then the rest turn over in order. */

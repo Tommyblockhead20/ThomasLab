@@ -121,7 +121,7 @@ function Question({ v, send, busy, error }: { v: any; send: ReturnType<typeof us
     <div className="phone-task">
       <div className={`ks-side ${v.isSolo ? 'king' : 'mob'}`}>
         <span className="ks-target"><i aria-hidden>👑</i><Avatar p={king} size="md" showName={false} badge={v.kingIn ? '✓' : undefined} /></span>
-        <b>{v.isSolo ? 'You’re on the hill' : `Beat ${king?.name ?? 'the king'}`}{q.graceMs && !v.isSolo ? <em>+{q.graceMs / 1000} s</em> : null}</b>
+        <b>{v.isSolo ? 'You’re on the hill' : `Beat ${king?.name ?? 'the king'}`}{q.graceMs && !v.isSolo ? <em>+{q.graceMs / 1000} s</em> : null}{q.type === 'choice' && !v.isSolo ? <em className="ks-risk">❄️ {points(v.cost)}</em> : null}</b>
       </div>
       <h2 className="phone-q">{q.q}</h2>
       {input}

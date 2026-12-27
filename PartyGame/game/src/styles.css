@@ -1130,6 +1130,7 @@ button.zo-card:active { transform: translateY(3px); box-shadow: 0 2px 0 #13315c;
 .ks-side { display: flex; align-items: center; gap: 12px; font-size: 1.05rem; }
 .ks-target { position: relative; } .ks-target > i { position: absolute; left: 50%; top: -.75em; translate: -50% 0; rotate: -8deg; font-style: normal; font-size: 1.35rem; z-index: 1; }
 .ks-side em { margin-left: 8px; padding: 1px 8px; border-radius: 99px; background: #ffc93c; color: #2a1a00; font-style: normal; font-size: .85rem; }
+.ks-side em.ks-risk { background: #cdeeff; color: #0b3350; }
 .ks-side.king { padding: 8px 14px; border-radius: 16px; background: linear-gradient(90deg, #ffc93c44, transparent); }
 /* closed until the question has been read: every answer fills up like a glass */
 .ks-answers { position: relative; }
@@ -1589,6 +1590,18 @@ button.zo-card:disabled { opacity: .4; cursor: not-allowed; }
 .throne-room .avatar-name { font-size: max(.85rem, 1vw); } .throne-room:has(.party-tag:nth-of-type(9)) .avatar-name { font-size: .85rem; } :is(.throne-room, .stage-set) .party-tag .avatar-name { max-width: max(140px, 9.5vw); }
 .sa-gallery .avatar.sm .avatar-name { font-size: max(.9rem, 1vw); max-width: 12vw; }
 .throne-room .avatar-name.done::before { content: '✓ '; }
+/* Kept high and clear of the corners: the host's portrait stands in the bottom left. */
+.ks-hall > .ks-intro { justify-content: flex-start; }
+@media (max-height: 850px) { .ks-introrules, .ks-introcards { zoom: .86; } }
+.ks-intro .ks-introrules { display: flex; max-width: none; gap: 1.2rem; margin: .4rem 0 0; padding: 0; list-style: none; justify-content: center; text-align: center; }
+.ks-intro .ks-introrules li { flex: 0 0 22.5rem; font-size: 1.45rem; line-height: 1.25; }
+.ks-introcards { display: flex; gap: 1.2rem; justify-content: center; margin-top: .4rem; }
+.ks-introcard { flex: 0 0 22.5rem; display: flex; flex-direction: column; align-items: center; gap: .6rem; padding: 1rem 1rem 0; border-radius: 20px; overflow: hidden; background: rgba(255,255,255,.1); animation: ks-drop .45s cubic-bezier(.2,1.3,.4,1) backwards; }
+.screen-center .ks-introcard .ks-style { font-size: 1.4rem; margin: 0; white-space: nowrap; }
+.ks-introcard > b { font-size: 1.65rem; white-space: nowrap; }
+.ks-introguess { align-self: stretch; margin: auto -1rem 0; padding: .6rem .8rem .8rem; background: rgba(6,214,160,.22); display: flex; flex-direction: column; }
+.ks-introguess strong { font-size: 2rem; } .ks-introguess span { font-size: 1.45rem; }
+.ks-introcard.bad .ks-introguess { background: #cdeeff; color: #0b3350; }
 .ks-tags { display: flex; gap: .6rem; align-items: center; justify-content: center; }
 .ks-hall .ks-tags .ks-style { margin: 0; }
 /* The room carries on from one step to the next; only what is under it comes in fresh. */

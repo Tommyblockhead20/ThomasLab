@@ -387,3 +387,12 @@ test('an answer can arrive a moment after the clock ran out', () => {
   assert.ok(waits.at(-1)! >= 2900, 'two seconds of last call and one of grace');
   g.action('b', 'answer', { seq: g.qSeq, ms: g.readMs + g.openMs + 1900, value: 1 });
 });
+
+test('closest: when the king is kept on by the edge, the result says so', () => {
+  const near = stubGame();
+  assert.equal(play(near, numberQ, { k: { value: 40, ms: 5000 }, a: { value: 41, ms: 5000 } }), 'survived');
+  assert.match(near.outcome.text, /Close calls go to the king/);
+  const clear = stubGame();
+  assert.equal(play(clear, numberQ, { k: { value: 49, ms: 5000 }, a: { value: 41, ms: 5000 } }), 'survived');
+  assert.doesNotMatch(clear.outcome.text, /Close calls/);
+});

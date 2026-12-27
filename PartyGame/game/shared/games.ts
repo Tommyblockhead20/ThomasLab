@@ -311,9 +311,13 @@ export const GAMES: GameMeta[] = [
     minutes: [15, 30],
     palette: { bg: '#1d1340', bg2: '#3b2a7a', accent: '#ffc93c', accent2: '#ff6f59', ink: '#fff8e7' },
     rules: [
-      'On your turn, pick a category. Five questions, getting harder.',
-      'Stay on the hill by being right and faster than everyone else.',
-      'Five in a row: bank the jackpot or go double or nothing.',
+      'Pick a category and hold the hill for five questions.',
+      'Everyone else is the mob. The king gets a few seconds’ head start.',
+      'One answer each. Right ones score even if the king survives.',
+      // The TV shows these three as cards (see IntroCards).
+      'Multiple choice: fastest right answer wins. A wrong guess from the mob loses 50 and freezes the rest.',
+      'Type it: fastest right answer wins. Wrong guesses are free.',
+      'Closest and higher or lower: best answer wins, and close calls go to the king. Speed only breaks perfect ties.',
     ],
     settings: [
       { key: 'rounds', label: 'Turns each', options: [{ value: 0, label: 'Auto (3 up to 5 players, 2 for 6–8, 1 for 9+)' }, { value: 1, label: '1' }, { value: 2, label: '2' }, { value: 3, label: '3' }], default: 0 },
