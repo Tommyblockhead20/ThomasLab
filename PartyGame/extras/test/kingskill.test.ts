@@ -335,7 +335,8 @@ test('higher or lower: the longest right run wins, speed breaks a tie, and an un
   assert.equal(play({ k: [all, 9000], a: [all, 7000], b: [two, 5000] }).outcome.kind, 'survived', 'the mob needs to be 5 s faster on a run of three');
   assert.equal(play({ k: [all, 9000], a: [all, 3500], b: [two, 5000] }).outcome.by, 'a');
   const g = play({ k: [two, 9000], a: [[true, false], 4000] });
-  assert.equal(g.outcome.kind, 'survived', 'the same score goes to the king');
+  assert.equal(g.outcome.kind, 'survived', 'an unfinished run loses the tie on time');
+  assert.equal(play({ k: [two, 9000], a: [two, 3500], b: [[true], 1000] }).outcome.by, 'a', 'the same score is a race, perfect or not');
   assert.deepEqual(g.results.find((r: any) => r.id === 'a').miss, '2 of 3');
   assert.match(JSON.stringify(g.screenView().question.run), /T40/);
 });
@@ -388,11 +389,17 @@ test('an answer can arrive a moment after the clock ran out', () => {
   g.action('b', 'answer', { seq: g.qSeq, ms: g.readMs + g.openMs + 1900, value: 1 });
 });
 
-test('closest: when the king is kept on by the edge, the result says so', () => {
-  const near = stubGame();
+test('closest: the closest wins, however close, and every tie is a race', () => {
+  assert.equal(play(stubGame(), numberQ, { k: { value: 40, ms: 5000 }, a: { value: 41, ms: 5000 } }), 'dethroned');
+  assert.equal(play(stubGame(), numberQ, { k: { value: 40, ms: 9000 }, a: { value: 60, ms: 7000 } }), 'survived');
+  assert.equal(play(stubGame(), numberQ, { k: { value: 40, ms: 9000 }, a: { value: 60, ms: 4000 } }), 'dethroned');
+});
+
+test('closest: with the edge turned on, the result says when it kept the king on', () => {
+  const near = stubGame({ edge: true });
   assert.equal(play(near, numberQ, { k: { value: 40, ms: 5000 }, a: { value: 41, ms: 5000 } }), 'survived');
   assert.match(near.outcome.text, /Close calls go to the king/);
-  const clear = stubGame();
+  const clear = stubGame({ edge: true });
   assert.equal(play(clear, numberQ, { k: { value: 49, ms: 5000 }, a: { value: 41, ms: 5000 } }), 'survived');
   assert.doesNotMatch(clear.outcome.text, /Close calls/);
 });

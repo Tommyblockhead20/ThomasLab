@@ -21,7 +21,7 @@
 //    "read": the mob can't answer until the question has been read, and must then be strictly faster than the king. That made
 //    the king race the reading clock: in the playtests the mob's best answers all landed the moment the lock opened.
 //    In both modes, a closest-answer tie (king and mob equally close) goes to the mob only if they were more than the
-//    margin faster. Higher or lower is mostly ties (a perfect run each), so it shows its margin too.
+//    margin faster. Those are common (a perfect run each, the same order), so the margin shows there too. Pins never tie.
 //  - Typed answers with a long answer keep the question open longer (see typingMs).
 import { botDumb } from '../framework/bots';
 import { seen } from '../seen';
@@ -322,8 +322,10 @@ export class KingSkill extends BaseGame {
     }
   }
 
-  /** The solo player's tolerance edge on closest questions: their error is multiplied by (1 - edge). */
+  /** Closest questions: the king's error is multiplied by (1 - edge). Off unless the setup turns it on (owner, 2026-12-27): closest is closest,
+   *  and the king's advantage is the margin on ties. */
   private edge() {
+    if (this.ctx.settings.edge !== true) return 0;
     const e = Math.min(0.5, 0.05 * Math.max(0, this.n - 2) + 0.1);
     return this.isDon ? e / 2 : e;
   }
@@ -353,8 +355,8 @@ export class KingSkill extends BaseGame {
       const mobRank = mob.filter((id) => this.answers.has(id)).sort((a, b) => this.answers.get(a)!.err! - this.answers.get(b)!.err! || this.answers.get(a)!.ms - this.answers.get(b)!.ms);
       const best = mobRank[0];
       const bestErr = best ? this.answers.get(best)!.err! : Infinity;
-      // A tie (equally close) is a race, with the grace added to the mob's time. mobRank puts the fastest tied player first.
-      const tied = sa ? mobRank.filter((id) => Math.abs(this.answers.get(id)!.err! - soloErr) < 1e-9) : [];
+      // A tie for best (equally close) is a race, with the grace added to the mob's time. mobRank puts the fastest tied player first.
+      const tied = sa && bestErr > soloErr - 1e-9 ? mobRank.filter((id) => Math.abs(this.answers.get(id)!.err! - soloErr) < 1e-9) : [];
       if (!sa) survived = false;
       else if (tied.length) {
         survived = this.answers.get(tied[0])!.ms + grace >= sa.ms;
@@ -617,7 +619,7 @@ export class KingSkill extends BaseGame {
   private qView(open = false) {
     const q = this.q;
     if (!q) return null;
-    const base: any = { seq: this.qSeq, asked: this.clock() - this.qStart, q: q.q, type: q.type, difficulty: q.difficulty, step: this.step, don: this.isDon, readMs: this.readMs, graceMs: (q.type === 'closest' ? q.kind === 'hilo' : this.graceMode) ? this.graceMs : 0 };
+    const base: any = { seq: this.qSeq, asked: this.clock() - this.qStart, q: q.q, type: q.type, difficulty: q.difficulty, step: this.step, don: this.isDon, readMs: this.readMs, graceMs: (q.type === 'closest' ? q.kind !== 'location' : this.graceMode) ? this.graceMs : 0 };
     if (q.type === 'choice') base.options = q.options;
     if (q.type === 'closest') {
       base.kind = q.kind;

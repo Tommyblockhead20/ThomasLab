@@ -204,7 +204,7 @@ function IntroCards() {
   const cards = [
     { on: [answerStyle({ type: 'choice' })], win: '⚡ Fastest right answer', guess: '❄️ Don’t guess!', why: '−50, and the mob freezes', bad: true },
     { on: [answerStyle({ type: 'typed' })], win: '⚡ Fastest right answer', guess: '👍 Guess away', why: 'Wrong costs nothing' },
-    { on: [{ cls: 'closest', text: 'Closest' }, answerStyle({ type: 'closest', kind: 'hilo' })], win: '🎯 Best answer', guess: '👍 Take your time', why: 'Speed only breaks perfect ties' },
+    { on: [{ cls: 'closest', text: 'Closest' }, answerStyle({ type: 'closest', kind: 'hilo' })], win: '🎯 Best answer', guess: '👍 Take your time', why: 'Speed only breaks ties' },
   ];
   return (
     <div className="ks-introcards">

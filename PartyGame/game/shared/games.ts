@@ -317,13 +317,14 @@ export const GAMES: GameMeta[] = [
       // The TV shows these three as cards (see IntroCards).
       'Multiple choice: fastest right answer wins. A wrong guess from the mob loses 50 and freezes the rest.',
       'Type it: fastest right answer wins. Wrong guesses are free.',
-      'Closest and higher or lower: best answer wins, and close calls go to the king. Speed only breaks perfect ties.',
+      'Closest and higher or lower: best answer wins. Speed only breaks ties.',
     ],
     settings: [
       { key: 'rounds', label: 'Turns each', options: [{ value: 0, label: 'Auto (3 up to 5 players, 2 for 6–8, 1 for 9+)' }, { value: 1, label: '1' }, { value: 2, label: '2' }, { value: 3, label: '3' }], default: 0 },
       { key: 'round2Order', label: 'Round 2 order', options: [{ value: 'chain', label: 'Same as round 1' }, { value: 'worst', label: 'Worst to best' }], default: 'chain' },
       { key: 'timing', label: 'King’s head start', options: [{ value: 'grace', label: 'Everyone answers at once, mob gets extra time added' }, { value: 'read', label: 'Mob waits for the question to be read' }], default: 'grace', help: 'Extra time: anyone can answer straight away, but the mob’s times get the penalty below added. Read: the mob unlocks after the question is read and must beat the king’s time.' },
       { key: 'grace', label: 'Mob time penalty', options: [{ value: 2, label: '+2 s' }, { value: 3, label: '+3 s' }, { value: 4, label: '+4 s' }, { value: 6, label: '+6 s' }], default: 4, help: 'Added to the mob’s times with “Everyone answers at once”, and in both modes when someone ties the king on a closest-answer or higher-or-lower question. Bigger mobs, typed questions and longer runs get a little more.' },
+      { key: 'edge', label: 'Close calls go to the king', options: yesNo, default: false, advanced: true, help: 'On closest and higher-or-lower questions, the king’s miss counts for less: 20% with four players, up to 50% with ten.' },
       { key: 'guillotine', label: 'Cartoon guillotine', options: yesNo, default: true, help: 'One of the random dethroning animations.' },
       { key: 'openTime', label: 'Question stays open for', options: [{ value: 10, label: '10 s' }, { value: 15, label: '15 s' }, { value: 20, label: '20 s' }], default: 15, advanced: true, help: 'After the read. Once someone is right, everyone else gets a few last seconds.' },
       { key: 'choiceWindow', label: 'Mob time to answer after the read (multiple choice)', options: [{ value: 3, label: '3 s' }, { value: 4, label: '4 s' }, { value: 6, label: '6 s' }], default: 3, advanced: true },
