@@ -33,6 +33,7 @@
 .ksd-blade { animation: ksd-blade .28s 1.45s cubic-bezier(.6,0,1,.6) both; }
 .ksd-pit { transform-box: fill-box; transform-origin: center; animation: ksd-pit 1.9s 1.5s both; }
 .ksd-arm { transform-origin: 160px -4px; animation: ksd-arm .9s 1.6s ease-out both; }
+.ksd-stand { animation: ksd-gone .5s 2s both; }
 .ksd-splash path { opacity: 0; animation: ksd-splash .7s 2.75s ease-out both; }
 .ksd-raccoon { animation: ksd-swing 1.5s 1s linear both; }
 
@@ -53,12 +54,13 @@
 @keyframes ksd-roll { 0% { transform: none; } 20% { transform: translate(110px, -50px) rotate(90deg); } 45% { transform: translate(260px, 70px) rotate(400deg); } 100% { transform: translate(820px, 190px) rotate(1180deg); } }
 @keyframes ksd-flee { 0% { transform: none; } 12% { transform: translateY(-70px) scale(.92, 1.12); } 26% { transform: none; } 45% { transform: translate(180px, 5px) rotate(10deg); } 60% { transform: translate(330px, 60px) rotate(-8deg); } 100% { transform: translate(820px, 150px) rotate(12deg); } }
 @keyframes ksd-drop { 0% { transform: none; } 8%, 38% { transform: translateY(-14px); } 45% { transform: translateY(-14px) scale(.94, 1.1); } 70%, 100% { transform: translateY(420px) scale(.8, 1.2); } }
-@keyframes ksd-launch { 0% { transform: none; } 45% { transform: translate(-230px, -330px) rotate(-420deg) scale(.75); } 100% { transform: translate(-450px, 330px) rotate(-900deg) scale(.45); } }
+@keyframes ksd-launch { 0% { transform: none; } 45% { transform: translate(-230px, -330px) rotate(-420deg) scale(.75); } 92% { transform: translate(-450px, 200px) rotate(-828deg) scale(.5); opacity: 1; } 100% { transform: translate(-450px, 250px) rotate(-900deg) scale(.45); opacity: 0; } }
 @keyframes ksd-punch { 0% { transform: translateX(-120px); } 30% { transform: translateX(478px); } 45% { transform: translateX(520px); } 100% { transform: translateX(-160px); } }
 @keyframes ksd-frame { 0% { transform: translateY(-820px); } 18% { transform: none; } 22% { transform: translateY(-14px); } 26%, 78% { transform: none; } 100% { transform: translateY(-820px); } }
 @keyframes ksd-blade { from { transform: none; } to { transform: translateY(118px); } }
 @keyframes ksd-pit { 0% { transform: scale(0, .4); } 8%, 70% { transform: none; } 90%, 100% { transform: scale(0, .4); } }
 @keyframes ksd-arm { 0% { transform: none; } 14% { transform: rotate(72deg); } 30% { transform: rotate(62deg); } 100% { transform: rotate(0); opacity: 0; } }
+@keyframes ksd-gone { to { opacity: 0; } }
 @keyframes ksd-splash { 0% { opacity: 0; transform: translateY(40px); } 40% { opacity: 1; transform: translateY(-30px); } 100% { opacity: 0; transform: translateY(30px); } }
 @keyframes ksd-swing { 0% { transform: rotate(62deg); } 47% { transform: rotate(0); } 100% { transform: rotate(-68deg); } }
 

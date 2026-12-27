@@ -7,6 +7,9 @@ import type { GameViewProps } from '../index';
 
 const LOOK = { wall: '#6b2c3e', stripe: '#e3b768', floor: '#331420' };
 
+/** How many side by side, so the last row isn't one on its own. */
+const evenly = (n: number) => (n <= 5 ? n : n <= 6 ? 3 : n <= 8 ? 4 : n <= 10 ? 5 : 6);
+
 export function SketchyAlibiScreen({ snap, view }: GameViewProps) {
   const get = usePlayers(snap);
   const inGame = snap.players.filter((p) => p.inGame);
@@ -45,7 +48,7 @@ export function SketchyAlibiScreen({ snap, view }: GameViewProps) {
         <div className="screen-center">
           <span className="sa-chip">{caseLabel}</span>
           <h1 className="screen-title sa-event">Where were we?</h1>
-          <div className="sa-thumbs">
+          <div className="sa-thumbs" style={{ maxWidth: `${evenly(cast.length) * 250}px` }}>
             {cast.map((id) => (
               <div key={id} className="sa-thumb">
                 <DrawingView id={v.pads1?.[id]} />

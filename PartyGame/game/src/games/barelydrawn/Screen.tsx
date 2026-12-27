@@ -202,7 +202,7 @@ export function BarelyDrawnScreen({ snap, view }: GameViewProps) {
               </div>
             </div>
             <div className="bd-side">
-              <h1 className={`bd-answer${e.prompt.length > 18 ? ' long' : ''}`}>{e.prompt}</h1>
+              <h1 className={`bd-answer${e.prompt.length > 13 ? ' long' : ''}`}>{e.prompt}</h1>
               <div className="bd-math steps">
                 <div>
                   <b>{e.value}</b>
@@ -376,7 +376,7 @@ function LineupReveal({ v, get }: { v: any; get: ReturnType<typeof usePlayers> }
             <div className="bd-by">by <Avatar p={get(d.artist)} size="sm" /></div>
           </div>
           <div className="bd-side">
-            <h1 className={`bd-answer late${d.prompt.length > 18 ? ' long' : ''}`}>{d.prompt}</h1>
+            <h1 className={`bd-answer late${d.prompt.length > 13 ? ' long' : ''}`}>{d.prompt}</h1>
             <h3 className="bd-who">{d.correct.length ? `${d.correct.length} of ${d.eligible} got it` : 'Nobody got it'}</h3>
             <div className="bd-got">
               {d.correct.map((id: string, i: number) => <div key={id} className="bd-got-one" style={{ animationDelay: `${1300 + i * 90}ms` }}><Avatar p={get(id)} size="sm" /></div>)}

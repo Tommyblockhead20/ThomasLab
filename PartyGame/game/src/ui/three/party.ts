@@ -9,6 +9,8 @@ const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 const ease = (v: number) => { const x = clamp(v, 0, 1); return x * x * (3 - 2 * x); };
 const springy = (v: number) => { const x = clamp(v, 0, 1); return 1 + 2.2 * (x - 1) ** 3 + 1.2 * (x - 1) ** 2; };
 
+/** Metres of height the podium's camera takes in. */
+const TALL = 6.1;
 let gl: T.WebGLRenderer | null = null;
 function renderer() {
   if (gl) return gl;
@@ -100,7 +102,7 @@ export class Party {
   private place() {
     const ids = this.order ? this.order.split(',') : [];
     if (this.mode !== 'podium') {
-      const gap = Math.min(2.7, ((this.half - 0.9) * 2) / Math.max(1, ids.length - 1));
+      const gap = Math.min(this.mode === 'cast' ? 3.6 : 2.7, ((this.half - 0.9) * 2) / Math.max(1, ids.length - 1));
       ids.forEach((id, i) => { const a = this.actors.get(id)!; a.tx = (i - (ids.length - 1) / 2) * gap; a.tz = gap < 1.25 && i % 2 ? -0.75 : 0; });
       return;
     }
@@ -108,7 +110,7 @@ export class Party {
     const top = ids.filter((id) => { const r = this.actors.get(id)!.rank; return r >= 1 && r <= 3; }).slice(0, 5), rest = ids.filter((id) => !top.includes(id));
     if (!this.steps.length)
       top.forEach((id, i) => {
-        const r = this.actors.get(id)!.rank, tall = [0, 1.75, 1.15, 0.7][r], x = (i % 2 ? -1 : 1) * Math.ceil(i / 2) * 1.95;
+        const r = this.actors.get(id)!.rank, tall = [0, 2.35, 1.8, 1.3][r], x = (i % 2 ? -1 : 1) * Math.ceil(i / 2) * 1.95;
         const mesh = new T.Mesh(new T.BoxGeometry(1.85, 1, 1.7).translate(0, 0.5, 0), new T.MeshStandardMaterial({ color: new T.Color(this.accent).lerp(new T.Color(['', '#ffd34d', '#dfe6ee', '#e0975a'][r]), 0.75), roughness: 0.35, metalness: 0.25 }));
         mesh.castShadow = mesh.receiveShadow = true;
         mesh.position.set(x, 0, 0);
@@ -117,10 +119,10 @@ export class Party {
         this.steps.push({ mesh, x, tall, at: [0, 2.3, 1.2, 0.3][r] });
       });
     top.forEach((id, i) => { const a = this.actors.get(id)!, s = this.steps[i]; if (s) { a.tx = a.x = s.x; a.tz = a.z = 0; a.step = i + 1; } });
-    const out = this.steps.reduce((m, s) => Math.max(m, Math.abs(s.x)), 0) + 1.6;
+    const out = this.steps.reduce((m, s) => Math.max(m, Math.abs(s.x)), 0) + 1.8;
     // Ties make for a longer podium: step back again if this one doesn't fit.
     if (out + 1.1 > this.span) { this.span = out + 1.1; this.w = 0; }
-    rest.forEach((id, i) => { const a = this.actors.get(id)!, k = Math.floor(i / 2); a.tx = (i % 2 ? 1 : -1) * (out + k * 1.25); a.tz = 0.5 - (k % 2) * 0.7; });
+    rest.forEach((id, i) => { const a = this.actors.get(id)!, k = Math.floor(i / 2); a.tx = (i % 2 ? 1 : -1) * (out + k * 2.1); a.tz = 0.5 - (k % 2) * 0.5; });
     // Anyone who would be cut off by the edge of a narrow stage sits this one out.
     for (const id of rest) { const a = this.actors.get(id)!; a.root.visible = Math.abs(a.tx) < this.half - 0.55; }
   }
@@ -143,17 +145,18 @@ export class Party {
       r.setPixelRatio(Math.min(1.5, window.devicePixelRatio || 1));
       r.setSize(w, h, false);
       this.cam.aspect = w / h;
-      const tall = this.mode === 'podium' ? 5.5 : 3.6, d = tall / 2 / Math.tan((this.cam.fov * Math.PI) / 360);
+      // The cast's page strip is taller than it looks (styles.css), for hats and whatever floats over them.
+      const tall = this.mode === 'podium' ? TALL : this.mode === 'cast' ? 4.7 : 3.6, d = tall / 2 / Math.tan((this.cam.fov * Math.PI) / 360);
       this.half = (tall / 2) * this.cam.aspect;
       // A narrow page: step back until the podium and its neighbours fit.
       const need = this.mode === 'podium' ? this.span : 0, far = Math.max(1, need / this.half);
       this.half *= far;
       this.cam.position.set(0, tall * 0.62 * far, d * far);
-      this.cam.lookAt(0, tall * (this.mode === 'podium' ? 0.39 : 0.215), 0);
+      this.cam.lookAt(0, this.mode === 'podium' ? tall * 0.39 : this.mode === 'cast' ? tall / 2 - 1.03 : tall * 0.215, 0);
       this.cam.updateProjectionMatrix();
       this.place();
     }
-    if (this.mode === 'podium' && !calm) { this.cam.position.x = Math.sin(t * 0.25) * 1.6; this.cam.lookAt(0, 5.5 * 0.39, 0); }
+    if (this.mode === 'podium' && !calm) { this.cam.position.x = Math.sin(t * 0.25) * 1.6; this.cam.lookAt(0, TALL * 0.39, 0); }
     this.cam.updateMatrixWorld();
     for (const s of this.steps) s.mesh.scale.y = Math.max(0.001, (calm ? 1 : springy((t - s.at) / 0.55)) * s.tall);
     for (const [id, a] of this.actors) {

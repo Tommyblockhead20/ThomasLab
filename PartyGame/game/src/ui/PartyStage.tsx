@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { PlayerInfo } from '../../shared/types';
 import { useClassic } from './graphics';
 import { runLoop } from './health';
+import { keepApart } from './tags';
 import type { Guest, Party } from './three/party';
 
 type Kit = typeof import('./three/party');
@@ -21,7 +22,7 @@ export function PartyStage({ guests, mode, accent = '#ffd166', label, flat, clas
   const on = ready && !classic && !failed;
   useEffect(() => {
     if (!on || !host.current) return;
-    let last = performance.now();
+    let last = performance.now(), spread = 0;
     const el = host.current;
     try {
       party.current = new kit!.Party(el, mode, accent);
@@ -38,11 +39,15 @@ export function PartyStage({ guests, mode, accent = '#ffd166', label, flat, clas
       if (mode === 'cast' && now - last < 30) return;
       p.draw(Math.min(0.1, (now - last) / 1000), document.documentElement.classList.contains('calm'));
       last = now;
+      const apart = now - spread > 250, placed: { el: HTMLElement; x: number; y: number }[] = [];
+      if (apart) spread = now;
       for (const tag of el.querySelectorAll<HTMLElement>('[data-guest]')) {
         const s = p.spot(tag.dataset.guest!);
         tag.style.opacity = s?.on ? '1' : '0';
         if (s) tag.style.transform = `translate(-50%, 0) translate(${s.x.toFixed(1)}px, ${s.y.toFixed(1)}px)`;
+        if (s?.on && apart) placed.push({ el: tag, x: s.x, y: s.y });
       }
+      if (apart) keepApart(placed);
     };
     const stop = runLoop(`${mode} stage`, tick, () => setFailed(true));
     return () => { stop(); party.current?.dispose(); party.current = null; };

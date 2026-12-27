@@ -238,7 +238,7 @@ function Tally({ v }: { v: any }) {
             </span>
           );
         })}
-        <svg className={`ph-pot ${doneCooking ? 'done' : ''}`} viewBox="0 0 300 230" aria-hidden>
+        <svg className={`ph-pot ${doneCooking ? 'done' : ''}`} viewBox="0 0 300 252" aria-hidden>
           <defs>
             <linearGradient id="ph-pot-g" x1="0" x2="0" y1="0" y2="1">
               <stop offset="0" stopColor="#5b6470" />
@@ -252,15 +252,18 @@ function Tally({ v }: { v: any }) {
           {[0, 1, 2].map((k) => (
             <path key={k} className="ph-steam" style={{ animationDelay: `${k * 0.7}s`, opacity: 0.25 + heat * 0.6 }} d={`M${110 + k * 40} 70 q-14 -22 0 -40 q14 -18 0 -36`} />
           ))}
-          <ellipse cx="150" cy="86" rx="128" ry="26" fill="url(#ph-stew-g)" />
+          {/* back to front: the fire, the feet, the handles, the inside, the stew, then the front of the pot with its lip */}
+          <g className="ph-flame">{[[92, 26], [122, 34], [152, 40], [182, 34], [210, 26]].map(([x, h]) => <g key={x}><path d={`M${x - 15} 248 Q${x - 18} ${248 - h * 0.6} ${x} ${244 - h} Q${x + 18} ${248 - h * 0.6} ${x + 15} 248 Z`} fill="#ff7b2e" /><path d={`M${x - 7} 248 Q${x - 9} ${248 - h * 0.35} ${x} ${246 - h * 0.6} Q${x + 9} ${248 - h * 0.35} ${x + 7} 248 Z`} fill="#ffd257" /></g>)}</g>
+          <path d="M78 196 L66 236 M222 196 L234 236" stroke="#23272e" strokeWidth="13" strokeLinecap="round" />
+          <path d="M20 104 h-10 q-8 0 -8 9 t8 9 h16 M280 104 h10 q8 0 8 9 t-8 9 h-16" fill="none" stroke="#3a4049" strokeWidth="8" strokeLinecap="round" />
+          <ellipse cx="150" cy="86" rx="130" ry="27" fill="#1a1e24" />
+          <ellipse cx="150" cy="91" rx="119" ry="20" fill="url(#ph-stew-g)" />
           {Array.from({ length: 7 }, (_, k) => (
-            <circle key={k} className="ph-bubble" cx={60 + k * 30} cy={86 + ((k * 7) % 9) - 4} r={5 + ((k * 3) % 5)} style={{ animationDelay: `${(k * 0.37) % 1.4}s`, animationDuration: `${1.6 - heat * 0.8}s` }} />
+            <circle key={k} className="ph-bubble" cx={60 + k * 30} cy={91 + ((k * 7) % 9) - 4} r={5 + ((k * 3) % 5)} style={{ animationDelay: `${(k * 0.37) % 1.4}s`, animationDuration: `${1.6 - heat * 0.8}s` }} />
           ))}
-          <path d="M18 86 Q18 210 150 214 Q282 210 282 86 Z" fill="url(#ph-pot-g)" stroke="#111" strokeWidth="4" />
+          <path d="M18 86 C18 180 82 216 150 216 S282 180 282 86 A132 28 0 0 1 18 86 Z" fill="url(#ph-pot-g)" />
+          <path d="M36 122 C44 160 66 184 92 196" fill="none" stroke="#fff" strokeWidth="7" strokeLinecap="round" opacity=".14" />
           <ellipse cx="150" cy="86" rx="132" ry="28" fill="none" stroke="#8a939e" strokeWidth="8" />
-          <rect x="0" y="100" width="26" height="14" rx="7" fill="#3a4049" />
-          <rect x="274" y="100" width="26" height="14" rx="7" fill="#3a4049" />
-          <path d="M70 224 l20 -14 M230 224 l-20 -14 M150 228 v-12" stroke="#ff7b2e" strokeWidth="8" strokeLinecap="round" className="ph-flame" />
         </svg>
         <div key={bump} className="ph-tally-total">
           {total}

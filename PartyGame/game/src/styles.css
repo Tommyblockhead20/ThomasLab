@@ -1387,7 +1387,7 @@ button.zo-card:disabled { opacity: .4; cursor: not-allowed; }
 .ph-bubble { fill: #ffe39a; opacity: 0; animation: ph-bubble 1.4s ease-in infinite; transform-box: fill-box; transform-origin: center; }
 .ph-steam { fill: none; stroke: #fff; stroke-width: 5; stroke-linecap: round; animation: ph-steam 2.1s ease-in-out infinite; }
 .ph-flame { animation: ph-flame .3s ease-in-out infinite alternate; }
-.ph-stew .ph-tally-total { position: absolute; left: 0; right: 0; bottom: 18%; z-index: 3; text-align: center; color: #fff; text-shadow: 0 3px 0 #000; font-size: 4.2rem; }
+.ph-stew .ph-tally-total { position: absolute; left: 0; right: 0; bottom: 23%; z-index: 3; text-align: center; color: #fff; text-shadow: 0 3px 0 #000; font-size: 4.2rem; }
 .ph-stew-note { opacity: 0; transition: opacity .5s; font-size: 1.4rem; }
 .ph-stew-note.on { opacity: .9; }
 .ph-calc { font-size: 1.1rem; }
@@ -1535,9 +1535,9 @@ button.zo-card:disabled { opacity: .4; cursor: not-allowed; }
 
 /* the cast: everyone's character at the foot of the TV, behind the screen's own content */
 .cast { position: fixed; right: 15vw; bottom: 56px; width: 70vw; height: 17vh; z-index: 0; pointer-events: none; }
-.cast .party-stage { height: 100%; overflow: visible; transition: transform .6s cubic-bezier(.5,0,.3,1), opacity .4s; }
+.cast .party-stage { position: absolute; bottom: 0; height: 130.5%; overflow: visible; transition: transform .6s cubic-bezier(.5,0,.3,1), opacity .4s; }
 .cast.away .party-stage { transform: translateY(70%); opacity: 0; }
-.cast .avatar-name { font-size: clamp(.62rem, calc(11vw / var(--n)), max(.8rem, 1.1vw)); max-width: min(12vw, calc(69vw / var(--n))); padding-inline: 3px; }
+.cast .avatar-name { font-size: clamp(.62rem, calc(11vw / var(--n)), max(.8rem, 1.1vw)); max-width: 13vw; padding-inline: 7px; overflow: hidden; text-overflow: ellipsis; }
 .cast .avatar-name.done::before { content: '✓ '; }
 /* Nobody needs to be on the TV twice. */
 .stage:has(> .cast:not(.away) .party-tag) .stage-main .player-row { visibility: hidden; }
@@ -1624,7 +1624,7 @@ button.zo-card:disabled { opacity: .4; cursor: not-allowed; }
 .stage-main.scene-in > .wk.studio, .stage-main.scene-in > .wk.studio > .stage-set { animation: none; }
 .stage:has(.wk.studio) > .fx-wipe { display: none; }
 /* Everything under the studio is a size smaller, so an answer with a map or a chart still fits on one screen. */
-.wk.studio .reveal .wk-opts { gap: 8px; }
+.wk.studio .reveal .wk-opts { gap: 10px; } .wk.studio .reveal .wk-opts:not(.duo, .stack) .wk-opt.right { margin: 6px 14px; }
 .wk.studio .reveal .wk-opts:not(.duo) .wk-opt { flex-direction: row; min-width: 0; padding: 5px 12px; gap: 8px; border-radius: 12px; }
 .wk.studio .reveal .wk-opts:not(.duo) .wk-opt.dim { transform: none; }
 .wk.studio .reveal .wk-opts:not(.duo) .wk-opt > .avatar { flex-direction: row; gap: 8px; }

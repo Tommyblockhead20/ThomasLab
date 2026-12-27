@@ -14,9 +14,9 @@
 
 /* upgrade pictures: a machine with a badge, or one drawing */
 .tw-perk-icon { position: relative; display: inline-grid; place-items: center; width: 2.1em; height: 1.75em; flex: none; }
-.tw .tw-perk-icon svg { width: 100%; height: 100%; padding: 0; background: none; border-radius: 0; }
-.tw .tw-perk-icon .tw-machine-icon { width: 1.5em; height: 1.5em; padding: .12em; border-radius: 50%; background: #35506a; justify-self: start; align-self: end; }
-.tw .tw-perk-icon .tw-machine-icon + svg { position: absolute; right: -.1em; top: -.25em; width: 1.5em; height: 1.25em; }
+:is(.tw, .tb-day) .tw-perk-icon svg { width: 100%; height: 100%; padding: 0; background: none; border-radius: 0; }
+:is(.tw, .tb-day) .tw-perk-icon .tw-machine-icon { width: 1.5em; height: 1.5em; padding: .12em; border-radius: 50%; background: #35506a; justify-self: start; align-self: end; }
+:is(.tw, .tb-day) .tw-perk-icon .tw-machine-icon + svg { position: absolute; right: -.1em; top: -.25em; width: 1.5em; height: 1.25em; }
 .tw-owned .tw-toy { width: 2.1em; height: 1.7em; }
 .tw-gear { width: 1.05em; height: 1.05em; vertical-align: -.16em; }
 
@@ -109,7 +109,7 @@
 .tb-n3 .tb-crews, .tw-design.is-tv .tw-design-crews.tw-n3 { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: calc(var(--u, 1vw) * 1.2); }
 .tb-n3 { --u: min(.78vw, 1.5vh); } .tb-n4 { --u: min(.74vw, 1.12vh); }
 .tb-n3 .tb-crew { grid-template-columns: 1fr; grid-template-areas: 'head' 'people' 'money' 'sold' 'foot'; }
-.tb-day:is(.tb-n3, .tb-n4) > div { flex-wrap: wrap; justify-content: center; gap: calc(var(--u) * 1.6); } .tb-day.tb-n4 section { width: calc(var(--u) * 52); }
+.tb-day:is(.tb-n3, .tb-n4) > div { flex-wrap: wrap; justify-content: center; gap: calc(var(--u) * 1.6); } .tb-day.tb-n4 > div { display: grid; grid-template-columns: 1fr 1fr; } .tb-day.tb-n4 section { width: calc(var(--u) * 40); }
 .tb-day.tb-n3 section { width: calc(var(--u) * 38); }
 .tb .tb-people .character { max-width: 100%; }
 :is(.tb-n3, .tb-n4) .tb-people .character { zoom: .7; }

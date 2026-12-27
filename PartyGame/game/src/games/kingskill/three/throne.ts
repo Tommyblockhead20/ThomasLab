@@ -203,7 +203,7 @@ export class ThroneRoom {
     }
     this.throne.add(weld({ root: g, pose: () => {} }).root);
     this.throne.position.z = -1;
-    this.spare.position.set(0, SEAT + 0.04, 0.1);
+    this.spare.position.set(0, SEAT + 0.17, 0.12);
     this.throne.add(this.spare);
     this.scene.add(this.throne);
     for (const side of [1, -1]) {

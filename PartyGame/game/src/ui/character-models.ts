@@ -7,8 +7,9 @@ import { WEAR } from './character-wear';
 import { COSMETIC_BY_ID } from '../../shared/cosmetics';
 
 export type Mood = 'idle' | 'cheer' | 'sad' | 'walk' | 'wave' | 'clap' | 'dance' | 'think' | 'shock';
-export interface Rig { root: THREE.Group; pose: (t: number, mood: Mood) => void }
+export interface Rig { /** Its eyes are up on stalks. */ tall?: boolean; root: THREE.Group; pose: (t: number, mood: Mood) => void }
 
+const STALKED = new Set(['🦀', '🐌']);
 interface Parts { head: THREE.Group; body: THREE.Group; tick: Tick[] }
 interface Animal {
   skin: string;
@@ -309,7 +310,7 @@ export function buildCharacter({ avatar, color, look = [] }: { avatar: string; c
   a.extra({ head, body, tick });
   for (const id of look) WEAR[id]?.({ head, body, aura, tick, color });
 
-  return poser({ root, body, head, arms, tick });
+  return Object.assign(poser({ root, body, head, arms, tick }), { tall: STALKED.has(avatar) });
 }
 
 /** One off-screen renderer shared by every character on the page: each is drawn here, then copied to its own 2D canvas. */
@@ -329,7 +330,9 @@ export class CharacterStudio {
   }
   /** Draws into a square 2D canvas of `px` pixels. `face`: just the head and shoulders. */
   shoot(rig: Rig, to: CanvasRenderingContext2D, px: number, yaw: number, face = false) {
-    Object.assign(this.cam, face ? { left: -0.88, right: 0.88, top: 0.98, bottom: -0.78 } : { left: -1.5, right: 1.5, top: 1.7, bottom: -1.3 });
+    // Eyes on stalks are part of the face, so those close-ups step back.
+    const up = face && rig.tall ? 0.34 : 0;
+    Object.assign(this.cam, face ? { left: -0.88 - up / 2, right: 0.88 + up / 2, top: 0.98 + up, bottom: -0.78 } : { left: -1.5, right: 1.5, top: 1.7, bottom: -1.3 });
     this.cam.updateProjectionMatrix();
     if (px !== this.size) this.gl.setSize((this.size = px), px, false);
     rig.root.rotation.y = yaw;

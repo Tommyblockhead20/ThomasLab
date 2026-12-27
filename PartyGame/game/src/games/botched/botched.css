@@ -37,7 +37,7 @@
 .game-botched .bt-stage .bt-sub { color: var(--bt-ink); letter-spacing: .025em; font-size: clamp(1.4rem, 3vw, 2.6rem); line-height: 1.05; margin: .1rem 0; }
 .bt-intro .bt-rules { color: #ecede0; background: #1b3035; border: 1px solid #627d7c; border-left: 4px solid #ffc263; padding: .8rem 1.6rem; border-radius: .65rem; }
 .game-botched .bt-pit-stage { text-align: center; }
-.bt-pit-stage .bt-ready { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(14rem, 100%), 1fr)); gap: .55rem; width: min(100%, 67rem); margin: .15rem 0; }
+.bt-pit-stage .bt-ready { display: grid; grid-template-columns: repeat(var(--cols, 4), minmax(0, 1fr)); gap: .55rem; width: min(100%, 70rem); margin: .15rem 0; }
 .bt-pit-player { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto auto; gap: .2rem .55rem; align-items: center; padding: .6rem; text-align: left; border: 1px solid #435d60; border-radius: .55rem; background: linear-gradient(125deg, #294147, #1a2b30); }
 .bt-pit-player > :first-child { grid-row: span 2; }
 .bt-pit-player b { overflow-wrap: break-word; }

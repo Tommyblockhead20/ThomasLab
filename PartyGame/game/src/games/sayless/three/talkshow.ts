@@ -108,7 +108,7 @@ export class TalkShow extends StageSet<ShowState> {
       c.shadowBlur = 20;
       words(c, 'SAY LESS', { x: 40, y: 20, w: w - 80, h: h - 40 }, "italic 900 # 'Arial Black', 'Segoe UI Black', sans-serif", 170);
     });
-    this.neon.mesh.position.set(0, 3.35, -3.7);
+    this.neon.mesh.position.set(0, 2.98, -3.7);
     g.traverse((o) => { o.receiveShadow = true; });
 
     // The talker's desk: low enough to see who is behind it.

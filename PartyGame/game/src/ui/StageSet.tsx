@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useClassic } from './graphics';
 import { goSimple, runLoop } from './health';
+import { keepApart } from './tags';
 import type { StageSet } from './three/stageset';
 
 export interface Tag { id: string; node: ReactNode }
@@ -22,7 +23,7 @@ export function stageSet<Kit, S>(what: string, get: () => Promise<Kit>, make: (k
     useEffect(() => {
       const el = host.current;
       if (!kit || !el) return;
-      let last = performance.now();
+      let last = performance.now(), spread = 0;
       try {
         set.current = make(kit, el);
         set.current.set(live.current);
@@ -32,12 +33,16 @@ export function stageSet<Kit, S>(what: string, get: () => Promise<Kit>, make: (k
         if (!s) return;
         s.draw(Math.min(0.1, (now - last) / 1000), document.documentElement.classList.contains('calm'));
         last = now;
+        const apart = now - spread > 250, placed: { el: HTMLElement; x: number; y: number }[] = [];
+        if (apart) spread = now;
         for (const tag of el.querySelectorAll<HTMLElement>('[data-guest]')) {
           const at = s.spot(tag.dataset.guest!);
           tag.style.opacity = at?.on ? '1' : '0';
           // Never half under the bottom edge.
           if (at) tag.style.transform = `translate(-50%, 0) translate(${at.x.toFixed(1)}px, ${Math.min(at.y, el.clientHeight - tag.offsetHeight - 2).toFixed(1)}px)`;
+          if (at?.on && apart) placed.push({ el: tag, x: at.x, y: Math.min(at.y, el.clientHeight - tag.offsetHeight - 2) });
         }
+        if (apart) keepApart(placed);
       };
       const stop = runLoop(what, tick, () => { broken = true; setFailed(true); });
       return () => { stop(); set.current?.dispose(); set.current = null; };

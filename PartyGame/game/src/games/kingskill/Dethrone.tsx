@@ -71,32 +71,36 @@ export function Dethrone({ anim, king, taker, title, text }: { anim: string; kin
           {/* The far ridge in front of the castles, so they stand on something. */}
           <path d="M0 675 V500 Q120 470 250 490 T560 520 Q760 540 930 492 T1200 478 V675 Z" fill="#5a2a56" />
           <path d="M0 675 V560 Q250 545 400 455 Q450 420 490 418 H710 Q750 420 800 455 Q950 545 1200 560 V675 Z" fill="url(#ksd-hill)" stroke="#173d2c" strokeWidth="6" />
-          <path className="ksd-moat" d="M0 675 V625 Q90 600 190 625 T400 640 Q500 650 560 675 Z" fill="#3aa9f8" stroke="#1f6fb0" strokeWidth="5" />
+          <path className="ksd-moat" d="M-10 690 V588 Q80 566 180 590 T390 612 Q500 630 580 690 Z" fill="#3aa9f8" stroke="#1f6fb0" strokeWidth="5" />
+          <path d="M30 618 q22 -10 44 0 t44 0 M180 636 q22 -10 44 0 t44 0 M70 654 q22 -10 44 0" fill="none" stroke="#bfe6ff" strokeWidth="5" strokeLinecap="round" opacity=".7" />
           <g transform="translate(600 418)">
             <path d="M-66 0 V-205 Q-60 -240 0 -250 Q60 -240 66 -205 V0 Z" fill="#8c2f4b" stroke="#ffc93c" strokeWidth="9" />
+            <path d="M-46 -30 V-196 Q-42 -220 0 -228 Q42 -220 46 -196 V-30 Z" fill="#a53a59" />{[[-22, -180], [22, -180], [0, -150], [-22, -120], [22, -120]].map(([x, y]) => <circle key={`${x}${y}`} cx={x} cy={y} r="4" fill="#ffc93c" />)}
+            <circle cy="-254" r="13" fill="#ffc93c" stroke="#7a4b00" strokeWidth="4" />
+            <path d="M-62 -34 Q0 -48 62 -34 V-8 H-62 Z" fill="#c2486a" stroke="#6d2038" strokeWidth="4" strokeLinejoin="round" /><rect x="-72" y="-10" width="144" height="14" rx="4" fill="#ffc93c" stroke="#7a4b00" strokeWidth="4" />
             <rect x="-84" y="-78" width="24" height="78" rx="6" fill="#ffc93c" stroke="#7a4b00" strokeWidth="4" /><rect x="60" y="-78" width="24" height="78" rx="6" fill="#ffc93c" stroke="#7a4b00" strokeWidth="4" />
           </g>
           {anim === 'trapdoor' && <ellipse className="ksd-pit" cx="600" cy="422" rx="92" ry="17" fill="#120a1f" stroke="#7a5230" strokeWidth="6" />}
           {anim === 'catapult' && (
             <g transform="translate(600 420)">
-              <g className="ksd-arm"><rect x="-70" y="-12" width="230" height="16" rx="6" fill="#8a5a3c" stroke="#3b2412" strokeWidth="4" /></g>
-              <path d="M120 6 L160 -34 L200 6 Z" fill="#6b4322" stroke="#3b2412" strokeWidth="4" />
+              <g className="ksd-arm"><rect x="-70" y="-12" width="230" height="16" rx="6" fill="#8a5a3c" stroke="#3b2412" strokeWidth="4" /><path d="M-86 -22 Q-50 4 -12 -22 V-6 Q-50 10 -86 -6 Z" fill="#6b4322" stroke="#3b2412" strokeWidth="4" strokeLinejoin="round" /></g>
+              <g className="ksd-stand"><path d="M112 8 L152 -26 h16 L208 8 Z" fill="#6b4322" stroke="#3b2412" strokeWidth="4" strokeLinejoin="round" /><circle cx="160" cy="-5" r="9" fill="#c9ced8" stroke="#3b2412" strokeWidth="4" /></g>
             </g>
           )}
           <g clipPath={anim === 'trapdoor' ? 'url(#ksd-hole)' : undefined}>
             <g transform="translate(600 418)"><g className="ksd-king"><Figure p={king} robe="#7b2cbf" /></g></g>
           </g>
           {anim === 'catapult' && (
-            <g className="ksd-splash" transform="translate(150 630)">
+            <g className="ksd-splash" transform="translate(150 606)">
               {[-50, -25, 0, 25, 50].map((x, i) => <path key={x} d={`M${x} 0 q${x / 3} ${-60 - (i % 2) * 40} ${x / 1.5} -10`} stroke="#d9f1ff" strokeWidth="12" fill="none" strokeLinecap="round" />)}
             </g>
           )}
-          {taker && <g transform="translate(290 512)"><g className="ksd-taker"><Figure p={taker} robe="#2a6f97" mood="cheer" /></g></g>}
+          {taker && <g transform="translate(290 512)"><g className="ksd-taker"><Figure p={taker} robe="#2a6f97" mood="wave" /></g></g>}
           <g transform="translate(600 254)"><g className="ksd-hat"><Crown /></g></g>
           {anim === 'crown' && (
             <g transform="translate(0 232)"><g className="ksd-glove">
               <rect x="-700" y="-9" width="700" height="18" fill="#adb5bd" stroke="#343a40" strokeWidth="4" />
-              <path d="M-8 -40 h50 q44 4 44 40 q0 42 -46 42 h-48 z" fill="#ef233c" stroke="#5a0a16" strokeWidth="6" /><path d="M8 -40 q-6 -34 24 -32 q24 4 16 34" fill="#ef233c" stroke="#5a0a16" strokeWidth="6" />
+              <path d="M14 -34 Q20 -62 58 -60 Q104 -54 106 -4 Q104 44 56 46 Q24 46 14 32 Z" fill="#ef233c" stroke="#5a0a16" strokeWidth="6" strokeLinejoin="round" /><path d="M26 14 Q22 -10 48 -8 L74 -4 Q90 0 86 14 Q82 24 66 22 L40 26 Q28 26 26 14 Z" fill="#ff5468" stroke="#5a0a16" strokeWidth="5" strokeLinejoin="round" /><path d="M62 -46 Q86 -42 92 -20" fill="none" stroke="#ff9aa7" strokeWidth="7" strokeLinecap="round" /><rect x="-14" y="-30" width="32" height="60" rx="6" fill="#fff1dc" stroke="#5a0a16" strokeWidth="6" />
             </g></g>
           )}
           {anim === 'guillotine' && (

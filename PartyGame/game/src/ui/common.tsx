@@ -463,7 +463,7 @@ export function ResultsView({ snap, results }: { snap: Snapshot; results: Result
       {podium.length > 0 && (
         <PartyStage mode="podium" accent={meta.palette.accent} flat={flatPodium} guests={ranked.flatMap((s) => { const p = get(s.id); return p ? [{ p, rank: s.rank }] : []; })} label={(p) => {
           const s = ranked.find((x) => x.id === p.id)!;
-          return <><div className="avatar-name" style={{ '--pc': p.color } as React.CSSProperties}>{p.name}</div>{s.rank <= 3 && <div className="podium-score"><CountUp value={s.score} from={0} wait={PODIUM_AT[s.rank] + 300} ms={1500} /></div>}</>;
+          return <><div className="avatar-name" style={{ '--pc': p.color } as React.CSSProperties}>{p.name}</div>{podium.includes(s) && <div className="podium-score"><CountUp value={s.score} from={0} wait={PODIUM_AT[s.rank] + 300} ms={1500} /></div>}</>;
         }} />
       )}
       {below.length > 0 && (

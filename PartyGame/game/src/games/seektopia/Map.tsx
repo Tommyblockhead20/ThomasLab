@@ -293,7 +293,7 @@ export function SeekMap({ atlas, town, position, route, now, people, others, sel
             {showLandmarks && layer === 'landmarks' && (!landmark || b.tags.includes(landmark)) && <text className="sk-map-glyph" y="-13">{landmarkSymbols[landmark || b.kind] ?? '⌂'}</text>}
             {b.hiding && <circle cx="28" cy="-24" r="2.8" fill="#604532" />}
             {mark && <path d="M-15-16 15 12m0-28-30 28" className={'sk-cross-mark sk-cross-' + mark} />}
-            {showNames && <text className={'sk-town-label' + (b.id === town.center || Object.values(town.arrivals).includes(b.id) ? ' sk-civic-label' : '')} y="30">{b.name}</text>}
+            {showNames && <text className={'sk-town-label' + (b.id === town.center || Object.values(town.arrivals).includes(b.id) ? ' sk-civic-label' : '')} y="30" style={b.name.length > 13 ? { fontSize: Math.max(7.6, 139 / b.name.length) } : undefined}>{b.name}</text>}
             <title>{b.name + ' · ' + b.region}</title>
           </g>;
         })}
