@@ -186,6 +186,12 @@ function ticketFor(seed: number, set: number, index: number, ticket: number, bor
       : new Rng(seed + Math.floor(index / toys.length)).shuffle(toys);
   return { ticket, product: deck[index % deck.length], born };
 }
+/**
+ * One person running a whole workshop: orders come further apart and wait longer, nothing takes time to make, and what you make lands
+ * in your hands. (In a crew, a finished part waits at the machine for whoever is free.)
+ */
+export const alone = (f: Pick<Floor, 'ids' | 'manual'>) => f.manual && f.ids.length === 1;
+const SOLO_GAP = 1.6, SOLO_PATIENCE = 1.4;
 /** A crew always has at least this many orders to work on. */
 const openOrders = (f: Pick<Floor, 'ids'>) => (f.ids.length >= 4 ? 2 : 1);
 export const lateFee = 2;
@@ -202,10 +208,10 @@ function releaseOrder(f: Floor, slot: number) {
   const deck = f.set === 0 && index < 2 ? toys : rng.shuffle([...pool]);
   const product = deck[index % deck.length];
   const lifetime =
-    [24, 23, 21, 20, 19][f.set] + (recipes[product].needs.length === 3 ? 4 : 0) + (hasPerk(f, 'patience') ? 5 : 0) - (hasPerk(f, 'bell') ? 5 : 0);
+    Math.round(([24, 23, 21, 20, 19][f.set] + (recipes[product].needs.length === 3 ? 4 : 0)) * (alone(f) ? SOLO_PATIENCE : 1)) + (hasPerk(f, 'patience') ? 5 : 0) - (hasPerk(f, 'bell') ? 5 : 0);
   f.orders.push({ ticket: ++f.lastTicket, product, born: slot, due: slot + lifetime });
-  // Four pairs of hands need more to do.
-  f.nextOrder = slot + Math.round((orderGap[f.set] + new Rng(f.seed + index * 37).int(3)) * (f.ids.length >= 4 ? 0.6 : 1));
+  // Four pairs of hands need more to do, and one pair less.
+  f.nextOrder = slot + Math.round((orderGap[f.set] + new Rng(f.seed + index * 37).int(3)) * (f.ids.length >= 4 ? 0.6 : alone(f) ? SOLO_GAP : 1));
 }
 export function floor(ids: string[], seed: number, set = 0, manual = false, limit = Infinity): Floor {
   const f: Floor = {
@@ -476,7 +482,8 @@ export function manualChoices(f: Floor, id: string, slot: number): Job[] {
     const input = f.inputs[machine];
     const outputs = f.stock.filter((p) => parts[p].machine === machine);
     // The second spot takes the next material while the first part is still being made or waiting to be collected.
-    if (held && !input && load(f, machine) < machineSpots(f)) add('place', machine, 'Put in ' + machine, held);
+    // Alone, you are always standing at the machine with the part it just made: don't offer to put it back.
+    if (held && !input && load(f, machine) < machineSpots(f) && !(alone(f) && held in parts)) add('place', machine, 'Put in ' + machine, held);
     if (held) continue;
     if (input && !userOf(f, id, machine)) {
       if (!running(f, machine))
@@ -525,9 +532,13 @@ function finishOperation(f: Floor, id: string, job: Job, slot: number, last: num
       return;
     }
     delete f.inputs[machine];
-    const made = hasPerk(f, 'double') ? Math.min(2, machineSpots(f) - load(f, machine)) : 1;
+    let made = hasPerk(f, 'double') ? Math.min(2, machineSpots(f) - load(f, machine)) : 1;
+    if (alone(f)) {
+      f.held[id] = part;
+      made--;
+    }
     for (let n = 0; n < made; n++)
-      if (hasPerk(f, 'turbo:' + machine)) f.stock.push(part);
+      if (alone(f) || hasPerk(f, 'turbo:' + machine)) f.stock.push(part);
       else f.running.push({ part, ready: slot + parts[part].cycles });
   } else {
     if (job.op === 'deliver') ship(f, id, item as Product, slot, last);
@@ -568,7 +579,9 @@ export function stationInfo(f: Floor, id: string, place: string, slot: number): 
     const source = Object.values(parts).find((p) => p.machine === m)!.source;
     const ready = spots.some((s) => s?.state === 'ready');
     const text = held
-      ? full
+      ? alone(f) && held in parts
+        ? 'Take it to a belt.'
+        : full
         ? `The ${m} is full.${ready ? ' Empty your hands, then take a part.' : ''}`
         : input
           ? `The ${m} already has material waiting.`
@@ -614,7 +627,9 @@ export function stationInfo(f: Floor, id: string, place: string, slot: number): 
             ? ''
             : i < 2
               ? 'Empty. Bring finished parts.'
-              : 'Empty. Put things down here for your crew.';
+              : alone(f)
+                ? 'Empty. Put things down here for later.'
+                : 'Empty. Put things down here for your crew.';
     return info(text, {
       spots: fill(items.map((item) => ({ item, state: 'waiting' as const })), BENCH_SPOTS),
       making,
@@ -646,9 +661,9 @@ export function destinations(f: Floor) {
     'Left counter',
     'Right counter',
     'Left belt',
-    'Left belt out',
+    ...(alone(f) ? [] : ['Left belt out']),
     'Right belt',
-    'Right belt out',
+    ...(alone(f) ? [] : ['Right belt out']),
     'Dock',
     'Recycle',
   ];
@@ -704,10 +719,16 @@ export function performLocal(f: Floor, id: string, job: Job, slot: number) {
     const b = f.bays[job.bay!];
     b.product = b.raw.length ? null : combine(b.loaded);
     b.by = id;
-    if (b.product) b.ready = slot + (f.driver === job.bay || hasPerk(f, 'twin') ? 0 : 1);
+    if (b.product) b.ready = slot + (alone(f) || f.driver === job.bay || hasPerk(f, 'twin') ? 0 : 1);
     else f.feedback[id] = 'Parts don’t fit';
   }
   automate(f, slot);
+  // Whatever a dock chute didn't take goes straight into your hands.
+  const done = alone(f) && !job.op ? f.bays[job.bay!] : undefined;
+  if (done?.product) {
+    f.held[id] = done.product;
+    f.bays[job.bay!] = empty(done.serial + 1);
+  }
   f.version++;
 }
 
@@ -870,6 +891,8 @@ export function manualBotChoice(f: Floor, id: string, slot: number, reserved: Jo
   const trips = [...Object.values(f.trips).filter((j) => j.op !== 'walk'), ...reserved];
   const ordered = (toy: Item | undefined) => f.orders.some((t) => t.product === toy);
   const counter = options.find((j) => j.op === 'place' && (j.sourceBay ?? 0) >= 2);
+  // With nowhere to put something down, throw it away rather than stand there with it.
+  const drop = counter ?? options.find((j) => j.op === 'trash');
   if (held && held in recipes)
     return ordered(held) ? options.find((j) => j.op === 'deliver') : options.find((j) => j.op === 'trash');
   const ready = options.find((j) => j.op === 'pick' && ordered(j.cargo));
@@ -908,7 +931,7 @@ export function manualBotChoice(f: Floor, id: string, slot: number, reserved: Jo
     .sort((a, b) => b.loaded.length - a.loaded.length || a.t.ticket - b.t.ticket);
   const line = lines[0];
   if (!line) {
-    if (held) return counter;
+    if (held) return drop;
     // Recover a blocked line only when no belt can work on an active order.
     if (!outstanding.length) return;
     return options.find((j) => j.op === 'pick' && j.sourceBay !== undefined && j.sourceBay < 2);
@@ -916,11 +939,11 @@ export function manualBotChoice(f: Floor, id: string, slot: number, reserved: Jo
   const need = recipes[line.t.product].needs.filter((p) => !line.loaded.includes(p));
   if (held) {
     if (need.includes(held as Part))
-      return options.find((j) => j.op === 'place' && j.sourceBay === line.i) ?? counter;
+      return options.find((j) => j.op === 'place' && j.sourceBay === line.i) ?? drop;
     return (
       options.find(
         (j) => j.op === 'place' && need.some((p) => parts[p].source === held && parts[p].machine === j.from),
-      ) ?? counter
+      ) ?? drop
     );
   }
   const deliveries = new Set(trips.filter((j) => j.sourceBay === line.i && j.op === 'place').map((j) => j.cargo));

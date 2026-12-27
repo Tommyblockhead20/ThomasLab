@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { GameViewProps } from '..';
 import type { FactoryView } from '../../../server/games/factory';
 import {
+  alone,
   parts,
   itemLabel,
   machinesFor,
@@ -217,10 +218,11 @@ export function FactoryScreen(props: GameViewProps) {
 }
 const wait = (ms: number) => new Promise<void>((done) => setTimeout(done, ms));
 /** Belts have two stops: parts go in at the entry, finished toys come off at the exit. */
-export function placeName(place: string) {
-  return place.endsWith(' belt') ? place + ' in' : place;
+export function placeName(place: string, solo = false) {
+  return !solo && place.endsWith(' belt') ? place + ' in' : place;
 }
-function padLabel(place: string) {
+function padLabel(place: string, solo: boolean) {
+  if (solo && place.endsWith(' belt')) return 'Belt';
   if (place.endsWith('belt out')) return 'Belt out';
   if (place.endsWith(' belt')) return 'Belt in';
   if (place.endsWith(' counter')) return 'Counter';
@@ -252,7 +254,7 @@ function Controller(p: Props & { lag: number }) {
   const v = p.view;
   const id = p.snap.you!.id;
   const f = v.floors[0];
-  const walk = f.trips[id];
+  const walk = f.trips[id], solo = alone(f);
   const [pending, setPending] = useState<{ type: 'walk' | 'interact'; key: string }>();
   const [draft, setDraft] = useState('');
   const [error, setError] = useState('');
@@ -300,11 +302,11 @@ function Controller(p: Props & { lag: number }) {
         <div className="tw-head">
           <b>
             {pending?.type === 'walk'
-              ? 'Walking to ' + placeName(pending.key)
+              ? 'Walking to ' + placeName(pending.key, solo)
               : walk
-                ? 'Walking to ' + placeName(walk.to)
+                ? 'Walking to ' + placeName(walk.to, solo)
                 : v.location
-                  ? placeName(v.location)
+                  ? placeName(v.location, solo)
                   : 'Choose a destination'}
           </b>
           <span className={'tw-color-' + v.seats.indexOf(id)}>Worker {v.seats.indexOf(id) + 1}</span>
@@ -320,7 +322,7 @@ function Controller(p: Props & { lag: number }) {
                 <span>
                   {info.spots.map((s, i) => <Square key={i} item={s?.item} state={s?.state} label={`Spot ${i + 1}`} />)}
                 </span>
-                <small>{info.full && info.spots.length > 1 ? `${placeName(v.location!)}: full` : placeName(v.location!)}</small>
+                <small>{info.full && info.spots.length > 1 ? `${placeName(v.location!, solo)}: full` : placeName(v.location!, solo)}</small>
               </div>
             )}
           </div>
@@ -372,14 +374,14 @@ function Controller(p: Props & { lag: number }) {
               return (
                 <button
                   key={place}
-                  aria-label={placeName(place)}
+                  aria-label={placeName(place, solo)}
                   disabled={Boolean(pending) || heading || (!walk && v.location === place)}
                   aria-current={!walk && v.location === place ? 'location' : undefined}
                   data-walking={heading || undefined}
                   data-kind={kindOf(place)}
                   onClick={() => void send('walk', place)}
                 >
-                  {padLabel(place)}
+                  {padLabel(place, solo)}
                 </button>
               );
             })}

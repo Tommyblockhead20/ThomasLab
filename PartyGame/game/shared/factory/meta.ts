@@ -5,11 +5,11 @@ export const factoryMeta: GameMeta = {
   id: 'factory',
   title: 'Toy Works',
   icon: '🏭',
-  players: [4, 16],
+  players: [2, 16],
   ideal: [4, 12],
   minutes: [10, 27],
   tagline: 'Rival crews, side by side. Ship the most toys!',
-  blurb: 'Run your own toy factory with a teammate.',
+  blurb: 'Run your own toy factory, with a crew or on your own.',
   genres: ['Teams', 'Strategy'],
   rules: [
     'Pick up one item. Put it down at a machine, counter, or belt.',
@@ -37,7 +37,7 @@ export const factoryMeta: GameMeta = {
       label: 'Crews',
       default: 'auto',
       options: [{ value: 'auto', label: 'Fit the group' }, { value: 2, label: '2' }, { value: 3, label: '3' }, { value: 4, label: '4' }],
-      help: 'Crews have two to four people. Relief bots fill any empty spot.',
+      help: 'Up to four people in each. Relief bots fill any empty spot.',
     },
     {
       key: 'mode',

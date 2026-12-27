@@ -65,17 +65,22 @@ export function KingPhone({ snap, view }: GameViewProps) {
 
 /** An answer tapped while the buttons are still closed goes off this long after they open, so being quick by hand is never worse. */
 const QUEUED = 600;
+/** Each phone starts its own clock when the question shows up, so a slow connection costs nothing. One that comes back to a question already
+ *  going (after a pause, a reload or a nap) goes by the server's instead, or it would sit through the reading time all over again. */
+const LATE = 1500;
 /**
  * The buttons say it all: they fill up while the question is being read, and frost over when somebody on your side guesses wrong. Tapping one early
  * is fine. It waits its turn, and can be changed until it goes. The ones that waited go off in the order they were tapped.
  */
 function Question({ v, send, busy, error }: { v: any; send: ReturnType<typeof useSend>['send']; busy: boolean; error: string | null }) {
   const q = v.question, get = usePlayers(getNet().state.snap!), king = get(v.solo);
-  const t0 = useRef(performance.now()), [now, setNow] = useState(0), [queued, setQueued] = useState<{ value: any; tap: number; due: number } | null>(null), sent = useRef(false);
+  const t0 = useRef(performance.now() - (q.asked > LATE ? q.asked : 0)), [now, setNow] = useState(0), [queued, setQueued] = useState<{ value: any; tap: number; due: number } | null>(null), sent = useRef(false);
   useEffect(() => {
     const h = setInterval(() => setNow(performance.now() - t0.current), 50);
     return () => clearInterval(h);
   }, []);
+  // A phone that slept through part of it catches up, rather than holding its buttons shut.
+  useEffect(() => { if (!q.run && q.asked > performance.now() - t0.current + LATE) t0.current = performance.now() - q.asked; }, [q.asked]);
   const at = () => performance.now() - t0.current, race = q.type !== 'closest' && !v.isSolo;
   const ice = race ? (v.freezes as { ms: number; by: string }[]).filter((f) => now >= f.ms && now < f.ms + v.freezeMs).at(-1) : undefined;
   const locked = race && now < q.readMs, open = !locked && !ice;

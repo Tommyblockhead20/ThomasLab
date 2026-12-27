@@ -3,6 +3,7 @@ import type { FactoryView } from '../../../server/games/factory';
 import { crewLabel } from '../../../shared/factory/crews';
 import { Owned, Shop, lateText } from './Shop';
 import {
+  alone,
   parts,
   recipes,
   payout,
@@ -388,7 +389,7 @@ function Panel({ view: v, names, i }: { view: FactoryView; names: Record<string,
             {b.ready !== null && b.ready <= v.slot ? ' ✓' : null}
           </div>
         ))}
-        {[0, 1].map((n) =>
+        {!alone(f) && [0, 1].map((n) =>
           (['in', 'out'] as const).map((end) => (
             <div key={end + n} className={'tw-sign tw-sign-location tw-belt-end tw-belt-' + end + '-' + n}>
               {end === 'in' ? 'In' : 'Out'}

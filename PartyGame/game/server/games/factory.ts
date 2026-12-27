@@ -19,6 +19,7 @@ import {
   closeOrders,
   manualChoices,
   manualBotChoice,
+  alone,
   award,
   botChoice,
   choices,
@@ -143,8 +144,9 @@ export class Factory extends BaseGame {
   private tourAt = -1;
   private errands = new Map<string, string[]>();
   private startTour() {
-    this.tour = factoryTour(this.days, this.teams(0).length);
-    this.floors = this.teams(0).map((ids) => {
+    const teams = this.teams(0);
+    this.tour = factoryTour(this.days, teams.length, teams[0].length === 1 ? teams.map(([id]) => this.ctx.name(id)) : undefined);
+    this.floors = teams.map((ids) => {
       const f = floor(ids, 1, 0, true, 1000);
       f.nextOrder = Infinity;
       f.bays[0].loaded.push('skids');
@@ -206,7 +208,7 @@ export class Factory extends BaseGame {
   }
 
   // ---------- commentary ----------
-  private crew = (f: Floor) => CREWS[this.floors.indexOf(f)].name;
+  private crew = (f: Floor) => (alone(f) ? this.ctx.name(f.ids[0]) : CREWS[this.floors.indexOf(f)].name);
   private leader: Floor | null = null;
   private sold = false;
   private quietUntil = 0;
@@ -476,7 +478,7 @@ export class Factory extends BaseGame {
         if (this.days) {
           for (const f of this.floors) {
             for (const id of f.ids) this.points[id] = f.score;
-            if (f.driver === null && this.round + 1 < this.count) f.driver = 0;
+            if (f.driver === null && !alone(f) && this.round + 1 < this.count) f.driver = 0;
           }
         } else award(this.floors, this.points);
         this.results.clear();
@@ -490,7 +492,7 @@ export class Factory extends BaseGame {
         }
         if (this.manual) {
           const day = this.floors.map((f) => ({ who: this.crew(f), made: this.shift.get(f)!.gained })).sort((a, b) => b.made - a.made), tied = day[0].made === day[1].made;
-          const how = day.every((d) => d.made === day[0].made) ? `Every crew made ${day[0].made}.` : `${list(day.map((d, i) => (i ? `${d.who} ${d.made}` : `${d.who} made ${d.made}`)))}.`;
+          const how = day.every((d) => d.made === day[0].made) ? `${alone(this.floors[0]) ? 'Everyone' : 'Every crew'} made ${day[0].made}.` : `${list(day.map((d, i) => (i ? `${d.who} ${d.made}` : `${d.who} made ${d.made}`)))}.`;
           this.ctx.narrate?.(`Closing time! ${how}${overnight ? ' Now the shop is open. Spend your gears!' : ''}`, true, overnight ? 'build' : tied ? 'tie' : 'win');
         }
         this.timed('break', overnight ? NIGHT : 12, () => {
@@ -583,7 +585,7 @@ export class Factory extends BaseGame {
       if (voting) {
         const options = this.proposals(f);
         if (options.length < 2 || !options.some((o) => o.key === key)) throw new GameError('Choose a crew layout.');
-      } else if (!layoutPattern.test(key) || (key.at(-1) === '-') === overnight)
+      } else if (!layoutPattern.test(key) || (key.at(-1) === '-') === (overnight && !alone(f)))
         throw new GameError('Invalid layout.');
       const changes = voting ? this.votes : this.drafts;
       if (!Number.isSafeInteger(revision) || revision < 1 || revision <= (changes.get(id)?.revision ?? 0))

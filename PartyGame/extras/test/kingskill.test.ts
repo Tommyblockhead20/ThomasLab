@@ -180,6 +180,22 @@ test('bots hold back until the last second on multiple choice and typed question
   assert.ok(timers.at(-1)!.ms < 1500, `${timers.at(-1)!.ms}`);
 });
 
+test('a pause mid-question takes nothing off the mob: the question picks up where it stopped', () => {
+  const { g } = askFor(['typed']);
+  let now = 1000;
+  g.ctx.now = () => now; // The room's clock, which stands still while paused.
+  g.ask('easy');
+  now += 2000;
+  assert.equal(g.playerView('a').question.asked, 2000, 'a phone that reloads knows how far along it is');
+  const real = Date.now;
+  Date.now = () => real() + 60_000;
+  try {
+    g.closeBy(now + 5000);
+    assert.equal(g.closeAt, now + 5000);
+    assert.equal(g.playerView('a').question.asked, 2000);
+  } finally { Date.now = real; }
+});
+
 test('one right answer from the mob does not end the question for everyone else', () => {
   const { g } = askFor(['choice', 'typed']);
   const value = g.q.type === 'choice' ? g.q.answer : g.q.answers[0];

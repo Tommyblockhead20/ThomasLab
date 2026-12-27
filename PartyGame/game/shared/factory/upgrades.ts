@@ -2,7 +2,7 @@
 // stays for the rest of the match and shows on their floor (src/games/factory/decor.ts), and many upgrades feed each other: doubled
 // parts want a shop window to sell the spares, an express bell wants late cover, a chute wants a second driver.
 import { Rng } from '../rng';
-import { machinesFor, parts, recipes, sets, type Floor, type Machine, type Product } from './sim';
+import { alone, machinesFor, parts, recipes, sets, type Floor, type Machine, type Product } from './sim';
 
 export type Shelf = 'tools' | 'crew' | 'shop';
 export const SHELVES: Record<Shelf, string> = { tools: 'Machines', crew: 'Floor', shop: 'Shop front' };
@@ -34,9 +34,13 @@ export function perkInfo(key: string): Upgrade {
 export const hasPerk = (f: Pick<Floor, 'perks'>, key: string) => f.perks?.includes(key) ?? false;
 /** Everything a crew has, its toy line first. */
 export const ownedPerks = (f: Pick<Floor, 'perks' | 'line'>) => [...(f.line ? ['line:' + f.line] : []), ...f.perks];
+/** The next step of something this crew has. */
+const follows = (f: Floor, needs: string) => ownedPerks(f).some((k) => k === needs || k.startsWith(needs + ':'));
+/** Nothing takes any time to make in a one-person workshop, so there is nothing for these to speed up. */
+const pointless = (f: Floor, key: string) => alone(f) && (key === 'twin' || key.startsWith('turbo'));
 const ready = (f: Floor, key: string) => {
   const { needs } = perkInfo(key);
-  return !needs || ownedPerks(f).some((k) => k === needs || k.startsWith(needs + ':'));
+  return !needs || pointless(f, needs) || follows(f, needs);
 };
 /** A machine's spots, a crew's speed and how simple its tools are all depend on what it has bought. */
 export const machineSpots = (f: Pick<Floor, 'perks'>) => (hasPerk(f, 'hopper') ? 3 : 2);
@@ -49,11 +53,11 @@ export function perkOffers(f: Floor, day: number, seed: number): string[] {
     ...tools.flatMap((m) => ['turbo:' + m, 'feed:' + m]),
     ...sets[day].toys.map((t) => 'line:' + t),
     ...Object.keys(PLAIN),
-  ].filter((k) => !owned.includes(k) && ready(f, k));
+  ].filter((k) => !owned.includes(k) && !pointless(f, k) && ready(f, k));
   return (Object.keys(SHELVES) as Shelf[]).flatMap((shelf) => {
     const pool = rng.shuffle(all.filter((k) => perkInfo(k).shelf === shelf));
     // The next step of something they already have comes first, so a plan started tonight can be finished.
-    const next = pool.filter((k) => perkInfo(k).needs), picks = next.slice(0, 1);
+    const next = pool.filter((k) => follows(f, perkInfo(k).needs ?? '-')), picks = next.slice(0, 1);
     for (const k of pool) {
       if (picks.length >= 2) break;
       // Two of a kind on one shelf (two toy lines, two turbos) is not much of a choice.

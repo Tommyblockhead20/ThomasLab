@@ -1,6 +1,6 @@
 import { useRef, useState, type PointerEvent } from 'react';
 import type { FactoryView } from '../../../server/games/factory';
-import { direction, layoutKey, readLayout, machinesFor, name, type Layout } from '../../../shared/factory/sim';
+import { alone, direction, layoutKey, readLayout, machinesFor, name, type Layout } from '../../../shared/factory/sim';
 import { activePieces, cellsOf, layoutProblem, span, COLS, ROWS, type Piece } from '../../../shared/factory/travel';
 import { CREWS, crewLabel } from '../../../shared/factory/crews';
 import { getNet } from '../../net';
@@ -37,11 +37,14 @@ function MapView({
   plan,
   tools,
   crew,
+  solo,
   edit,
 }: {
   plan: Layout;
   tools: readonly string[];
   crew: number;
+  /** Toys come off the belt into your hands, so it has no way out. */
+  solo: boolean;
   edit?: (next: Layout) => void;
 }) {
   const [selected, select] = useState<Piece>();
@@ -145,7 +148,7 @@ function MapView({
             />
           ))}
           <text x={cx} y={y + 36} fontSize="10" fill="#fff9e1">
-            {(d > 0 ? 'In → Out' : 'Out ← In') + (plan.driver === i ? ' ⚡' : '')}
+            {(solo ? 'Belt' : d > 0 ? 'In → Out' : 'Out ← In') + (plan.driver === i ? ' ⚡' : '')}
           </text>
         </>
       );
@@ -308,7 +311,7 @@ export function WorkshopSetup({ v, names, time, lag }: Props) {
         {v.floors.map((f, n) => {
           const crew = v.crewIndex ?? n;
           const plan = readLayout(key ?? layoutKey(f));
-          const map = (p: Layout) => <MapView plan={p} tools={machinesFor(f.set)} crew={crew} />;
+          const map = (p: Layout) => <MapView plan={p} tools={machinesFor(f.set)} crew={crew} solo={alone(f)} />;
           const change = (next: Layout) => send(layoutKey(next));
           const options = v.ballots[n];
           return (
@@ -343,7 +346,7 @@ export function WorkshopSetup({ v, names, time, lag }: Props) {
                   {options.length < 2 && <small>Waiting for the other crew</small>}
                 </div>
               ) : (
-                <MapView plan={plan} tools={machinesFor(f.set)} crew={crew} edit={host ? undefined : change} />
+                <MapView plan={plan} tools={machinesFor(f.set)} crew={crew} solo={alone(f)} edit={host ? undefined : change} />
               )}
             </div>
           );

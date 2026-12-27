@@ -229,13 +229,18 @@ export class KingSkill extends BaseGame {
     return q;
   }
 
+  /** Stops while the game is paused: otherwise a pause ate the mob's time to answer. */
+  private clock() {
+    return this.ctx.now?.() ?? Date.now();
+  }
+
   private ask(diff: Difficulty) {
     const q = inUnits(this.draw(diff), this.ctx.global.units);
     this.q = q;
     this.qSeq++;
     this.answers.clear();
     this.picks.clear();
-    this.qStart = Date.now();
+    this.qStart = this.clock();
     this.results = [];
     this.outcome = null;
     this.qShuffle = q.type === 'closest' && q.kind === 'order' ? this.ctx.rng.shuffle(q.items.map((_, i) => i)) : [];
@@ -274,7 +279,7 @@ export class KingSkill extends BaseGame {
       // King right: the mob keeps its usual window after that to pick up points, but can no longer beat them.
       if (sa?.correct) return this.closeBy(sa.at + this.windowMs);
       // King wrong: the first correct mob answer settles it.
-      if (sa) return void (mobRight.length && this.closeBy(Date.now()));
+      if (sa) return void (mobRight.length && this.closeBy(this.clock()));
       // King not in yet: a correct mob answer only wins if the king doesn't answer within the grace, so wait that long.
       if (mobRight.length) this.closeBy(Math.min(...mobRight.map(([, a]) => a.at)) + this.graceMs + 400);
       return;
@@ -291,7 +296,7 @@ export class KingSkill extends BaseGame {
     this.closeAt = at;
     this.cancelClose?.();
     const seq = this.qSeq;
-    const wait = Math.max(0, at - Date.now());
+    const wait = Math.max(0, at - this.clock());
     this.cancelClose = this.ctx.after(wait + GRACE_MS, () => {
       if (this.qSeq === seq && this.phase === 'question') this.resolve();
     });
@@ -340,7 +345,7 @@ export class KingSkill extends BaseGame {
 
     if (q.type === 'closest') {
       // Out of time partway through a run: what they got right still counts, but only a finished run can win on speed.
-      if (q.kind === 'hilo') for (const [id, picks] of this.picks) if (!this.answers.has(id)) this.answers.set(id, { value: picks, ms: this.openMs, at: Date.now() });
+      if (q.kind === 'hilo') for (const [id, picks] of this.picks) if (!this.answers.has(id)) this.answers.set(id, { value: picks, ms: this.openMs, at: this.clock() });
       for (const a of this.answers.values()) a.err = closestError(q, a.value);
       const soloErr = sa ? sa.err! * (1 - this.edge()) : Infinity;
       const mobRank = mob.filter((id) => this.answers.has(id)).sort((a, b) => this.answers.get(a)!.err! - this.answers.get(b)!.err! || this.answers.get(a)!.ms - this.answers.get(b)!.ms);
@@ -586,7 +591,7 @@ export class KingSkill extends BaseGame {
       if (!Number.isFinite(x) || x < q.min || x > q.max) throw new GameError(`Enter ${q.min}–${q.max}.`);
       ans = { value: x, ms, at: 0 };
     }
-    ans.at = Date.now();
+    ans.at = this.clock();
     this.answers.set(id, ans);
     if (q.type === 'choice') this.thaw();
     this.ctx.sfx(q.type === 'closest' ? 'submit' : 'buzz');
@@ -607,7 +612,7 @@ export class KingSkill extends BaseGame {
   private qView(open = false) {
     const q = this.q;
     if (!q) return null;
-    const base: any = { seq: this.qSeq, q: q.q, type: q.type, difficulty: q.difficulty, step: this.step, don: this.isDon, readMs: this.readMs, windowMs: this.windowMs, openMs: this.openMs, graceMs: this.graceMode && q.type !== 'closest' ? this.graceMs : 0 };
+    const base: any = { seq: this.qSeq, asked: this.clock() - this.qStart, q: q.q, type: q.type, difficulty: q.difficulty, step: this.step, don: this.isDon, readMs: this.readMs, windowMs: this.windowMs, openMs: this.openMs, graceMs: this.graceMode && q.type !== 'closest' ? this.graceMs : 0 };
     if (q.type === 'choice') base.options = q.options;
     if (q.type === 'closest') {
       base.kind = q.kind;
@@ -684,7 +689,7 @@ export class KingSkill extends BaseGame {
     const dumb = botDumb(this.ctx.global);
     if (this.phase === 'jackpot' && id === this.solo) return this.action(id, 'jackpot', { choice: !dumb && rng.next() < 0.4 ? 'double' : 'bank' });
     if (this.phase !== 'question' || this.answers.has(id)) return;
-    if (Date.now() - this.qStart >= this.botTime(id)) this.botAnswer(id);
+    if (this.clock() - this.qStart >= this.botTime(id)) this.botAnswer(id);
   }
 
   /** One plan per bot and question: how long it thinks, how close to the buzzer it cuts it, and whether it will be right. */
@@ -723,7 +728,7 @@ export class KingSkill extends BaseGame {
     for (const id of this.ctx.activeIds()) {
       if (!this.ctx.isBot(id) || this.answers.has(id)) continue;
       this.botTimers.push(
-        this.ctx.after(Math.max(0, this.qStart + this.botTime(id) - Date.now()), () => {
+        this.ctx.after(Math.max(0, this.qStart + this.botTime(id) - this.clock()), () => {
           if (this.qSeq === seq && this.phase === 'question' && !this.answers.has(id)) this.botAnswer(id);
         }),
       );
@@ -735,7 +740,7 @@ export class KingSkill extends BaseGame {
     const q = this.q!;
     const dumb = botDumb(this.ctx.global);
     const plan = this.planFor(id);
-    const ms = Math.round(Math.max(MIN_MS, Math.min(Math.max(Date.now() - this.qStart, this.botTime(id)), this.readMs + this.openMs + 900)));
+    const ms = Math.round(Math.max(MIN_MS, Math.min(Math.max(this.clock() - this.qStart, this.botTime(id)), this.readMs + this.openMs + 900)));
     const right = plan.right;
     if (q.type === 'closest' && q.kind === 'hilo') return this.botRun(id, q, ms, dumb ? 0.5 : right ? 1 : 0.55);
     let value: any;

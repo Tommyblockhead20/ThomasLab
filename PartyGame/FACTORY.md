@@ -1,6 +1,10 @@
 # Toy Works
 
-Toy Works is available in the party pack picker for four to sixteen players, in two to four crews of two to four: Mint, Copper, Plum and Sky. Left to itself the game makes two crews up to seven people, then 4 × 2 for eight, 3 × 3 for nine, 4 × 3 up to twelve and 4 × 4 up to sixteen. The Crews setting asks for a number of crews instead. Empty spots go to relief bots, never more than one to a crew, and with rotating teams they change crews along with everyone else. Crews of four get orders faster and always have at least two open. The rules are in `game/shared/factory/crews.ts`. The normal settings support three to five matches at three to five minutes each.
+Toy Works is available in the party pack picker for two to sixteen players, in two to four crews of one to four: Mint, Copper, Plum and Sky. Left to itself the game gives two or three people a workshop each, then makes two crews up to seven people, then 4 × 2 for eight, 3 × 3 for nine, 4 × 3 up to twelve and 4 × 4 up to sixteen. The Crews setting asks for a number of crews instead. Empty spots go to relief bots, never more than one to a crew, and with rotating teams they change crews along with everyone else. Crews of four get orders faster and always have at least two open. The rules are in `game/shared/factory/crews.ts`. The normal settings support three to five matches at three to five minutes each.
+
+### One person to a workshop
+
+Two people play one against one, three play one against one against one. Working alone is lighter work: machines and belts are instant, whatever you make lands in your hands (so there is no Belt out stop), orders come 1.6 times further apart and wait 1.4 times longer. Turbo machines and the Second driver would do nothing, so the night shop doesn't sell them, and Twin tooling and the Dock chute are open from the first night. With bots that work at a person's speed, one worker earns about three quarters of what a pair does and is hardly ever late. Three people who pick two crews play two against one, and the one gets a relief bot. The rules hang on `alone()` in `game/shared/factory/sim.ts`.
 
 ## Manual controls
 

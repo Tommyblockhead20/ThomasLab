@@ -1,3 +1,4 @@
+import { clockwork } from '../tools/factory-upgrades';
 import { split } from '../../game/shared/factory/crews';
 import { blueprint, checkWork } from '../../game/shared/factory/work';
 const proof = (key: string) => blueprint(key, 1)?.marks.join('');
@@ -30,6 +31,8 @@ import {
   stationInfo,
   nextDay,
   perkInfo,
+  perkOffers,
+  destinations,
   type Floor,
 } from '../../game/shared/factory/sim';
 import { center, defaultPlace, type Cell } from '../../game/shared/factory/travel';
@@ -56,7 +59,7 @@ const A = K({ rack: [3, 4], rev: [true, false] }),
   S = K({ swap: true });
 test('factory is in the regular picker with manual controls by default', () => {
   const meta = GAMES.find((g) => g.id === 'factory');
-  assert.deepEqual(meta?.players, [4, 16]);
+  assert.deepEqual(meta?.players, [2, 16]);
 });
 test('every partnership in three matches, complete lineups through 16 seats', () => {
   const pairs = new Set<string>();
@@ -897,14 +900,55 @@ test('the shift report lists what sold and starts empty the next day', () => {
   assert.deepEqual(f.shipped, []);
 });
 
-test('crews: every group from four to sixteen splits into equal crews of two to four, with at most one relief bot each', () => {
-  for (let n = 4; n <= 16; n++)
+test('crews: every group from two to sixteen splits into equal crews of up to four, with at most one relief bot each', () => {
+  for (let n = 2; n <= 16; n++)
     for (const want of ['auto', 2, 3, 4]) {
       const s = split(n, want);
-      assert(s.crews >= 2 && s.crews <= 4 && s.size >= 2 && s.size <= 4 && s.bots >= 0 && s.bots <= s.crews && s.crews * s.size === n + s.bots, `${n} ${want}`);
+      assert(s.crews >= 2 && s.crews <= 4 && s.size >= (n < 5 ? 1 : 2) && s.size <= 4 && s.bots >= 0 && s.bots <= s.crews && s.crews * s.size === n + s.bots, `${n} ${want}`);
     }
-  assert.deepEqual([4, 5, 6, 8, 9, 12, 16].map((n) => split(n)).map((s) => s.crews + 'x' + s.size), ['2x2', '2x3', '2x3', '4x2', '3x3', '4x3', '4x4']);
+  assert.deepEqual([2, 3, 4, 5, 6, 8, 9, 12, 16].map((n) => split(n)).map((s) => s.crews + 'x' + s.size), ['2x1', '3x1', '2x2', '2x3', '2x3', '4x2', '3x3', '4x3', '4x4']);
   assert.equal(split(8, 2).size, 4, 'a host can ask for two big crews');
+});
+test('two or three people each run a workshop alone: what they make lands in their hands at once, and orders are easier going', () => {
+  const solo = floor(['a'], 9, 0, true, 60), pair = floor(['a', 'b'], 9, 0, true, 60);
+  assert.equal(solo.orders[0].product, pair.orders[0].product);
+  assert.ok(solo.orders[0].due! > pair.orders[0].due!);
+  assert.ok(solo.nextOrder > pair.nextOrder);
+  assert.ok(!destinations(solo).some((d) => d.endsWith(' out')) && destinations(pair).some((d) => d.endsWith(' out')));
+  const act = (key: string) => performLocal(solo, 'a', manualChoices(solo, 'a', 0).find((j) => j.key === key)!, 0);
+  solo.inputs.Saw = 'Timber';
+  act('run:Saw:skids');
+  assert.equal(solo.held.a, 'skids');
+  assert.ok(!manualChoices(solo, 'a', 0).some((j) => j.key.startsWith('place:Saw')), 'and the saw does not ask for it back');
+  act('place:0:skids');
+  solo.bays[0].loaded.push('chassis');
+  act('build:0:0');
+  assert.equal(solo.held.a, 'sled');
+  assert.equal(solo.bays[0].product, null);
+  act('deliver:Dock:sled');
+  assert.equal(solo.shipped.length, 1);
+  // Nothing on sale speeds up what is already instant, and the upgrades behind those are open from the first night.
+  const cards = new Set(Array.from({ length: 60 }, (_, s) => perkOffers(solo, 1, s)).flat());
+  assert.ok(!cards.has('twin') && ![...cards].some((k) => k.startsWith('turbo')));
+  assert.ok(cards.has('double') && cards.has('chute'));
+  solo.perks = ['double', 'chute'];
+  solo.inputs.Saw = 'Timber';
+  act('run:Saw:chassis');
+  assert.deepEqual([solo.held.a, solo.stock], ['chassis', ['chassis']]);
+});
+test('two and three people play every mode through, tour included', async () => {
+  for (const ids of [['a', 'b'], ['a', 'b', 'c']])
+    for (const mode of ['fixed', 'rotate', 'days'])
+      for (const difficulty of ['starter', 'expert']) {
+        const w = clockwork(5, { mode, difficulty }, ids), g = w.game as any;
+        await Promise.resolve();
+        let toured = 0;
+        w.run(() => (g.phase === 'intro' && (toured = g.floors.filter((f: any) => f.shipped.length).length), g.phase === 'break'));
+        assert.equal(toured, ids.length, 'the tour sells a sled in every workshop');
+        assert.deepEqual(g.floors.map((f: any) => f.ids.length), ids.map(() => 1));
+        w.run(() => !!w.result);
+        assert.ok(w.result, `${ids.length} ${mode}`);
+      }
 });
 test('skip ahead closes the shift early, charges nobody, and the next one runs its full length', (t) => {
   t.mock.timers.enable({ apis: ['Date', 'setTimeout', 'setInterval'], now: 10000 });

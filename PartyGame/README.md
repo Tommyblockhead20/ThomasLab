@@ -13,7 +13,7 @@ An original party pack for one shared screen (TV, laptop or projector) and every
 | Chain of Custody | 4–12 | A drawing-telephone mystery with a saboteur in the chain. |
 | Sketchy Alibi | 4–12 | Everyone draws an alibi. Find the one that doesn't fit. |
 | Plotpourri | 2–16 | Write silly stories from a hand of word cards. |
-| [Toy Works](FACTORY.md) | 4–6 | Two crews, two workshops. Ship the most toys. |
+| [Toy Works](FACTORY.md) | 2–16 | Rival crews, a workshop each. Ship the most toys. |
 | Minions of Mordred | 5–11 | A quest party votes its way across a map while the Minions lead it into traps. |
 
 Silent Witness (5–12) and Zoning Out (paused) are off the lobby shelf until Settings > Extra games is on. `game/shared/games.ts` has the real numbers.
