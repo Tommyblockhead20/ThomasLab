@@ -17,6 +17,7 @@ const BASE_POS: Partial<Record<string, Partial<Record<Slot, [number, number]>>>>
   lowrider: { topFront: [0.45, 0.8], roofMid: [-0.2, 0.8], topRear: [-0.8, 0.8] },
   dome: { front: [1, 0.6] },
   skiff: { under: [0.4, 0.1] },
+  hauler: { roofMid: [0, 1.15] },
 };
 export const slotPos = (base: string | undefined, s: Slot): [number, number] => BASE_POS[base ?? 'box']?.[s] ?? SLOT_POS[s];
 
@@ -245,13 +246,14 @@ export function dealTinkerHand(
 }
 
 // ---------- chassis bases ----------
-export type BaseId = 'box' | 'lowrider' | 'tower' | 'dome' | 'skiff';
+export type BaseId = 'box' | 'lowrider' | 'tower' | 'dome' | 'skiff' | 'hauler';
 export const BASES: { id: BaseId; name: string; icon: string; good: string }[] = [
   { id: 'box', name: 'Boxy', icon: '📦', good: 'Standard weight, clearance and stability. Gets an even mix of parts' },
   { id: 'lowrider', name: 'Lowrider', icon: '🛹', good: 'Lower and steadier, with less clearance. Gets more speed parts' },
   { id: 'tower', name: 'Tower', icon: '🗼', good: 'More clearance, easier to tip. Gets more climbing and air parts' },
   { id: 'dome', name: 'Dome', icon: '🐢', good: 'Tougher shell, one unit heavier. Gets more fighting parts' },
   { id: 'skiff', name: 'Skiff', icon: '🛶', good: 'Boat hull: floats better, a little slower on land. Gets more water parts' },
+  { id: 'hauler', name: 'Hauler', icon: '🚚', good: 'The strongest bare body, but room for only four parts' },
 ];
 /** Parts each base is dealt more often (3x weight in dealHand). Boxy leans nowhere. */
 export const BASE_LEANS: Record<BaseId, PartId[]> = {
@@ -260,16 +262,22 @@ export const BASE_LEANS: Record<BaseId, PartId[]> = {
   tower: ['bigWheels', 'suspension', 'riserBlocks', 'wings', 'treads', 'flywheel', 'springLegs', 'rotor', 'balloon'],
   dome: ['armor', 'counterweight', 'wedge', 'spikes', 'hammer', 'forcefield', 'plow', 'bumper', 'decoy', 'minibot', 'remote', 'spikeGun', 'repair'],
   skiff: ['floats', 'waterJet', 'fan', 'bigWheels', 'battery', 'wings', 'gyro', 'pontoons', 'ballast', 'sail'],
+  hauler: [],
 };
 export const BASE_IDS = BASES.map((b) => b.id);
-/** The spots on each body. Boxy has the standard six; the others trade or add one. Every body still holds at most MAX_EXTRAS parts. */
+/** The spots on each body. Boxy has the standard six; the others move one of them. The Hauler has four. */
 export const BASE_SLOTS: Record<BaseId, Slot[]> = {
   box: ['front', 'topFront', 'topRear', 'rear', 'under', 'wheels'],
   // Too low for anything underneath, but a long roof.
   lowrider: ['front', 'topFront', 'roofMid', 'topRear', 'rear', 'wheels'],
-  tower: ['front', 'topFront', 'mast', 'topRear', 'rear', 'under', 'wheels'],
-  dome: ['front', 'chin', 'topFront', 'topRear', 'rear', 'under', 'wheels'],
-  skiff: ['front', 'topFront', 'topRear', 'rear', 'under', 'keel', 'wheels'],
+  // The rear roof spot goes up a mast.
+  tower: ['front', 'topFront', 'mast', 'rear', 'under', 'wheels'],
+  // A round shell has room for one roof part; the other goes on the chin.
+  dome: ['front', 'chin', 'topFront', 'rear', 'under', 'wheels'],
+  // A low deck has room for one roof part; the other goes on the keel.
+  skiff: ['front', 'topRear', 'rear', 'under', 'keel', 'wheels'],
+  // Built strong, with room for little.
+  hauler: ['front', 'roofMid', 'rear', 'wheels'],
 };
 export const slotsOf = (r: Robot) => BASE_SLOTS[r.base ?? 'box'] ?? BASE_SLOTS.box;
 /** The spots on this robot's body where the part fits (taken or not). */
@@ -506,6 +514,7 @@ export const BASE_FX: Record<BaseId, Partial<Blocks>> = {
   tower: { stability: -2, clearance: 1 },
   dome: { weight: 1, tough: 2 },
   skiff: { top: -1, float: 9, paddle: 2 },
+  hauler: { drive: 1, stability: 2, tough: 2 },
 };
 /** Steel parts: magnet fields drag on them. */
 export const STEEL: PartId[] = ['motor', 'armor', 'counterweight', 'hammer', 'spikes', 'battery', 'flywheel', 'plow', 'bumper', 'magnet', 'booster', 'nitro', 'spikeGun'];

@@ -119,8 +119,8 @@ function buildRobot(r: Robot, color: string): Built {
   const wr = big ? 0.38 : treads ? 0.23 : 0.27;
   const lift = wr - 0.27;
   const base = r.base ?? 'box';
-  const z0 = 0.28 + lift, top = (base === 'lowrider' ? 0.62 : base === 'tower' ? 1.15 : base === 'dome' ? 0.85 : base === 'skiff' ? 0.72 : 0.8) + lift;
-  const hw = base === 'lowrider' ? 0.65 : base === 'tower' ? 0.45 : 0.55, hl = base === 'lowrider' ? 1.12 : base === 'tower' ? 0.8 : base === 'skiff' ? 1.2 : 1;
+  const z0 = 0.28 + lift, top = (base === 'lowrider' ? 0.62 : base === 'tower' ? 1.15 : base === 'dome' ? 0.85 : base === 'skiff' ? 0.72 : base === 'hauler' ? 0.9 : 0.8) + lift;
+  const hw = base === 'lowrider' ? 0.65 : base === 'tower' ? 0.45 : base === 'hauler' ? 0.64 : 0.55, hl = base === 'lowrider' ? 1.12 : base === 'tower' ? 0.8 : base === 'skiff' ? 1.2 : base === 'hauler' ? 1.06 : 1;
   const polys: Poly[] = [];
   if (treads) for (const y of [-0.64, 0.64]) polys.push(box(-0.62 - wr, 0.62 + wr, y - 0.13, y + 0.13, 0, wr * 2, '#2b2b2b'));
   else for (const x of [-0.62, 0.62]) for (const y of [-0.64, 0.64]) polys.push(wheel(x, y, wr, grippy ? 0.3 : 0.2, grippy ? '#3a2e1f' : '#1d1d1f'));
@@ -152,9 +152,9 @@ function buildRobot(r: Robot, color: string): Built {
     front: dome ? [hl - .04, hl + .36, z0 + .26, z0 + .52] : [hl - .04, hl + .36, z0 + .03, visorTop + .04],
     chin: [hl - .04, hl + .36, z0 - .04, z0 + .22],
     topFront: low ? [.42, .88, top, top + .32] : [.25, .75, top, top + .32],
-    roofMid: [-.23, .23, top, top + .32],
+    roofMid: base === 'hauler' ? [-.25, .25, top, top + .34] : [-.23, .23, top, top + .32],
     mast: [-.22, .22, top + .45, top + .77],
-    topRear: low ? [-.88, -.42, top, top + .32] : [-.75, -.25, top, top + .32],
+    topRear: low ? [-.88, -.42, top, top + .32] : skiff ? [-.45, .05, top, top + .32] : [-.75, -.25, top, top + .32],
     rear: [-hl - .36, -hl + .04, z0 + .05, visorTop + .04],
     under: skiff ? [0.1, 0.7, z0 - 0.14, z0] : [-0.35, 0.35, z0 - 0.14, z0],
     keel: [-0.85, -0.25, z0 - 0.26, z0 - 0.12],

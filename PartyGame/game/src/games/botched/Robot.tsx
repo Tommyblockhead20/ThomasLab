@@ -16,22 +16,22 @@ export function RobotSide({ robot, color, boost, flipped, onSlot, highlight = []
   const lift = wr - 0.26;
   const base = robot.base ?? 'box';
   const L = -lift;
-  const roof = base === 'tower' ? -1.22 : base === 'dome' ? -.86 : base === 'lowrider' ? -.59 : base === 'skiff' ? -.72 : -.77;
-  const length = base === 'tower' ? .78 : base === 'lowrider' ? 1.13 : 1;
-  const low = base === 'lowrider', tower = base === 'tower', dome = base === 'dome', skiff = base === 'skiff';
+  const roof = base === 'tower' ? -1.22 : base === 'dome' ? -.86 : base === 'lowrider' ? -.59 : base === 'skiff' ? -.72 : base === 'hauler' ? -.88 : -.77;
+  const length = base === 'tower' ? .78 : base === 'lowrider' ? 1.13 : base === 'hauler' ? 1.06 : 1;
+  const low = base === 'lowrider', tower = base === 'tower', dome = base === 'dome', skiff = base === 'skiff', hauler = base === 'hauler';
   const attachments: Record<Exclude<Slot, 'wheels'>, { x: number; y: number; angle: number; dx: number; dy: number }> = {
     front: { x: length, y: dome ? -.66 : -.43, angle: -90, dx: .20, dy: 0 },
     chin: { x: length, y: -.2, angle: -90, dx: .20, dy: 0 },
     rear: { x: -length, y: -.48, angle: 90, dx: -.20, dy: 0 },
     topFront: { x: low ? .5 : tower ? .4 : .46, y: low ? -.55 : roof, angle: 0, dx: 0, dy: -.16 },
-    roofMid: { x: -.2, y: -.62, angle: 0, dx: 0, dy: -.16 },
+    roofMid: { x: hauler ? 0 : -.2, y: hauler ? roof : -.62, angle: 0, dx: 0, dy: -.16 },
     mast: { x: 0, y: roof - .42, angle: 0, dx: 0, dy: -.16 },
-    topRear: { x: low ? -.82 : tower ? -.4 : -.46, y: low ? -.65 : roof, angle: 0, dx: 0, dy: -.16 },
+    topRear: { x: low ? -.82 : tower ? -.4 : skiff ? -.2 : -.46, y: low ? -.65 : roof, angle: 0, dx: 0, dy: -.16 },
     under: { x: skiff ? .38 : 0, y: -.29, angle: 180, dx: 0, dy: .12 },
     keel: { x: -.48, y: -.12, angle: 180, dx: 0, dy: .12 },
   };
   /** Smaller parts where the spots sit close together. */
-  const size = (s: Slot) => (dome && (s === 'front' || s === 'chin')) || (tower && kindOf(s) !== 'front' && kindOf(s) !== 'rear' && s !== 'under') || (low && kindOf(s) === 'topRear') || (low && s === 'topFront') || s === 'keel' ? .5 : .68;
+  const size = (s: Slot) => (dome && (s === 'front' || s === 'chin')) || (tower && s === 'mast') || (low && kindOf(s) === 'topRear') || (low && s === 'topFront') || s === 'keel' ? .5 : .68;
   // Chassis outline per base, in robot units (y up is negative in SVG).
   const shell =
     base === 'lowrider'
@@ -40,6 +40,8 @@ export function RobotSide({ robot, color, boost, flipped, onSlot, highlight = []
         ? `M-0.78 ${L - 0.28} L0.78 ${L - 0.28} L0.78 ${L - 1.12} Q0.78 ${L - 1.22} 0.66 ${L - 1.22} L-0.66 ${L - 1.22} Q-0.78 ${L - 1.22} -0.78 ${L - 1.12} Z`
         : base === 'skiff'
           ? `M-0.92 ${L - 0.28} L0.78 ${L - 0.28} Q1.12 ${L - 0.4} 1.22 ${L - 0.74} L-1.05 ${L - 0.72} Q-1.08 ${L - 0.4} -0.92 ${L - 0.28} Z`
+        : base === 'hauler'
+          ? `M-1.06 ${L - 0.28} L1.06 ${L - 0.28} L1.06 ${L - 0.78} Q1.06 ${L - 0.88} 0.94 ${L - 0.88} L-0.94 ${L - 0.88} Q-1.06 ${L - 0.88} -1.06 ${L - 0.78} Z`
         : base === 'dome'
           ? `M-1.02 ${L - 0.28} L1.02 ${L - 0.28} L1.02 ${L - 0.42} C1.0 ${L - 1.15} -1.0 ${L - 1.15} -1.02 ${L - 0.42} Z`
           : `M-1 ${L - 0.28} L1 ${L - 0.28} L1 ${L - 0.66} Q1 ${L - 0.78} 0.86 ${L - 0.78} L-0.86 ${L - 0.78} Q-1 ${L - 0.78} -1 ${L - 0.66} Z`;
@@ -82,6 +84,7 @@ export function RobotSide({ robot, color, boost, flipped, onSlot, highlight = []
       {base === 'box' && <line x1={-0.2} y1={L - 0.3} x2={-0.2} y2={L - 0.76} stroke="#000" strokeOpacity={0.25} strokeWidth={0.03} />}
       {base === 'tower' && <rect x={-0.55} y={L - 0.75} width={0.6} height={0.3} rx={0.05} fill="#000" opacity={0.2} />}
       {base === 'skiff' && <path d={`M-0.98 ${L - 0.62} L1.12 ${L - 0.62}`} fill="none" stroke="#fff" strokeOpacity={0.45} strokeWidth={0.06} />}
+      {hauler && <path d={`M-0.9 ${L - 0.58} L0.9 ${L - 0.58} M-0.9 ${L - 0.46} L0.9 ${L - 0.46}`} fill="none" stroke="#000" strokeOpacity={0.25} strokeWidth={0.07} />}
       {base === 'dome' && <path d={`M-0.6 ${L - 0.5} Q0 ${L - 0.95} 0.6 ${L - 0.5}`} fill="none" stroke="#fff" strokeOpacity={0.35} strokeWidth={0.05} />}
       {[-0.8, 0.8].map((x) => base !== 'tower' && <circle key={x} cx={x * (base === 'lowrider' ? 1.1 : 1)} cy={L - 0.36} r={0.03} fill="#000" opacity={0.4} />)}
       <circle cx={eye[0]} cy={eye[1]} r={0.1} fill="#fff" stroke="#111" strokeWidth={0.02} />
