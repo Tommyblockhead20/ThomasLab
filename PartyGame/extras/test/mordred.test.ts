@@ -79,10 +79,10 @@ const quiet = { seat: () => 1, action() {}, reject() {}, refused() {}, botDecisi
 function play(n: number, seed: number, settings: Record<string, unknown> = {}, extra: { idle?: string[]; actRate?: number; churn?: boolean } = {}) {
   const leaks = new Set<string>(), logged: { event: string; data: any }[] = [];
   let game: any;
-  /** The fog: names on the next stop and behind the party, shapes one further, and nothing at all past that. */
+  /** The fog: names on the next stop and everywhere they have looked, shapes one further, and nothing at all past that. */
   const foggy = (map: any, g: any, who: string, phase: string) => {
     if (!map || phase === 'questEnd' || phase === 'finale') return;
-    const m = g.q.shape, ways = exits(m, g.q.at), near = new Set([...ways, ...g.q.path]);
+    const m = g.q.shape, ways = exits(m, g.q.at), near = new Set([...ways, ...g.q.path, ...g.q.named]);
     // The scouts only go out from a place the turn after getting there.
     const seen = new Set([CAMP, ...(phase === 'arrive' ? g.q.path.slice(0, -1) : g.q.path)].flatMap((at) => exits(m, at)).flatMap((w) => [w, ...exits(m, w)]));
     for (const s of map.spots) {

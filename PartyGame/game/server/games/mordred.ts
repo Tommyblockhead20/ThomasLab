@@ -279,8 +279,8 @@ export class Mordred extends BaseGame {
     const q = this.q, { rng } = this.ctx, { places } = this.quest, end = !exits(this.m, n).length, used = new Set(q.places.values());
     let pool = places.map((_, i) => i).filter((i) => !used.has(i));
     if (!pool.length) {
-      // Out of names. Take one back from somewhere they rode straight past.
-      const left = ahead(this.m, q.at), [old, i] = [...q.places].find(([x]) => !q.path.includes(x) && !left.includes(x))!;
+      // Out of names. Take one back from somewhere they rode straight past, and only from somewhere they looked at if there's nowhere else.
+      const left = ahead(this.m, q.at), past = [...q.places].filter(([x]) => !q.path.includes(x) && !left.includes(x)), [old, i] = past.find(([x]) => !q.named.has(x)) ?? past[0];
       q.places.delete(old);
       q.folk.delete(old);
       q.named.delete(old);
@@ -679,13 +679,13 @@ export class Mordred extends BaseGame {
     }));
   }
 
-  /** What's on the map: names on the next stop and where the party has been, clouds over the stop after that, and nothing past it. Every name comes out when the quest is over.
+  /** What's on the map: names on every place they have been to or been offered, clouds over the stop after that, and nothing past it. Every name comes out when the quest is over.
    *  Whoever is roaming has the whole map on their phone, with the side paths. */
   private map(id?: string) {
     const whole = id !== undefined, found = id === undefined ? undefined : this.q.found.get(id), q = this.q, m = this.m, left = ahead(m, q.at), known = new Set([CAMP, ...q.path]), over = this.phase === 'questEnd' || this.phase === 'finale', all = whole || over;
     const spots = m.layer.flatMap((layer, n): Spot[] => {
       if (!all && !q.sighted.has(n)) return [];
-      const reach = left.includes(n), open = q.places.has(n) && (over || known.has(n) || (reach && (q.named.has(n) || !!found?.has(n)))), fog = fogOf(m, n);
+      const reach = left.includes(n), open = q.places.has(n) && (over || known.has(n) || q.named.has(n) || !!found?.has(n)), fog = fogOf(m, n);
       return [{
         n, layer, lane: m.lane[n], kind: open ? 'named' : reach || over ? 'fog' : 'past',
         ...(open ? { place: q.places.get(n), who: q.folk.get(n) } : {}), ...(fog === undefined ? {} : { land: fog <= HILL ? 'hill' : 'marsh' }), ...(whole ? { called: this.called(n, id) } : {}),
