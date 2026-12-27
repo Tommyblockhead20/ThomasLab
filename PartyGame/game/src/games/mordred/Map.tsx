@@ -103,7 +103,7 @@ const BOG = (water: string) => pool(118, 40, water, 10) + reeds(-96, 16, 0.9) + 
 /** One place on the map. Neither it nor the ground under it ever changes, except to come out of the fog or go back into it. */
 const Ground = memo(function Ground({ quest, n, x, y, z, kind, place, land }: { quest: number; n: number; x: number; y: number; z: number } & Pick<Spot, 'kind' | 'place' | 'land'>) {
   const g = groundOf(quest), a = place === undefined ? null : PLACE_ART[quest][place], yard = a ? a.yard ?? 74 : 0;
-  const under = (land === 'hill' ? `${MOUND(g.high, g.low)}<g transform="translate(0 ${-UP})">` : land === 'marsh' ? BOG(g.water) : '') + (yard ? P(patch(0, 9, yard + 14, quest * 100 + n), g.earth, 1.8) : '');
+  const under = (land === 'hill' ? `<g transform="scale(.84 1)">${MOUND(g.high, g.low)}</g><g transform="translate(0 ${-UP})">` : land === 'marsh' ? BOG(g.water) : '') + (yard ? P(patch(0, 9, yard + 14, quest * 100 + n), g.earth, 1.8) : '');
   return <g className={`mm-spot ${kind}`} transform={`translate(${x} ${y}) scale(${z})`} dangerouslySetInnerHTML={html(under + (a ? `<ellipse cx="14" cy="8" rx="76" ry="17" fill="#2d2013" opacity=".18"/>${land === 'marsh' ? '' : a.wet ?? ''}${a.still}` : `<g opacity="${kind === 'past' ? 0.45 : 0.8}">${VAGUE[(quest + n * 5) % VAGUE.length]}</g>`) + (land === 'hill' ? '</g>' : ''))} />;
 });
 /** Sails, smoke, flags and fires, over the top of the pictures. */
@@ -139,7 +139,7 @@ const MASK = '<path d="M-22 -14Q0 -24 22 -14Q24 10 9 13Q1 10 0 4Q-1 10 -9 13Q-24
 const between = (pts: Point[], from: number, to: number) => pts.filter((p) => Math.hypot(p.x - pts[0].x, p.y - pts[0].y) > from && Math.hypot(p.x - pts.at(-1)!.x, p.y - pts.at(-1)!.y) > to);
 
 /** Clear of the castle, which is a lot taller than its yard is deep. */
-const outside = (p: Point, c: Point) => Math.hypot((p.x - c.x) / 104, (p.y - c.y) / (p.y < c.y ? 104 : 40)) > 1;
+const outside = (p: Point, c: Point, wide = 1) => Math.hypot((p.x - c.x) / 104, (p.y - c.y) / (p.y < c.y ? 104 : 40)) > wide;
 
 /** `near`: move in on this place. */
 export function QuestMap({ m, marks = {}, home = false, near = null, knights, prize }: { m: MapView; marks?: Marks; home?: boolean; near?: number | null; knights: number[]; /** Which treasure is waiting at the end of the road. Null: gone. */ prize: number | null }) {
@@ -149,8 +149,8 @@ export function QuestMap({ m, marks = {}, home = false, near = null, knights, pr
     look(); o.observe(el);
     return () => o.disconnect();
   }, []);
-  const quest = QUESTS[m.quest], panel = Math.max(270, Math.min(480, innerWidth * 0.25));
-  const fit = Math.min(Math.max(size.w / MAP_W, size.h / MAP_H), size.h / 905, (size.w - panel) / 1405), k = near === null || calm() ? fit : fit * 1.42;
+  const quest = QUESTS[m.quest], panel = Math.max(246, Math.min(395, innerWidth * 0.205));
+  const fit = Math.min(Math.max(size.w / MAP_W, size.h / MAP_H), size.h / 905, (size.w - panel) / 1492), k = near === null || calm() ? fit : fit * 1.42;
   // Everything about where things are only changes with the map, not with every vote.
   const rowsKey = m.rows.join('-'), known = `${m.quest}:${rowsKey}:${m.spots.map((s) => `${s.n}.${s.layer}.${s.lane}`)}`, last = m.rows.length, z = sizeFor(m.rows);
   const spots = useMemo(() => new Map<number, Stand>([[CAMP, { n: CAMP, layer: 0, lane: 0, ...endOf(m.quest, CAMP) }], [GOAL, { n: GOAL, layer: last + 1, lane: 0, ...endOf(m.quest, GOAL) }], ...m.spots.map((s): [number, Stand] => [s.n, { n: s.n, layer: s.layer, lane: s.lane, ...standAt(m.quest, m.rows, s.layer, s.lane) }])]), [known]);
@@ -160,7 +160,7 @@ export function QuestMap({ m, marks = {}, home = false, near = null, knights, pr
     const wet = wetAt(m.quest, m.rows);
     return all.flatMap(([a, b]) => {
       // Camelot and the far end are part of the painting, so the road stops at the door.
-      const whole = road(a, b)!.filter((p) => a !== CAMP || outside(p, spot(CAMP))), pts = between(whole, -1, b === GOAL ? 104 : -1), planks: string[] = [];
+      const whole = road(a, b)!.filter((p) => a !== CAMP || outside(p, spot(CAMP))), pts = whole.filter((p) => b !== GOAL || outside(p, spot(GOAL), m.quest === 1 ? 0.62 : 1)), planks: string[] = [];
       let run: Point[] = [];
       for (const p of [...pts, null]) { if (p && wet(p.x, p.y)) run.push(p); else { if (run.length > 1) planks.push(pathOf(run)); run = []; } }
       return [{ key: `${a}>${b}`, d: pathOf(pts), planks: planks.join(''), way: pathOf(between(whole, a === CAMP ? 8 : 74 * z, b === GOAL ? 116 : 80 * z)) }];

@@ -695,7 +695,8 @@ export class Mordred extends BaseGame {
     const roads = [CAMP, ...spots.map((s) => s.n)].flatMap((a) => exits(m, a).filter((b) => kind.has(b) && (all || (kind.get(a) === 'named' && kind.get(b) !== 'past'))).map((b) => [a, b]));
     return {
       quest: ORDER[this.no - 1], at: q.at, path: q.path, hits: q.hits, options: ['scout', 'talk', 'tally'].includes(this.phase) ? this.ways : [], step: q.step, spots, roads, rows: this.rows(m),
-      ends: spots.filter((s) => s.kind === 'named' && !exits(m, s.n).length).map((s) => s.n), snares: q.snares, lives: this.lives,
+      // Every road out of the last stop goes to the same door, so there is nothing to give away.
+      ends: spots.filter((s) => (over || s.kind !== 'past') && !exits(m, s.n).length).map((s) => s.n), snares: q.snares, lives: this.lives,
       ...(whole ? { side: m.layer.flatMap((_, a) => m.layer.flatMap((__, b) => (a < b && sidePath(m, a, b) ? [[a, b]] : []))) } : {}),
     };
   }

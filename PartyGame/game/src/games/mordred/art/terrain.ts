@@ -14,15 +14,15 @@ const CAMP = -1;
 export interface Point { x: number; y: number }
 type Line = [number, number][];
 
-const ENDS: [camp: Line[0], goal: Line[0]][] = [[[128, 620], [1275, 545]], [[128, 500], [1285, 640]], [[128, 660], [1275, 520]], [[128, 540], [1280, 610]], [[128, 730], [1280, 510]]];
+const ENDS: [camp: Line[0], goal: Line[0]][] = [[[118, 620], [1360, 545]], [[118, 500], [1370, 640]], [[118, 660], [1360, 520]], [[118, 540], [1365, 610]], [[118, 730], [1365, 510]]];
 export const endOf = (quest: number, n: number): Point => { const [x, y] = ENDS[quest][n === CAMP ? 0 : 1]; return { x, y }; };
 /** Where a place stands: `layer` stops from camp, and `lane` rows above (-) or below the middle of its column. A little out of line, so it looks like country. */
 export function standAt(quest: number, rows: number[], layer: number, lane: number): Point {
-  const wide = rows.length > 3 ? [345, 565, 785, 1005] : [400, 700, 985], n = rows[layer - 1], gap = n > 1 ? Math.min(270, 620 / (n - 1)) : 0, r = new Rng(quest * 900 + layer * 70 + Math.round(lane * 2 + 20)), odd = Math.round(lane + (n - 1) / 2) % 2 ? 1 : -1;
+  const wide = rows.length > 3 ? [345, 588, 831, 1074] : [405, 735, 1065], n = rows[layer - 1], gap = n > 1 ? Math.min(270, 620 / (n - 1)) : 0, r = new Rng(quest * 900 + layer * 70 + Math.round(lane * 2 + 20)), odd = Math.round(lane + (n - 1) / 2) % 2 ? 1 : -1;
   return { x: wide[layer - 1] + odd * (n > 4 ? 16 : 5) + r.range(-10, 10), y: 592 + lane * gap + r.range(-1, 1) * Math.min(15, gap * 0.07) };
 }
 /** How big the places are drawn: smaller where they stand close together. */
-export const sizeFor = (rows: number[]) => Math.min(rows.length > 3 ? 0.9 : 1.02, [1.02, 1.02, 1.02, 1.02, 0.9, 0.8, 0.7][Math.max(...rows)] ?? 0.7);
+export const sizeFor = (rows: number[]) => Math.min(rows.length > 3 ? 0.8 : 0.94, [0.94, 0.94, 0.94, 0.94, 0.86, 0.77, 0.7][Math.max(...rows)] ?? 0.7);
 /** The road between two places, as a run of points: a lazy wander rather than a ruled line. */
 export function roadPoints(p: Point, q: Point): Point[] {
   const r = new Rng(Math.round(p.x * 7 + p.y * 13 + q.x * 3 + q.y * 5)), dx = q.x - p.x, dy = q.y - p.y, len = Math.hypot(dx, dy) || 1, nx = -dy / len, ny = dx / len, sway = Math.min(34, len * 0.1);
@@ -125,10 +125,12 @@ const field = (c: CanvasRenderingContext2D, x: number, y: number, w: number, h: 
   c.restore(); c.globalAlpha = 0.8; c.strokeStyle = '#5c6b34'; c.lineWidth = 3.4; c.setLineDash([5, 4]); c.stroke(); c.restore();
 };
 const riverQ0 = flow([[262, -30], [225, 150], [248, 330], [225, 480], [262, 612], [240, 745], [215, 860], [262, 1060]]);
-const streamQ2 = flow([[880, -30], [892, 140], [850, 330], [892, 480], [858, 690], [896, 850], [865, 1060]]);
+const streamQ2 = flow([[955, -30], [967, 140], [925, 330], [967, 480], [933, 690], [971, 850], [940, 1060]]);
 const riverQ4 = flow([[235, -30], [240, 120], [262, 230], [268, 310], [235, 372], [160, 385], [60, 432], [-40, 420]]);
 
-const REGIONS: Region[] = [
+/** The country was laid out when the quests ended 85 nearer; this carries the far side of it along with them. */
+const east = (x: number) => x - 85 * Math.max(0, Math.min(1, (x - 900) / 400));
+const REGIONS = ([
   { // Cornwall in high summer, and the sea
     land: (x, y, n) => Math.min(0.9, (1235 + 175 * bump(0, y, 0, 545, 1, 95) + 60 * Math.sin(y / 130) - x) / 165 + n * 0.8), rivers: [{ line: riverQ0, wide: 13 }], relief: 1,
     wood: (x, y) => 1.05 * bump(x, y, 480, 930, 330, 120) + 0.95 * bump(x, y, 900, 940, 260, 100) + 0.8 * bump(x, y, 560, 150, 230, 90) + 0.7 * bump(x, y, 850, 460, 90, 70) + 0.75 * bump(x, y, 60, 860, 130, 150) + 0.6 * bump(x, y, 90, 220, 120, 130), peaks: () => 0,
@@ -139,7 +141,7 @@ const REGIONS: Region[] = [
   },
   { // the lake country: more water than land
     land: (x, y, n) => Math.min(0.8, (Math.hypot((x - 945) / 440, (y - 600) / 262) - 1) * 2.1 + n * 1.15) - 1.6 * bump(x + n * 90, y - n * 60, 235, 775, 90, 46) - 1.6 * bump(x - n * 80, y + n * 60, 250, 235, 76, 40) - 1.5 * bump(x + n * 260, y - n * 170, 1700, 380, 210, 130) + 1.9 * bump(x, y, 860, 455, 48, 26) + 1.8 * bump(x, y, 1130, 740, 60, 28),
-    rivers: [{ line: flow([[-30, 330], [90, 350], [250, 240], [420, 420], [560, 480]]), wide: 9 }, { line: flow([[1330, 720], [1420, 860], [1560, 930], [1640, 1060]]), wide: 12 }], relief: 0.55,
+    rivers: [{ line: flow([[-30, 330], [90, 350], [250, 240], [420, 420], [560, 480]]), wide: 9 }, { line: flow([[1415, 720], [1500, 860], [1610, 930], [1680, 1060]]), wide: 12 }], relief: 0.55,
     wood: (x, y) => 0.75 * bump(x, y, 560, 170, 300, 80) + 0.7 * bump(x, y, 190, 940, 240, 90) + 0.6 * bump(x, y, 1190, 250, 170, 90) + 0.6 * bump(x, y, 840, 985, 260, 46), peaks: () => 0,
     low: [178, 196, 146], mid: [160, 186, 138], high: [198, 206, 164], earth: '#dccf9f', earthD: '#b9aa76', light: '#a8dccb', shore: [206, 206, 162], shallow: [166, 208, 204], deep: [92, 148, 162],
     trees: [oak(0, 0, 0.95, '#7f9f6a'), oak(0, 0, 0.95, '#93b07a'), pine(0, 0, 0.9, '#527a63'), oak(0, 0, 0.9, '#6b8c5c')], hills: [down('#a4b98a')], bits: [reeds(0, 0, 0.62), reeds(0, 0, 0.62), reeds(0, 0, 0.55), tuft(0, 0, 0.9)],
@@ -150,7 +152,7 @@ const REGIONS: Region[] = [
     wood: (x, y) => 0.95 * bump(x, y, 1130, 940, 200, 90) + 0.95 * bump(x, y, 1190, 250, 170, 100) + 0.7 * bump(x, y, 200, 300, 130, 110) + 0.75 * bump(x, y, 1440, 640, 190, 200) + 0.6 * bump(x, y, 540, 985, 200, 50), peaks: (x, y) => 0.55 * bump(x, y, 1650, 220, 300, 130) + 0.5 * bump(x, y, 850, 130, 400, 40),
     low: [170, 192, 104], mid: [150, 182, 92], high: [204, 210, 134], earth: '#e3d199', earthD: '#c2ab6b', light: '#eaf08c', shore: [196, 200, 130], shallow: [150, 200, 196], deep: [96, 156, 166],
     trees: [oak(0, 0, 1, C.leaf), oak(0, 0, 1, C.leafL), oak(0, 0, 1, C.leafD), pine(0, 0, 0.9), pine(0, 0, 0.9, C.pineD)], hills: [down('#a3bd68'), down('#aec774'), down('#99b45f', 1.25)], bits: [tuft(0, 0, 0.9), tuft(0, 0, 0.9), rock(0, 0, 0.45)],
-    names: [{ text: 'THE LONG DOWNS', x: 168, y: 236, size: 20, bend: -8 }, { text: 'GREEN MARCHES', x: 1270, y: 800, size: 25, bend: 12 }],
+    names: [{ text: 'THE LONG DOWNS', x: 168, y: 236, size: 20, bend: -8 }, { text: 'GREEN MARCHES', x: 1355, y: 800, size: 25, bend: 12 }],
     keep: [[180, 455, 100, 50]],
     extra: (c) => { field(c, 250, 890, 104, 60, 0.12, '#bcd077', '#86a04a'); field(c, 545, 235, 96, 56, -0.1, '#d3c266', '#a08c3c'); chalkHorse(c, 180, 452); },
   },
@@ -159,7 +161,7 @@ const REGIONS: Region[] = [
     wood: (x, y) => 0.4 * bump(x, y, 1330, 800, 160, 50) + 0.3 * bump(x, y, 1390, 520, 90, 60), peaks: (x, y) => 0.8 * bump(x, y, 700, 130, 560, 42) + 0.75 * bump(x, y, 1650, 860, 250, 120) + 0.7 * bump(x, y, 120, 900, 160, 90) + 0.6 * bump(x, y, 1620, 250, 200, 110),
     low: [226, 194, 138], mid: [214, 176, 116], high: [238, 214, 164], earth: '#f0dcae', earthD: '#d2ab72', light: '#ffc060', shore: [186, 184, 122], shallow: [150, 198, 196], deep: [88, 146, 158],
     trees: [deadwood(0, 0, 0.75), deadwood(0, 0, 0.65), oak(0, 0, 0.75, '#9a9a58')], hills: [dune('#e6c88e'), dune('#dcbb7e'), mesa('#cf9a63')], bits: [crack, crack, crack, rock(0, 0, 0.5, '#c9ab82'), dune('#e6c88e'), tuft(0, 0, 0.8, '#a08a4a')],
-    names: [{ text: 'THE WASTE LAND', x: 168, y: 236, size: 20, bend: -8 }, { text: 'DUST SEA', x: 1190, y: 895, size: 26, bend: 12 }],
+    names: [{ text: 'THE WASTE LAND', x: 168, y: 236, size: 20, bend: -8 }, { text: 'DUST SEA', x: 1275, y: 895, size: 26, bend: 12 }],
     extra: (c) => { const line = flow([[560, -30], [600, 180], [545, 420], [600, 700], [540, 880], [570, 1060]]); for (const [w, col, a] of [[30, '#b98d55', 0.5], [22, '#efd9a8', 0.75]] as const) stroke(c, line, w, col, a); },
   },
   { // the mountains in winter
@@ -167,9 +169,9 @@ const REGIONS: Region[] = [
     wood: (x, y) => 0.75 * bump(x, y, 230, 850, 150, 90) + 0.6 * bump(x, y, 840, 720, 110, 60) + 0.7 * bump(x, y, 1130, 960, 170, 50) + 0.55 * bump(x, y, 540, 760, 90, 50) + 0.5 * bump(x, y, 90, 330, 110, 90), peaks: (x, y) => 1.05 * bump(x, y, 760, 120, 700, 60) + 0.95 * bump(x, y, 850, 455, 420, 60) + 0.9 * bump(x, y, 545, 470, 170, 60) + 0.8 * bump(x, y, 850, 735, 420, 50) + 0.8 * bump(x, y, 230, 560, 60, 60) + 0.85 * bump(x, y, 830, 985, 520, 34) + 0.85 * bump(x, y, 1180, 330, 80, 70) + 0.95 * bump(x, y, 1640, 480, 260, 420),
     low: [226, 232, 236], mid: [212, 222, 230], high: [250, 251, 251], earth: '#d8d0c0', earthD: '#b0aca6', light: '#a9d0f0', shore: [206, 220, 230], shallow: [196, 222, 234], deep: [150, 190, 212],
     trees: [pine(0, 0, 0.95, C.pine, true), pine(0, 0, 0.9, C.pineD, true), pine(0, 0, 0.8, C.pine, true)], hills: [down('#eef2f4'), down('#e4ebef')], bits: [boulder(true), tuft(0, 0, 0.8, '#8a97a0'), boulder(true)],
-    names: [{ text: 'MORDRED’S TEETH', x: 168, y: 262, size: 19, bend: -8 }, { text: 'THE PALE PASSES', x: 1290, y: 790, size: 25, bend: 12 }],
+    names: [{ text: 'MORDRED’S TEETH', x: 168, y: 262, size: 19, bend: -8 }, { text: 'THE PALE PASSES', x: 1375, y: 790, size: 25, bend: 12 }],
   },
-];
+] as Region[]).map((g): Region => ({ ...g, land: (x, y, n) => g.land(east(x), y, n), wood: (x, y) => g.wood(east(x), y), peaks: (x, y) => g.peaks(east(x), y) }));
 function stroke(c: CanvasRenderingContext2D, line: Line, w: number, col: string, a = 1) {
   c.save(); c.globalAlpha = a; c.strokeStyle = col; c.lineWidth = w; c.lineCap = c.lineJoin = 'round'; c.beginPath(); line.forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y))); c.stroke(); c.restore();
 }
@@ -359,7 +361,7 @@ export async function paintMap(canvas: HTMLCanvasElement, quest: number, rows: n
   const ripple = await stampOf(wave, k);
   for (let i = 0; i < 700; i++) { if (i % 16 === 0) await breathe(); const x = r.range(30, W - 30), y = r.range(80, H - 20); if (at(x, y) > -0.34 || !clear(x, y, 0) || named(x, y) || !room(x, y, 20, 12)) continue; taken.push([x, y, 18, 10]); put(ripple, x, y, r.range(0.7, 1.1)); }
   if (quest === 0) { put(await stampOf(ship, k), 1575, 350, 1.25); put(await stampOf(serpent, k), 1700, 900, 1.2); }
-  if (quest === 1) put(await stampOf(serpent, k), 1235, 445, 0.7);
+  if (quest === 1) put(await stampOf(serpent, k), 1320, 445, 0.7);
 
   // Things grow up against whatever has been standing for a while.
   const shrub = await stampOf(foot(P('M-13 0Q-19 -6 -13 -11Q-11 -18 -3 -16Q4 -21 9 -14Q17 -13 14 -5Q15 1 9 1Q0 3 -13 0z', quest === 4 ? '#e6edf1' : quest === 3 ? '#9a9a58' : C.leafD) + L('M-7 -8q3 -3 6 -1M3 -9q3 -3 6 0', INK, 1.3, 'opacity=".5"'), 14), k);
