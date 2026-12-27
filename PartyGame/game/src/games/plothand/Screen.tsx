@@ -261,6 +261,12 @@ function Tally({ v }: { v: any }) {
           {Array.from({ length: 7 }, (_, k) => (
             <circle key={k} className="ph-bubble" cx={60 + k * 30} cy={91 + ((k * 7) % 9) - 4} r={5 + ((k * 3) % 5)} style={{ animationDelay: `${(k * 0.37) % 1.4}s`, animationDuration: `${1.6 - heat * 0.8}s` }} />
           ))}
+          {/* the spoon goes round behind the lip, and every word that lands makes a splash */}
+          <g className="ph-spoon" style={{ animationDuration: `${3.4 - heat * 1.7}s` }}><path d="M0 0 L26 -84" stroke="#8a5a2c" strokeWidth="9" strokeLinecap="round" /><path d="M3 -8 L25 -80" stroke="#c98b4d" strokeWidth="3" strokeLinecap="round" /></g>
+          {bump > 1 && <g key={bump} className="ph-splash">
+            <ellipse cx="150" cy="91" rx="46" ry="8" fill="none" stroke="#ffe39a" strokeWidth="4" />
+            {[[-52, -46], [-30, -70], [-8, -84], [16, -76], [36, -62], [56, -40]].map(([x, y], i) => <circle key={x} className="drop" cx="150" cy="88" r={i % 2 ? 6 : 4.5} fill="#f2a93c" style={{ '--x': `${x}px`, '--y': `${y}px` } as React.CSSProperties} />)}
+          </g>}
           <path d="M18 86 C18 180 82 216 150 216 S282 180 282 86 A132 28 0 0 1 18 86 Z" fill="url(#ph-pot-g)" />
           <path d="M36 122 C44 160 66 184 92 196" fill="none" stroke="#fff" strokeWidth="7" strokeLinecap="round" opacity=".14" />
           <ellipse cx="150" cy="86" rx="132" ry="28" fill="none" stroke="#8a939e" strokeWidth="8" />

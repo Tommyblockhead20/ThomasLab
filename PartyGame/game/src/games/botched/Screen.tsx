@@ -6,6 +6,7 @@ import type { PlayerInfo } from '../../../shared/types';
 import { Avatar, Scoreboard, StandingsLine, usePlayers } from '../../ui/common';
 import { PartyStage } from '../../ui/PartyStage';
 import type { GameViewProps } from '../index';
+import { Shed } from './Shed';
 import { RobotPic, RobotSide, lerpFrame, usePlayback } from './Robot';
 import { Robot3D, Stadium, loadStadium3D, type Fan } from './Stadium';
 import { CourseArt, PartArt } from './WorkshopArt';
@@ -68,12 +69,13 @@ export function BotchedScreen({ snap, view }: GameViewProps) {
         <div className="bt-stage bt-pit-stage">
           {top(v.phase === 'build' ? 'Robots under construction' : v.crown ? 'One robot, all three courses' : 'Last-minute tinkering')}
           {v.phase === 'modify' && <Candidates list={v.candidates} />}
-            <div className="bt-ready" aria-label="Builder status" style={{ '--cols': ids.length <= 5 ? ids.length : Math.ceil(ids.length / (ids.length > 10 ? 3 : 2)) } as React.CSSProperties}>
-            {ids.map((id) => (
+            <div className="bt-ready" aria-label="Builder status" data-many={ids.length > (v.phase === 'modify' ? 5 : 8) || undefined} style={{ '--cols': ids.length <= 5 ? ids.length : Math.ceil(ids.length / (ids.length > 10 ? 3 : 2)) } as React.CSSProperties}>
+            {ids.map((id, i) => (
               <div className="bt-pit-player" data-ready={v.ready?.includes(id) ?? false} key={id}>
                 <Avatar p={getOne(id)} size="sm" showName={false} />
                 <b>{getOne(id)?.name ?? 'Builder'}</b>
                 <small>{v.ready?.includes(id) ? 'Ready' : 'Building'}</small>
+                <Shed ready={!!v.ready?.includes(id)} color={getOne(id)?.color ?? '#888'} n={i} />
               </div>
             ))}
           </div>

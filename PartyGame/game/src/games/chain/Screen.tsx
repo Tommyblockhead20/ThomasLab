@@ -4,6 +4,7 @@ import { Avatar, PlayerRow, Scoreboard, StandingsLine, usePlayers } from '../../
 import { DrawingView } from '../../ui/drawing';
 import { LineupStage, Mugshot, PlayerLineup, useFound, useLineup3D } from '../../ui/LineupStage';
 import type { GameViewProps } from '../index';
+import { Folders } from './Folders';
 
 const LOOK = { wall: '#43536b', stripe: '#e8d9a0', floor: '#262f3e' };
 /** A suspect's details as the 3D models want them. */
@@ -14,7 +15,7 @@ const KIND: Record<string, string> = { draw: 'Draw', write: 'Describe' };
 export function ChainScreen({ snap, view }: GameViewProps) {
   const get = usePlayers(snap);
   const inGame = snap.players.filter((p) => p.inGame);
-  const v = view ?? {}, found = useFound(v.phase === 'accuseReveal');
+  const v = view ?? {}, found = useFound(v.phase === 'accuseReveal'), named = useFound(v.phase === 'huntReveal');
   let body;
   switch (v.phase) {
     case 'intro':
@@ -48,6 +49,7 @@ export function ChainScreen({ snap, view }: GameViewProps) {
           <h1 className="screen-title">
             {v.stage === 0 ? 'Draw your clue' : v.kind === 'draw' ? 'Draw what you were handed' : 'Describe the drawing'}
           </h1>
+          <Folders players={inGame} done={v.done ?? []} stage={v.stage} writing={v.kind !== 'draw'} />
           <PlayerRow players={inGame} done={v.done} />
         </div>
       );
@@ -139,9 +141,10 @@ export function ChainScreen({ snap, view }: GameViewProps) {
       body = (
         <div className="cc-stage">
           <div className="cc-head">
-            <span className="cc-chip">{v.phase === 'runoff' ? `Runoff: pick ${v.slots} of the tied players` : v.tied.length ? 'A tie!' : 'The accused'}</span>
+            <span className="cc-chip">{v.phase === 'runoff' ? `Runoff: pick ${v.slots} of the tied players` : !named ? 'The votes are in…' : v.tied.length ? 'A tie!' : 'The accused'}</span>
           </div>
-          <div className="cc-bars">
+          <PlayerLineup look={LOOK} height="42vh" players={v.phase === 'runoff' ? inGame.filter((p) => v.tied.includes(p.id)) : inGame} guilty={v.phase === 'huntReveal' ? [...v.accused, ...v.tied] : []}
+            label={(p) => <b>{v.phase === 'huntReveal' && !named ? '…' : v.counts[p.id] ? `${v.counts[p.id]} vote${v.counts[p.id] === 1 ? '' : 's'}` : '–'}</b>} flat={<div className="cc-bars">
             {ranked.map((p, i) => (
               <div key={p.id} style={{ '--at': `${(ranked.length - 1 - i) * 0.18}s` } as React.CSSProperties} className={`cc-bar ${v.accused.includes(p.id) ? 'accused' : ''} ${v.tied.includes(p.id) ? 'tied' : ''}`}>
                 <Avatar p={p} size="sm" />
@@ -152,7 +155,7 @@ export function ChainScreen({ snap, view }: GameViewProps) {
                 </div>
               </div>
             ))}
-          </div>
+          </div>} />
           {v.phase === 'runoff' && <PlayerRow players={inGame} done={v.done} />}
         </div>
       );

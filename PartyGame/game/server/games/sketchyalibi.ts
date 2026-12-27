@@ -30,6 +30,8 @@ const GALLERY_TIME = 75;
 const VOTE_TIME = 45;
 const RUNOFF_TIME = 30;
 const GUESS_TIME = 25;
+/** The light finds the guess, and it's right or wrong, before anyone says who it was. The TV keeps the same time (GUESS_BEAT). */
+const GUESS_BEAT_MS = 3700;
 /** Events the murderer chooses from at the end (the real one, the "pair" decoy and random others). */
 const GUESS_OPTIONS = 16;
 
@@ -326,17 +328,22 @@ export class SketchyAlibi extends BaseGame {
       if (c.accused) c.how = `${this.ctx.name(c.accused)} was innocent.`;
       this.award(c.murderer, 1500 + (right ? 500 : 0));
     }
-    this.ctx.narrate(
-      c.caught
-        ? `${where} ${this.ctx.name(c.murderer)} was the ${this.villain}, and guessed wrong. Caught red-handed.`
-        : c.voteCaught
-          ? `${where} ${c.how}`
-          : `${where} ${c.how} The real ${this.villain} was ${this.ctx.name(c.murderer)}, and they got away with it${right ? ', and even guessed the place' : ''}.`,
-      true,
-      c.caught ? 'caught' : 'escaped',
-    );
-    this.ctx.sfx(c.caught ? 'win' : 'lose');
-    this.go('caseVerdict', 14, () => this.afterCase(), { fixed: true });
+    // The TV shows where the guess landed first.
+    this.go('caseVerdict', 18, () => this.afterCase(), { fixed: true });
+    const seq = this.phaseSeq;
+    this.ctx.after(GUESS_BEAT_MS, () => {
+      if (this.phaseSeq !== seq || this.phase !== 'caseVerdict') return;
+      this.ctx.narrate(
+        c.caught
+          ? `${where} ${this.ctx.name(c.murderer)} was the ${this.villain}, and guessed wrong. Caught red-handed.`
+          : c.voteCaught
+            ? `${where} ${c.how}`
+            : `${where} ${c.how} The real ${this.villain} was ${this.ctx.name(c.murderer)}, and they got away with it${right ? ', and even guessed the place' : ''}.`,
+        true,
+        c.caught ? 'caught' : 'escaped',
+      );
+      this.ctx.sfx(c.caught ? 'win' : 'lose');
+    });
   }
 
   private afterCase() {
@@ -573,6 +580,9 @@ export class SketchyAlibi extends BaseGame {
           voteCaught: c.voteCaught,
           guess: c.guess ? EVENTS.find((e) => e.key === c.guess)?.name ?? null : null,
           guessedRight: c.guess === c.event.key,
+          options: this.guessList(),
+          guessKey: c.guess ?? null,
+          truth: c.event.key,
           accused: c.accused,
           how: c.how,
           pad1: c.pads1.get(c.murderer),

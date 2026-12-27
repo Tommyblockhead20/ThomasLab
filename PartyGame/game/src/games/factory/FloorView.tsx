@@ -326,7 +326,7 @@ function Panel({ view: v, names, i }: { view: FactoryView; names: Record<string,
     }
   }, [f.score, f.missed, v.match]);
   return (
-    <section className={'tw-floor tw-team-' + i + (v.phase === 'break' ? ' tw-closed' : '')}>
+    <section className={'tw-floor tw-team-' + i + (v.phase === 'break' ? ' tw-closed' : v.phase === 'layout' ? ' tw-arranging' : '')}>
       <div className="tw-crew">
         <b>{crewLabel(i)}</b>
         <div className="tw-people">

@@ -39,6 +39,8 @@ export class Lineup {
   private sky = new T.HemisphereLight('#ffffff', '#5d6478', 1.5);
   private sun = new T.DirectionalLight('#fff3dc', 2);
   private spot = new T.SpotLight('#fff4d0', 0, 30, 0.2, 0.45, 0);
+  /** For everyone after the first, when several are picked out. */
+  private more = Array.from({ length: 5 }, () => new T.SpotLight('#fff4d0', 0, 30, 0.13, 0.5, 0));
   private t = 0;
   private w = 0;
   private h = 0;
@@ -57,7 +59,7 @@ export class Lineup {
     this.spot.castShadow = true;
     this.spot.shadow.mapSize.set(1024, 1024);
     this.spot.shadow.normalBias = 0.03;
-    this.scene.add(this.room, this.sky, this.sun, this.spot, this.spot.target);
+    this.scene.add(this.room, this.sky, this.sun, this.spot, this.spot.target, ...this.more, ...this.more.map((m) => m.target));
   }
   set(people: Standing[]) {
     const here = new Set(people.map((p) => p.id));
@@ -133,6 +135,15 @@ export class Lineup {
       this.spot.target.position.y = 0.95;
       this.spot.position.x = this.spot.target.position.x * 0.8;
     }
+    const others = this.order.map((id, i) => ({ id, i })).filter((x) => x.i !== who && this.actors.get(x.id)!.state === 'guilty');
+    this.more.forEach((m, k) => {
+      const o = others[k], on = o && since > (calm ? 0 : HUNT + 0.35 * (k + 1));
+      m.intensity += ((on ? this.dark * 11 : 0) - m.intensity) * Math.min(1, dt * 14);
+      m.visible = !!o;
+      if (!o) return;
+      m.target.position.set(this.column(o.i), 0.95, 0);
+      m.position.set(m.target.position.x * 0.8, 7, 9);
+    });
     this.order.forEach((id, i) => {
       const a = this.actors.get(id)!, home = this.column(i), gone = a.state === 'out', guilty = a.state === 'guilty';
       if (Number.isNaN(a.x)) a.x = calm ? home : home - this.half * 2 - 1;

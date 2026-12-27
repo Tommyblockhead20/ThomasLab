@@ -61,6 +61,8 @@ export function CrewCard({ v, f, n, who, name, best }: { v: FactoryView; f: Floo
       </div>
       <div className="tb-money">
         <strong><Rise to={shift?.gained ?? f.score} /></strong>
+        {/* one coin for every few it made */}
+        <span className="tb-coins" aria-hidden>{Array.from({ length: Math.min(14, Math.ceil((shift?.gained ?? f.score) / 4)) }, (_, i) => <i key={i} style={{ '--x': `${((i * 53) % 17) - 8}`, animationDelay: `${0.45 + i * 0.1}s` } as React.CSSProperties} />)}</span>
         <small>revenue this shift{v.days && v.round > 1 ? ` · ${f.score} in total` : ''}</small>
       </div>
       <div className="tb-sold">

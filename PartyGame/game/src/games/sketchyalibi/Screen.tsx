@@ -4,7 +4,10 @@ import { Avatar, Star, PlayerRow, Scoreboard, StandingsLine, usePlayers } from '
 import { DrawingView } from '../../ui/drawing';
 import { PlayerLineup, useFound } from '../../ui/LineupStage';
 import type { GameViewProps } from '../index';
+import { BallotBox, Easels, Flashlight, GuessHunt } from './Dark';
 
+/** How long the guess has the screen before the verdict. The server waits as long to announce it (GUESS_BEAT_MS). */
+const GUESS_BEAT = 3700;
 const LOOK = { wall: '#6b2c3e', stripe: '#e3b768', floor: '#331420' };
 
 /** How many side by side, so the last row isn't one on its own. */
@@ -13,7 +16,7 @@ const evenly = (n: number) => (n <= 5 ? n : n <= 6 ? 3 : n <= 8 ? 4 : n <= 10 ? 
 export function SketchyAlibiScreen({ snap, view }: GameViewProps) {
   const get = usePlayers(snap);
   const inGame = snap.players.filter((p) => p.inGame);
-  const v = view ?? {}, found = useFound(v.phase === 'voteReveal');
+  const v = view ?? {}, found = useFound(v.phase === 'voteReveal'), judged = useFound(v.phase === 'caseVerdict', GUESS_BEAT);
   const cast: string[] = v.cast ?? [];
   const caseLabel = v.cases > 1 ? `Mystery ${v.caseNo} of ${v.cases}` : 'The mystery';
   let body;
@@ -39,6 +42,7 @@ export function SketchyAlibiScreen({ snap, view }: GameViewProps) {
           <span className="sa-chip">{caseLabel}</span>
           <h1 className="screen-title">{v.phase === 'briefing' ? 'Check your phone in secret' : 'Draw your alibi'}</h1>
           {v.phase === 'draw1' && <p className="screen-sub">What were you doing when the lights went out?</p>}
+          {v.phase === 'draw1' && <Easels players={inGame} done={v.done ?? []} />}
           <PlayerRow players={inGame} done={v.done} />
         </div>
       );
@@ -48,14 +52,14 @@ export function SketchyAlibiScreen({ snap, view }: GameViewProps) {
         <div className="screen-center">
           <span className="sa-chip">{caseLabel}</span>
           <h1 className="screen-title sa-event">Where were we?</h1>
-          <div className="sa-thumbs" style={{ maxWidth: `${evenly(cast.length) * 250}px` }}>
+          <Flashlight><div className="sa-thumbs" style={{ maxWidth: `${evenly(cast.length) * 250}px` }}>
             {cast.map((id) => (
-              <div key={id} className="sa-thumb">
+              <div key={id} className="sa-thumb" data-lit>
                 <DrawingView id={v.pads1?.[id]} />
                 <Avatar p={get(id)} size="sm" />
               </div>
             ))}
-          </div>
+          </div></Flashlight>
         </div>
       );
       break;
@@ -113,6 +117,7 @@ export function SketchyAlibiScreen({ snap, view }: GameViewProps) {
           <EventBar v={v} />
           <h1 className="screen-title">{v.prompt}</h1>
           <p className="screen-sub">Now everyone knows where we were. Does your story still hold up?</p>
+          <Easels players={inGame} done={v.done ?? []} />
           <PlayerRow players={inGame} done={v.done} />
         </div>
       );
@@ -127,7 +132,7 @@ export function SketchyAlibiScreen({ snap, view }: GameViewProps) {
           </div>
           <div className="sa-gallery" style={{ '--cols': cols, '--rows': Math.ceil(cast.length / cols) } as React.CSSProperties}>
             {cast.map((id) => (
-              <div key={id} className="sa-card">
+              <div key={id} className="sa-card" data-voter={id}>
                 <div className="sa-card-head">
                   <Avatar p={get(id)} size="sm" />
                   {v.done?.includes(id) && <span className="sa-voted">✓</span>}
@@ -139,7 +144,7 @@ export function SketchyAlibiScreen({ snap, view }: GameViewProps) {
               </div>
             ))}
           </div>
-          <p className="hint sa-legend">Left: what you were doing. Right: {v.prompt?.replace(/^Draw /, '').replace(/\.$/, '')}.</p>
+          <div className="sa-foot"><p className="hint sa-legend">Left: what you were doing. Right: {v.prompt?.replace(/^Draw /, '').replace(/\.$/, '')}.</p>{v.phase === 'vote' && <BallotBox done={v.done ?? []} />}</div>
         </div>
       );
       break;
@@ -177,17 +182,16 @@ export function SketchyAlibiScreen({ snap, view }: GameViewProps) {
     case 'guess':
       body = (
         <div className="screen-center">
-          <span className="sa-chip">{caseLabel}</span>
-          <h1 className="screen-title">The {v.villain} is guessing…</h1>
-          <div className="sa-guess-list">
-            {(v.options ?? []).map((o: { key: string; name: string }) => (
-              <span key={o.key} className="sa-chip">{o.name}</span>
-            ))}
-          </div>
+          <GuessHunt places={v.options ?? []} title={<><span className="sa-chip">{caseLabel}</span><h1 className="screen-title">The {v.villain} is guessing…</h1></>} />
         </div>
       );
       break;
     case 'caseVerdict': {
+      // First where the light stops, and whether that's right. Then who it was.
+      if (!judged && v.options) {
+        body = <div className="screen-center"><GuessHunt places={v.options} guess={v.guessKey ?? null} truth={v.truth} title={<><span className="sa-chip">{caseLabel}</span><h1 className="screen-title">The {v.villain} said…</h1></>} /></div>;
+        break;
+      }
       body = (
         <div className="screen-center">
           <h1 className={`screen-title sa-verdict ${v.caught ? 'caught' : 'escaped'}`}>{v.caught ? 'Caught!' : `The ${v.villain} escapes!`}</h1>

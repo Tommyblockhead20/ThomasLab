@@ -1397,6 +1397,12 @@ button.zo-card:disabled { opacity: .4; cursor: not-allowed; }
 @keyframes ph-bubble { 0% { opacity: 0; transform: scale(.2); } 50% { opacity: .9; } 100% { opacity: 0; transform: translateY(-14px) scale(1.2); } }
 @keyframes ph-steam { 0% { opacity: 0; transform: translateY(10px); } 40% { opacity: 1; } 100% { opacity: 0; transform: translateY(-26px); } }
 @keyframes ph-flame { from { opacity: .7; } to { opacity: 1; transform: translateY(-2px); } }
+.ph-spoon { animation: ph-stir 3s linear infinite; }
+@keyframes ph-stir { 0%, 100% { transform: translate(212px, 91px); } 12% { transform: translate(196px, 99px) rotate(-4deg); } 25% { transform: translate(150px, 103px) rotate(-10deg); } 38% { transform: translate(104px, 99px) rotate(-6deg); } 50% { transform: translate(88px, 91px); } 62% { transform: translate(104px, 84px) rotate(4deg); } 75% { transform: translate(150px, 81px) rotate(8deg); } 88% { transform: translate(196px, 84px) rotate(5deg); } }
+.ph-splash ellipse { transform-box: fill-box; transform-origin: center; animation: ph-ring .7s ease-out both; } .ph-splash .drop { animation: ph-fling .75s both; }
+@keyframes ph-ring { from { transform: scale(.2); opacity: 1; } to { transform: scale(2.2); opacity: 0; } }
+@keyframes ph-fling { 0% { transform: none; animation-timing-function: cubic-bezier(.1,.6,.4,1); } 50% { transform: translate(var(--x), var(--y)); opacity: 1; animation-timing-function: cubic-bezier(.6,0,.9,.5); } 100% { transform: translate(calc(var(--x) * 1.7), 14px) scale(.5); opacity: 0; } }
+:root.calm :is(.ph-spoon, .ph-splash *) { animation: none; } :root.calm .ph-spoon { transform: translate(196px, 99px); } :root.calm .ph-splash { display: none; }
 @keyframes ph-pot-shake { 25% { transform: rotate(-2deg); } 75% { transform: rotate(2deg); } }
 @keyframes ph-calc-in { from { opacity: 0; transform: translateY(8px) scale(.6); } to { opacity: 1; transform: none; } }
 /* calm mode (in-game Motion setting) */

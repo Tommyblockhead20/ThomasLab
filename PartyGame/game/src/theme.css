@@ -360,6 +360,14 @@ body { overflow-x: hidden; text-rendering: optimizeLegibility; -webkit-font-smoo
 .game-barelydrawn .award, .game-barelydrawn .phase-intro ol[class$="-rules"] > li, .game-barelydrawn .phase-intro ul[class$="-rules"] > li { background: #fffdf6; color: #1d3557; border: 2px solid #1d3557; box-shadow: 2px 3px 0 rgba(29,53,87,.25); }
 .game-barelydrawn .phase-intro :is(ul, ol)[class$="-rules"] > li::before { color: #fff; }
 .game-barelydrawn .scoreboard li.lead { background: #fff1b8; }
+/* Drawn by hand, so nothing holds quite still: the lines wobble between frames, and whoever leads has a crown sketched on. */
+.host.game-barelydrawn .scoreboard .avatar { position: relative; animation: bd-boil .9s steps(1) infinite; } .host.game-barelydrawn .scoreboard li:nth-child(2n) .avatar { animation-delay: -.3s; } .host.game-barelydrawn .scoreboard li:nth-child(3n) .avatar { animation-delay: -.6s; }
+@keyframes bd-boil { 0% { transform: rotate(-3deg) translate(.5px, 0); } 33% { transform: rotate(2deg) translate(-.5px, 1px); } 66% { transform: rotate(-.5deg) translate(0, -1px); } }
+.host.game-barelydrawn .scoreboard li.lead .avatar::after { content: ''; position: absolute; z-index: 2; left: 50%; bottom: 74%; width: 118%; aspect-ratio: 1.7; translate: -50% 0; rotate: -7deg; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 68 40' fill='%23ffd34d' stroke='%231d3557' stroke-width='4' stroke-linejoin='round' stroke-linecap='round'%3E%3Cpath d='M8 35 L4 11 L20 22 L33 4 L47 21 L64 9 L59 35 Q34 30 8 35z'/%3E%3C/svg%3E") center / contain no-repeat; animation: bd-crowned .5s 1.6s cubic-bezier(.2,1.7,.4,1) backwards; }
+@keyframes bd-crowned { from { transform: translateY(-46px) rotate(30deg) scale(1.5); opacity: 0; } }
+.host.game-barelydrawn .scoreboard li.lead { background: repeating-linear-gradient(-58deg, #ffe28a 0 7px, #fff1b8 7px 15px) 0 0 / 200% 100%; animation: slidein .4s both, bd-hatch 1.2s steps(3) infinite; }
+@keyframes bd-hatch { to { background-position: 17.7px 0; } }
+:root.calm .game-barelydrawn .scoreboard :is(li, .avatar, .avatar::after) { animation: none !important; }
 .game-barelydrawn .btn { box-shadow: 3px 4px 0 #1d3557; border: 2px solid #1d3557; border-radius: 255px 15px 225px 15px / 15px 225px 15px 255px; }
 .game-barelydrawn .stage-top { background: none; }
 .game-barelydrawn .scene.scene-in > * { animation-name: page-turn; }

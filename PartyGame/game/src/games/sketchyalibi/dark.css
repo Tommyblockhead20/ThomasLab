@@ -1,0 +1,50 @@
+/* Easels: scribbling while someone draws, curtains closed once they are done. */
+.sa-easels { display: flex; flex-wrap: wrap; justify-content: center; gap: .6rem 1.4rem; margin-top: 1.2rem; max-width: 62rem; }
+.sa-easel { width: clamp(4.6rem, calc(40rem / var(--n)), 8rem); }
+.sa-easel svg { display: block; width: 100%; overflow: visible; filter: drop-shadow(0 6px 8px rgba(0,0,0,.45)); }
+.sa-easel .ink { stroke-dasharray: 100; animation: sa-ink 4.2s calc(var(--i) * -.83s) ease-in-out infinite; }
+.sa-easel .pen { animation: sa-pen .9s calc(var(--i) * -.23s) ease-in-out infinite; }
+.sa-easel .drape path { transition: transform .7s cubic-bezier(.6,0,.2,1); }
+.sa-easel .drape .l { transform-origin: 14px 0; transform: scaleX(.12); } .sa-easel .drape .r { transform-origin: 106px 0; transform: scaleX(.12); }
+.sa-easel .tick { stroke-dasharray: 60; stroke-dashoffset: 60; transition: stroke-dashoffset .4s .6s; }
+.sa-easel.done .drape path { transform: none; } .sa-easel.done .tick { stroke-dashoffset: 0; } .sa-easel.done :is(.ink, .pen) { animation-play-state: paused; }
+@keyframes sa-ink { 0% { stroke-dashoffset: 100; } 70%, 90% { stroke-dashoffset: 0; opacity: 1; } 100% { stroke-dashoffset: 0; opacity: 0; } }
+@keyframes sa-pen { 0%, 100% { transform: translate(-24px, -4px); } 30% { transform: translate(-6px, -16px); } 65% { transform: translate(6px, 2px); } }
+
+/* The lights are out. */
+.sa-shade { position: fixed; inset: 0 0 56px; z-index: 30; pointer-events: none; background: radial-gradient(circle var(--r, 180px) at var(--x, 50vw) var(--y, 95vh), rgba(255,226,150,.10) 0 55%, rgba(8,2,8,.55) 82%, rgba(8,2,8,.955) 118%); -webkit-mask: linear-gradient(transparent 30px, #000 120px); mask: linear-gradient(transparent 30px, #000 120px); animation: sa-out .35s both; }
+.sa-shade.flicker { animation: sa-on .9s linear both; }
+@keyframes sa-out { 0%, 30%, 60% { opacity: 0; } 15%, 45%, 100% { opacity: 1; } }
+@keyframes sa-on { 0% { opacity: 1; } 18% { opacity: .2; } 26% { opacity: .9; } 48% { opacity: .1; } 58% { opacity: .6; } 100% { opacity: 0; } }
+
+/* The guess. */
+.sa-hunt { display: flex; flex-direction: column; align-items: center; gap: 1.4rem; width: 100%; }
+.sa-places { position: relative; display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); gap: 1rem 1.2rem; width: min(64rem, 92%); padding: 1.4rem; isolation: isolate; }
+.sa-place { position: relative; z-index: 1; display: grid; place-items: center; min-height: 5.2rem; padding: .6rem 1rem; text-align: center; font: 700 1.45rem/1.15 var(--display); color: #f7dfb0; background: #2a0f18; border: 3px solid #6d4a1c; border-radius: 4px; box-shadow: inset 0 0 0 3px rgba(0,0,0,.35), 0 8px 18px rgba(0,0,0,.4); opacity: .42; transition: opacity .35s, transform .35s, background .4s, border-color .4s, color .4s; }
+.sa-place.lit { opacity: 1; border-color: #f6c667; transform: scale(1.05); }
+.sa-places.out.step1 .sa-place:not(.lit) { opacity: .22; }
+.sa-places.step1 .sa-place.lit { animation: sa-landed .5s cubic-bezier(.2,1.6,.4,1); }
+.sa-place.wrong { opacity: 1; background: #7d1626; border-color: #ff8d8d; color: #ffe3e0; animation: sa-no .5s; }
+.sa-place.true { opacity: 1; background: #14693f; border-color: #8dffbf; color: #eafff2; transform: scale(1.07); }
+.sa-place::after { position: absolute; right: -.7rem; top: -.9rem; width: 2.2rem; height: 2.2rem; border-radius: 50%; display: grid; place-items: center; font: 900 1.4rem/1 system-ui, sans-serif; color: #fff; }
+.sa-place.wrong::after { content: '✕'; background: #e0344a; animation: sa-landed .4s both; } .sa-place.true::after { content: '✓'; background: #1fa866; animation: sa-landed .4s both; }
+.sa-beams { position: absolute; z-index: 2; inset: -2rem; overflow: hidden; pointer-events: none; mix-blend-mode: screen; }
+.sa-beam { position: absolute; aspect-ratio: 1.55; translate: -50% -50%; border-radius: 50%; pointer-events: none; background: radial-gradient(closest-side, rgba(255,232,165,.5), rgba(255,214,120,.2) 60%, transparent); transition: left .55s cubic-bezier(.5,.1,.3,1), top .55s cubic-bezier(.5,.1,.3,1), width .4s, opacity .4s; }
+.sa-places.out .sa-beam { transition-duration: .22s, .22s, .22s, .3s; }
+@keyframes sa-landed { from { transform: scale(1.35); } }
+@keyframes sa-no { 20% { transform: translateX(-9px); } 45% { transform: translateX(8px); } 70% { transform: translateX(-5px); } }
+
+/* Pictures hung on the wall sway a little while everybody talks. */
+.game-sketchyalibi .sa-card .drawing { transform-origin: 50% -14px; animation: sa-sway 6s ease-in-out infinite; }
+.game-sketchyalibi .sa-card:nth-child(3n + 2) .drawing { animation-duration: 7.3s; animation-delay: -2s; } .game-sketchyalibi .sa-card:nth-child(3n) .drawing { animation-duration: 5.4s; animation-delay: -3.7s; } .game-sketchyalibi .sa-pair .drawing + .drawing { animation-direction: reverse; }
+@keyframes sa-sway { 0%, 100% { transform: rotate(-.75deg); } 50% { transform: rotate(.75deg); } }
+
+/* The ballot box. */
+.sa-ballots { position: relative; width: 8.2rem; flex: none; margin-left: auto; z-index: 4; }
+.sa-ballots svg { display: block; width: 100%; filter: drop-shadow(0 8px 10px rgba(0,0,0,.5)); transform-origin: 50% 100%; }
+.sa-ballots svg.thud { animation: sa-thud .35s ease-out; }
+.sa-ballot { position: absolute; left: 50%; top: 0; width: 3.2rem; height: 2.1rem; margin-left: -1.6rem; z-index: 5; border-radius: 3px; background: linear-gradient(135deg, transparent 50%, #e9d3a6 50%) 0 0 / 50% 60% no-repeat, linear-gradient(-135deg, transparent 50%, #e9d3a6 50%) 100% 0 / 50% 60% no-repeat, #fff4d8; box-shadow: 0 4px 10px rgba(0,0,0,.4); animation: sa-post 1s cubic-bezier(.5,0,.6,1) both; }
+@keyframes sa-post { 0% { transform: translate(var(--x), var(--y)) scale(.4); opacity: 0; } 15% { opacity: 1; transform: translate(var(--x), var(--y)) scale(1.1) rotate(-8deg); } 72% { transform: translate(0, -3.4rem) rotate(4deg); opacity: 1; } 88% { transform: translate(0, .3rem) scale(.95, .8); opacity: 1; } 100% { transform: translate(0, .8rem) scale(.9, .1); opacity: 0; } }
+@keyframes sa-thud { 40% { transform: scale(1.07, .9); } 70% { transform: scale(.97, 1.05); } }
+.sa-foot { display: flex; align-items: center; gap: 1.4rem; width: 100%; } .sa-foot .hint { margin: 0; }
+:root.calm :is(.sa-easel *, .sa-place, .sa-beam, .sa-card .drawing, .sa-ballots *) { animation: none !important; transition: none !important; }

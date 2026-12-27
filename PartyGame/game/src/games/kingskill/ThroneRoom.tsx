@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Snapshot } from '../../../shared/types';
 import type { Mood } from '../../ui/character-models';
+import { playSfx } from '../../audio';
 import { useClassic } from '../../ui/graphics';
 import { goSimple, runLoop } from '../../ui/health';
 import type { Court, ThroneRoom as Room } from './three/throne';
@@ -38,7 +39,10 @@ function courtOf(snap: Snapshot, v: any): Court {
       : id === v.solo ? 'sad' : fell ? (right ? 'cheer' : 'clap') : right ? 'clap' : 'sad';
   }
   const streak = fell ? 0 : (v.streak ?? 0) + (won && !rich && o?.kind === 'survived' ? 1 : 0);
-  return { king, players, mood, streak: v.phase === 'intro' ? 0 : streak, coronation: v.phase === 'handoff', risky: !!v.question?.don && !fell, payday: rich };
+  // How near anybody else came: right as well, and not far behind.
+  const mine = v.results?.find((r: any) => r.id === v.solo), near = v.results?.some((r: any) => r.id !== v.solo && (r.correct ?? r.points > 0) && r.ms != null && mine?.ms != null && Math.abs(r.ms + (r.penaltyMs ?? 0) - mine.ms) < 1500);
+  const held = over && o?.kind === 'survived' ? (near ? 2 : 1) : 0;
+  return { held, king, players, mood, streak: v.phase === 'intro' ? 0 : streak, coronation: v.phase === 'handoff', risky: !!v.question?.don && !fell, payday: rich };
 }
 
 export function ThroneRoom({ snap, v, short }: { snap: Snapshot; v: any; /** There is a map or the like to fit in as well. */ short?: boolean }) {
@@ -66,7 +70,8 @@ export function ThroneRoom({ snap, v, short }: { snap: Snapshot; v: any; /** The
     const stop = runLoop('throne room', tick, () => setFailed(true));
     return () => { stop(); room.current?.dispose(); room.current = null; };
   }, []);
-  const key = JSON.stringify([court.king, court.mood, court.streak, court.risky, court.payday, court.players.map((p) => [p.id, p.avatar, p.color, p.look])]);
+  useEffect(() => { if (court.held) playSfx(court.held === 2 ? 'drum' : 'coin'); }, [court.held]);
+  const key = JSON.stringify([court.held, court.king, court.mood, court.streak, court.risky, court.payday, court.players.map((p) => [p.id, p.avatar, p.color, p.look])]);
   useEffect(() => room.current?.set(live.current), [key]);
   if (failed) return null;
   return (

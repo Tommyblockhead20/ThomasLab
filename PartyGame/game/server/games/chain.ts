@@ -497,8 +497,17 @@ export class ChainOfCustody extends BaseGame {
     this.scoreBallots(this.huntVotes, 250, 300);
     this.runoff = this.hunt.tied.length ? { tied: this.hunt.tied, slots: this.hunt.slots } : null;
     this.accused = this.hunt.accused;
-    this.ctx.narrate(this.runoff ? `It's a tie. ${this.runoff.tied.length} players are tied for ${this.runoff.slots} ${this.runoff.slots === 1 ? 'spot' : 'spots'}. Runoff!` : 'The votes are in.', true, this.runoff ? 'tie' : undefined);
-    this.go('huntReveal', 8, () => (this.runoff ? this.startRunoff() : this.judgeHunt()), { fixed: true });
+    this.ctx.narrate('The votes are in.', true);
+    this.ctx.sfx('drum');
+    this.go('huntReveal', 9, () => (this.runoff ? this.startRunoff() : this.judgeHunt()), { fixed: true });
+    // Not before the spotlight has found them.
+    const seq = this.phaseSeq;
+    this.ctx.after(FOUND_MS, () => {
+      if (this.phaseSeq !== seq || this.phase !== 'huntReveal') return;
+      const tie = this.runoff, names = this.accused.map((id) => this.ctx.name(id));
+      if (tie) this.ctx.narrate(`It's a tie. ${tie.tied.length} players are tied for ${tie.slots} ${tie.slots === 1 ? 'spot' : 'spots'}. Runoff!`, false, 'tie');
+      else if (names.length) this.ctx.narrate(`You’re accusing ${names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names.at(-1)}` : names[0]}.`);
+    });
   }
 
   private startRunoff() {

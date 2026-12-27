@@ -20,11 +20,13 @@ export interface Court {
   risky: boolean;
   /** Coins rain down. */
   payday: boolean;
+  /** They answered and are still up there: 1, or 2 when somebody else nearly had them. */
+  held: 0 | 1 | 2;
 }
 interface Actor { p: PlayerInfo; key: string; rig: Rig; root: T.Group; crown: T.Group; tool: T.Group; x: number; y: number; z: number; tx: number; tz: number; yaw: number; crowned: number; seed: number; mood: Mood; since: number }
 
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
-const STEP = 0.17, SEAT = 0.42, GOLD = '#ffc93c', COINS = 130, RAIN = 150;
+const STEP = 0.17, SEAT = 0.42, GOLD = '#ffc93c', COINS = 130, RAIN = 150, PUFFS = 18, TOSS = 46;
 
 let gl: T.WebGLRenderer | null = null;
 function renderer() {
@@ -89,7 +91,7 @@ export class ThroneRoom {
   private beam = new T.SpotLight('#ffe9b0', 9, 30, 0.24, 0.7, 0);
   private rain: T.InstancedMesh;
   private drops: { x: number; y: number; z: number; v: number; s: number }[] = [];
-  private court: Court = { players: [], mood: {}, streak: 0, coronation: false, risky: false, payday: false };
+  private court: Court = { players: [], mood: {}, streak: 0, coronation: false, risky: false, payday: false, held: 0 };
   private top = 0.2;
   /** The dais height the camera was last set for. */
   private framed = 0;
@@ -99,10 +101,18 @@ export class ThroneRoom {
   private w = 0;
   private h = 0;
   private half = 9;
+  /** When the ruler last survived a question, and what flies about then: dust from under the dais, and coins off the heap. */
+  private heldAt = -99;
+  private eye = 4;
+  private dust = new T.InstancedMesh(new T.IcosahedronGeometry(0.3, 1), new T.MeshStandardMaterial({ color: '#cbb8dc', transparent: true, opacity: 0.5, roughness: 1, depthWrite: false }), PUFFS);
+  private puffs = Array.from({ length: PUFFS }, () => ({ x: 0, z: 0 }));
+  private flung = new T.InstancedMesh(new T.CylinderGeometry(0.1, 0.1, 0.03, 12), mat(GOLD, { metal: true, glow: 0.3 }), TOSS);
+  private toss = Array.from({ length: TOSS }, () => ({ vx: 0, vy: 0, vz: 0 }));
   private started = false;
 
   constructor(private host: HTMLElement) {
     host.prepend(renderer().domElement);
+    for (const m of [this.dust, this.flung]) { m.frustumCulled = false; m.visible = false; this.scene.add(m); }
     this.scene.background = new T.Color('#241a38');
     this.sun.position.set(-5, 10, 9);
     this.sun.castShadow = true;
@@ -226,6 +236,7 @@ export class ThroneRoom {
   set(c: Court) {
     if (c.payday && !this.court.payday) this.payday = this.t;
     if (!c.payday) this.payday = -1;
+    if (c.held && !this.court.held) { this.heldAt = this.t; this.puffs.forEach((p, i) => { const a = (i / PUFFS) * PI * 2; p.x = Math.cos(a) * 2.1; p.z = Math.sin(a) * 1.35 - 0.7; }); this.toss.forEach((q) => { q.vx = (Math.random() - 0.5) * 3.4; q.vy = 3.6 + Math.random() * 2.8; q.vz = Math.random() * 1.6; }); }
     this.court = c;
     const here = new Set(c.players.map((p) => p.id));
     for (const [id, a] of this.actors) if (!here.has(id)) { this.scene.remove(a.root); this.actors.delete(id); }
@@ -298,10 +309,30 @@ export class ThroneRoom {
       // A thin strip moves in on the people and lets the ceiling go, but never the crown.
       const tall = Math.max(clamp(3.6 + (h / window.innerHeight - 0.2) * 9, 3.6, 5), 3.4 + this.top), d = tall / 2 / Math.tan((this.cam.fov * PI) / 360);
       this.half = (tall / 2) * this.cam.aspect;
-      this.cam.position.set(0, tall * 0.4 + 2.2, d);
+      this.eye = tall * 0.4 + 2.2;
+      this.cam.position.set(0, this.eye, d);
       this.cam.lookAt(0, tall * 0.4 - 0.16, 0);
       this.cam.updateProjectionMatrix();
       this.place();
+    }
+    // The floor shakes as the next step comes up.
+    const held = t - this.heldAt, jolt = calm || held > 1.1 ? 0 : (1 - held / 1.1) ** 2;
+    this.cam.position.x = jolt * Math.sin(t * 61) * 0.09;
+    this.cam.position.y = this.eye + jolt * Math.sin(t * 73) * 0.07;
+    this.dust.visible = !calm && held < 1.5;
+    if (this.dust.visible) {
+      const u = held / 1.5;
+      (this.dust.material as T.MeshStandardMaterial).opacity = 0.55 * (1 - u);
+      this.puffs.forEach((p, i) => this.dust.setMatrixAt(i, M.compose(V.set(p.x * (1 + u * 0.7), 0.12 + u * 0.55, p.z * (1 + u * 0.5) + 0.2), Q.identity(), P.setScalar(0.35 + u * (1.3 + (i % 3) * 0.3)))));
+      this.dust.instanceMatrix.needsUpdate = true;
+    }
+    this.flung.visible = !calm && held < 1.9;
+    if (this.flung.visible) {
+      this.toss.forEach((q, i) => {
+        const y = 0.7 + q.vy * held - 4.9 * held * held;
+        this.flung.setMatrixAt(i, M.compose(V.set((i % 2 && c.risky ? -1 : 1) * this.heaps[0].g.position.x + q.vx * held, Math.max(0.03, y), 0.2 + q.vz * held), Q.setFromEuler(E.set(y > 0.03 ? t * 9 + i : 0, i, 0)), ONE));
+      });
+      this.flung.instanceMatrix.needsUpdate = true;
     }
     this.cam.updateMatrixWorld();
     this.slabs.forEach((s, i) => { s.position.y = Math.min(STEP * i, this.top - STEP) - (i > steps && this.top <= STEP * i + 0.001 ? 0.02 : 0); s.visible = this.top > STEP * i + 0.02; });
@@ -336,6 +367,7 @@ export class ThroneRoom {
       const late = t < a.since;
       let mood: Mood = go ? 'walk' : late ? 'idle' : a.mood === 'clap' && t > a.since + 2.4 ? 'idle' : a.mood;
       if (king && !go && a.crowned < 1) mood = 'idle';
+      if (king && c.held === 2 && held < 1.4) mood = 'shock';
       a.rig.pose(calm ? 0.6 : t + a.seed, calm && mood !== 'sad' ? 'idle' : mood);
       a.root.position.set(a.x, a.y, a.z);
       a.root.rotation.y = a.yaw;
@@ -344,6 +376,11 @@ export class ThroneRoom {
       const drop = 1 - a.crowned;
       a.crown.position.y = 0.42 + drop * drop * 3;
       a.crown.rotation.y = drop * 5;
+      // A close one: it nearly comes off.
+      const wobble = king && c.held === 2 && !calm && held < 3 ? Math.exp(-held * 1.3) : 0;
+      a.crown.rotation.z = Math.sin(held * 12) * 0.62 * wobble;
+      a.crown.position.x = Math.sin(held * 12) * 0.16 * wobble;
+      a.crown.position.y += wobble * 0.12 * Math.abs(Math.sin(held * 12));
       a.tool.visible = !king && a.crowned === 0;
       const shake = mood === 'cheer' && !calm ? 1 : 0;
       a.tool.position.y = shake * (0.22 + Math.sin(t * 11 + a.seed) * 0.16);
@@ -372,4 +409,4 @@ export class ThroneRoom {
     renderer().domElement.remove();
   }
 }
-const V = new T.Vector3(), M = new T.Matrix4(), Q = new T.Quaternion(), E = new T.Euler(), ONE = new T.Vector3(1, 1, 1), RED = new T.Color('#ff5a4a');
+const V = new T.Vector3(), M = new T.Matrix4(), Q = new T.Quaternion(), E = new T.Euler(), ONE = new T.Vector3(1, 1, 1), RED = new T.Color('#ff5a4a'), P = new T.Vector3();

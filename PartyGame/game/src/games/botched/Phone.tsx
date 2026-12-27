@@ -7,6 +7,18 @@ import type { GameViewProps } from '../index';
 import { RobotPic } from './Robot';
 import { CourseArt, PartArt } from './WorkshopArt';
 
+/** The events coming up for a vote, before it opens: pictures behind glass with a lock on, and a tap only rattles it. */
+function Soon({ list }: { list: EventDef[] }) {
+  const [tap, setTap] = useState(0);
+  if (!list.length) return null;
+  return (
+    <div className={`bt-soon ${tap ? 'rattle' : ''}`} key={tap} onClick={() => { setTap((n) => n + 1); navigator.vibrate?.(30); }}>
+      <i role="img" aria-label="Voting hasn't opened yet">🔒</i>
+      {list.map((c) => <div key={c.id}><CourseArt event={c.id} size={84} /><b>{c.name}</b></div>)}
+    </div>
+  );
+}
+
 export function BotchedPhone({ snap, view }: GameViewProps) {
   const v = view ?? {};
   const color = snap.you?.color ?? '#888';
@@ -51,6 +63,7 @@ export function BotchedPhone({ snap, view }: GameViewProps) {
       return (
         <div className="phone-task bt-phone-pane">
           <p className="phone-label">Make your case: which event suits your robot?</p>
+          <Soon list={v.candidates ?? []} />
           {robot.box && <p className="bt-box-open" role="status"><PartArt part={robot[robot.box]!} size={44} /><span>Your mystery box is <b>{PART_BY_ID[robot[robot.box]!].name}</b><small>{PART_BY_ID[robot[robot.box]!].note}</small></span></p>}
           <div className="bt-workbench" style={{ borderTopColor: color }}><RobotPic robot={robot} color={color} size={240} /></div>
           <Bars robot={robot} candidates={v.candidates} />

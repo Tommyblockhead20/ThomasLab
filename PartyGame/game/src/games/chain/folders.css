@@ -1,0 +1,18 @@
+.cc-folders { position: relative; width: min(74rem, 94%); height: clamp(5.4rem, calc(58rem / var(--n)), 8.6rem); margin: 1.6rem auto .4rem; }
+.cc-folder { position: absolute; top: 0; left: calc((var(--seat) + .5) * 100% / var(--n)); width: min(8.6rem, calc(92% / var(--n))); translate: -50% 0; transition: left 1.1s calc(var(--seat) * 45ms) cubic-bezier(.55,.05,.25,1); }
+.cc-folder.wrap { animation: cc-wrap 1.1s both; transition: none; }
+.cc-folder svg { display: block; width: 100%; overflow: visible; filter: drop-shadow(0 7px 9px rgba(0,0,0,.55)); }
+.cc-folder .tab { fill: var(--pc); transition: fill .4s .6s; }
+.cc-folder .page { animation: cc-page 3.4s calc(var(--i) * -.7s) ease-in-out infinite; transform-origin: 60px 96px; }
+.cc-folder .ink, .cc-folder .words { stroke-dasharray: 100; animation: cc-ink 4.4s calc(var(--i) * -.9s) ease-in-out infinite; }
+.cc-folder .words { animation-name: cc-words; }
+.cc-folder .cover { transform-origin: 60px 101px; transform: scaleY(.13); transition: transform .55s cubic-bezier(.5,0,.2,1.2); }
+.cc-folder .seal { opacity: 0; transform-origin: 60px 65px; transform: scale(2.4) rotate(-14deg); }
+.cc-folder.shut .cover { transform: none; } .cc-folder.shut :is(.page, .ink, .words) { animation-play-state: paused; }
+.cc-folder.shut .seal { opacity: .95; transform: rotate(-14deg); transition: transform .28s .5s cubic-bezier(.3,0,.3,1.4), opacity .05s .5s; }
+@keyframes cc-page { 0%, 100% { transform: rotate(-.8deg); } 50% { transform: rotate(1deg) translateY(-1.5px); } }
+@keyframes cc-ink { 0% { stroke-dashoffset: 100; } 70%, 90% { stroke-dashoffset: 0; opacity: 1; } 100% { stroke-dashoffset: 0; opacity: 0; } }
+@keyframes cc-words { 0% { stroke-dashoffset: 100; } 25%, 88% { stroke-dashoffset: 0; opacity: 1; } 100% { stroke-dashoffset: 0; opacity: 0; } }
+/* From the last seat back round to the first. */
+@keyframes cc-wrap { from { left: 108%; opacity: 0; } 45% { left: 104%; opacity: 0; } 46% { left: -6%; opacity: 0; } 60% { opacity: 1; } }
+:root.calm .cc-folders * { animation: none !important; transition: none !important; }

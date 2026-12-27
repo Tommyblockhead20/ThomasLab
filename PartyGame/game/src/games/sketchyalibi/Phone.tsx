@@ -2,12 +2,13 @@
 import { useState } from 'react';
 import { ChoiceList, ErrorText, LookAtTV, Waiting, usePlayers, useSend } from '../../ui/common';
 import { DrawingPad } from '../../ui/drawing';
+import { useFound } from '../../ui/LineupStage';
 import type { GameViewProps } from '../index';
 
 export function SketchyAlibiPhone({ snap, view }: GameViewProps) {
   const v = view ?? {};
   const get = usePlayers(snap);
-  const { send, busy, error } = useSend();
+  const { send, busy, error } = useSend(), judged = useFound(v.phase === 'caseVerdict', 3700);
 
   switch (v.phase) {
     case 'briefing':
@@ -71,6 +72,7 @@ export function SketchyAlibiPhone({ snap, view }: GameViewProps) {
         </div>
       );
     case 'caseVerdict':
+      if (!judged) return <LookAtTV />;
       return <LookAtTV text={v.murderer ? (v.caught ? 'You were caught!' : 'You got away with it!') : v.caught ? 'Caught them!' : 'They got away…'} />;
     default:
       return <LookAtTV sub={v.murderer !== undefined ? <Secret v={v} /> : undefined} />;

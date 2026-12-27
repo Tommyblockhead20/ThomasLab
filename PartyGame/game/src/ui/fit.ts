@@ -79,8 +79,9 @@ function atRest<T>(el: HTMLElement, measure: () => T): T {
 function clip(el: HTMLElement) {
   let sum = Math.max(0, el.scrollWidth - el.clientWidth);
   for (const x of el.querySelectorAll<HTMLElement>('*')) {
+    // `data-loose`: badges and lights may stick out of it on purpose.
     // Inline text has no box, and a character's or a robot's picture may hang out of its frame.
-    if (!x.clientWidth || !x.clientHeight || !x.textContent) continue;
+    if (!x.clientWidth || !x.clientHeight || !x.textContent || x.closest('[data-loose]')) continue;
     const wide = x.scrollWidth - x.clientWidth, tall = x.scrollHeight - x.clientHeight;
     if (wide > 1) sum += wide;
     if (tall > 4) sum += tall;
