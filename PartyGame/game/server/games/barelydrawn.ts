@@ -24,9 +24,9 @@ import { matchesAnswer, normalizeAnswer, cleanText } from '../../shared/text';
 import { ACHIEVEMENT_TARGETS, type EarnedAchievement } from '../../shared/achievements';
 import { BaseGame, GameError, type GameContext, type GameModule } from '../framework/game';
 import { seen } from '../seen';
-import { PROMPTS, type Prompt } from './barelydrawn-prompts';
+import type { Prompt } from './barelydrawn-prompts';
 import { LOOKALIKES } from './barelydrawn-lookalikes';
-import { SETS, type PromptSet } from './barelydrawn-sets';
+import { ALL_PROMPTS as PROMPTS, SETS, SIBLINGS, type PromptSet } from './barelydrawn-sets';
 /** Ink tanks are 50% bigger than the setting's number (Normal 100 holds 150), so sparse is a choice, not a cap. */
 export const INK_SCALE = 1.5;
 /** Matched sets cover at most this many artists per round (one set per tier each). */
@@ -443,7 +443,7 @@ export class BarelyDrawn extends BaseGame {
     const lookCap = Math.max(nDecoys, 6);
     for (const e of lookOn ? this.ctx.rng.shuffle([...drawn]) : []) {
       if (decoys.length >= lookCap) break;
-      const fresh = (LOOKALIKES[e.prompt.key] ?? []).filter((t) => !taken.has(t) && !said.has(normalizeAnswer(t)));
+      const fresh = (LOOKALIKES[e.prompt.key] ?? SIBLINGS.get(e.prompt.key) ?? []).filter((t) => !taken.has(t) && !said.has(normalizeAnswer(t)));
       if (!fresh.length) continue;
       const t = this.ctx.rng.pick(fresh);
       const p = PROMPTS.find((q) => q.key === t) ?? { key: t, text: t, aliases: [], value: e.prompt.value };
