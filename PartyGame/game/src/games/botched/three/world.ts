@@ -792,9 +792,13 @@ export const IDLE: Doing = { dt: 0, t: 0, speed: 0, accel: 0, st: ST.ok, air: fa
 let studio: { scene: T.Scene; cam: T.PerspectiveCamera } | null = null;
 export class Turntable {
   private rig: Rig;
-  /** A balloon floats well above the roof, so the camera steps back for it. */
-  private tall: boolean;
-  constructor(r: Robot, color: string) { this.rig = buildRobot3D(r, color); this.tall = Object.values(r).includes('balloon'); }
+  /** How far the robot reaches above a plain one (a mast, a balloon, wings): the camera steps back for it. */
+  private tall: number;
+  constructor(r: Robot, color: string) {
+    this.rig = buildRobot3D(r, color);
+    this.rig.animate({ ...IDLE, dt: 0.02, t: 0 });
+    this.tall = Math.max(0, new T.Box3().setFromObject(this.rig.root).max.y - 1.75);
+  }
   draw(ctx: CanvasRenderingContext2D, w: number, h: number, t: number, dt: number) {
     const g = renderer();
     if (!studio) {
@@ -806,8 +810,8 @@ export class Turntable {
       scene.environmentIntensity = 0.55;
       studio = { scene, cam };
     }
-    studio.cam.position.set(0, this.tall ? 3 : 2.5, this.tall ? 8.6 : 6.6);
-    studio.cam.lookAt(0, this.tall ? 1.12 : 0.68, 0);
+    studio.cam.position.set(0, 2.5 + this.tall * 0.5, 6.6 + this.tall * 2.2);
+    studio.cam.lookAt(0, 0.68 + this.tall * 0.5, 0);
     this.rig.root.rotation.y = -0.5 + Math.sin(t * 0.8) * 0.6;
     this.rig.animate({ ...IDLE, dt, t });
     studio.scene.add(this.rig.root);

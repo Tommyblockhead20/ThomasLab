@@ -1,6 +1,7 @@
 // Who Knew? presentation screen.
 import { useEffect } from 'react';
 import { GAME_BY_ID } from '../../../shared/games';
+import { countOne } from '../../../shared/text';
 import { Avatar, PlayerRow, Scoreboard, ScoresTitle, usePlayers } from '../../ui/common';
 import { callout } from '../../ui/fx';
 import type { GameViewProps } from '../index';
@@ -269,7 +270,7 @@ function Reveal({ v, get, studio }: { v: any; get: Get; /** The points are on th
     main = (
       <div className="wk-number">
         <div className="wk-answer">
-          {Number(correct).toLocaleString('en-US')} <small>{q.unit}</small>
+          {Number(correct).toLocaleString('en-US')} <small>{countOne(`${correct} ${q.unit ?? ''}`).replace(/^\S+ ?/, '')}</small>
         </div>
         <div className="bubble-row">
           {guesses.map((g) => (

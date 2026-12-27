@@ -4,7 +4,7 @@
 // null when the answers don't make a fair one (ties, everyone agreeing, too few answers…). The caller
 // runs every generator many times and keeps the best mix.
 import { BANK_BY_ID, NA, SKIP, bankKey, fillCity, type BankQ } from '../../shared/whoknew-bank';
-import { cleanText } from '../../shared/text';
+import { cleanText, countOne } from '../../shared/text';
 import { GameError } from '../framework/game';
 import type { Category, Gen, Opt, Person, Question } from './whoknew';
 
@@ -46,14 +46,14 @@ export function show(q: BankQ, v: number | string): string {
   const n = Number(v);
   if (q.unit === 'dollars') return `$${fmtNum(n)}`;
   if (q.unit === '%') return `${fmtNum(n)}%`;
-  return `${fmtNum(n)}${n === q.cap ? '+' : ''} ${q.unit ?? ''}`.trim();
+  return countOne(`${fmtNum(n)}${n === q.cap ? '+' : ''} ${q.unit ?? ''}`.trim());
 }
 /** A sentence stating someone's answer. */
 export function statement(q: BankQ, name: string, v: number | string, city: string | null): string {
   if (q.say && q.kind === 'num') {
     const n = Number(v);
     const amount = fmtNum(n) + (n === q.cap ? '+' : '');
-    return fillCity(q.say, city).replace('{name}', name).replace('{v}', amount);
+    return countOne(fillCity(q.say, city).replace('{v}', amount)).replace('{name}', name);
   }
   if (q.kind === 'scale') return `${name} rated ${fillCity(q.rate, city)} ${v} out of 10.`;
   return `${fillCity(q.short, city)}: ${name} said “${v}”.`;

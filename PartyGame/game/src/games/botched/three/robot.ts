@@ -53,7 +53,8 @@ export function buildRobot3D(r: Robot, color: string): Rig {
     b.box(color, [0, mid, 0], [hl * 2, h, hw * 2], base === 'tower' ? 0.09 : 0.11).box(light, [-0.08, top, 0], [hl * 1.5, 0.05, hw * 1.45], 0.02).box(dark, [0, y0 + 0.05, 0], [hl * 2.03, 0.1, hw * 2.05], 0.03);
     for (const s of [-1, 1]) for (let i = 0; i < 3; i++) b.box(dark, [-0.5 + i * 0.13, mid + 0.06, s * hw], [0.06, base === 'tower' ? 0.42 : 0.2, 0.03], 0.01);
   }
-  // The Hauler's bull bar.
+  // The Hauler's cab and bull bar.
+  if (base === 'hauler') b.box(color, [0.76, top + 0.1, 0], [0.56, 0.24, hw * 1.9], 0.07).box(light, [0.76, top + 0.22, 0], [0.42, 0.04, hw * 1.5], 0.02);
   if (base === 'hauler') for (const z of [-0.3, 0.3]) b.box(STEEL, [hl + 0.1, y0 + 0.08, z], [0.06, 0.16, 0.06], 0.02, undefined, 'metal').box(STEEL, [hl + 0.1, y0 + 0.15, 0], [0.06, 0.06, 0.74], 0.02, undefined, 'metal');
   for (const s of [-1, 1]) for (const x of [-hl * 0.86, hl * 0.86]) b.ball(STEEL, [x, y0 + 0.1, s * (hw + 0.005)], 0.03, 'metal');
   // Face: a dark visor with two bright eyes.
@@ -68,7 +69,7 @@ export function buildRobot3D(r: Robot, color: string): Rig {
   body.add(bulb);
 
   // ---- wheels
-  const wheels: T.Group[] = [], wz = low ? 0.72 : base === 'tower' ? 0.6 : 0.68;
+  const wheels: T.Group[] = [], wz = low ? 0.72 : base === 'tower' ? 0.6 : base === 'hauler' ? 0.79 : 0.68;
   let rolled = 0;
   if (treads) {
     const belt = new Build(), L = 0.68, N = 15, edge: [number, number][] = [];
@@ -128,7 +129,7 @@ export function buildRobot3D(r: Robot, color: string): Rig {
     const g = new T.Group(), inner = new T.Group();
     const roofY = base === 'dome' ? top - 0.12 : top + 0.02;
     if (spot === 'mast') g.position.set(0, top + 0.47, 0);
-    else if (spot === 'roofMid') g.position.set(base === 'hauler' ? 0 : -0.2, roofY, 0);
+    else if (spot === 'roofMid') g.position.set(base === 'hauler' ? -0.15 : -0.2, roofY, 0);
     else if (isTop) g.position.set(low ? (slot === 'topFront' ? 0.45 : -0.82) : (slot === 'topFront' ? 1 : -1) * (base === 'tower' ? 0.42 : base === 'skiff' ? 0.2 : 0.45 * hl), roofY, 0);
     else if (spot === 'keel') g.position.set(-0.55, y0 - 0.12, 0);
     else if (slot === 'under') g.position.set(base === 'skiff' ? 0.4 : 0, y0, 0);

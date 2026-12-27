@@ -1,6 +1,7 @@
 // Plotpourri presentation screen (internal id: plothand).
 import { Avatar, Scoreboard, StandingsLine, useNow, usePlayers } from '../../ui/common';
 import { useEffect, useState } from 'react';
+import { countOne } from '../../../shared/text';
 import type { GameViewProps } from '../index';
 import { StoryShelf, StoryTime, useShelf, useStorybook, useWritingRoom, WritingRoom } from './Storybook';
 import { Tour } from './Tour';
@@ -52,7 +53,7 @@ export function PlotHandScreen({ snap, view }: GameViewProps) {
                       <Avatar key={id} p={get(id)} size="sm" dim={id !== t.turn} badge={id === t.turn ? '✍️' : undefined} />
                     ))}
                   </div>}
-                  <div className="ph-count">{t.words} words</div>
+                  <div className="ph-count">{countOne(`${t.words} words`)}</div>
                   <TurnClock key={t.turnEnds} ends={t.turnEnds} total={t.turnMs} label={get(t.turn)?.name} />
                   <p className="ph-last">{t.last ? `…${t.last}` : 'Just getting started'}</p>
                 </div>
@@ -71,7 +72,7 @@ export function PlotHandScreen({ snap, view }: GameViewProps) {
             {(v.stories ?? []).map((s: any) => (
               <div key={s.id} className="ph-mini-story">
                 <b>{s.title}</b>
-                <span>{s.words} words</span>
+                <span>{countOne(`${s.words} words`)}</span>
               </div>
             ))}
           </div>
@@ -108,7 +109,7 @@ export function PlotHandScreen({ snap, view }: GameViewProps) {
             {(v.stories ?? []).map((s: any) => (
               <div key={s.id} className="ph-mini-story">
                 <b>{s.title}</b>
-                <span>{s.words} words</span>
+                <span>{countOne(`${s.words} words`)}</span>
               </div>
             ))}
           </div>}
@@ -277,7 +278,7 @@ function Tally({ v }: { v: any }) {
         </div>
       </div>
       <p className={`ph-stew-note ${doneCooking ? 'on' : ''}`}>
-        {words.length} words in the stew. The votes will multiply it.
+        {countOne(`${words.length} words`)} in the stew. The votes will multiply it.
       </p>
     </div>
   );
@@ -288,7 +289,7 @@ function TeamCalc({ t, stars }: { t: any; stars: boolean }) {
   const share = stars ? `${t.stars}★ / 5` : `${t.votes}/${t.eligible} votes`;
   return (
     <small className="ph-calc">
-      <span style={{ animationDelay: '0.2s' }}>🍲 {t.words ?? 0} words</span>
+      <span style={{ animationDelay: '0.2s' }}>🍲 {countOne(`${t.words ?? 0} words`)}</span>
       <span style={{ animationDelay: '0.9s' }}> × {share}</span>
       <span className="eq" style={{ animationDelay: '1.6s' }}> = {t.pts}</span>
     </small>

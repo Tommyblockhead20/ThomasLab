@@ -106,11 +106,11 @@ export class Party {
       ids.forEach((id, i) => { const a = this.actors.get(id)!; a.tx = (i - (ids.length - 1) / 2) * gap; a.tz = gap < 1.25 && i % 2 ? -0.75 : 0; });
       return;
     }
-    // Podium: first in the middle, second to its left, third to its right, and so on out; everyone else on the floor beside it.
+    // Podium: first in the middle (or as near as an even number allows), second to its left, third to its right, and so on out; everyone else on the floor beside it.
     const top = ids.filter((id) => { const r = this.actors.get(id)!.rank; return r >= 1 && r <= 3; }).slice(0, 5), rest = ids.filter((id) => !top.includes(id));
     if (!this.steps.length)
       top.forEach((id, i) => {
-        const r = this.actors.get(id)!.rank, tall = [0, 2.35, 1.8, 1.3][r], x = (i % 2 ? -1 : 1) * Math.ceil(i / 2) * 1.95;
+        const r = this.actors.get(id)!.rank, tall = [0, 2.35, 1.8, 1.3][r], x = (i % 2 ? -1 : 1) * Math.ceil(i / 2) * 1.95 + (top.length % 2 ? 0 : 0.975);
         const mesh = new T.Mesh(new T.BoxGeometry(1.85, 1, 1.7).translate(0, 0.5, 0), new T.MeshStandardMaterial({ color: new T.Color(this.accent).lerp(new T.Color(['', '#ffd34d', '#dfe6ee', '#e0975a'][r]), 0.75), roughness: 0.35, metalness: 0.25 }));
         mesh.castShadow = mesh.receiveShadow = true;
         mesh.position.set(x, 0, 0);
@@ -121,10 +121,10 @@ export class Party {
     top.forEach((id, i) => { const a = this.actors.get(id)!, s = this.steps[i]; if (s) { a.tx = a.x = s.x; a.tz = a.z = 0; a.step = i + 1; } });
     const out = this.steps.reduce((m, s) => Math.max(m, Math.abs(s.x)), 0) + 1.8;
     // Ties make for a longer podium: step back again if this one doesn't fit.
-    if (out + 1.1 > this.span) { this.span = out + 1.1; this.w = 0; }
+    if (out + 1.3 > this.span) { this.span = out + 1.3; this.w = 0; }
     rest.forEach((id, i) => { const a = this.actors.get(id)!, k = Math.floor(i / 2); a.tx = (i % 2 ? 1 : -1) * (out + k * 2.1); a.tz = 0.5 - (k % 2) * 0.5; });
     // Anyone who would be cut off by the edge of a narrow stage sits this one out.
-    for (const id of rest) { const a = this.actors.get(id)!; a.root.visible = Math.abs(a.tx) < this.half - 0.55; }
+    for (const id of rest) { const a = this.actors.get(id)!; a.root.visible = Math.abs(a.tx) < this.half - 1; }
   }
 
   /** Where a player's label goes, in page pixels from the stage's top left: under their feet, or on the front of their step. */

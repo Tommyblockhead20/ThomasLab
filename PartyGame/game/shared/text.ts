@@ -49,6 +49,19 @@ export function singular(word: string): string {
   return word;
 }
 
+const ONE: Record<string, string> = { people: 'person', glasses: 'glass', movies: 'movie', 'sports teams': 'sports team', geese: 'goose', feet: 'foot', teeth: 'tooth', 'zoos and aquariums': 'zoo or aquarium', 'coats and jackets': 'coat or jacket' };
+/** "1 different cities" → "1 different city". Looks at the few words after a lone 1 and leaves everything else as it was. */
+export function countOne(text: string): string {
+  return text.replace(/(^|[^\d.,$])1 (?!of\b)((?:[\w’'-]+ ?){1,3})/g, (all, before: string, after: string) => {
+    for (const [many, one] of Object.entries(ONE)) if (` ${after} `.includes(` ${many} `)) return `${before}1 ${after.replace(many, one)}`;
+    const word = after.split(' ').find((w) => w && singular(w) !== w);
+    return word ? `${before}1 ${after.replace(word, singular(word))}` : all;
+  }).replace(/(\b1 \S+) that are /, '$1 that is ');
+}
+
+/** "Ann", "Ann and Bob", "Ann, Bob and Cy". */
+export const andList = (names: string[]) => (names.length < 3 ? names.join(' and ') : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`);
+
 /** Crude verb stem used only as a secondary comparison (running/ran -> run is handled by aliases). */
 export function stem(word: string): string {
   let w = singular(word);

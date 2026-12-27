@@ -14,6 +14,7 @@
 // questions pay whoever agreed with the room.
 import { adultOk, adultOnly, type Rating } from '../../shared/types';
 import { Rng } from '../../shared/rng';
+import { andList } from '../../shared/text';
 import { BANK, BANK_BY_ID, natureOf, type Nature, bankForPhone, bankKey, fillCity, generationOf, NA, SKIP, type BankQ, type Generation } from '../../shared/whoknew-bank';
 import { ACHIEVEMENT_TARGETS, type EarnedAchievement } from '../../shared/achievements';
 import { BaseGame, GameError, leaders, type GameContext, type GameModule } from '../framework/game';
@@ -490,7 +491,7 @@ const PROFILE_GENERATORS: { cat: Category; weight: number; quality?: number; mak
         about: [],
         options: list.map(opt),
         correct: win.map((x) => x.id),
-        fact: `${win.map((x) => x.name).join(' and ')}: ${fmtDate(win[0].p.birthday as { m: number; d: number })}${best === 0 ? '. That’s today!' : `, in ${best} day${best === 1 ? '' : 's'}`}.`,
+        fact: `${andList(win.map((x) => x.name))}: ${fmtDate(win[0].p.birthday as { m: number; d: number })}${best === 0 ? '. That’s today!' : `, in ${best} day${best === 1 ? '' : 's'}`}.`,
         chart: list.map((x, i) => ({ label: x.name, value: -d[i], display: fmtDate(x.p.birthday as { m: number; d: number }), player: x.id, hit: win.includes(x) })).sort((a, b) => b.value - a.value),
       };
     },
@@ -563,7 +564,7 @@ const PROFILE_GENERATORS: { cat: Category; weight: number; quality?: number; mak
         about: [],
         options: list.map(opt),
         correct: win.map((x) => x.id),
-        fact: `${win.map((x) => x.name).join(' and ')}!`,
+        fact: `${andList(win.map((x) => x.name))}!`,
         map: { points: list.map((x) => ({ label: x.name, lat: place(x.p[key]).lat, lon: place(x.p[key]).lon, player: x.id })) },
       };
     },
@@ -1409,7 +1410,7 @@ export class WhoKnew extends BaseGame {
     this.deltas = this.settled.deltas;
     const slot = this.slots[this.settled.win], top = Object.entries(this.settled.deltas).sort((a, b) => b[1] - a[1])[0];
     this.ctx.sfx('drum');
-    this.ctx.narrate(`The answer is ${fmtNum(answer)}${q.unit ? ` ${q.unit}` : ''}. ${slot.value === null ? 'Every guess was too high!' : `${slot.by.map((id) => this.ctx.name(id)).join(' and ')} had it closest.`}${top && top[1] > 0 ? ` ${this.ctx.name(top[0])} makes ${top[1]}.` : ''}`, true);
+    this.ctx.narrate(`The answer is ${fmtNum(answer)}${q.unit ? ` ${q.unit}` : ''}. ${slot.value === null ? 'Every guess was too high!' : `${andList(slot.by.map((id) => this.ctx.name(id)))} had it closest.`}${top && top[1] > 0 ? ` ${this.ctx.name(top[0])} makes ${top[1]}.` : ''}`, true);
     this.go('betReveal', 13, () => this.nextBet(), { fixed: true });
   }
   private betAction(id: string, type: string, data: any): void {
@@ -1999,14 +2000,18 @@ function revealLine(q: Question, o: Outcome, name: (id: string) => string): stri
       const votes = Object.values(o.counts ?? {}).reduce((x, y) => x + y, 0);
       return votes === 2 && o.correctValues.length === 1 ? `In sync! You both said ${name(o.correctValues[0])}. +50 each.` : votes < 2 ? 'Only one of you voted, so no sync bonus.' : 'Split decision: you each picked someone different.';
     }
-    return `The room has spoken: ${o.correctValues.map(name).join(' and ')}.`;
+    return `The room has spoken: ${andList(o.correctValues.map(name))}.`;
   }
   if (q.category === 'fibs') return `The true one: ${q.fact}`;
   if (q.input === 'number') {
     const c = o.closest.map(name);
     return `The answer is ${fmtNum(q.correct as number)}${q.unit ? ' ' + q.unit : ''}.${c.length && c.length < 4 ? ` Closest: ${c.join(' and ')}.` : ''}`;
   }
-  if (q.input === 'pick' || q.input === 'multi') return `It's ${(q.correct as string[]).map((v) => q.options!.find((x) => x.value === v)?.label ?? v).join(' and ')}! ${q.fact}`;
+  if (q.input === 'pick' || q.input === 'multi') {
+    const who = `${andList((q.correct as string[]).map((v) => q.options!.find((x) => x.value === v)?.label ?? v))}!`;
+    // Some facts are only the names again.
+    return q.fact === who ? `It's ${who}` : `It's ${who} ${q.fact}`;
+  }
   return q.fact;
 }
 

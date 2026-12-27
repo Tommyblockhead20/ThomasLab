@@ -1,6 +1,7 @@
 // Plotpourri in 3D on the TV: the writing room, the pop-up book that acts out a story as it is read, and the shelf to vote from.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { PlayerInfo, Snapshot } from '../../../shared/types';
+import { countOne } from '../../../shared/text';
 import { useNow } from '../../ui/common';
 import { stageSet, type Tag } from '../../ui/StageSet';
 import { BOOKS, coverPic, illustrate, placeOf } from './pictures';
@@ -62,5 +63,5 @@ export function WritingRoom({ snap, v }: { snap: Snapshot; v: any }) {
 
 export function StoryShelf({ v }: { v: any }) {
   const books = (v.stories ?? []).map((s: any) => ({ id: s.id, title: s.title, words: s.words, pic: coverPic(v.mode === 'teams' ? v.prompt : s.title) }));
-  return <Rack.Stage height={46} state={{ books }} tags={books.map((b: any) => ({ id: b.id, node: <span className="ph-shelf-tag">{b.words} words</span> }))} />;
+  return <Rack.Stage height={46} state={{ books }} tags={books.map((b: any) => ({ id: b.id, node: <span className="ph-shelf-tag">{countOne(`${b.words} words`)}</span> }))} />;
 }

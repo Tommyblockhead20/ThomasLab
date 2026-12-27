@@ -144,6 +144,8 @@ export class Lineup {
       m.target.position.set(this.column(o.i), 0.95, 0);
       m.position.set(m.target.position.x * 0.8, 7, 9);
     });
+    // A long row stands a little smaller, so hats and dancing keep off the neighbours and the edges.
+    const crowd = clamp((this.half * 2) / Math.max(1, this.order.length) / 1.75, 0.75, 1);
     this.order.forEach((id, i) => {
       const a = this.actors.get(id)!, home = this.column(i), gone = a.state === 'out', guilty = a.state === 'guilty';
       if (Number.isNaN(a.x)) a.x = calm ? home : home - this.half * 2 - 1;
@@ -151,6 +153,7 @@ export class Lineup {
       const to = gone && t >= a.wait ? this.half + 3 : home, d = to - a.x, go = Math.abs(d) > 0.04;
       if (go) a.x += Math.sign(d) * Math.min(Math.abs(d), dt * (gone ? 3.4 : clamp(Math.abs(d) * 1.5, 3.2, 9)));
       a.root.visible = !(gone && !go);
+      a.root.scale.setScalar(crowd);
       // The innocent shuffle back out of the light.
       a.back += ((found && !guilty ? 1 : 0) - a.back) * Math.min(1, dt * 3);
       a.root.position.set(a.x, 0, (gone && go ? 0.9 : 0) - a.back * 0.45);

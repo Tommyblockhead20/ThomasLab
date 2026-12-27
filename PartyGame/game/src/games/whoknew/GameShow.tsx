@@ -1,4 +1,5 @@
 // The Who Knew? studio along the top of the TV: what is on the big screen, who stands in the middle, and how each player did.
+import { countOne } from '../../../shared/text';
 import type { PlayerInfo, Snapshot } from '../../../shared/types';
 import type { Mood } from '../../ui/character-models';
 import { stageSet } from '../../ui/StageSet';
@@ -20,7 +21,7 @@ function answerOf(q: any, name: (id: string) => string): string {
   }
   if (q.input === 'rank') return `1. ${name(c[0])}`;
   if (q.input === 'match') return 'All matched up';
-  return `${Number(c).toLocaleString('en-US')}${q.unit ? ` ${q.unit}` : ''}`;
+  return countOne(`${Number(c).toLocaleString('en-US')}${q.unit ? ` ${q.unit}` : ''}`);
 }
 
 function showOf(snap: Snapshot, v: any, category: Record<string, string>): Show {
@@ -72,7 +73,7 @@ function showOf(snap: Snapshot, v: any, category: Record<string, string>): Show 
   if (v.bet) {
     const b = v.bet, last = b.n === b.total;
     show.id = `${v.phase}|${b.n}`;
-    show.board = v.phase === 'betReveal' ? { top: 'The answer', main: `${b.correct.toLocaleString('en-US')} ${b.unit ?? ''}`, tone: 'good' } : { top: last ? 'Last chance' : `Bet ${b.n} of ${b.total}`, main: v.phase === 'betGuess' ? 'Final bets' : 'Place your chips', tone: 'ask' };
+    show.board = v.phase === 'betReveal' ? { top: 'The answer', main: countOne(`${b.correct.toLocaleString('en-US')} ${b.unit ?? ''}`), tone: 'good' } : { top: last ? 'Last chance' : `Bet ${b.n} of ${b.total}`, main: v.phase === 'betGuess' ? 'Final bets' : 'Place your chips', tone: 'ask' };
     each((p) => {
       if (v.phase !== 'betReveal') return done.includes(p.id) ? ['✓', 'on', 'clap'] : ['', 'off', 'think'];
       const n = b.deltas[p.id] ?? 0;

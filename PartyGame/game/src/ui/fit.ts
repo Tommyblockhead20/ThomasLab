@@ -60,7 +60,10 @@ export function useFit(ref: React.RefObject<HTMLElement | null>, key: string, ba
     };
     const t = setInterval(watch, 400), once = setTimeout(resized, 1100);
     window.addEventListener('resize', resized);
-    return () => { clearInterval(t); clearTimeout(once); window.removeEventListener('resize', resized); el.style.zoom = ''; el.style.removeProperty('--fit'); };
+    // Some screens swap what's on them halfway: don't show the new part hanging off the bottom until the next look.
+    const swap = new ResizeObserver(() => fit());
+    swap.observe(el);
+    return () => { swap.disconnect(); clearInterval(t); clearTimeout(once); window.removeEventListener('resize', resized); el.style.zoom = ''; el.style.removeProperty('--fit'); };
   }, [ref, key, bar, off]);
 }
 /** Measures with every entrance over: something stamped on at three times its size would look as if it didn't fit. Nothing is drawn in between. */
@@ -79,9 +82,10 @@ function atRest<T>(el: HTMLElement, measure: () => T): T {
 function clip(el: HTMLElement) {
   let sum = Math.max(0, el.scrollWidth - el.clientWidth);
   for (const x of el.querySelectorAll<HTMLElement>('*')) {
-    // `data-loose`: badges and lights may stick out of it on purpose.
-    // Inline text has no box, and a character's or a robot's picture may hang out of its frame.
-    if (!x.clientWidth || !x.clientHeight || !x.textContent || x.closest('[data-loose]')) continue;
+    // `data-loose`: badges and lights may stick out of it on purpose, like the ready tick on a face.
+    // Inline text has no box, and a character's or a robot's picture may hang out of its frame. Name tags on a 3D stage follow
+    // whoever is walking about in it, and are cut short to suit: that says nothing about the page.
+    if (!x.clientWidth || !x.clientHeight || !x.textContent || x.closest('[data-loose], .avatar-face, .party-stage, .stage-set, .throne-room')) continue;
     const wide = x.scrollWidth - x.clientWidth, tall = x.scrollHeight - x.clientHeight;
     if (wide > 1) sum += wide;
     if (tall > 4) sum += tall;

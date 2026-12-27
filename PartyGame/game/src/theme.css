@@ -160,7 +160,8 @@ body { overflow-x: hidden; text-rendering: optimizeLegibility; -webkit-font-smoo
 /* results */
 .results-wrap { position: relative; }
 .results { position: relative; }
-.results-rays { position: absolute; left: 50%; top: 230px; width: 1400px; height: 1400px; margin: -700px 0 0 -700px; background: repeating-conic-gradient(from 0deg, color-mix(in srgb, var(--accent) 22%, transparent) 0 8deg, transparent 8deg 20deg); mask: radial-gradient(circle, #000 10%, transparent 55%); -webkit-mask: radial-gradient(circle, #000 10%, transparent 55%); animation: spin 40s linear infinite; z-index: -1; pointer-events: none; }
+/* Fixed, so rays wider than the page don't count as something that doesn't fit, which kept the whole page small. */
+.results-rays { position: fixed; left: 50%; top: calc(38vh / var(--fit, 1)); width: 1400px; height: 1400px; margin: -700px 0 0 -700px; background: repeating-conic-gradient(from 0deg, color-mix(in srgb, var(--accent) 22%, transparent) 0 8deg, transparent 8deg 20deg); mask: radial-gradient(circle, #000 10%, transparent 55%); -webkit-mask: radial-gradient(circle, #000 10%, transparent 55%); animation: spin 40s linear infinite; z-index: -1; pointer-events: none; }
 .results-title { animation: title-drop .8s var(--ease-pop) both; text-shadow: 0 6px 0 rgba(0,0,0,.25); }
 .verdict { animation: popin .6s .3s var(--ease-pop) both; text-shadow: 0 0 30px var(--accent); }
 @keyframes title-drop { from { opacity: 0; transform: translateY(-80px) scale(1.4); } to { opacity: 1; transform: none; } }
@@ -315,6 +316,8 @@ body { overflow-x: hidden; text-rendering: optimizeLegibility; -webkit-font-smoo
 @keyframes beam-sweep { 0%, 100% { transform: rotate(-24deg); } 50% { transform: rotate(24deg); } }
 .bk-whoknew .bulbs { position: absolute; left: 0; right: 0; height: 14px; background: radial-gradient(circle, #ffe9a8 0 3px, #ffb703 4px, transparent 6px) 0 0 / 28px 14px repeat-x; animation: bulbs 1s steps(2) infinite; filter: drop-shadow(0 0 6px #ffd166); }
 .bk-whoknew .bulbs.top { top: 0; } .bk-whoknew .bulbs.bottom { bottom: 56px; animation-direction: reverse; }
+/* They frame the TV above its narrator bar. On a phone they would run across the buttons. */
+.phone .bk-whoknew .bulbs { display: none; }
 @keyframes bulbs { 50% { background-position: 14px 0; opacity: .7; } }
 .game-whoknew .wk-qtext { text-shadow: 0 4px 0 #0007, 0 0 40px rgba(255,209,102,.3); animation: q-zoom .7s var(--ease-pop) both; }
 @keyframes q-zoom { from { opacity: 0; transform: scale(.4) rotateX(60deg); } to { opacity: 1; transform: none; } }

@@ -20,7 +20,7 @@
 import { adultOk, adultOnly, type Rating } from '../../shared/types';
 import { botDumb, botGood } from '../framework/bots';
 import { nextBotStrokes } from '../framework/bot-doodles';
-import { matchesAnswer, normalizeAnswer, cleanText } from '../../shared/text';
+import { andList, matchesAnswer, normalizeAnswer, cleanText } from '../../shared/text';
 import { ACHIEVEMENT_TARGETS, type EarnedAchievement } from '../../shared/achievements';
 import { BaseGame, GameError, type GameContext, type GameModule } from '../framework/game';
 import { seen } from '../seen';
@@ -564,7 +564,7 @@ export class BarelyDrawn extends BaseGame {
     const taken = new Set<string>();
     for (const a of this.group) this.offers.set(a, this.offerFor(taken));
     const names = this.group.map((a) => this.ctx.name(a));
-    this.ctx.narrate(names.length > 1 ? `${names.join(' and ')} are up, side by side. Pick your prompts.` : `${names[0]} is up. Pick a prompt.`);
+    this.ctx.narrate(names.length > 1 ? `${andList(names)} are up, side by side. Pick your prompts.` : `${names[0]} is up. Pick a prompt.`);
     this.livePickAt = Date.now();
     this.go('livePick', 10, () => this.startLiveDraw());
   }
@@ -665,7 +665,7 @@ export class BarelyDrawn extends BaseGame {
         return [id, list];
       }),
     );
-    this.ctx.finish({ headline: `${scored.filter((e) => e.correct.size).length} of ${scored.length} drawings got guessed`, awards, stats, achievements });
+    this.ctx.finish({ headline: scored.length ? `${scored.filter((e) => e.correct.size).length} of ${scored.length} drawings got guessed` : 'Not a single drawing to guess', awards, stats, achievements });
   }
 
   // ---------- input ----------
@@ -792,7 +792,7 @@ export class BarelyDrawn extends BaseGame {
   }
 
   screenView() {
-    const base = { phase: this.phase, mode: this.mode, round: this.round, rounds: this.rounds, inkMax: this.inkMax };
+    const base = { phase: this.phase, mode: this.mode, round: this.round, rounds: this.rounds, inkMax: this.tank('') };
     switch (this.phase) {
       case 'intro':
         return base;

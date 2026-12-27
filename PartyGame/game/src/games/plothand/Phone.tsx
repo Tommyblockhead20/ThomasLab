@@ -1,6 +1,7 @@
 // Plotpourri phone controller: word tiles (no typing needed), minigames, read-aloud choice and voting.
 // Previous typed-input version: backups/2026-12-15-playtest/plothand-Phone.tsx
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { countOne } from '../../../shared/text';
 import { checkTurn, tokenize, forms, isFree, FUNCTION_WORDS, POS_LABEL, MAX_TURN_WORDS } from '../../../shared/plothand-words';
 import { serverNow } from '../../net';
 import { ErrorText, LookAtTV, Waiting, useNow, usePlayers, useSend } from '../../ui/common';
@@ -698,7 +699,7 @@ function StoryStats({ s }: { s: any }) {
       {t && (
         <p className="ph-stats-team">
           {s.title ? `“${s.title}”: ` : ''}
-          {t.words != null ? `${t.words} words × ${t.kind === 'stars' ? `${t.stars}★` : `${t.votes}/${t.eligible} votes`} = ${t.pts}` : `${t.votes} votes = ${t.pts}`}
+          {t.words != null ? `${countOne(`${t.words} words`)} × ${t.kind === 'stars' ? `${t.stars}★` : `${t.votes}/${t.eligible} votes`} = ${t.pts}` : `${countOne(`${t.votes} votes`)} = ${t.pts}`}
         </p>
       )}
       <dl>

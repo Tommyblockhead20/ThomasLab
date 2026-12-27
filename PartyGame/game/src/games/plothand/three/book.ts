@@ -237,8 +237,10 @@ export class PopUpBook extends StageSet<Reading> {
     this.place();
   }
   protected place() {
-    const ps = this.listeners, side = Math.ceil(ps.length / 2), near = 4.75, gap = clamp((this.half - 0.8 - near) / Math.max(1, side - 1), 0.5, 1.7);
-    ps.forEach((p, i) => { const k = Math.floor(i / 2), s = i % 2 ? 1 : -1; this.folk.send(p.id, s * (near + k * gap), gap < 1.25 && k % 2 ? -0.9 : 0.3, -s * 0.7); });
+    const ps = this.listeners, side = Math.ceil(ps.length / 2), near = side > 4 ? 4.2 : 4.75, gap = clamp((this.half - 0.9 - near) / Math.max(1, side - 1), 0.25, 1.7);
+    // The more there are, the more rows they stand in.
+    const rows = gap < 0.62 ? 3 : gap < 1.25 ? 2 : 1;
+    ps.forEach((p, i) => { const k = Math.floor(i / 2), s = i % 2 ? 1 : -1; this.folk.send(p.id, s * (near + k * gap), 0.3 - (k % rows) * 1.15, -s * 0.7); });
   }
   protected mark(id: string) {
     const a = this.folk.all.get(id);

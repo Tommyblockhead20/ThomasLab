@@ -11,6 +11,7 @@ import { NARRATORS, NARRATOR_IDS } from '../narrators';
 import { NarratorFace } from '../ui/NarratorFace';
 import { energyOf } from '../music';
 import { Character } from '../ui/character';
+import { andList } from '../../shared/text';
 import { Avatar, BOARD_SETTLE, Modal, Presenter, ResultsView, Timer } from '../ui/common';
 import { useGame, useGameAhead } from '../games';
 import { ModeSwitch, NextUp, PickBadges } from '../ui/lobby';
@@ -218,7 +219,7 @@ function useWinnerCall(snap: Snapshot | null) {
       const s = latest.current;
       if (!s?.results) return;
       const top = s.results.standings.filter((x) => x.rank === 1).flatMap((x) => s.players.find((p) => p.id === x.id)?.name ?? []);
-      narrate(!top.length || top.length > 3 ? 'That’s the game!' : `${top.join(' and ')} ${top.length > 1 ? 'win' : 'wins'}!`, false, false, 'over');
+      narrate(!top.length || top.length > 3 ? 'That’s the game!' : `${andList(top)} ${top.length > 1 ? 'win' : 'wins'}!`, false, false, 'over');
     }, 3600);
     return () => clearTimeout(t);
   }, [stage]);

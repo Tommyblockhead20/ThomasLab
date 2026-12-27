@@ -19,6 +19,7 @@ import { adultOk, adultOnly, type Rating } from '../../shared/types';
 import { botDumb, botWeighted } from '../framework/bots';
 import { nextBotStrokes } from '../framework/bot-doodles';
 import type { Rng } from '../../shared/rng';
+import { andList } from '../../shared/text';
 import { ACHIEVEMENT_TARGETS, type EarnedAchievement } from '../../shared/achievements';
 import { BaseGame, FOUND_MS, GameError, assignRoles, tally, type GameContext, type GameModule } from '../framework/game';
 import { seen } from '../seen';
@@ -245,7 +246,7 @@ export class SketchyAlibi extends BaseGame {
       const i = order.indexOf(batch[0]);
       this.asker = order[(i + 1) % order.length] !== batch[0] ? order[(i + 1) % order.length] : null;
     }
-    const names = batch.map((x) => this.ctx.name(x)).join(' and ');
+    const names = andList(batch.map((x) => this.ctx.name(x)));
     this.ctx.narrate(
       batch.length > 1 ? `${names}, explain your drawings, one after the other.` : this.asker ? `${names}, explain your drawing. Then ${this.ctx.name(this.asker)} gets one question.` : `${names}, explain your drawing.`,
       true,
@@ -275,7 +276,7 @@ export class SketchyAlibi extends BaseGame {
     this.ctx.narrate('The votes are in.', true);
     this.ctx.sfx('drum');
     // The TV's spotlight takes its time finding them, so the name waits for it.
-    const said = r.top ? `The room accuses ${this.ctx.name(r.top)}.` : r.tied.length ? `A tie between ${r.tied.map((id) => this.ctx.name(id)).join(' and ')}. Runoff!` : 'Nobody voted!';
+    const said = r.top ? `The room accuses ${this.ctx.name(r.top)}.` : r.tied.length ? `A tie between ${andList(r.tied.map((id) => this.ctx.name(id)))}. Runoff!` : 'Nobody voted!';
     this.ctx.after(FOUND_MS, () => { if (this.phase === 'voteReveal') this.ctx.narrate(said); });
     this.go('voteReveal', 8, () => (this.cur.tied.length ? this.startRunoff() : this.judge()), { fixed: true });
   }
@@ -335,7 +336,7 @@ export class SketchyAlibi extends BaseGame {
       if (this.phaseSeq !== seq || this.phase !== 'caseVerdict') return;
       this.ctx.narrate(
         c.caught
-          ? `${where} ${this.ctx.name(c.murderer)} was the ${this.villain}, and guessed wrong. Caught red-handed.`
+          ? `${where} ${this.ctx.name(c.murderer)} was the ${this.villain}, and ${c.guess ? 'guessed wrong' : 'never guessed'}. Caught red-handed.`
           : c.voteCaught
             ? `${where} ${c.how}`
             : `${where} ${c.how} The real ${this.villain} was ${this.ctx.name(c.murderer)}, and they got away with it${right ? ', and even guessed the place' : ''}.`,

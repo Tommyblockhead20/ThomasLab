@@ -6,6 +6,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { PlayerInfo, Results, ResultsRecap, Snapshot, TimerView } from '../../shared/types';
 import { ACHIEVEMENT_BY_ID } from '../../shared/achievements';
 import { GAME_BY_ID } from '../../shared/games';
+import { countOne } from '../../shared/text';
 import { getNet, serverNow, useNet } from '../net';
 import { onCaption, playSfx } from '../audio';
 import { REWARD_OF } from '../../shared/cosmetics';
@@ -54,7 +55,7 @@ export function Timer({ timer, big = false, tick = false }: { timer: TimerView |
         <circle cx={r + 4} cy={r + 4} r={r} className="timer-arc" strokeDasharray={c} strokeDashoffset={c * (1 - Math.max(0, frac))} transform={`rotate(-90 ${r + 4} ${r + 4})`} />
       </svg>
       <span>{s >= 60 ? `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` : s}</span>
-      {timer.label && big && <small>{timer.label}</small>}
+      {timer.label && big && <small className={timer.label.length > 14 ? 'long' : undefined}>{timer.label}</small>}
     </div>
   );
 }
@@ -483,7 +484,7 @@ export function ResultsView({ snap, results }: { snap: Snapshot; results: Result
               <div>
                 <b>{a.title}</b>
                 <div>
-                  {a.playerId ? <strong>{get(a.playerId)?.name}</strong> : null} {a.detail}
+                  {a.playerId ? <strong>{get(a.playerId)?.name}</strong> : null} {countOne(a.detail ?? '')}
                 </div>
               </div>
             </div>

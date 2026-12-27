@@ -122,8 +122,9 @@ function buildRobot(r: Robot, color: string): Built {
   const z0 = 0.28 + lift, top = (base === 'lowrider' ? 0.62 : base === 'tower' ? 1.15 : base === 'dome' ? 0.85 : base === 'skiff' ? 0.72 : base === 'hauler' ? 0.9 : 0.8) + lift;
   const hw = base === 'lowrider' ? 0.65 : base === 'tower' ? 0.45 : base === 'hauler' ? 0.64 : 0.55, hl = base === 'lowrider' ? 1.12 : base === 'tower' ? 0.8 : base === 'skiff' ? 1.2 : base === 'hauler' ? 1.06 : 1;
   const polys: Poly[] = [];
-  if (treads) for (const y of [-0.64, 0.64]) polys.push(box(-0.62 - wr, 0.62 + wr, y - 0.13, y + 0.13, 0, wr * 2, '#2b2b2b'));
-  else for (const x of [-0.62, 0.62]) for (const y of [-0.64, 0.64]) polys.push(wheel(x, y, wr, grippy ? 0.3 : 0.2, grippy ? '#3a2e1f' : '#1d1d1f'));
+  const wy = base === 'hauler' ? 0.74 : 0.64;
+  if (treads) for (const y of [-wy, wy]) polys.push(box(-0.62 - wr, 0.62 + wr, y - 0.13, y + 0.13, 0, wr * 2, '#2b2b2b'));
+  else for (const x of [-0.62, 0.62]) for (const y of [-wy, wy]) polys.push(wheel(x, y, wr, grippy ? 0.3 : 0.2, grippy ? '#3a2e1f' : '#1d1d1f'));
   if (base === 'dome') {
     polys.push(box(-1, 1, -0.55, 0.55, z0, z0 + 0.25, color));
     polys.push(box(-0.8, 0.8, -0.45, 0.45, z0 + 0.25, top - 0.15, shade(color, 1.1)));
@@ -137,6 +138,7 @@ function buildRobot(r: Robot, color: string): Built {
     polys.push(box(-hl, hl, -hw, hw, z0, top, color));
     polys.push(box(-hl + 0.08, hl * 0.6, -hw + 0.13, hw - 0.13, top, top + 0.06, shade(color, 0.8)));
   }
+  if (base === 'hauler') polys.push(box(.5, 1.04, -hw + .04, hw - .04, top, top + .2, shade(color, 1.08)));
   // face: a dark visor with two glowing eyes on the front
   const visorTop = base === 'dome' ? z0 + .23 : z0 + (top - z0) * .75;
   polys.push(box(hl - .02, hl + .04, -.38, .38, z0 + .08, visorTop, '#1b1b2f'));
@@ -152,7 +154,7 @@ function buildRobot(r: Robot, color: string): Built {
     front: dome ? [hl - .04, hl + .36, z0 + .26, z0 + .52] : [hl - .04, hl + .36, z0 + .03, visorTop + .04],
     chin: [hl - .04, hl + .36, z0 - .04, z0 + .22],
     topFront: low ? [.42, .88, top, top + .32] : [.25, .75, top, top + .32],
-    roofMid: base === 'hauler' ? [-.25, .25, top, top + .34] : [-.23, .23, top, top + .32],
+    roofMid: base === 'hauler' ? [-.4, .1, top, top + .34] : [-.23, .23, top, top + .32],
     mast: [-.22, .22, top + .45, top + .77],
     topRear: low ? [-.88, -.42, top, top + .32] : skiff ? [-.45, .05, top, top + .32] : [-.75, -.25, top, top + .32],
     rear: [-hl - .36, -hl + .04, z0 + .05, visorTop + .04],

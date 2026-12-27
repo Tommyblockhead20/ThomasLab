@@ -369,7 +369,9 @@ function Search({ first, boards, snap }: { first: PublicView; boards: PublicView
     fit();
     const t = setInterval(fit, 700);
     window.addEventListener('resize', fit);
-    return () => { clearInterval(t); window.removeEventListener('resize', fit); };
+    const more = new MutationObserver(fit);
+    if (side.current) more.observe(side.current, { childList: true, subtree: true });
+    return () => { more.disconnect(); clearInterval(t); window.removeEventListener('resize', fit); };
   }, [latest?.id, !!view.pending, view.curses.length, view.phase, boards.length]);
   return <div className={'sk sk-tv' + (boards.length > 1 ? ' sk-two' : '')}>
     <header className="sk-tv-head">
@@ -900,7 +902,7 @@ function Board({ snap, view, hidden }: { snap: Snapshot; view: SeektopiaView; hi
   const votes = hidden ? null : <VoteBar view={view} snap={snap} now={now} act={act} all={tab === 'desk'} />;
   return <div className={'sk sk-phone' + (hidden ? ' sk-is-hider' : '') + (tab === 'map' && !view.result ? ' sk-on-map' : '')}>
     <header className="sk-phone-head">
-      <div><h1>{phaseTitle[view.phase]}</h1><div className="sk-kicker">{hidden ? 'Hider' : view.party !== undefined ? PARTY_NAME[view.party] : 'Seeker'}{view.rounds > 1 && <span>Round {view.round} of {view.rounds}</span>}</div></div>
+      <div><h1>{phaseTitle[view.phase]}</h1><div className="sk-kicker">{hidden || view.hider === snap.you?.id ? 'Hider' : view.party !== undefined ? PARTY_NAME[view.party] : 'Seeker'}{view.rounds > 1 && <span>Round {view.round} of {view.rounds}</span>}</div></div>
       <div className="sk-time-block"><ExtraTime snap={snap} view={view} /><Clock view={view} now={now} /></div>
     </header>
     {error && <div className="sk-error" role="alert">{error}</div>}

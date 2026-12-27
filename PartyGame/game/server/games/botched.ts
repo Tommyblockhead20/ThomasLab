@@ -7,6 +7,7 @@
 import { botDumb, botGood, botWeighted } from '../framework/bots';
 import { BASE_IDS, spotsFor, PLAYED, dealStartingHand, dealTinkerHand, TINKER_HANDS, applyTinker, type Tinker, EVENT_BY_ID, MAX_EXTRAS, START_PART_LIMIT, PART_BY_ID, SLOTS, SLOT_NAME, cannotAdd, cannotBuildAdd, cannotUpgrade, closeBox, extras, openBox, partsOf, pickEventCandidates, simulate, stats, upgradableOn, manualStart, manualStep, manualAutoMove, manualResult, MANUAL, ARENA_EVENTS, liveRun, liveTime, stickToArena, type LiveRun, type ManualMove, type ManualState, validStartingRobot, type EventDef, type EventId, type PartId, type Robot, type SimOpts, type SimResult, type Slot } from '../../shared/botched-rules';
 import { Rng } from '../../shared/rng';
+import { andList } from '../../shared/text';
 import { ACHIEVEMENT_TARGETS, type EarnedAchievement } from '../../shared/achievements';
 import { BaseGame, GameError, clampInt, placementPoints, type GameContext, type GameModule } from '../framework/game';
 import * as booth from './botched-booth';
@@ -470,7 +471,7 @@ export class Botched extends BaseGame {
     this.sim = null;
     this.ctx.sfx('start');
     const who = ids.filter((_, i) => this.fight!.drivers[i].length).map((id) => this.teamName(id));
-    this.ctx.narrate(booth.remote(ev.name + (stage ? `, ${STAGE_NAME[stage].toLowerCase()}` : ''), who.join(' and '), who.length > 1, arena), true);
+    this.ctx.narrate(booth.remote(ev.name + (stage ? `, ${STAGE_NAME[stage].toLowerCase()}` : ''), andList(who), who.length > 1, arena), true);
     this.go('fight', COUNTDOWN + liveTime(ev.id) + LINGER + 2 + replayFor(ev.id, stage), () => this.endFight(), { fixed: true, label: stage ? `${ev.name} · ${STAGE_NAME[stage]}` : ev.name });
     const seq = this.phaseSeq;
     this.ctx.after(COUNTDOWN * 1000, () => {
@@ -642,7 +643,7 @@ export class Botched extends BaseGame {
     }
     this.notes = this.notes.slice(0, 5);
     this.ctx.sfx('win');
-    const names = winners.map(({ id }) => this.teamName(id)).join(' and ');
+    const names = andList(winners.map(({ id }) => this.teamName(id)));
     const eventName = EVENT_BY_ID[s.event].name;
     // Why the others didn't win: their mishaps, each once, and never the winner's.
     const first = new Set(winners.map((w) => w.id));
@@ -689,7 +690,7 @@ export class Botched extends BaseGame {
       }),
     );
     const winners = ranked.filter(id => (this.ctx.scores.get(id) ?? 0) === topScore);
-    const headline = winners.length === 1 ? `${this.ctx.name(winners[0])} wins Botched` : `${winners.map(id => this.ctx.name(id)).join(' and ')} tie for first`;
+    const headline = winners.length === 1 ? `${this.ctx.name(winners[0])} wins Botched` : `${andList(winners.map(id => this.ctx.name(id)))} tie for first`;
     this.ctx.finish({ headline, awards, stats, achievements });
   }
 

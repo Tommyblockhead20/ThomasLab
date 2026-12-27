@@ -207,7 +207,7 @@ export function SketchyAlibiScreen({ snap, view }: GameViewProps) {
             )}
           </p>
           <p className="sa-scene">
-            We were at <b>{v.event?.name}</b>. Their guess: {v.guess ?? 'none'} {v.guessedRight ? '(right!)' : '(wrong)'}
+            We were at <b>{v.event?.name}</b>. {v.guess ? <>Their guess: {v.guess} {v.guessedRight ? '(right!)' : '(wrong)'}</> : 'They never guessed.'}
           </p>
           <div className="sa-reveal">
             {get(v.murderer) && <div className="sa-cell"><PlayerLineup look={{ ...LOOK, cage: true }} height="30vh" players={[get(v.murderer)!]} guilty={v.caught ? [v.murderer] : []} moodOf={() => 'dance'} flat={<Avatar p={get(v.murderer)} size="lg" badge="🔪" />} /></div>}
