@@ -1,6 +1,7 @@
 // Reusable UI pieces for the presentation screen and phones.
 import { NARRATORS, type NarratorId } from '../narrators';
-import { NarratorFace } from './NarratorFace';
+import { SpeakerFace } from './Zion';
+import { speakerName, type Speaker } from '../narrator-guests';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { PlayerInfo, Results, ResultsRecap, Snapshot, TimerView } from '../../shared/types';
 import { ACHIEVEMENT_BY_ID } from '../../shared/achievements';
@@ -551,22 +552,23 @@ function RecapScroll({ recap, name }: { recap: ResultsRecap; name: (id: string) 
  * The host and what they are saying, at the left of the bottom bar: the one part of the TV no game draws on, so captions
  * never cover anything. A tip waits here for a gap in the talking. `grand`: the opening, where the host stands up tall.
  */
-export function Presenter({ tip, who, bare, grand }: { tip?: string | null; who: NarratorId; bare?: boolean; grand?: boolean }) {
-  const [said, setSaid] = useState<{ line: string | null; talking: boolean }>({ line: null, talking: false });
+export function Presenter({ tip, who: host, bare, grand }: { tip?: string | null; who: NarratorId; bare?: boolean; grand?: boolean }) {
+  const [said, setSaid] = useState<{ line: string | null; talking: boolean; who: Speaker | null }>({ line: null, talking: false, who: null });
   useEffect(() => {
-    const off = onCaption((line, talking) => setSaid({ line, talking }));
+    const off = onCaption((line, talking, by) => setSaid({ line, talking, who: by }));
     return () => void off();
   }, []);
-  const text = said.line ?? tip, me = NARRATORS[who];
+  // Whoever is talking has the chair, and it goes back to the host after.
+  const text = said.line ?? tip, who = said.talking || said.line ? said.who ?? host : host, later = who !== 'zion' && bare && NARRATORS[who].later, name = later || speakerName(who);
   return (
     <div className="presenter">
-      <span className={`nar-card${grand ? ' grand' : ''}${said.talking ? ' talking' : ''}`} title={bare && me.later ? me.later : me.name}>
-        <NarratorFace who={who} talking={said.talking} bare={bare} />
-        {grand && <b>{(bare && me.later) || me.name}</b>}
+      <span className={`nar-card${grand ? ' grand' : ''}${said.talking ? ' talking' : ''}`} title={name}>
+        <SpeakerFace key={who} who={who} talking={said.talking} bare={bare} />
+        {grand && <b>{name}</b>}
       </span>
       {text && (
         <p key={text} className="caption" aria-live="polite">
-          {!said.line && <b>Tip </b>}
+          {!said.line ? <b>Tip </b> : who !== host && <b>{who === 'zion' ? 'Zion' : name.split(' ').at(-1)} </b>}
           {text}
         </p>
       )}

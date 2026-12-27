@@ -161,6 +161,7 @@ export class Botched extends BaseGame {
   private startBuild() {
     const secs = clampInt(this.ctx.settings.buildTime, 30, 180) ?? 90;
     this.ready.clear();
+    this.ctx.narrate('The pits are open! Pick your parts, and build something that moves.', false, 'build');
     this.go('build', secs, () => this.startRound(), { label: 'Build' });
   }
 

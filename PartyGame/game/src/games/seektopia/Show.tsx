@@ -25,7 +25,7 @@ export function Tour({ view, snap }: { view: PublicView; snap: Snapshot }) {
     <section className="sk-board">
       <LiveMap view={view} snap={snap} fps={30} key={town ? 'town' : 'atlas'} town={town} position={town ? town.entrance : view.atlas.start}
         route={arrived ? null : tour.route} people={hiding && !arrived ? SOMEBODY : tour.at === 'map' || hiding || (town && arrived) ? [] : seekers} chosen={town ? tour.block : undefined}
-        ruledOut={out} radius={circle} living={{ players: snap.players, sky: tour.at === 'map' ? 0 : undefined, asking: tour.at === 'ask' && !swept }}
+        ruledOut={out} radius={circle} living={{ players: snap.players, sky: tour.at === 'map' ? 0 : undefined, asking: tour.at === 'ask' && !swept, hound: !hiding }}
         traffic={{ pace: view.townSpeed, schedule: view.schedule }} follow={tour.at === 'map' ? 1 : tour.at === 'ask' ? 1.5 : town ? 1.2 : tour.at === 'score' || tour.at === 'cards' ? 1.15 : 1.4} layer={town ? 'transport' : 'atlas'}>
         {(_, xy) => <>
           {(tour.at === 'map' && since > 3 || tour.at === 'score' || hiding && arrived) && <Rumours atlas={view.atlas} now={now} count={hiding ? 5 : 8} />}

@@ -5,6 +5,7 @@ import type { Annotation, Exclusion, PublicCurse } from '../../../shared/seektop
 
 import type { PlayerInfo } from '../../../shared/types';
 import { Counter, Rings, Sky } from './Living';
+import { Hound } from '../../ui/Zion';
 import { AtlasTerrain, Harbour, lineCount, PassMark, SettlementMark, Traffic } from './AtlasArt';
 import { curvePath, curvePosition, hexCorners, makeCartography, regionalXY, routeCurve, tileRadius, tileWidth, townGrid, townXY, type Cartography, type Point } from './atlas-geometry';
 import { TownBuildings, TownLandscape, TownRoads } from './TownArt';
@@ -55,7 +56,7 @@ interface Props {
   layer?: 'atlas' | 'transport' | 'elevation' | 'landmarks'; landmark?: string;
   traffic?: { pace: number; schedule: number };
   /** The TV: players as characters, weather and the time of day (seconds into the round). */
-  living?: { players: PlayerInfo[]; sky?: number; asking?: boolean };
+  living?: { players: PlayerInfo[]; sky?: number; asking?: boolean; /** Zion the beagle goes with this party. */ hound?: boolean };
   /** Where a followed map looks, when that isn't at the party. */
   look?: Point | null;
   /** Extra drawing on top of the map, in map coordinates. */
@@ -429,6 +430,7 @@ export function SeekMap({ atlas, town, position, route, now, people, others, sel
           return <g key={p.id} className="sk-moving" style={{ transform: 'translate(' + x + 'px,' + y + 'px)' }}><circle cy="2" r="10.5" fill="#263c35" opacity=".48" /><circle r="9.3" fill={p.color} stroke="#fff1ce" strokeWidth="1.5" />
             <text className="sk-map-avatar" y="5">{p.avatar}</text><title>{p.name}</title></g>;
         })}
+        {living?.hound && !!people?.length && <Hound x={point.x + people.length * 9.5 + (local ? 20 : 16)} y={point.y - (rideMode ? 22 : 7)} t={now} trot={!!route && now >= route.depart && !rideMode} left={!!route && xy(route.to).x < point.x} size={local ? 1.25 : 1} />}
       </g>
       {typeof children === 'function' ? children(chart, xy) : children}
       {!tracking && <g transform={`translate(${width - 32} ${local ? 54 : 38})`} pointerEvents="none">

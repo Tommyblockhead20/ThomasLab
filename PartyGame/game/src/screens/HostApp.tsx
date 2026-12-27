@@ -6,7 +6,7 @@ import QRCode from 'qrcode';
 import { currentPace, GAMES, GAME_BY_ID, timeLabel, roundsLabel } from '../../shared/games';
 import type { Snapshot } from '../../shared/types';
 import { clearHost, getNet, loadHost, saveHost, serverNow, useNet } from '../net';
-import { audioPrefs, hostOf, narrate, onCaption, onVoices, playSfx, setNarratorRating, setNarratorScene, setScene, setStories, skipNarration, unlockAudio, voiceList } from '../audio';
+import { allHostsOf, audioPrefs, hostOf, narrate, onCaption, onVoices, playSfx, setNarratorRating, setNarratorScene, setScene, setStories, skipNarration, unlockAudio, voiceList } from '../audio';
 import { NARRATORS, NARRATOR_IDS } from '../narrators';
 import { NarratorFace } from '../ui/NarratorFace';
 import { energyOf } from '../music';
@@ -193,7 +193,7 @@ function Curtain({ snap }: { snap: Snapshot }) {
   return (
     <div className={`curtain ${at}`} aria-hidden>
       <i /><i />
-      <div className="curtain-sign"><span>{meta.icon}</span><b>{meta.title}</b><div className="curtain-host"><NarratorFace who={hostOf(snap.gameId)} />with {NARRATORS[hostOf(snap.gameId)].name}</div></div>
+      <div className="curtain-sign"><span>{meta.icon}</span><b>{meta.title}</b><div className="curtain-host">{allHostsOf(snap.gameId).map((id) => <NarratorFace key={id} who={id} />)}with {allHostsOf(snap.gameId).map((id) => NARRATORS[id].name).join(' and ')}</div></div>
     </div>
   );
 }
@@ -419,7 +419,7 @@ function Lobby({ snap }: { snap: Snapshot }) {
           )}
           {err && <p className="error">{err}</p>}
         </div>
-        <figure className="spot-host"><NarratorFace who={hostOf(meta.id)} /><figcaption>{NARRATORS[hostOf(meta.id)].name}</figcaption></figure>
+        <figure className="spot-host" data-hosts={allHostsOf(meta.id).length}>{allHostsOf(meta.id).map((id) => <NarratorFace key={id} who={id} />)}<figcaption>{allHostsOf(meta.id).map((id) => NARRATORS[id].name).join(' and ')}</figcaption></figure>
       </section>
 
       <nav

@@ -3,6 +3,7 @@ import type { GameId, NarrationCue, Rating, SfxName } from '../shared/types';
 import { GAME_HOST, NARRATORS, type NarratorId } from './narrators';
 import { STORIES } from './narrator-stories';
 import { AFTER_DARK, BOLD, rated } from './narrators-rated';
+import { banterFor, CAMEOS, CAMEO_CHANCE, CO_HOST, hostsOf, type Exchange, type Speaker } from './narrator-guests';
 import { Band, VOICES, type Energy, type Voice } from './music';
 
 let ctx: AudioContext | null = null;
@@ -26,6 +27,8 @@ let onlyHost: NarratorId | null = ((id) => (id && Object.hasOwn(NARRATORS, id) ?
 /** The game on the TV, or null in the lobby. */
 let onAir: GameId | null = null;
 export const hostOf = (game: GameId | null): NarratorId => onlyHost ?? (game && GAME_HOST[game]) ?? 'rita';
+/** Everyone in charge of a game: usually one, two in the booth for Botched. */
+export const allHostsOf = (game: GameId | null): NarratorId[] => (onlyHost || !game ? [hostOf(game)] : hostsOf(game));
 /** How many chapters of each host's story have been heard, and who to tell when another one has. */
 let heard: Record<string, number> = {};
 let onHeard: (host: NarratorId, chapters: number) => void = () => {};
@@ -219,6 +222,36 @@ function noise(start: number, dur: number, vol = 0.12, hp = 800) {
   s.start(t);
 }
 
+/** Zion the beagle: sniffs, barks and a proper howl, going by what the caption says. It is part of the narration, so it goes quiet with it. */
+function bark(text: string) {
+  if (!ctx || isMuted() || !voiceOn()) return;
+  const c = ctx;
+  /** A voice from the throat: a buzz bent through [when, pitch] points, with the honk of a long nose on it. */
+  const throat = (start: number, dur: number, vol: number, bend: [number, number][], wobble = 0) => {
+    const t = c.currentTime + start, o = c.createOscillator(), nose = c.createBiquadFilter(), soft = c.createBiquadFilter(), g = c.createGain();
+    o.type = 'sawtooth';
+    o.frequency.setValueAtTime(bend[0][1], t);
+    for (const [at, hz] of bend.slice(1)) o.frequency.linearRampToValueAtTime(hz, t + at * dur);
+    nose.type = 'peaking'; nose.frequency.value = 950; nose.Q.value = 1.6; nose.gain.value = 14;
+    soft.type = 'lowpass'; soft.frequency.value = 2400;
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(vol * level(), t + Math.min(0.05, dur / 4));
+    g.gain.setValueAtTime(vol * level(), t + dur * 0.7);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    if (wobble) { const w = c.createOscillator(), by = c.createGain(); w.frequency.value = 6.5; by.gain.value = wobble; w.connect(by).connect(o.frequency); w.start(t); w.stop(t + dur); }
+    o.connect(nose).connect(soft).connect(g).connect(out());
+    o.start(t); o.stop(t + dur + 0.03);
+  };
+  let at = 0.05;
+  for (const word of text.toLowerCase().match(/[a-z]+/g) ?? []) {
+    if (word.startsWith('sniff')) { noise(at, 0.09, 0.09, 2600); noise(at + 0.13, 0.07, 0.07, 3200); at += 0.27; }
+    else if (word.startsWith('crunch')) { for (let i = 0; i < 3; i++) noise(at + i * 0.07, 0.05, 0.12, 1500); at += 0.38; }
+    else if (word.startsWith('woof')) { throat(at, 0.17, 0.13, [[0, 330], [0.3, 560], [1, 240]]); noise(at, 0.08, 0.05, 700); at += 0.36; }
+    else if (word.startsWith('aroo')) { throat(at, 0.14, 0.12, [[0, 300], [0.4, 480], [1, 380]]); throat(at + 0.15, 1.15, 0.1, [[0, 400], [0.25, 640], [0.6, 660], [1, 430]], 9); at += 1.35; }
+    else { tone(150, at, 0.7, 'sine', 0.06, 95); at += 0.8; }
+  }
+}
+
 export function playSfx(name: SfxName) {
   if (isMuted() || !ctx) return;
   switch (name) {
@@ -274,9 +307,9 @@ function duck() {
 
 // ---------- narration ----------
 /** `line`: the piece of the caption to show now, or null. `talking`: the narrator is mid-line, captioned or not. */
-type OnCaption = (line: string | null, talking: boolean) => void;
+type OnCaption = (line: string | null, talking: boolean, who: Speaker | null) => void;
 const captionListeners = new Set<OnCaption>();
-interface Line { text: string; aside?: boolean; /** Called once it has been said to the end. */ after?: () => void }
+interface Line { text: string; /** Somebody other than this game's host. */ who?: Speaker; aside?: boolean; /** Letters to be said before it makes sense to stop, when others answer it. */ whole?: number; /** Called once it has been said to the end. */ after?: () => void }
 let queue: Line[] = [];
 let current: Line | undefined;
 /** How long until the screen moves on, so an aside is never cut off halfway. Endless while people are answering. */
@@ -292,13 +325,15 @@ let pieceTimers: number[] = [];
 export function onCaption(l: OnCaption) {
   captionListeners.add(l);
   // A game's first line is already under way when its first screen turns up.
-  if (speaking) l(line, true);
+  if (speaking) l(line, true, saidBy);
   return () => captionListeners.delete(l);
 }
 let line: string | null = null;
+/** Whose line that is: null for the game's own host. */
+let saidBy: Speaker | null = null;
 function showCaption(t: string | null, talking = false) {
   line = t;
-  captionListeners.forEach((l) => l(t, talking));
+  captionListeners.forEach((l) => l(t, talking, saidBy));
 }
 /** Cut into pieces that fit two lines of the bottom bar, at the ends of sentences where possible. */
 export function captionPieces(text: string, max = 125): string[] {
@@ -361,11 +396,13 @@ export function onVoices(f: () => void) {
   return () => speechSynthesis.removeEventListener?.('voiceschanged', f);
 }
 const talker = () => hostOf(onAir);
+/** Whose voice the line being said needs. */
+const speaker = (): NarratorId => (current?.who && current.who !== 'zion' ? current.who : talker());
 /** The voice picked by name, or this host's own: the first of theirs this browser has, or else the best of the right kind. */
 function pickVoice(): SpeechSynthesisVoice | null {
   const voices = voicesHere(), exact = voices.find((v) => v.name === voiceName);
   if (exact) return exact;
-  const me = NARRATORS[talker()];
+  const me = NARRATORS[speaker()];
   const cast = (v: SpeechSynthesisVoice) => {
     const i = quality(v) < 10 ? -1 : me.voices.findIndex((n) => new RegExp(`\\b${n}\\b`, 'i').test(v.name));
     return i < 0 ? 0 : 200 - i * 20;
@@ -430,7 +467,7 @@ function next() {
   cutting = false;
   queueMicrotask(duck);
   // An aside only goes ahead if there is time to finish it.
-  if (queue[0]?.aside && timeLeft() < 900 + queue[0].text.length * 75) queue.shift();
+  if (queue[0]?.aside && timeLeft() < 900 + (queue[0].whole ?? queue[0].text.length) * 75) queue = [];
   current = queue.shift();
   const text = current?.text;
   pieceTimers.forEach(clearTimeout);
@@ -441,9 +478,12 @@ function next() {
     return;
   }
   speaking = true;
+  saidBy = current?.who ?? null;
   if (captionTimer) clearTimeout(captionTimer);
   const silent = Math.min(9000, 1200 + text.length * 55);
   const fallback = () => (runCaption(text, silent / text.length), window.setTimeout(() => mine === turn && next(), silent));
+  // A dog's lines are only written down: what you hear is the dog.
+  if (current?.who === 'zion') { bark(text); runCaption(text, 60); return void window.setTimeout(() => mine === turn && next(), 1900); }
   if (isMuted() || !voiceOn() || typeof speechSynthesis === 'undefined') return void fallback();
   try {
     const said = sayable(text), u = new SpeechSynthesisUtterance(said);
@@ -453,7 +493,7 @@ function next() {
     // The older Windows voices get buzzy when they are bent, and call software makes that worse, so only natural ones get any:
     // a short shout goes quicker, and a long explanation takes its time.
     // On top of that, everyone has a pace and pitch of their own, unless one voice was picked for the lot of them.
-    const lively = v && quality(v) >= 10, me = voiceName ? { rate: 1.03, pitch: 1 } : NARRATORS[talker()];
+    const lively = v && quality(v) >= 10, me = voiceName ? { rate: 1.03, pitch: 1 } : NARRATORS[speaker()];
     u.rate = !lively ? 1 : me.rate * (said.length < 60 && /!/.test(said) ? 1.05 : said.length > 180 ? 0.96 : 1);
     u.pitch = lively ? me.pitch * (said.length < 60 && /!$/.test(said) ? 1.05 : 1) : 1;
     const finish = () => { if (mine === turn) next(); };
@@ -469,17 +509,37 @@ function next() {
   }
 }
 
+/** Said one after the other, or not at all: the first only starts if there is time for all of them. */
+const chat = (x: Exchange): Line[] => x.map(([who, text], i) => ({ who: who === talker() ? undefined : who, text, aside: true, whole: x.slice(i).reduce((n, l) => n + l[1].length + 12, 0) }));
+const picked = (xs: Exchange[]) => { const first = oneOf(xs.map((x) => x[0][1])); return xs.find((x) => x[0][1] === first)!; };
+/** Whether the co-host has introduced themselves, ever and this game, and whether a guest has already dropped in on it. */
+let metCoHost = false, coHostDue = false, guestCame = false;
+function chatter(cue: NarrationCue): Line[] | null {
+  if (onlyHost || !onAir) return null;
+  const duo = CO_HOST[onAir], guests = CAMEOS[onAir]?.[cue];
+  if (guests && !guestCame && Math.random() < CAMEO_CHANCE) { guestCame = true; return chat(picked(guests)); }
+  const banter = duo ? banterFor(duo, cue, rating) : [];
+  return banter.length && Math.random() < 0.6 ? chat(picked(banter)) : null;
+}
+
 export function narrate(text: string, interrupt = false, hello = false, cue?: NarrationCue, game?: GameId) {
   if (narrator === 'skip') return;
   if (game) onAir = game;
   // A host introduces themselves, which makes "Welcome to…" one welcome too many.
   if (hello) text = `${entrance()} ${text.replace(/^Welcome to [^.!?]+[.!?]\s*/, '')}`.trim();
   const asides = cue && NARRATORS[talker()].asides[cue];
-  const extra: Line | null = cue === 'over' ? goodbye() : asides && (!OFTEN.has(cue!) || Math.random() < 0.6) ? { text: oneOf(rated(asides, BOLD[talker()]?.[cue!], AFTER_DARK[talker()]?.asides[cue!], rating)), aside: true } : null;
+  const duo = onlyHost || !onAir ? undefined : CO_HOST[onAir];
+  if (hello) { guestCame = false; coHostDue = !!duo; }
+  const lead = duo && cue && duo.leads.includes(cue) ? duo.who : undefined, entering = !!lead && coHostDue;
+  if (entering) { text = `${metCoHost ? oneOf(duo!.back) : duo!.hello} ${text}`; coHostDue = false; metCoHost = true; }
+  const often = cue && OFTEN.has(cue) && Math.random() >= 0.6;
+  const extra: Line | null = cue === 'over' ? goodbye() : asides && !often ? { text: oneOf(rated(asides, BOLD[talker()]?.[cue!], AFTER_DARK[talker()]?.asides[cue!], rating)), aside: true } : null;
   // Only the newest pending line is kept: lines are tied to phases, and a backlog would leave the
   // captions describing a phase that already ended. The line being spoken finishes first.
-  queue = cutting && !interrupt ? [queue[0], { text }] : [{ text }];
-  if (extra) queue.push(extra);
+  const main: Line = { text, who: lead };
+  queue = cutting && !interrupt ? [queue[0], main] : [main];
+  const more = cue && !often && !entering ? chatter(cue) : null;
+  if (more) queue.push(...more); else if (extra && !entering) queue.push(extra);
   if (!speaking) return next();
   if (!interrupt) return;
   cutting = true;

@@ -331,7 +331,7 @@ function PartyBoard({ view, snap, now }: { view: PublicView; snap: Snapshot; now
         </div>
         <LiveMap view={view} snap={snap} fps={30} town={town} position={replaying ? view.atlas.start : view.position} route={view.travel} people={replaying ? [] : view.result ? view.result.found ? party(snap, view) : [] : party(snap, view)}
           notes={view.result ? undefined : view.annotations} ruledOut={view.ruledOut} curse={mapCurse(view)} inspected={replaying ? undefined : view.inspected} chosen={town ? view.result?.spotId : undefined} traffic={{ pace: view.townSpeed, schedule: view.schedule }}
-          living={{ players: snap.players, sky: now - view.started, asking: !!view.pending && !view.pending.other }} look={spot}
+          living={{ players: snap.players, sky: now - view.started, asking: !!view.pending && !view.pending.other, hound: !view.party }} look={spot}
           key={town?.hexId ?? 'atlas'} follow={overview || replaying ? 1 : spot ? 2.1 : town ? 1.25 : hiding ? 1.35 : 1.85} layer={town ? 'transport' : 'atlas'}>
           {(chart, xy) => <>
             {view.phase === 'hiding' && <Rumours atlas={view.atlas} now={now} />}
