@@ -3,8 +3,8 @@ import { test } from 'node:test';
 import { runGame } from './harness';
 
 // Every game (except Plot Hand, which has its own story stats) gives each player stat rows at the end.
-for (const game of ['barelydrawn', 'botched', 'chain', 'kingskill', 'silentwitness', 'sketchyalibi', 'zoning', 'whoknew'] as const) {
-  for (const players of game === 'whoknew' ? [2, 4] : game === 'silentwitness' ? [5] : [4]) {
+for (const game of ['barelydrawn', 'botched', 'chain', 'kingskill', 'silentwitness', 'sketchyalibi', 'zoning', 'whoknew', 'mordred'] as const) {
+  for (const players of game === 'whoknew' ? [2, 4] : game === 'silentwitness' || game === 'mordred' ? [5] : [4]) {
     test(`${game} (${players}p) finishes with per-player stats`, () => {
       const res = runGame({ game, players, seed: 7 });
       assert.deepEqual(res.errors, []);

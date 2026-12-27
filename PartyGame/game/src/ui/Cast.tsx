@@ -7,7 +7,7 @@ import type { Mood } from './character-models';
 import { PartyStage } from './PartyStage';
 
 /** These fill the whole screen themselves, or have the characters in them already. */
-const WITHOUT: GameId[] = ['factory', 'kingskill', 'seektopia', 'zoning'];
+const WITHOUT: GameId[] = ['factory', 'kingskill', 'seektopia', 'zoning', 'mordred'];
 /** Who has finished this step, when the screen says so. */
 const doneIn = (view: any): string[] | null => [view?.done, view?.answered, view?.ready].find((x) => Array.isArray(x)) ?? null;
 

@@ -12,7 +12,8 @@ export type GameId =
   | 'botched'
   | 'kingskill'
   | 'seektopia'
-  | 'sayless';
+  | 'sayless'
+  | 'mordred';
 
 export type Role = 'screen' | 'player';
 

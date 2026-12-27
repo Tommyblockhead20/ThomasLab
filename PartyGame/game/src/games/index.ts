@@ -23,6 +23,7 @@ const LOAD: Record<GameId, Record<Side, () => Promise<View>>> = {
   botched: { Screen: () => import('./botched/Screen').then((m) => m.BotchedScreen), Phone: () => import('./botched/Phone').then((m) => m.BotchedPhone) },
   kingskill: { Screen: () => import('./kingskill/Screen').then((m) => m.KingScreen), Phone: () => import('./kingskill/Phone').then((m) => m.KingPhone) },
   sayless: { Screen: () => import('./sayless/Screen').then((m) => m.SayLessScreen), Phone: () => import('./sayless/Phone').then((m) => m.SayLessPhone) },
+  mordred: { Screen: () => import('./mordred/Screen').then((m) => m.MordredScreen), Phone: () => import('./mordred/Phone').then((m) => m.MordredPhone) },
 };
 
 const ready = new Map<string, View>(), coming = new Map<string, Promise<View>>();

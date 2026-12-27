@@ -13,6 +13,7 @@ import { botched } from './botched';
 import { kingskill } from './kingskill';
 import { seektopia } from './seektopia';
 import { sayless } from './sayless';
+import { mordred } from './mordred';
 
 export const MODULES: Record<GameId, GameModule> = {
   factory: {id:'factory',create:ctx=>new Factory(ctx)},
@@ -27,4 +28,5 @@ export const MODULES: Record<GameId, GameModule> = {
   botched,
   kingskill,
   sayless,
+  mordred,
 };

@@ -71,6 +71,11 @@ export const BOLD: Partial<Record<NarratorId, Asides>> = {
     search: ['I once searched three weeks for a village. I was the mayor by then.', 'Whatever you do, don’t do what I’d do!'],
     escaped: ['You’ll never find them now! I’ve never found anybody! That’s two of us!'],
   },
+  merle: {
+    talk: ['I’ve known demons with more shame than whoever just said that.', 'Look into their eyes. No, the other one. The shifty one.'],
+    lose: ['I’ve turned people into newts for less, and the newts had better directions.', 'You followed them. Into a hole. With your legs.'],
+    escaped: ['You’ve been lied to by your closest friends, for fun. Sleep well!'],
+  },
   curt: {
     good: ['Don’t smile. It’s one point.', 'Stop celebrating.'],
     nobody: ['I’ve met smarter chairs.', 'That cost me words.', 'I had hopes. Briefly.'],

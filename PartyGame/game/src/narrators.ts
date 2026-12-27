@@ -7,7 +7,7 @@
 // tease the whole room, never whoever is losing badly, and never anything a player told Who Knew? about themselves.
 import type { GameId, NarrationCue } from '../shared/types';
 
-export type NarratorId = 'rita' | 'bob' | 'king' | 'nora' | 'inka' | 'link' | 'diddit' | 'hush' | 'al' | 'margo' | 'curt';
+export type NarratorId = 'rita' | 'bob' | 'king' | 'nora' | 'inka' | 'link' | 'diddit' | 'hush' | 'al' | 'margo' | 'curt' | 'merle';
 export interface Narrator {
   name: string;
   /** What they go by once their game has begun, if that changes. */
@@ -186,11 +186,27 @@ export const NARRATORS: Record<NarratorId, Narrator> = {
       over: ['Fun. Bye.', 'That’s it.', 'Go home.', 'You talk too much. Come again.'],
     },
   },
+  merle: {
+    name: 'Merle Lynn', voices: ['William', 'Andrew'], male: true, rate: 0.96, pitch: 0.92,
+    hello: 'I am Merle Lynn, wizard! I foresaw this evening. In the vision, you had brought better snacks.',
+    back: ['Merle Lynn! I knew you’d come back. I know everything, up to a point.', 'Merle again. The mists have parted. The mists are mostly dust.', 'It is I, Merle! I predicted this exact sentence!', 'You return! The prophecy said Tuesday, but I’m not fussy.'],
+    asides: {
+      start: ['I already know who the traitors are. It would be rude to say.', 'Trust nobody. Apart from me. I have a beard.', 'I see great danger! I always do. It’s how I hold a crowd.'],
+      talk: ['One of you is lying. I say that every time, and I’m never wrong.', 'Listen to your heart. It’s been wrong before, but it means well.', 'In my day a liar’s nose went green. We’ve let standards slip.', 'The loud one, or the quiet one? It’s always one of those.', 'I’d help, but I took a vow of being smug.', 'That sounded true. The best ones do.'],
+      vote: ['A bold choice. I’d have asked a wizard.', 'I foresaw that. I also foresaw the other thing.', 'So it is decided! By people! Oh dear.', 'Somebody in here is very pleased with that.'],
+      good: ['Don’t look so surprised. You’ll hurt the road’s feelings.', 'Safe! I had my eyes shut.', 'Well led! Or a Minion being patient.', 'Nobody fell in anything. I’m almost let down.'],
+      lose: ['I saw that coming! I should have said. I see that now.', 'Remember who told you to go that way.', 'Ooh. That’ll need a bandage. And an apology.', 'Somebody is trying very hard not to smile.', 'That pit wasn’t there in my vision!'],
+      last: ['Everything rests on this! I have never been so comfortable.', 'The final road! I do love a big finish.'],
+      caught: ['Hiding in plain sight! I knew. I dropped several hints. I winked.', 'And there they are! Look at them. They look so normal.'],
+      escaped: ['Led up the garden path, and into the garden pit!', 'You trusted them! You shared crisps with them!', 'Mordred wins. I should ring King Arthur. I’ll do it tomorrow.'],
+      over: ['Your fortune says you will leave soon. Mind the step.', 'Farewell! Check your shoes for goblins!', 'You’ll meet a tall stranger. Or you’ve been one.'],
+    },
+  },
 };
 export const NARRATOR_IDS = Object.keys(NARRATORS) as NarratorId[];
 
 /** Whose game it is. Rita looks after the lobby and anything without a host of its own. */
 export const GAME_HOST: Partial<Record<GameId, NarratorId>> = {
   kingskill: 'king', whoknew: 'nora', barelydrawn: 'inka', chain: 'link', sketchyalibi: 'diddit', silentwitness: 'hush',
-  plothand: 'al', seektopia: 'margo', sayless: 'curt', botched: 'bob', factory: 'rita',
+  plothand: 'al', seektopia: 'margo', sayless: 'curt', botched: 'bob', factory: 'rita', mordred: 'merle',
 };

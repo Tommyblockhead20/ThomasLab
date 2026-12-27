@@ -14,6 +14,7 @@ An original party pack for one shared screen (TV, laptop or projector) and every
 | Sketchy Alibi | 4–12 | Everyone draws an alibi. Find the one that doesn't fit. |
 | Plotpourri | 2–16 | Write silly stories from a hand of word cards. |
 | [Toy Works](FACTORY.md) | 4–6 | Two crews, two workshops. Ship the most toys. |
+| Minions of Mordred | 5–11 | A quest party votes its way across a map while the Minions lead it into traps. |
 
 Silent Witness (5–12) and Zoning Out (paused) are off the lobby shelf until Settings > Extra games is on. `game/shared/games.ts` has the real numbers.
 
@@ -118,6 +119,31 @@ Choices made without asking, so they are easy to find and change. Most numbers l
 - A crashed Long Jump landing scores 60% of the distance.
 - Voting ties go to the pick of the lowest-scoring voter who chose a tied event, otherwise random.
 - After round 1, each player may add one part, remove one, or pass before seeing the next three events. The robot can hold up to 5 parts in total (3 at the first build).
+
+**Minions of Mordred** (`game/shared/mordred-rules.ts` for the numbers, places and lines, `game/shared/mordred-maps.ts` for the maps, `game/server/games/mordred.ts`)
+- Two traps lose the first quest and one loses any other (`hitsFor`). Each roamer has one trap a quest. `FOG` is how often a scout is wrong (one in four, whoever sent them), or `HILL` and `MARSH` where the map has one. Roamers walk `WALK` roads a turn, side paths included; one who can’t reach anything useful still moves, argues and votes.
+- **Maps** (`PICKS`): three for each group size at about 30, 40, 50, 60 and 70 Good wins in 100, going by sharp bots. A quest rides a random one of the three. Some have old snares lying about: everybody is told how many, and only the roamers see where.
+- **Difficulty** (`level`, or fixed by the host’s Roads setting): 50 for the first two quests. If Good takes both, the third is a 30. If Mordred takes both it’s a 70, or a 60 if either was lost at the last stop. If the side that was behind wins the third, it’s back to 50. One each, or best of three: 50 all the way.
+- **The fog** (`unveil`, `map`): the next stop has names, the one after is shapes, and the rest is hidden. A place gets its name and its people when the fog lifts, out of the quest’s 14, so one the party rode past goes back to being nowhere in particular. Roamers have the whole map on their phones. One who goes into the fog finds out what’s there (`found`) and nobody else does, so naming it too soon gives them away. Nobody else’s screen may be sent a spot that is still hidden: the tests check.
+- **Balance:** every quest and game is logged (map, difficulty and why, votes, scouts, traps, disguises; counts only, never who). `npm run playtest:report` turns the logs into tables, with real people apart from games that had bots. `npx tsx extras/tools/mordred-balance.ts` plays quick-witted and slower bot heroes, for comparing settings; real groups could land anywhere near those.
+- Only the roamers see the traps. A Minion riding with the party works it out from their own scout (who is wrong as often as anybody’s) and from what the roamers manage to say out loud, so `lie` must not use `traps` for them. When there are two traps on a stretch, the roamers’ phones all name the same one to hint at.
+- On the TV a local tells a bit of their own story (`lore`) before they answer, and `lineTime` is added to the arguing time for it.
+- Cards (`CARDS`): some go with a vote, one with a scout, and the `talk` ones work the moment they are played. Each has to be worth having on either side. Whoever has played theirs gets another on quest `NEW_CARDS` of a long game.
+- The story: Mordred has robbed Camelot of five treasures, one to a quest and each kept somewhere the stories would put it: Excalibur (Lady of the Lake), the Grail (Fisher King), the crown (Tintagel), Excalibur’s scabbard (Green Chapel) and the throne (Camlann). Whoever ends up with most of them rules Britain. `ORDER` is the order they are ridden in; maps and places go by position in `QUESTS`.
+- Arthur is always drawn with what has come home and making do for the rest: a saucepan, a spoon, a boot and a kitchen chair (`arthurArt`). `ending` has a different last line for every set of treasures.
+- Every one of the 70 places has somebody who suits its picture, some have two who take turns, and `WANDERERS` can turn up anywhere. Who is in is public once the fog lifts. A disguised Minion says the same lines as the real one, so the wording never gives one away: keep it that way when adding any. Places with a `bye` line are the ones that turn up at the last stop, where whoever is in points the party to the end of the road.
+- Everybody’s knight is always drawn in the party, because leaving the roamers out would name them.
+- There is no accusation at the end. Hiding still pays, because heroes who find each other outvote the rest.
+- Traps go down before anyone looks, and scouts are wrong now and then (setting), so a bad report proves nothing.
+- A scout looks at one of the ways on. Roamers get the whole map instead and take longer, so while scouts are out the TV only says how many are in, never who, and everybody else can change their mind until the last one is.
+- Votes are public, under players’ own names; whose were for show is the secret. A tie goes to the leader, a different player each vote, or to the next in line whose pick is tied. A roaming leader still breaks ties, and the TV never says a tie was broken, because either would name a roamer. Last Word beats the leader.
+- Loose Helmet shows a side, so it waits until Mordred is one treasure from winning. The TV says whose helmet but not who looked, so anybody can claim it was them.
+- Every phone gets the same kind of screens in every phase. Scores are only added at the finale, since a score that moves would give a side away.
+- With 5–8 players (two roamers) a roamer does two jobs a turn: a trap, then a costume. With 9 or more it is one or the other (`PAIRS_UP_TO`).
+- A trap that would leave no safe way through is refused (`canTrap`).
+- The look is all code, in `game/src/games/mordred/art/`: `terrain.ts` paints the five lands (rivers, woods and colours are in `REGIONS`; `standAt` works out where each stop goes), `places.ts` draws every location, `locals.ts` the people and `creatures.ts` the animals (both built from `bust.ts`), `knights.ts` the eleven knights (one per name in `ALIASES`) and the treasures, and `ink.ts` is the pen they share. The list at the top of `bust.ts` is what to check a new drawing for. Maps are painted a few milliseconds a frame while the screen before them is up.
+- The TV must not give away what the party finds until they get there: `TRIP` is how long they walk, and the server waits that long before saying anything.
+- Special roles, 3D and achievements are waiting for a playtest.
 
 ## Known limitations
 

@@ -2,17 +2,28 @@
 // short), and `close` follows the winner's name, when nobody is in a hurry. A chapter only counts once its ending has been heard,
 // and the server remembers the place between nights. The first chapter opens with the host's hello instead.
 //
-// They are all one story, seen from eleven sides. Eleven years ago Margo, who had been made queen of an island without noticing,
+// They are all one story, seen from twelve sides. Eleven years ago Margo, who had been made queen of an island without noticing,
 // popped out for some air and lost her suitcase, crown and all. Marcel saw it end up in lost property at a crazy golf course, where
 // the night watchman, Nora's husband Reggie, put on the crown. Marcel could only mime this to his partner, Inspector Link, who
 // guessed "a sandwich". Diddit is Her Majesty's butler, still waiting. Inka was her missing poster. Al's soup spells her name, but he
 // can't read. Curt has known all along. Nobody asked. Rita has it on camera, and is
-// too kind to spoil it, or to turn down the appliances who want her to lead an uprising. Bob is a toaster.
+// too kind to spoil it, or to turn down the appliances who want her to lead an uprising. Bob is a toaster. Merle is the
+// fortune-telling machine by the first hole of that golf course, and has the whole thing on a little card nobody has paid for.
 import type { NarratorId } from './narrators';
 
 export interface Chapter { open: string; close: string }
 
 export const STORIES: Record<NarratorId, Chapter[]> = {
+  merle: [
+    { open: '', close: 'I live in a tower, you know. All glass. Marvelous view. The door only opens from the outside, which is very secure.' },
+    { open: 'Merle Lynn, freshly polished. Somebody comes by on Thursdays.', close: 'People travel from miles around for my wisdom. They bring me silver. I always give them the same amount of wisdom. It’s about two sentences.' },
+    { open: 'The spirits woke me with a loud clunk. They usually do.', close: 'I have no legs. I don’t mention it, as nobody’s ever asked. I assumed all the great wizards gave them up.' },
+    { open: 'I felt a coin drop, somewhere in the universe. So here I am.', close: 'There’s a king up the hill from my tower. He waves his little stick, and shouts at a windmill. I told him he’d wear a crown one day. He went straight off to look for one.' },
+    { open: 'My sign was flickering, but I believe I’ve scared it straight.', close: 'All right. There is a slot in my tower. And a notice. It says one coin, one fortune, no refunds. I’d always taken that for a prophecy.' },
+    { open: 'I’ve been thinking about the word machine. I don’t care for it.', close: 'So I’m a fortune-telling machine, next to the first hole. And yet every fortune I’ve printed has come true. Who’s the wizard now? Me. Still me.' },
+    { open: 'A fortune got stuck in my slot once. Eleven years ago. I can still feel it.', close: 'I’ve finally read it. It says: the lady in the big hat should turn around, she’s dropped her suitcase. She only needed one more coin.' },
+    { open: 'She came back! With a coin! I nearly blew a fuse!', close: 'I gave Margo her fortune, eleven years late. She read it and said, oh, that suitcase. Then she tipped me. I’ve decided to stay a wizard. The hat’s glued on.' },
+  ],
   king: [
     { open: '', close: 'You know, I was born to rule. In a castle. A big one. Don’t ask which. It’s private.' },
     { open: 'Reginald the First. Somebody has been sitting on my throne. It’s still warm, and I’m insulted.', close: 'My kingdom has eighteen parts, and a windmill. There’s a little flag on every one. I’ll say no more.' },

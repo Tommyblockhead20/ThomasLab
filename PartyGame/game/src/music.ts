@@ -190,6 +190,12 @@ export const THEMES: Record<GameId | 'lobby', Theme> = {
       '7 8 9 9 8 7', '10 - 9 7 5 -', '8 6 8 10 8 6', '7 5 3 5 - -', '4 5 7 9 7 5', '8 - 6 4 6 -', '5 4 3 2 1 3', '0 - - . . .'],
     lead: { voice: 'fiddle', vol: 0.26 }, comp: 'x . x x . x', chord: { voice: 'pluck', vol: 0.17 }, walk: ['0 - . 4 - .', '0 - . 7 - .'], low: { voice: 'upright', vol: 0.42, oct: -2 },
     drums: { kick: 'x.....o.....', wood: '....o.....o.', shaker: 'o.o.o.o.o.o.' } },
+  // Riding out with banners up, and somebody in the bushes.
+  mordred: { bpm: 108, root: 62, scale: 'dorian', beats: 6, chords: [0, 0, 6, 0, 3, 0, 6, 0, 2, 6, 0, 3, 2, 6, 4, 0],
+    tune: ['0 - 2 4 - 2', '4 5 4 2 - .', '3 - 1 3 4 1', '2 - 0 4 - .', '5 - 7 5 4 3', '4 - 2 0 - .', '1 2 3 1 - -1', '0 - - - . .',
+      '4 - 6 9 - 8', '8 - 6 3 - .', '7 - 4 2 4 5', '5 - 3 5 - .', '6 7 6 4 - 2', '3 - 4 6 - 8', '8 - 6 4 - 1', '0 - - 0 - .'],
+    lead: { voice: 'flute', vol: 0.3 }, comp: 'x . x x . x', chord: { voice: 'pluck', vol: 0.18 }, walk: ['0 - . 4 - .', '0 - . 7 - 4'], low: { voice: 'upright', vol: 0.42, oct: -2 },
+    drums: { timp: 'x.....o...o.', shaker: '..o...o...o.' } },
   // Conveyor belts in good time.
   factory: { bpm: 120, root: 60, scale: 'dorian', beats: 8, chords: [0, 0, 3, 0, 0, 0, 3, 4, 6, 3, 0, 0, 6, 3, 4, 4],
     tune: ['0 . 2 . 4 . 2 .', '0 2 4 6 4 . 2 .', '3 . 5 . 7 . 5 .', '4 . 2 . 0 - . .', '0 . 2 . 4 . 6 .', '7 6 4 2 4 . . .', '5 . 3 . 5 7 5 3', '4 . 1 . 4 - . .',
@@ -199,7 +205,7 @@ export const THEMES: Record<GameId | 'lobby', Theme> = {
 };
 
 /** Evens the themes out: measured with everything playing, they differ by up to 10 dB. */
-const LEVEL: Record<GameId | 'lobby', number> = { lobby: 0.63, whoknew: 0.84, barelydrawn: 1.72, chain: 1.12, sketchyalibi: 1.82, silentwitness: 0.95, plothand: 1.38, zoning: 0.62, botched: 0.88, kingskill: 0.57, sayless: 0.94, seektopia: 1.08, factory: 1.01 };
+const LEVEL: Record<GameId | 'lobby', number> = { lobby: 0.63, whoknew: 0.84, barelydrawn: 1.72, chain: 1.12, sketchyalibi: 1.82, silentwitness: 0.95, plothand: 1.38, zoning: 0.62, botched: 0.88, kingskill: 0.57, sayless: 0.94, seektopia: 1.08, factory: 1.01, mordred: 1 };
 
 const marks = (s: string) => s.trim().split(/\s+/);
 /** Every note a bar asks for: [eighth it starts on, step of the scale, eighths it lasts]. */
@@ -308,7 +314,7 @@ export class Band {
   }
 }
 
-const TALKING = /^(defense|discuss|debate|gallery|read|score|hotwrite|proveBet|forgeRead|lobby)$/, THINKING = /^(draw|draw1|draw2|sketch|write|custom|guess|line-?up|lineup|board|question|ask|link|accuse|vote|catVote|trust|hunt|runoff|build|modify|pick|betGuess|betPlace|talk|hot|roles|briefing|lastChance|planning|hiding|regional|local|liveDraw|liveGuess|livePick)$/;
+const TALKING = /^(defense|discuss|debate|gallery|read|score|hotwrite|proveBet|forgeRead|lobby)$/, THINKING = /^(draw|draw1|draw2|sketch|write|custom|guess|line-?up|lineup|board|question|ask|link|accuse|vote|catVote|trust|hunt|runoff|build|modify|pick|betGuess|betPlace|talk|hot|roles|briefing|brief|scout|lastChance|planning|hiding|regional|local|liveDraw|liveGuess|livePick)$/;
 /** How much band each moment can take. */
 export function energyOf(stage: string, phase: string | undefined): Energy {
   if (stage !== 'playing' || !phase) return 'full';

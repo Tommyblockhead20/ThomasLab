@@ -205,6 +205,7 @@ export function sfxVisual(name: string, game: GameId | 'lobby') {
     plothand: ['#f2b84b', '#e8a0b4', '#b9a3e3', '#9fc49a'],
     zoning: ['#13315c', '#f26419', '#86bbd8', '#33658a'],
     botched: ['#58a4b0', '#ff9f1c', '#f4f4f9', '#ffbf69'],
+    mordred: ['#e9c46a', '#c8553d', '#7fb285', '#f7f0dc'],
     lobby: PALETTE,
   };
   const colors = theme[game] ?? PALETTE;
@@ -425,6 +426,17 @@ export function Backdrop({ game, lobby = false }: { game: GameId; lobby?: boolea
           <div className="grid" />
           <Field n={5} seed={19} render={(i, r) => <i key={i} className="cloud" style={{ top: `${5 + r() * 60}%`, animationDelay: `${-r() * 80}s`, animationDuration: `${60 + r() * 50}s`, scale: `${0.6 + r()}` }} />} />
           <div className="skyline" />
+        </div>
+      );
+    case 'mordred':
+      return (
+        <div className="bd-layer bk-mordred" aria-hidden>
+          <i className="moon" />
+          <svg className="range" viewBox="0 0 1600 400" preserveAspectRatio="none">
+            <path className="far" d="M0 400V210L150 120L290 220L430 90L600 230L760 130L900 210L1080 70L1230 210L1380 130L1600 240V400z" />
+            <path className="near" d="M0 400V290Q200 200 420 280T820 270T1240 280T1600 260V400z" />
+          </svg>
+          <Field n={4} seed={23} render={(i, r) => <i key={i} className="mist" style={{ top: `${50 + r() * 40}%`, animationDelay: `${-r() * 60}s`, animationDuration: `${50 + r() * 40}s` }} />} />
         </div>
       );
     case 'botched':

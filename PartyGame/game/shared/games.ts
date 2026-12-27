@@ -354,6 +354,35 @@ export const GAMES: GameMeta[] = [
       { key: 'finale', label: 'Hot Seat finale', options: [{ value: true, label: 'On' }, { value: false, label: 'Off' }], default: true },
     ],
   },
+  {
+    id: 'mordred',
+    title: 'Minions of Mordred',
+    genres: ['Hidden role', 'Bluffing'],
+    tagline: 'Ride out from Camelot for King Arthur’s stolen treasures. Half the knights are lying about the road.',
+    blurb: 'Mordred has robbed Camelot, and King Arthur’s knights are riding out to put it right. Most of you secretly work for Mordred. Give bad directions, dig pits, and dress up as the locals.',
+    icon: '🏰',
+    players: [5, 11],
+    ideal: [7, 9],
+    minutes: [18, 30],
+    palette: { bg: '#14202b', bg2: '#33513f', accent: '#e9c46a', accent2: '#c8553d', ink: '#f7f0dc' },
+    rules: [
+      'Mordred has robbed Camelot. Each quest rides out for one treasure, and whoever ends up with most of them rules Britain.',
+      'You’re a true knight, or a Minion of Mordred in borrowed armor. Only the Minions know who’s who.',
+      'Send your scout to look at one of the ways on, tell the room what they saw (or didn’t), then vote. Scouts are wrong one time in four. Less from a hill, more in a marsh.',
+      'Everyone takes turns leading, and the leader breaks ties.',
+      'Each quest, some Minions slip away to lay traps and pose as locals. Their votes don’t count.',
+      'It takes two traps to lose the first quest. After that, one trap and Mordred keeps the treasure.',
+    ],
+    experimental: true,
+    settings: [
+      { key: 'quests', label: 'Quests', options: [{ value: 3, label: 'Best of 3 (short)' }, { value: 5, label: 'Best of 5' }], default: 5 },
+      { key: 'talkTime', label: 'Time to argue and vote', options: [{ value: 45, label: '45 s' }, { value: 60, label: '60 s' }, { value: 90, label: '90 s' }], default: 60 },
+      { key: 'scoutTime', label: 'Scouting time', options: [{ value: 20, label: '20 s' }, { value: 30, label: '30 s' }, { value: 45, label: '45 s' }], default: 30, advanced: true },
+      { key: 'level', label: 'Roads', options: [{ value: 0, label: 'Auto (evens itself out)' }, { value: 30, label: 'Very hard for the true knights' }, { value: 40, label: 'Hard for the true knights' }, { value: 50, label: 'Even' }, { value: 60, label: 'Hard for the Minions' }, { value: 70, label: 'Very hard for the Minions' }], default: 0, help: 'On Auto, a side that wins the first two quests gets a harder third one.' },
+      { key: 'cards', label: 'Secret cards', options: yesNo, default: true, help: 'Everyone gets a trick to play once, such as a vote that counts twice. In a best of 5, there’s another one halfway.' },
+      { key: 'fog', label: 'Scouts get it wrong', options: [{ value: 0, label: 'Never' }, { value: 0.15, label: '1 time in 7' }, { value: 0.25, label: '1 time in 4' }, { value: 0.33, label: '1 time in 3' }], default: 0.25, advanced: true, help: 'So a bad report doesn’t prove anybody is a Minion.' },
+    ],
+  },
   factoryMeta,
 ];
 
@@ -414,6 +443,7 @@ export function roundsLabel(g: GameMeta, n: number, settings: Record<string, unk
       const turns = (tag ? Math.floor(p / 2) : p) * t;
       return pl(turns, 'secret');
     }
+    case 'mordred': return `best of ${num('quests')}`;
     default: return '';
   }
 }

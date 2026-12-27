@@ -11,3 +11,5 @@ import './kingskill/dethrone.css';
 import './whoknew/shows.css';
 import './seektopia/seektopia.css';
 import './sayless/sayless.css';
+import './mordred/mordred.css';
+import './mordred/locals.css';

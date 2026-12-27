@@ -61,7 +61,7 @@ test('narrator: captions are tidied up for the voice', () => {
 });
 
 test('hosts: every game that asks for a word gets one from its own host', () => {
-  const files: Partial<Record<GameId, string>> = { whoknew: 'whoknew', kingskill: 'kingskill', chain: 'chain', sketchyalibi: 'sketchyalibi', silentwitness: 'silentwitness', barelydrawn: 'barelydrawn', sayless: 'sayless', plothand: 'plothand', seektopia: 'seektopia', factory: 'factory', botched: 'botched' };
+  const files: Partial<Record<GameId, string>> = { whoknew: 'whoknew', kingskill: 'kingskill', chain: 'chain', sketchyalibi: 'sketchyalibi', silentwitness: 'silentwitness', barelydrawn: 'barelydrawn', sayless: 'sayless', plothand: 'plothand', seektopia: 'seektopia', factory: 'factory', botched: 'botched', mordred: 'mordred' };
   const cues = ['start', 'build', 'search', 'talk', 'vote', 'tie', 'last', 'good', 'nobody', 'win', 'lose', 'caught', 'escaped', 'usurped', 'fall', 'greed'];
   for (const [game, file] of Object.entries(files)) {
     const code = readFileSync(new URL(`../../game/server/games/${file}.ts`, import.meta.url), 'utf8'), host = NARRATORS[GAME_HOST[game as GameId]!];

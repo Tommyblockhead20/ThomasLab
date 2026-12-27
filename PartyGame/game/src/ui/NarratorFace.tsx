@@ -29,7 +29,7 @@ const f = (id: string) => `url(#nf-${id})`;
 
 const BACK: Record<NarratorId, [string, string]> = {
   rita: ['#ff9dbb', '#8a3f8f'], bob: ['#ffb545', '#c2461d'], king: ['#8d6bf0', '#33206e'], nora: ['#8fd0ff', '#3c5fae'], inka: ['#fff3d6', '#e8b98a'],
-  link: ['#6d86a6', '#1b2433'], diddit: ['#c2545f', '#4a1020'], hush: ['#e9eef0', '#6f939c'], al: ['#f7c566', '#a8412f'], margo: ['#a9e3c0', '#2b7a78'], curt: ['#ff8db0', '#8f2560'],
+  link: ['#6d86a6', '#1b2433'], diddit: ['#c2545f', '#4a1020'], hush: ['#e9eef0', '#6f939c'], al: ['#f7c566', '#a8412f'], margo: ['#a9e3c0', '#2b7a78'], curt: ['#ff8db0', '#8f2560'], merle: ['#7d6be0', '#15234a'],
 };
 
 const DRAW: Record<NarratorId, (bare: boolean) => ReactNode> = {
@@ -231,6 +231,26 @@ const DRAW: Record<NarratorId, (bare: boolean) => ReactNode> = {
       </g>
       {/* the least anyone can say */}
       <path d="M74 6 h20 q4 0 4 4 v9 q0 4 -4 4 h-9 l-7 6 l1 -6 h-5 q-4 0 -4 -4 v-9 q0 -4 4 -4z" fill="#fff" /><circle cx="84" cy="14.5" r="2.4" fill="#8f2560" />
+    </>
+  ),
+  merle: () => (
+    <>
+      <defs><Shade id="merle" from="#ffdcc0" to="#dfa07c" /><Shade id="merle2" from="#4b57c9" to="#1f2470" /><Shade id="merle3" from="#ffffff" to="#cdd6ea" /></defs>
+      <path d="M12 100 q4 -20 38 -20 t38 20z" fill={f('merle2')} />
+      <g className="sway">
+        <path d="M27 54 q-6 40 23 46 q29 -6 23 -46z" fill={f('merle3')} />{line('M38 78 q2 10 7 15 M62 78 q-2 10 -7 15 M50 80 v14', '#aab6d0', 2)}
+        <path d="M29 44 h42 q2 26 -21 30 q-23 -4 -21 -30z" fill={f('merle')} />
+        <Eyes y={52} r={6.2} look={[0.6, -0.8]} />{line('M30 43 q8 -6 14 0 M56 43 q6 -6 14 0', '#eef2fb', 4.6)}
+        <ellipse cx="50" cy="61" rx="5.6" ry="4.4" fill="#e58a6e" />
+        <Mouth y={74} w={7} h={3} />
+        <path d="M50 66 q-8 -3 -17 5 q9 4 17 -1 q8 5 17 1 q-9 -8 -17 -5z" fill="#fff" />
+        <path d="M16 41 Q32 33 50 34 T84 41 Q68 47 50 45 T16 41z" fill={f('merle2')} /><path d="M28 38 Q38 20 46 5 Q56 -1 66 7 Q58 7 60 14 Q66 26 72 38 Q50 31 28 38z" fill={f('merle2')} />
+        <path d="M29 37 q21 -7 42 0 l1.5 4 q-22 -6 -45 0z" fill="#e9c46a" />
+        <path d="M49 16 l1.6 3.6 l3.8 .4 l-2.8 2.6 l.8 3.8 l-3.4 -2 l-3.4 2 l.8 -3.8 l-2.8 -2.6 l3.8 -.4z" fill="#ffe07a" /><circle cx="60" cy="27" r="1.6" fill="#ffe07a" /><circle cx="40" cy="28" r="1.3" fill="#ffe07a" />
+      </g>
+      {/* the front of his tower: a brass arch, a shine on the glass and, if you look, a slot */}
+      <path d="M0 0 H100 V100 H93 V48 Q93 7 50 7 T7 48 V100 H0z" fill="#b8862f" opacity=".92" /><path d="M7 100 V48 Q7 7 50 7 T93 48 V100" fill="none" stroke="#ffe3a0" strokeWidth="1.6" />
+      {line('M17 40 q3 -15 14 -22', '#ffffff', 2.6, { opacity: 0.45 })}<rect x="94.6" y="70" width="3" height="10" rx="1.2" fill="#3a2708" />
     </>
   ),
 };

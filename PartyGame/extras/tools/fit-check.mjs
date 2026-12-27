@@ -25,7 +25,7 @@ const measure = (phone) => {
   };
   for (const el of root.querySelectorAll('*')) {
     if (el.closest('svg') && el.tagName !== 'svg') continue;
-    if (el.closest('.sk-map-frame, .confetti, .fx, .tw-world, .recap-list, .tw-sr, .ph-device, [class*=dethrone]')) continue;
+    if (el.closest('.sk-map-frame, .mm-board, .confetti, .fx, .tw-world, .recap-list, .tw-sr, .ph-device, [class*=dethrone]')) continue;
     const s = getComputedStyle(el), r = el.getBoundingClientRect();
     if (!r.width || !r.height || s.visibility === 'hidden' || +s.opacity < 0.05) continue;
     // Something that scrolls on purpose is fine on a phone, but nobody can scroll the TV.

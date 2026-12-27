@@ -9,9 +9,9 @@ export interface PlaytestContext {
 }
 
 const trackedActions = new Set([
-  'accuse', 'annotate', 'approve', 'bid', 'build', 'cat', 'choice', 'done', 'draw', 'fold', 'goal', 'guess', 'handoff', 'hideLeave',
+  'accuse', 'annotate', 'approve', 'bid', 'build', 'card', 'cat', 'choice', 'done', 'draw', 'fold', 'goal', 'guess', 'handoff', 'hideLeave',
   'hideLock', 'hideTravel', 'hunt', 'keep', 'match', 'mg', 'mga', 'mgx', 'modify', 'pad:stroke', 'pad:undo', 'pad:clear', 'pick',
-  'answer', 'step', 'drawPick', 'place', 'play', 'ready', 'runoff', 'sendAnswer', 'sendPhoto', 'spot', 'trust', 'vote', 'withdraw', 'write',
+  'answer', 'step', 'drawPick', 'place', 'play', 'ready', 'runoff', 'scout', 'sendAnswer', 'sendPhoto', 'spot', 'trust', 'vote', 'withdraw', 'write',
 ]);
 
 /** What people answered, with nothing left to say who: in order of size or alphabet, never of who said it, and with anyone's name

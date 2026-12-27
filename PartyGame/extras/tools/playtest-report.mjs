@@ -13,6 +13,8 @@ const events = new Map();
 let triviaRounds = 0, triviaOpinions = 0, triviaWanted = 0;
 const said = new Map(), skill = new Map();
 const fates = new Map(), problems = new Map(), refused = new Map();
+/** Minions of Mordred: every quest and every finished game, with who was playing. */
+const rides = [], wars = [];
 let hidingRounds = 0;
 let found = 0;
 let drawings = 0;
@@ -91,7 +93,9 @@ for (const file of files) {
       // Taps the game turned away. Soon after the screen moved on means they came in too late.
       const key = `${start.game} | ${row.data.phase} | ${row.data.action}`, x = refused.get(key) ?? { times: 0, late: 0 };
       refused.set(key, { times: x.times + 1, late: x.late + (row.data.afterChangeMs < 3000 ? 1 : 0) });
-    } else if (row?.event === 'drawing-result') {
+    } else if (row?.event === 'quest-result' && start.game === 'mordred') rides.push(row.data);
+    else if (row?.event === 'game-result' && start.game === 'mordred') wars.push(row.data);
+    else if (row?.event === 'drawing-result') {
       drawings++;
       guessed += row.data.correct;
       eligible += row.data.eligible;
@@ -123,6 +127,32 @@ if (said.size) {
     question: q.id, answers: q.answers.length, skipped: q.skipped, 'not for me': q.na, different: new Set(q.answers.map((v) => String(v).trim().toLowerCase())).size,
     middle: typeof q.answers[0] === 'number' ? [...q.answers].sort((a, b) => a - b)[q.answers.length >> 1] : '', 'most common': common(q.answers),
   })));
+}
+// Minions of Mordred: is it fair? Real people and games with bots in them are never added together.
+const percent = (n, of) => (of ? `${Math.round((100 * n) / of)}%` : '—');
+const grouped = (list, key) => { const out = new Map(); for (const x of list) out.set(key(x), [...(out.get(key(x)) ?? []), x]); return [...out].sort(([a], [b]) => a.localeCompare(b, undefined, { numeric: true })).map(([, all]) => all); };
+const crowd = (x) => (x.bots ? 'with bots' : 'people');
+const sum = (list, f) => list.reduce((n, x) => n + f(x), 0);
+if (wars.length) {
+  console.log('Minions of Mordred: how often the true knights won the whole game:');
+  console.table(grouped(wars, (x) => `${crowd(x)} ${x.players} ${x.settings.level}`).map((all) => ({
+    who: crowd(all[0]), players: all[0].players, roads: all[0].settings.level || 'auto', games: all.length, 'Good won': percent(all.filter((x) => x.winner === 'good').length, all.length), quests: (sum(all, (x) => x.outcomes.length) / all.length).toFixed(1),
+  })));
+}
+if (rides.length) {
+  const row = (all) => ({
+    quests: all.length, 'Good won': percent(all.filter((x) => x.won).length, all.length), 'lost at the end': all.filter((x) => x.late).length,
+    'votes into a trap': percent(sum(all, (x) => x.turns.filter((t) => t.hit).length), sum(all, (x) => x.turns.length)),
+    'Good voted right': percent(sum(all, (x) => sum(x.turns, (t) => t.goodRight)), sum(all, (x) => sum(x.turns, (t) => t.goodRight + t.goodWrong))),
+    'scouts wrong': percent(sum(all, (x) => sum(x.turns, (t) => t.scoutsWrong)), sum(all, (x) => sum(x.turns, (t) => t.scoutsRight + t.scoutsWrong))),
+    'disguises met': `${sum(all, (x) => x.disguisesMet)} of ${sum(all, (x) => x.disguises)}`, 'roamers cut off': sum(all, (x) => sum(x.turns, (t) => t.cutOff)),
+  });
+  console.log('Minions of Mordred: quests, by how hard the map was meant to be (30 is hardest for Good) and traps it took to lose:');
+  console.table(grouped(rides, (x) => `${crowd(x)} ${x.players} ${x.level} ${x.lives}`).map((all) => ({ who: crowd(all[0]), players: all[0].players, map: all[0].level, traps: all[0].lives, ...row(all) })));
+  console.log('Minions of Mordred: what the automatic difficulty did, and how the quest went:');
+  console.table(grouped(rides, (x) => `${crowd(x)} ${x.quest} ${x.why}`).map((all) => ({ who: crowd(all[0]), quest: all[0].quest, why: all[0].why, map: all[0].level, quests: all.length, 'Good won': percent(all.filter((x) => x.won).length, all.length) })));
+  console.log('Minions of Mordred: map by map:');
+  console.table(grouped(rides, (x) => `${crowd(x)} ${x.players} ${x.level} ${x.map}`).map((all) => ({ who: crowd(all[0]), players: all[0].players, level: all[0].level, map: all[0].map, quests: all.length, 'Good won': percent(all.filter((x) => x.won).length, all.length), 'got as far as stop': (sum(all, (x) => x.stop) / all.length).toFixed(1), 'old snares hit': `${sum(all, (x) => x.snaresSprung)} of ${sum(all, (x) => x.snares)}` })));
 }
 const hard = [...skill.values()].filter((q) => q.wrong.length).sort((a, b) => b.wrong.length - a.wrong.length);
 if (hard.length) { console.log('King of the Skill: wrong answers, by question (a right one in here means the question should accept it):'); console.table(hard.map((q) => ({ question: q.id, asked: q.asked, answers: q.answers, wrong: q.wrong.length, 'they said': common(q.wrong) }))); }
