@@ -5,7 +5,7 @@ export interface TourStep { at: TourSpot; text: string }
 export function plotTour(o: { mode: string; free: boolean; plotUses: number; turnCards: number; turnSecs?: number }): TourStep[] {
   const teams = o.mode === 'teams', cards = o.turnCards === 1 ? 'one of them' : o.turnCards === 2 ? 'one or two of them' : `up to ${o.turnCards} of them`;
   const story = teams ? 'This is your team’s story. You write it together, taking turns.' : o.mode === 'owners' ? 'Stories pass around the room, and one of them is secretly yours.' : 'Stories pass around the room, and you only see the end of each one.';
-  const end = o.free ? 'No votes and no scores. Just enjoy them.' : teams ? 'Vote for your favorite. More cards played and more votes mean more points.' : o.mode === 'owners' ? 'Your secret story scores for its votes, and the funniest sentences score too.' : 'Vote for the funniest sentences. Whoever wrote them scores.';
+  const end = o.free ? 'No votes and no scores. Just enjoy them.' : teams ? 'Vote for every story you like. More cards played and more votes mean more points.' : o.mode === 'owners' ? 'Your secret story scores for its votes, and the funniest sentences score too.' : 'Vote for the funniest sentences. Whoever wrote them scores.';
   return [
     { at: 'story', text: story },
     { at: 'cards', text: `These are your word cards. Each turn, play ${cards}.` },

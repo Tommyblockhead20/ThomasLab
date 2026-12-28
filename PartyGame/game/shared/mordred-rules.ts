@@ -30,6 +30,8 @@ export const HILL = 0.1, MARSH = 0.4;
 
 /** Groups this small have two roamers, so each of them does two jobs a turn: a trap, then a costume. */
 export const PAIRS_UP_TO = 8;
+/** In groups this small one roamer gets a second trap each quest, and the maps are EASIER steps up the scale to make up for it (about even again, by bots). */
+export const EXTRA_TRAP_UP_TO = 6, EASIER = 2;
 /** Milliseconds the party takes to walk to the next place. Nothing may say what they find there until then. */
 export const TRIP = 2600;
 
@@ -489,6 +491,11 @@ export const ALIASES: Alias[] = [
   { name: 'Sir Cumference', icon: '⭕', color: '#f08a24' }, { name: 'Lady Luck', icon: '🍀', color: '#3fae5a' }, { name: 'Sir Prise', icon: '🎁', color: '#b36ae2' }, { name: 'Lady Fingers', icon: '🍰', color: '#f7b7d2' },
   { name: 'Sir Vival', icon: '🏕️', color: '#7a9e4e' }, { name: 'Sir Fing', icon: '🏄', color: '#36a9e1' }, { name: 'Sir Tainty', icon: '🎯', color: '#2bbfa8' },
 ];
+
+/** Who everyone sends ahead, in the same order. */
+export const SCOUTS = ['Nosy Nell', 'Peeping Tom', 'Tiptoe Edith', 'Lost Osbert', 'Squinting Wat', 'One-Boot Maud', 'Loud Hubert', 'Mostly Awake Giles', 'Sneezy Agnes', 'Backwards Bert', 'Muddy Joan'];
+/** How often to believe a scout, in words. */
+export const trust = (fog: number) => (!fog ? 'never wrong' : fog <= HILL ? 'right 9 times in 10' : fog >= MARSH ? 'right 6 times in 10' : fog < 0.2 ? 'right 6 times in 7' : fog > 0.3 ? 'right 2 times in 3' : 'right 3 times in 4');
 
 export type CardId = 'double' | 'both' | 'tiebreak' | 'sharp' | 'raven' | 'ballot' | 'helmet' | 'round';
 export interface Card { id: CardId; name: string; icon: string; what: string; /** With a vote, with a scout, or any time while everybody is arguing. */ when: 'vote' | 'scout' | 'talk' }

@@ -342,6 +342,7 @@ export class Room {
       now: () => (room.pauseAt || Date.now()) - room.pausedMs,
       update: (id) => id === undefined ? room.publish() : room.publishPlayer(id),
       narrate: (text, interrupt, cue) => room.narrate(text, interrupt, cue),
+      spoken: (fn) => { room.awaited = { id: room.narrationSeq, fn }; },
       sfx: (name, to) => room.sfx(name, to),
       pads: this.pads,
       finish: (info) => room.finish(info),
@@ -519,6 +520,11 @@ export class Room {
 
   // ---------- host controls ----------
   host(cmd: HostCommand, data: any) {
+    if (cmd === 'spoken') {
+      const w = this.awaited;
+      if (w && this.stage === 'playing' && Number(data?.id) === w.id) { this.awaited = undefined; w.fn(); }
+      return;
+    }
     this.touch();
     if (this.stage === 'playing' && ['pause', 'resume', 'advance', 'skip', 'extend'].includes(cmd)) {
       this.playtest?.record('host-control', { command: cmd });
@@ -737,6 +743,8 @@ export class Room {
   }
 
   // ---------- output ----------
+  /** Whoever wants to know when the last line has been read out. */
+  awaited?: { id: number; fn: () => void };
   narrate(text: string, interrupt = false, cue?: NarrationCue) {
     const ev = { id: ++this.narrationSeq, game: this.gameId, text, interrupt, cue, hello: this.helloNext || undefined };
     this.helloNext = false;

@@ -2,7 +2,7 @@
 // scout. The TV never says who is still busy with that, and everybody else can keep changing their mind meanwhile.
 import { useState, type ReactNode } from 'react';
 import type { Snapshot } from '../../../shared/types';
-import { ALIASES, CAMP, cap, CARDS, FOLK, NOT_ROAMING, QUESTS, type CardId, type Spot } from '../../../shared/mordred-rules';
+import { ALIASES, CAMP, cap, CARDS, FOLK, NOT_ROAMING, QUESTS, SCOUTS, trust, type CardId, type Spot } from '../../../shared/mordred-rules';
 import { ChoiceList, ErrorText, LookAtTV, usePlayers, useSend, Waiting } from '../../ui/common';
 import type { GameViewProps } from '../index';
 import { artUri, CASTLE_ART, cloudUri, PLACE_ART } from './art/places';
@@ -17,7 +17,7 @@ const nameAt = (v: any, n: number) => { const s = spotAt(v, n); return s?.place 
 const whoAt = (v: any, n: number) => spotAt(v, n)?.who ?? '';
 const pictureOf = (v: any, n: number) => { const s = spotAt(v, n); return s?.place === undefined ? cloudUri[(v.map.quest + n * 5) % 3] : artUri(PLACE_ART[v.map.quest][s.place], undefined, v.map.quest); };
 /** Hills and marshes, where scouts see better or worse. */
-const LAND = { hill: '⛰️', marsh: '🌫️' };
+const LAND = { hill: '⛰️ ', marsh: '🌫️ ', none: '' };
 
 export function MordredPhone({ snap, view }: GameViewProps) {
   const v = view ?? {}, { send, busy, error } = useSend();
@@ -37,7 +37,7 @@ export function MordredPhone({ snap, view }: GameViewProps) {
         <div className="phone-task">
           <div className="secret mm-secret">
             <h3>{v.roaming ? '🦉 You’re roaming free' : v.evil ? '🎭 You’re undercover' : '🛡️ You’re riding out'}</h3>
-            <p>{v.roaming ? `Get ahead of the party, two roads at a time. You have ${v.plot.left === 1 ? 'one trap' : `${v.plot.left} traps`}, and you can pose as the locals.${v.map.snares ? ` 🕳️ marks the old ${v.map.snares === 1 ? 'snare' : 'snares'}, and only you roamers can see ${v.map.snares === 1 ? 'it' : 'them'}.` : ''} Your votes are only for show. The Minions in the party can’t see your traps, so find a way to let them know.` : v.evil ? 'You’re riding with the party. Your vote counts, so spend it badly. Only the ones roaming know where the traps are. Listen for hints.' : 'You’re riding with the party. Your vote counts. Find out whose advice doesn’t.'}</p>
+            <Jobs v={v} />
             {v.evil && <Team v={v} snap={snap} />}
             {v.newCard && <p>A new secret card: <b>{CARDS[v.card as CardId].icon} {CARDS[v.card as CardId].name}</b>. {CARDS[v.card as CardId].what}</p>}
           </div>
@@ -60,6 +60,26 @@ export function MordredPhone({ snap, view }: GameViewProps) {
   }
 }
 
+/** What to do on this quest, a line a job. */
+function Jobs({ v }: { v: any }) {
+  const left: number = v.plot?.left ?? 0;
+  const jobs: [string, string, string][] = v.roaming ? [
+    ['🕳️', left === 1 ? 'Lay your trap' : `Lay ${left} traps`, `Walk up to two roads ahead of the party.${v.map.snares ? ` There ${v.map.snares === 1 ? 'is an old one' : `are ${v.map.snares} old ones`} on your map already.` : ''}`],
+    ['🎭', 'Pose as a local', 'If the party stops there, you give the directions.'],
+    ['🗣️', 'Drop hints', 'The Minions in the party can’t see your traps.'],
+    ['🗳️', 'Vote for show', 'It’s on the TV, but it doesn’t count.'],
+  ] : v.evil ? [
+    ['🗳️', 'Vote for traps', 'Your vote counts.'],
+    ['👂', 'Listen for hints', 'Only the ones roaming know where the traps are.'],
+    ['🎭', 'Look noble', 'Say your scout saw whatever suits you.'],
+  ] : [
+    ['🔭', 'Send your scout', `${SCOUTS[v.alias]} looks at one way at every stop.`],
+    ['🗳️', 'Vote for a safe way', 'Your vote counts.'],
+    ['🤨', 'Watch the others', 'Who keeps voting for traps?'],
+  ];
+  return <ul className="mm-jobs">{jobs.map(([icon, what, how]) => <li key={what}><i>{icon}</i><span><b>{what}</b>{how}</span></li>)}</ul>;
+}
+
 function Role({ v, snap }: { v: any; snap: Snapshot }) {
   const card = v.card && !v.cardUsed ? CARDS[v.card as CardId] : null, k = ALIASES[v.alias];
   return (
@@ -67,7 +87,7 @@ function Role({ v, snap }: { v: any; snap: Snapshot }) {
       <h3>{v.evil ? '🐍 You’re a Minion of Mordred' : '🛡️ You’re a true knight'}</h3>
       <p>{v.evil ? 'The armor’s borrowed. Lead the party into traps, and look noble doing it.' : 'Bring Arthur’s treasures home. You don’t know who else is a true knight.'}</p>
       {v.evil && <Team v={v} snap={snap} />}
-      <div className="mm-me"><img src={knightUri[v.alias]} alt="" /><p>You ride as <b>{k.name}</b>.</p></div>
+      <div className="mm-me"><img src={knightUri[v.alias]} alt="" /><p>You ride as <b>{k.name}</b>. Your scout is <b>{SCOUTS[v.alias]}</b>.</p></div>
       <Seen v={v} snap={snap} />
       {card && <p>Your secret card, good for one use: <b>{card.icon} {card.name}</b>. {card.what}</p>}
     </div>
@@ -100,7 +120,7 @@ function Scout({ v, act, busy, error, snap }: Bit) {
   if (place === null)
     return (
       <div className="phone-task">
-        <p className="phone-label">{sent !== null ? `${v.roaming ? 'You’re off to' : 'Your scout is off to look at'} ${spotAt(v, sent)?.place === undefined ? 'somewhere ' : ''}${nameAt(v, sent)}` : v.behind ? 'The party went another way. Where to?' : v.roaming ? 'Where are you going?' : 'Which way should your scout look at?'}</p>
+        <p className="phone-label">{sent !== null ? `${v.roaming ? 'You’re off to' : `${SCOUTS[v.alias]} is off to look at`} ${spotAt(v, sent)?.place === undefined ? 'somewhere ' : ''}${nameAt(v, sent)}` : v.behind ? 'The party went another way. Where to?' : v.roaming ? 'Where are you going?' : `Where should ${SCOUTS[v.alias]} look?`}</p>
         {sent !== null && !v.roaming && <p className="hint">{v.sure ? '🔍 They can’t be wrong this time.' : 'Tap another way to change your mind.'}</p>}
         <PhoneMap v={v} open={v.roaming && sent !== null ? [] : v.reach} busy={busy} onPick={(n) => (!v.roaming ? send({ place: n, deed: 'search', ...(card && { card: true }) }) : v.behind ? send({ place: n, deed: 'search' }) : setPlace(n))} />
         {sharp && <button className={`mm-card ${card ? 'on' : ''}`} onClick={() => (sent !== null ? send({ place: sent, deed: 'search', card: true }) : setCard(!card))} aria-pressed={card} disabled={busy}><b>{CARDS.sharp.icon} {CARDS.sharp.name}</b><small>{card ? 'Goes with your scout. Tap to take it back.' : CARDS.sharp.what}</small></button>}
@@ -142,13 +162,13 @@ function Scout({ v, act, busy, error, snap }: Bit) {
       </div>
     );
   const options: { value: string; label: ReactNode; sub?: ReactNode }[] = [], land = spotAt(v, place)?.land;
-  if (v.trappable.includes(place)) options.push({ value: 'trap', label: 'Lay a trap', sub: `${v.plot.left} left` });
+  if (v.trappable.includes(place)) options.push({ value: 'trap', label: 'Lay a trap', sub: v.plot.left === 1 ? 'Your last one this quest' : `You have ${v.plot.left}` });
   options.push({ value: 'search', label: 'Just look around' });
   if (!v.pairs && v.costumes.some((c: any) => c.place === place)) options.push({ value: 'pose', label: `Pose as ${whoAt(v, place)}` });
   const pick = (o: string) => (o === 'pose' ? setWho(place) : v.pairs && near.length ? setFirst(o) : send({ place, deed: o }));
   return (
     <div className="phone-task">
-      <p className="phone-label">{land && `${LAND[land]} `}{cap(nameAt(v, place))}</p>
+      <p className="phone-label">{land && LAND[land]}{cap(nameAt(v, place))}</p>
       <div className={`mm-scene q${v.map.quest}`}><img src={pictureOf(v, place)} alt="" /></div>
       <ChoiceList options={options} onPick={pick} disabled={busy} />
       {back(() => setPlace(null))}
@@ -217,14 +237,14 @@ function Vote({ v, act, busy, error, snap }: Bit) {
           </>
         ) : v.reports.length ? (
           v.reports.map((r: any, i: number) => (
-            r.deed === 'raven' ? <p key={i} className="heard"><Portrait who="the raven" /><span>{cap(name(r.place))} is {state(r.clear)}. The raven’s sure.</span></p> : <p key={i}>{cap(name(r.place))} {r.sure ? 'is' : 'looked'} {state(r.clear)}.{r.sure && ' Your scout’s sure.'}</p>
+            r.deed === 'raven' ? <p key={i} className="heard"><Portrait who="the raven" /><span>{cap(name(r.place))} is {state(r.clear)}. The raven’s sure.</span></p> : <p key={i}>{SCOUTS[v.alias]} says {name(r.place)} is {state(r.clear)}.{!v.evil || !v.roaming ? <small className="mm-odds">{r.sure ? '🔍 Can’t be wrong this time' : `${LAND[spotAt(v, r.place)?.land ?? 'none']}${cap(trust(r.fog))}`}</small> : null}</p>
           ))
-        ) : <p>Your scout has nothing to report.</p>}
+        ) : <p>{SCOUTS[v.alias]} has nothing to report.</p>}
         {v.evil && !v.roaming && v.tip && <p className="mm-tip">Try: “I had a look at {name(v.tip.place)}. {v.tip.clear ? 'All clear.' : 'It’s trapped.'}”</p>}
         <Seen v={v} snap={snap} />
       </div>
       <p className="phone-label">{second ? 'And the one the TV won’t show?' : play && card?.id === 'both' ? 'Which way should the TV show?' : 'Which way?'}</p>
-      <ChoiceList options={options.filter((o) => o !== first).map((o) => ({ value: String(o), label: <><img src={pictureOf(v, o)} alt="" />{cap(name(o))}{spotAt(v, o)?.land && ` ${LAND[spotAt(v, o)!.land!]}`}</> }))} onPick={(o) => pick(Number(o))} disabled={busy} />
+      <ChoiceList options={options.filter((o) => o !== first).map((o) => ({ value: String(o), label: <><img src={pictureOf(v, o)} alt="" />{cap(name(o))}{spotAt(v, o)?.land && ` ${LAND[spotAt(v, o)!.land!].trim()}`}</> }))} onPick={(o) => pick(Number(o))} disabled={busy} />
       {second && <button className="btn ghost small" onClick={() => setFirst(null)}>Back</button>}
       {card && !second && <button className={`mm-card ${play ? 'on' : ''}`} onClick={() => (now ? setOpen(true) : setPlay(!play))} aria-pressed={play} disabled={v.locked}><b>{card.icon} {card.name}</b><small>{play ? 'Goes with your vote. Tap to take it back.' : card.what}</small></button>}
       {v.leading && <p className="hint">👑 You’re leading. If it’s a tie, your pick wins.</p>}

@@ -202,7 +202,7 @@ export function BarelyDrawnScreen({ snap, view }: GameViewProps) {
               </div>
             </div>
             <div className="bd-side">
-              <h1 className={`bd-answer${e.prompt.length > 13 ? ' long' : ''}`}>{e.prompt}</h1>
+              <h1 className={`bd-answer${e.prompt.length > 13 ? ' long' : ''}`} style={widest(e.prompt)}>{e.prompt}</h1>
               <div className="bd-math steps">
                 <div>
                   <b>{e.value}</b>
@@ -222,7 +222,7 @@ export function BarelyDrawnScreen({ snap, view }: GameViewProps) {
                 </div>
                 <span>=</span>
                 <div className="bd-total">
-                  <b><Tally to={e.artistPts} wait={2900} /></b>
+                  <b><Tally to={e.artistPts} wait={3500} /></b>
                   <small>for the artist</small>
                 </div>
               </div>
@@ -243,7 +243,7 @@ export function BarelyDrawnScreen({ snap, view }: GameViewProps) {
     }
     case 'lineup':
       body = (
-        <div className="bd-stage">
+        <div className="bd-stage bd-up">
           <div className="bd-head">
             <Round v={v} />
             <span className="bd-chip">
@@ -332,6 +332,8 @@ export function BarelyDrawnScreen({ snap, view }: GameViewProps) {
   return <div className="game bd">{body}</div>;
 }
 
+/** The longest word in an answer, so it is never too big for its column. */
+const widest = (s: string) => ({ '--w': Math.max(5, ...s.split(/[\s-]+/).map((x) => x.length)) }) as React.CSSProperties;
 /** A number that waits its turn, then runs up. */
 function Tally({ to, wait }: { to: number; wait: number }) {
   const [n, setN] = useState(0);
@@ -350,49 +352,45 @@ function Tally({ to, wait }: { to: number; wait: number }) {
   return <>{n}</>;
 }
 
-/** Milliseconds each drawing has to itself before they all go up together. The server leaves 2.5 s a drawing, plus 6. */
-const EACH = 2500;
 /** The answers one at a time: each drawing is redrawn, then stamped with what it was and who knew. */
 function LineupReveal({ v, get }: { v: any; get: ReturnType<typeof usePlayers> }) {
   const [at, setAt] = useState(0), n = v.drawings.length, calm = document.documentElement.classList.contains('calm');
   useEffect(() => {
     if (calm) return setAt(n);
-    const t = window.setInterval(() => setAt((k) => k + 1), EACH);
+    const t = window.setInterval(() => setAt((k) => k + 1), v.each * 1000);
     return () => clearInterval(t);
   }, [n]);
   const d = v.drawings[at];
   useEffect(() => {
+    if (at) playSfx(d ? 'swoosh' : 'cheer');
     if (!d) return;
-    const t = setTimeout(() => playSfx(d.correct.length ? 'correct' : 'buzz'), 1100);
+    const t = setTimeout(() => playSfx(d.correct.length ? 'correct' : 'buzz'), 1600);
     return () => clearTimeout(t);
   }, [at]);
   if (d)
     return (
-      <div className="bd-stage">
+      <div className="bd-stage bd-up">
         <div className="bd-head"><span className="bd-chip">Drawing {at + 1} of {n}</span></div>
         <div className="bd-main bd-one" key={d.label}>
           <div className="bd-art">
             <DrawingView id={d.pad} replay />
-            <div className="bd-by">by <Avatar p={get(d.artist)} size="sm" /></div>
           </div>
           <div className="bd-side">
-            <h1 className={`bd-answer late${d.prompt.length > 13 ? ' long' : ''}`}>{d.prompt}</h1>
+            <div className="bd-by">by <Avatar p={get(d.artist)} /></div>
+            <h1 className={`bd-answer late${d.prompt.length > 13 ? ' long' : ''}`} style={widest(d.prompt)}>{d.prompt}</h1>
             <h3 className="bd-who">{d.correct.length ? `${d.correct.length} of ${d.eligible} got it` : 'Nobody got it'}</h3>
             <div className="bd-got">
-              {d.correct.map((id: string, i: number) => <div key={id} className="bd-got-one" style={{ animationDelay: `${1300 + i * 90}ms` }}><Avatar p={get(id)} size="sm" /></div>)}
+              {d.correct.map((id: string, i: number) => <div key={id} className="bd-got-one" style={{ animationDelay: `${1900 + i * 90}ms` }}><Avatar p={get(id)} size="sm" /></div>)}
             </div>
-            <div className="bd-math"><div><b>{d.inkLeft}%</b><small>ink left</small></div><span>→</span><div className="bd-total"><b><Tally to={d.artistPts} wait={1500} /></b><small>for the artist</small></div></div>
+            <div className="bd-math"><div><b>{d.inkLeft}%</b><small>ink left</small></div><span>→</span><div className="bd-total"><b><Tally to={d.artistPts} wait={2200} /></b><small>for the artist</small></div></div>
           </div>
         </div>
       </div>
     );
   const across = n === 3 ? 3 : cols(n), rows = Math.ceil(n / across);
   return (
-    <div className="bd-stage bd-together" style={{ '--rows': rows, '--size': [1.6, 1.25, 1, 0.9][rows - 1] ?? 0.9 } as React.CSSProperties}>
-      <div className="bd-head">
-        <span className="bd-chip">All together</span>
-        {v.decoys?.length > 0 && <span className="hint">Never drawn: {v.decoys.join(', ')}</span>}
-      </div>
+    <div className="bd-stage bd-together" style={{ '--rows': rows, '--across': across, '--size': [1.6, 1.25, 1, 0.9][rows - 1] ?? 0.9 } as React.CSSProperties}>
+      {v.decoys?.length > 0 && <p className="bd-never">Never drawn: {v.decoys.join(', ')}</p>}
       <div className="drawing-grid bd-fit" style={{ gridTemplateColumns: `repeat(${across}, auto)` }}>
         {v.drawings.map((x: any, i: number) => (
           <div key={x.label} className="bd-lineup-item revealed" style={{ animationDelay: `${i * 0.07}s` }}>
@@ -400,7 +398,7 @@ function LineupReveal({ v, get }: { v: any; get: ReturnType<typeof usePlayers> }
             <DrawingView id={x.pad} />
             <div className="bd-card-foot">
               <b>{x.prompt}</b>
-              <span>{x.correct.length}/{x.eligible} · {x.inkLeft}% ink · <Avatar p={get(x.artist)} size="sm" showName={false} /> +{x.artistPts}</span>
+              <span><Avatar p={get(x.artist)} size="sm" showName={false} /> +{x.artistPts}</span>
             </div>
           </div>
         ))}

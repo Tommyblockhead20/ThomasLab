@@ -127,3 +127,10 @@ small.side0, small.side1 { opacity: 1 !important; } .sl-bubble .side0 { color: #
 .sl-older .side0 { color: #ff8fb3; } .sl-older .side1 { color: #ffd23f; }
 .avatar-name.sl-side0 { box-shadow: 0 0 0 3px #ff5d8f; } .avatar-name.sl-side1 { box-shadow: 0 0 0 3px #ffd23f; }
 .sl-desk.of-side0 { border-left-color: #ff5d8f; } .sl-desk.of-side1 { border-left-color: #ffd23f; }
+/* Hearts: on the phone's list of everything said, and beside the line on the TV. */
+.sl-said { list-style: none; margin: 10px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; text-align: left; }
+.sl-said li { display: flex; align-items: center; gap: 8px; padding: 6px 6px 6px 12px; border-radius: 14px; background: rgba(255, 255, 255, .09); font-weight: 700; line-height: 1.25; animation: popin .25s both; }
+.sl-said li > span { flex: 1; min-width: 0; } .sl-said small { display: block; opacity: .65; font-size: .75em; }
+.sl-said button { flex: none; min-width: 48px; min-height: 44px; border: 0; border-radius: 12px; background: rgba(0, 0, 0, .22); color: inherit; font: inherit; font-size: 1.15rem; cursor: pointer; } .sl-said button.on { background: rgba(255, 93, 143, .35); } .sl-said button:disabled { opacity: .5; } .sl-said button b { margin-left: 3px; font-size: .8em; }
+.sl-loved { display: inline-block; font-style: normal; font-size: .62em; vertical-align: middle; white-space: nowrap; animation: popin .3s both; }
+.sl-best { font-size: clamp(1.1rem, 1.7vw, 1.7rem); font-weight: 700; } .sl-best small { opacity: .7; }

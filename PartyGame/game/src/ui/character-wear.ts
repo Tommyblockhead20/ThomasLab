@@ -290,6 +290,24 @@ export const WEAR: Record<string, (w: Worn) => void> = {
     cone(g, '#dcae52', [0, -0.68, 0], 0.22, 0.5);
     ring(g, '#b3203a', [0, -0.48, 0], 0.09, 0.035, FLAT);
   },
+  compass: (w) => {
+    ring(w.body, '#7a4824', [0, 0.86, 0.02], 0.31, 0.03, FLAT);
+    const g = group(w.body, [0, 0.62, 0.47], [-0.12, 0, 0]);
+    tube(g, GOLD(), [0, 0, 0], 0.16, 0.16, 0.06, FLAT);
+    tube(g, '#fff6d9', [0, 0, 0.03], 0.13, 0.13, 0.02, FLAT);
+    const n = group(g, [0, 0, 0.055]);
+    cone(n, '#d8434e', [0, 0.05, 0], 0.03, 0.1);
+    cone(n, INK, [0, -0.05, 0], 0.03, 0.1, [PI, 0, 0]);
+    w.tick.push((t) => (n.rotation.z = Math.sin(t * 1.4) * 0.5 + Math.sin(t * 5) * 0.12));
+  },
+  twoFace: (w) => {
+    for (const s of sides) {
+      const c = s < 0 ? '#f7f0dc' : '#432d58';
+      ball(w.head, c, [s * 0.21, 0.09, 0.53], [0.22, 0.15, 0.1], [0, s * 0.35, s * 0.18]);
+      ball(w.head, s < 0 ? INK : '#ffd84d', [s * 0.22, 0.09, 0.63], [0.075, 0.05, 0.02], [0, s * 0.35, s * 0.18]);
+    }
+    ball(w.head, GOLD(), [0, 0.12, 0.62], 0.05);
+  },
   giftHat: (w) => {
     box(w.head, '#ef476f', [0, 0.69, 0], [0.6, 0.5, 0.6]);
     box(w.head, '#ffd166', [0, 0.69, 0], [0.13, 0.51, 0.615]);

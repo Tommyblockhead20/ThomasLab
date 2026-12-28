@@ -34,6 +34,9 @@ export const ACHIEVEMENT_TARGETS = {
 
   sw_judge_min_rounds: 3,
 
+  /** Votes in one game of Mordred before a voting record means anything. */
+  mm_min_votes: 6,
+
   ph_stars_min: 4,
   ph_line_min_votes: 2,
   ph_puzzler_solved: 5,
@@ -175,6 +178,8 @@ export const ACHIEVEMENTS: AchievementDef[] = [
   { id: 'sl_win', game: 'sayless', title: 'Good Listener', hint: 'Win a game.', desc: `Win Say Less (${T.win_min_players}+ players).`, icon: '🎧', tier: 1 },
 
   // Toy Works
+  { id: 'mm_safe', game: 'mordred', title: 'The Straight and Narrow', hint: 'Never vote for a trap.', desc: `Vote for a safe way every single time in Minions of Mordred, at least ${T.mm_min_votes} times.`, icon: '🧭', tier: 2 },
+  { id: 'mm_coin', game: 'mordred', title: 'Both Sides Now', hint: 'Keep them guessing.', desc: `Vote for traps exactly as often as safe ways in a game of Minions of Mordred, with at least ${T.mm_min_votes} votes.`, icon: '⚖️', tier: 2 },
   { id: 'fc_foreman', game: 'factory', title: 'Shift Foreman', hint: 'Win a game.', desc: 'Win a series of Toy Works outright.', icon: '🏭', tier: 1 },
   { id: 'fc_clean', game: 'factory', title: 'Zero Late Fees', hint: 'Never keep a customer waiting.', desc: `Finish a ${T.fc_min_shifts}+ shift series with positive revenue every shift and zero expired orders.`, icon: '📦', tier: 2 },
   { id: 'fc_rush', game: 'factory', title: 'Peak Output', hint: 'Have one huge shift.', desc: `Earn ${T.fc_rush_revenue} or more revenue on your floor in a single shift.`, icon: '⚡', tier: 3 },

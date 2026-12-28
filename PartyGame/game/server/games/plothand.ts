@@ -39,7 +39,7 @@ import { MINI_KINDS, MINI_LABEL, PICK_KINDS, makePuzzle, type MiniKind, type Puz
 
 const HAND_SIZE = 10;
 const OFFERS = 4;
-const CUSTOM_TIME = 25;
+const CUSTOM_TIME = 45;
 const VOTE_TIME = 60;
 const RESULTS_TIME = 14;
 const RANDOM_COOLDOWN = 40;
@@ -48,11 +48,11 @@ const SENTENCE_PRIZE = 300;
 export const WORD_PTS = 40;
 
 /** Team-mode story length in minutes. Long is a single round. */
-export const TEAM_LENGTH: Record<string, number> = { short: 6, medium: 10, long: 15 };
+export const TEAM_LENGTH: Record<string, number> = { short: 8, medium: 13, long: 18 };
 
 /** Pass-along turn length in seconds. The spec suggested 5/10/15 s, which is too short to type a phrase on a phone. */
-// Raised 20/30/45 -> 25/35/50 once turns could hold two cards (more to read, more to write).
-export const TURN_SECONDS: Record<string, number> = { fast: 25, normal: 40, slow: 55 };
+// Raised a few times, last to 30/50/70 after the Dec 27 playtest wanted longer rounds.
+export const TURN_SECONDS: Record<string, number> = { fast: 30, normal: 50, slow: 70 };
 // Raised 10/14/16 -> 12/18/22: a 3-player, 2-story game ended near 20 words a story.
 export const TURNS: Record<string, number> = { fast: 12, normal: 18, slow: 22 };
 const FIRST_TURN_BONUS = 15;
@@ -121,7 +121,8 @@ interface Sentence {
   by: string[];
 }
 interface Ballot {
-  story?: string;
+  /** Every story they liked: as many as they want. */
+  stories?: string[];
   stars?: number;
   sentences?: string[];
 }
@@ -218,7 +219,7 @@ export class PlotHand extends BaseGame {
     this.plotUses = Number.isFinite(uses) && uses > 0 ? Math.floor(uses) : 0;
     this.pool = cardPool(adultOk(ctx.global.rating));
     this.tour = plotTour({ mode: this.mode, free: this.free, plotUses: this.plotUses, turnCards: this.turnCards, turnSecs: Math.round(this.idleSecs() * (ctx.global.timerScale || 1)) });
-    this.go('intro', 3 + this.tour.reduce((a, s) => a + stepSeconds(s), 0), () => this.startRound(), { fixed: true });
+    this.go('intro', this.tourLimit(0), () => this.startRound(), { fixed: true });
     // The narrator reads each step as the TV lights it up. (Skipped rules have already moved on by the time this runs.)
     const seq = this.phaseSeq;
     queueMicrotask(() => {
@@ -228,14 +229,15 @@ export class PlotHand extends BaseGame {
 
   private tour: TourStep[] = [];
   private step = 0;
+  /** The most the tour can still take from step k on. */
+  private tourLimit = (k: number) => this.tour.slice(k).reduce((a, s, i) => a + BaseGame.sayLimit(stepSeconds(s), k + i === 0), 1);
   private tourStep(k: number, seq: number) {
+    if (this.phaseSeq !== seq) return;
+    if (k >= this.tour.length) return this.startRound();
     this.step = k;
-    this.ctx.narrate(k ? this.tour[k].text : `Welcome to Plotpourri. ${this.tour[k].text}`, k === 0);
+    if (k) this.ctx.retime?.(this.tourLimit(k) * (this.ctx.global.timerScale || 1));
+    this.sayThen(k ? this.tour[k].text : `Welcome to Plotpourri. ${this.tour[k].text}`, stepSeconds(this.tour[k]) * 0.85 * (this.ctx.global.timerScale || 1), k === 0, () => this.tourStep(k + 1, seq));
     this.ctx.update();
-    if (k + 1 >= this.tour.length) return;
-    // The first step also has the hellos in it.
-    const wait = (stepSeconds(this.tour[k]) + (k ? 0 : 3)) * 1000 * (this.ctx.global.timerScale || 1);
-    this.ctx.after(wait, () => this.phaseSeq === seq && this.tourStep(k + 1, seq));
   }
 
   private rng(): Rng {
@@ -393,7 +395,7 @@ export class PlotHand extends BaseGame {
   }
   /** Seconds before a team turn passes on by itself. 0 = never. */
   private idleSecs() {
-    return Number(this.ctx.settings.idleSkip ?? 30) || 0;
+    return Number(this.ctx.settings.idleSkip ?? 45) || 0;
   }
   private now() {
     return this.ctx.now?.() ?? Date.now();
@@ -555,7 +557,7 @@ export class PlotHand extends BaseGame {
       this.ctx.sfx('drum');
       return this.go('results', RESULTS_TIME, () => this.afterResults());
     }
-    this.ctx.narrate(this.voteKind() === 'stars' ? "Rate the other team's story." : this.mode === 'teams' ? "Pick your favorite of the other teams' stories!" : this.voteKind() === 'sentences' ? 'Pick your favorite story, and up to two of the funniest lines.' : 'Vote for your favorite!', false, 'vote');
+    this.ctx.narrate(this.voteKind() === 'stars' ? "Rate the other team's story." : this.mode === 'teams' ? "Vote for every story you liked, as long as it isn't yours!" : this.voteKind() === 'sentences' ? 'Vote for every story you liked, and up to three of the funniest lines.' : 'Vote for every one you liked!', false, 'vote');
     this.go('vote', this.scaled(VOTE_TIME, 4), () => this.endVote());
   }
 
@@ -565,7 +567,7 @@ export class PlotHand extends BaseGame {
     const kind = this.voteKind();
     const result: any = { kind };
     const counts = new Map<string, number>();
-    for (const b of this.ballots.values()) if (b.story) counts.set(b.story, (counts.get(b.story) ?? 0) + 1);
+    for (const b of this.ballots.values()) for (const s of b.stories ?? []) counts.set(s, (counts.get(s) ?? 0) + 1);
     this.storyVotes = counts;
     if (this.mode === 'teams') {
       result.teams = list.map((s) => {
@@ -834,12 +836,12 @@ export class PlotHand extends BaseGame {
           if (!stars) throw new GameError('Pick 1–5 stars.');
           b.stars = stars;
         } else {
-          const story = String(data?.story ?? '');
-          if (!ids.has(story)) throw new GameError('Pick a story.');
-          if (own.includes(story)) throw new GameError("You can't vote for your own story.");
-          b.story = story;
+          const liked: string[] = [...new Set<string>((Array.isArray(data?.stories) ? data.stories : [data?.story ?? '']).map(String))];
+          if (!liked.length || liked.some((x) => !ids.has(x))) throw new GameError('Pick a story.');
+          if (liked.some((x) => own.includes(x))) throw new GameError("You can't vote for your own story.");
+          b.stories = liked;
           if (kind === 'sentences') {
-            const sel = Array.isArray(data?.sentences) ? [...new Set(data.sentences.map(String))].slice(0, 2) : [];
+            const sel = Array.isArray(data?.sentences) ? [...new Set(data.sentences.map(String))].slice(0, 3) : [];
             for (const x of sel) {
               const sen = this.sentences.find((y) => y.id === x);
               if (!sen) throw new GameError('Unknown sentence.');

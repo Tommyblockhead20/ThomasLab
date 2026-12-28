@@ -3,7 +3,7 @@
 // Up to five quests, first side to three. Each quest is ridden on a map of three or four stops (shared/mordred-maps.ts), most of it in fog: the next stop
 // has names, the one after is shapes, and the rest is hidden. How hard the map is follows how the game is going (see level). At every stop:
 //  1. scout   Everyone sends a scout to look at one of the ways on, and FOG of the time the scout is wrong. Minions roaming free
-//             walk up to two roads instead, to lay their one trap or take a local's place (both in one turn, up to PAIRS_UP_TO players).
+//             walk up to two roads instead, to lay a trap (one each a quest, and one more between them in the smallest groups) or take a local's place (both in one turn, up to PAIRS_UP_TO players).
 //             Traps go down before anyone looks. The TV only says how many scouts are out, since roamers take longer.
 //     Only the roamers know where the traps are. A Minion in the party has to work it out, from their own scout (who is as often
 //     wrong as anybody's) and from whatever the roamers can say out loud.
@@ -14,7 +14,8 @@
 // Nothing about sides reaches the TV before the finale, and scores are only added then, because a score that moves gives it away.
 import type { Rng } from '../../shared/rng';
 import { LEVELS, named, PICKS, type Shape } from '../../shared/mordred-maps';
-import { ahead, ALIASES, CAMP, canTrap, cap, CARD_IDS, CARDS, ending, exits, fill, FOG, fogOf, FOLK, HILL, hitsFor, HOMECOMING, lineTime, NEW_CARDS, NOT_ROAMING, ORDER, PAIRS_UP_TO, QUESTS, sidePath, SPLIT, TRAP_LINES, TRIP, WALK, WANDERERS, within, type CardId, type Spot } from '../../shared/mordred-rules';
+import { ahead, ALIASES, CAMP, canTrap, cap, CARD_IDS, CARDS, EASIER, ending, EXTRA_TRAP_UP_TO, exits, fill, FOG, fogOf, FOLK, HILL, hitsFor, HOMECOMING, lineTime, NEW_CARDS, NOT_ROAMING, ORDER, PAIRS_UP_TO, QUESTS, sidePath, SPLIT, TRAP_LINES, TRIP, WALK, WANDERERS, within, type CardId, type Spot } from '../../shared/mordred-rules';
+import { ACHIEVEMENT_TARGETS, type EarnedAchievement } from '../../shared/achievements';
 import type { StatRow } from '../../shared/types';
 import { botDumb } from '../framework/bots';
 import { assignRoles, BaseGame, GameError, type GameContext, type GameModule } from '../framework/game';
@@ -133,9 +134,35 @@ export class Mordred extends BaseGame {
       if (ctx.settings.cards !== false) this.cards.set(id, ctx.rng.pick(CARD_IDS));
       this.tally.set(id, { sprung: 0, laid: 0, right: 0, wrong: 0, votes: 0, fooled: 0 });
     });
-    ctx.narrate(`Minions of Mordred. Camelot has been robbed! ${this.quests === 3 ? 'Three' : 'Five'} treasures are gone, and whoever ends up with ${this.need === 2 ? 'two' : 'three'} of them rules Britain. King Arthur’s knights are riding out to fetch them back. More than half of those knights are nothing of the kind.`, true);
     this.pickMap();
-    this.go('intro', 12, () => this.startRoles(), { fixed: true });
+    const count = ['no', 'one', 'two', 'three', 'four', 'five', 'six'], evil = split.undercover + split.roamers, wrong = this.fog;
+    this.tour = [
+      `Camelot has been robbed! ${this.quests === 3 ? 'Three' : 'Five'} treasures are gone, and each quest rides out for one. Whichever side ends up with ${count[this.need]} of them rules Britain.`,
+      `${cap(count[split.good])} of you are true knights. The other ${count[evil]} are Minions of Mordred in borrowed armor, and only the Minions know who’s who.`,
+      `At every stop, your scout looks at one of the ways on, and tells you if it’s clear or trapped.${wrong ? ` About one time in ${count[Math.round(1 / wrong)] ?? Math.round(1 / wrong)}, they’re wrong.` : ''}`,
+      `Meanwhile, ${count[split.roamers]} of the Minions slip away to lay traps, and dress up as the locals to give bad directions. Real locals never lie.`,
+      `Tell everyone what your scout saw, or don’t. Then vote. The Minions who slipped away vote too, but it doesn’t count. If it’s a tie, the leader’s pick wins.`,
+      'It takes two traps to lose the first quest. After that, it only takes one.',
+    ];
+    this.go('intro', this.tourLimit(0), () => this.startRoles(), { fixed: true });
+    // Skipped rules have already moved on by the time this runs.
+    const seq = this.phaseSeq;
+    queueMicrotask(() => { if (this.phaseSeq === seq) this.tourStep(0, seq); });
+  }
+
+  private tour: string[] = [];
+  private tourAt = 0;
+  private tourSecs = (k: number) => 2.5 + this.tour[k].length / 15;
+  private tourLimit = (k: number) => this.tour.slice(k).reduce((a, _, i) => a + BaseGame.sayLimit(this.tourSecs(k + i), k + i === 0), 1);
+  /** The TV shows one rule at a time, for as long as the narrator is reading it. */
+  private tourStep(k: number, seq: number) {
+    if (this.phaseSeq !== seq) return;
+    if (k >= this.tour.length) return this.startRoles();
+    this.tourAt = k;
+    const scale = this.ctx.global.timerScale || 1;
+    if (k) this.ctx.retime?.(this.tourLimit(k) * scale);
+    this.sayThen(k ? this.tour[k] : `Minions of Mordred. ${this.tour[k]}`, this.tourSecs(k) * scale, k === 0, () => this.tourStep(k + 1, seq));
+    this.ctx.update();
   }
 
   // ---------- helpers ----------
@@ -209,12 +236,12 @@ export class Mordred extends BaseGame {
   private startRoles() {
     this.ready.clear();
     this.ctx.narrate('Your phone says whose side you’re on, and what to call yourself. Keep the first part quiet.', true);
-    this.go('roles', 25, () => this.startQuest());
+    this.go('roles', 40, () => this.startQuest());
   }
 
   /** One of the three maps this hard for a group this size, and not one they have been on if that can be helped. */
   private pickMap() {
-    const { level, why } = this.level(), maps = PICKS[Math.max(5, Math.min(11, this.ctx.ids().length))][LEVELS.indexOf(level)], rode = this.rode.map((x) => x.map), fresh = maps.filter((x) => !rode.includes(x));
+    const { level, why } = this.level(), n = this.ctx.ids().length, easier = n <= EXTRA_TRAP_UP_TO ? EASIER : 0, maps = PICKS[Math.max(5, Math.min(11, n))][Math.min(LEVELS.length - 1, LEVELS.indexOf(level) + easier)], rode = this.rode.map((x) => x.map), fresh = maps.filter((x) => !rode.includes(x));
     this.next = { shape: named(this.ctx.rng.pick(fresh.length ? fresh : maps.filter((x) => x !== rode.at(-1)))), level, why };
   }
   private rows(m: Shape) {
@@ -237,7 +264,7 @@ export class Mordred extends BaseGame {
     this.q = {
       shape, level, why, places: new Map(), folk: new Map(), stray: strays.length && rng.chance(0.85) ? rng.pick(strays).name : null, sighted: new Set(), named: new Set(), found: new Map(), snares: 0, turns: [], turn: { scoutsRight: 0, scoutsWrong: 0, cutOff: 0, cards: [] },
       roamers: new Set(roamers), at: CAMP, step: 1, path: [], hits: [], traps: new Map(), posers: new Map(), caught: new Set(),
-      supply: new Map(roamers.map((id) => [id, 1])),
+      supply: new Map(roamers.map((id, i) => [id, i === 0 && n <= EXTRA_TRAP_UP_TO ? 2 : 1])),
       pos: new Map(ids.map((id) => [id, CAMP])), acts: new Map(), reports: new Map(ids.map((id) => [id, []])),
       local: null, ballots: new Set(), sure: new Set(), peeked: [], votes: new Map(), played: new Map(), claims: [], trapLine: '', bye: null, won: null,
     };
@@ -258,7 +285,7 @@ export class Mordred extends BaseGame {
     const { snares } = this.q, old = snares === 0 ? '' : ` ${snares === 1 ? 'There’s an old snare' : `There are ${snares === 2 ? 'two' : 'three'} old snares`} out there from the last war, and nobody remembers where.`;
     this.ctx.narrate(`Quest ${this.no}. ${this.quest.from} says: ${this.quest.ask}${old}`, true, last ? 'last' : this.no === 1 ? 'start' : undefined);
     this.ctx.sfx('open');
-    this.go('brief', 18, () => this.startScout());
+    this.go('brief', 30, () => this.startScout());
   }
 
   /** The fog lifts off the next stop: every way on gets a name, and somebody who's in. The one after that shows up as shapes. */
@@ -310,7 +337,7 @@ export class Mordred extends BaseGame {
     this.leader = after.find((id) => here.has(id)) ?? after[0];
     const who = this.ctx.name(this.leader);
     this.ctx.narrate(this.history.length ? `Scouts out again. ${who} leads.` : `Send out your scouts. Everybody. ${who} leads first, and breaks the tie if there is one.`, true);
-    this.go('scout', Number(this.ctx.settings.scoutTime) || 30, () => this.endScout());
+    this.go('scout', Number(this.ctx.settings.scoutTime) || 60, () => this.endScout());
   }
 
   private endScout() {
@@ -332,7 +359,7 @@ export class Mordred extends BaseGame {
     q.claims = this.botClaims();
     this.ctx.narrate(q.local ? `${cap(q.folk.get(q.at)!)} says: ${q.local.lore} ${q.local.line}` : 'Your scouts are back. Talk it over, then vote.', true, 'talk');
     // The local gets the screen to themselves first, and that doesn't come out of anybody's arguing time.
-    this.go('talk', this.scaled(Number(this.ctx.settings.talkTime) || 60, 3, 7) + (q.local ? Math.round((lineTime(q.local.lore) + lineTime(q.local.line)) / 1000) : 0), () => this.endTalk());
+    this.go('talk', this.scaled(Number(this.ctx.settings.talkTime) || 90, 3, 7) + (q.local ? Math.round((lineTime(q.local.lore) + lineTime(q.local.line)) / 1000) : 0), () => this.endTalk());
   }
 
   /** What the local at a place says about somewhere further on. One of the Minions in a costume lies. */
@@ -421,7 +448,7 @@ export class Mordred extends BaseGame {
       quest: this.no, players: this.ctx.ids().length, bots: this.ctx.ids().filter((id) => this.ctx.isBot(id)).length, level: q.level, why: q.why, map: q.shape.name, won, late, hits: q.hits.length, stop: q.step,
       laid: q.traps.size - snares + q.hits.length - (q.snares - snares), snares: q.snares, snaresSprung: q.snares - snares, disguises: q.posers.size, disguisesMet: q.path.filter((n) => q.posers.has(n)).length, disguisesCaught: q.caught.size,
       // The rules it was ridden under, so that old logs still make sense after a change.
-      lives: this.lives, fog: this.fog, supply: 1, walk: WALK, secret: true, maps: 4, cards: this.ctx.settings.cards !== false, turns: q.turns,
+      lives: this.lives, fog: this.fog, supply: q.roamers.size + (this.ctx.ids().length <= EXTRA_TRAP_UP_TO ? 1 : 0), walk: WALK, secret: true, maps: 4, cards: this.ctx.settings.cards !== false, turns: q.turns,
     });
     if (good >= this.need) this.winner = 'good';
     else if (bad >= this.need) this.winner = 'evil';
@@ -467,7 +494,14 @@ export class Mordred extends BaseGame {
       { label: 'Side', value: this.evil(id) ? 'Minion of Mordred' : 'True knight' },
       ...(this.evil(id) ? [{ label: 'Traps sprung', value: `${t(id).sprung} of ${t(id).laid}` }] : []),
     ]]));
+    const enough = ACHIEVEMENT_TARGETS.mm_min_votes, achievements: Record<string, EarnedAchievement[]> = {};
+    for (const id of ids) {
+      const { right, wrong, votes } = t(id);
+      if (votes >= enough && !wrong) achievements[id] = [{ id: 'mm_safe', value: right }];
+      else if (votes >= enough && right === wrong) achievements[id] = [{ id: 'mm_coin', value: wrong }];
+    }
     this.ctx.finish({
+      achievements,
       headline: good ? `${home.replace(/ and The /, ' and the ').replace(/, The /, ', the ')} came home.` : home ? `Only ${home.replace(/^The /, 'the ')} came home.` : 'Not one treasure came home.',
       verdict: good ? 'Camelot stands' : 'Camelot falls',
       awards, stats,
@@ -703,7 +737,7 @@ export class Mordred extends BaseGame {
 
   screenView() {
     const base: Record<string, unknown> = { phase: this.phase, quests: this.quests, need: this.need, no: this.no, outcomes: this.outcomes, next: this.next && { quest: ORDER[this.no], rows: this.rows(this.next.shape) } };
-    if (this.phase === 'intro') return { ...base, split: this.split(this.ctx.ids().length) };
+    if (this.phase === 'intro') return { ...base, split: this.split(this.ctx.ids().length), fog: this.fog, step: this.tourAt, text: this.tour[this.tourAt] };
     if (this.phase === 'roles') return { ...base, done: [...this.ready], cast: [...this.alias].map(([id, alias]) => ({ id, alias })), split: this.split(this.ctx.ids().length) };
     const q = this.q, last = this.history.at(-1);
     const shared = { ...base, map: this.map(), prize: this.no - 1, record: this.record(), leader: this.leader };
@@ -745,7 +779,7 @@ export class Mordred extends BaseGame {
           onward: roaming && this.pairs ? Object.fromEntries(reach.map((n) => [n, this.roadsLeft(id, n)])) : {},
         };
       }
-      case 'talk': return { ...me, voted: q.votes.get(id) ?? null, reports: this.fresh(id), tip: evil ? this.lie(id) : null, leading: this.leader === id, names: [...this.alias].filter(([x]) => x !== id).map(([x, alias]) => ({ id: x, alias })), round: !!q.local && !q.local.more };
+      case 'talk': return { ...me, voted: q.votes.get(id) ?? null, reports: this.fresh(id).map((x) => ({ ...x, fog: this.fogAt(x.place) })), tip: evil ? this.lie(id) : null, leading: this.leader === id, names: [...this.alias].filter(([x]) => x !== id).map(([x, alias]) => ({ id: x, alias })), round: !!q.local && !q.local.more };
       case 'arrive': return { ...me, hit: this.history.at(-1)!.hit };
       case 'questEnd': return { ...me, won: q.won };
       case 'finale': return { ...me, winner: this.winner };

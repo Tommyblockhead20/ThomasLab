@@ -60,7 +60,8 @@ function okWord(word: string) {
   return expandedDictionary.has(word);
 }
 const BY_LEN = (min: number, max: number) => [...DICT].filter((x) => x.length >= min && x.length <= max && okWord(x));
-const W45 = BY_LEN(4, 5);
+const W46 = BY_LEN(4, 6);
+const W68 = BY_LEN(6, 8);
 const W57 = BY_LEN(5, 7);
 const W67 = BY_LEN(6, 7);
 
@@ -80,7 +81,7 @@ function buildable(word: string, letters: string) {
 export function makePuzzle(kind: MiniKind, rng: Rng): Puzzle {
   switch (kind) {
     case 'anagram': {
-      const word = rng.pick(W57);
+      const word = rng.pick(W68);
       let s = word;
       for (let i = 0; i < 10 && s === word; i++) s = rng.shuffle([...word]).join('');
       return { kind, prompt: 'Make any word from these letters', data: { letters: s.toUpperCase() }, seconds: 10, solution: word,
@@ -88,8 +89,7 @@ export function makePuzzle(kind: MiniKind, rng: Rng): Puzzle {
     }
     case 'build': {
       const seed = rng.pick(W67);
-      const extra = 'etaoinsrlh'[rng.int(10)];
-      const letters = rng.shuffle([...seed, extra]).join('');
+      const letters = rng.shuffle([...seed, 'eaoiu'[rng.int(5)], 'tnsrlhd'[rng.int(7)]]).join('');
       return {
         kind,
         prompt: 'Make any word from these',
@@ -103,17 +103,21 @@ export function makePuzzle(kind: MiniKind, rng: Rng): Puzzle {
       };
     }
     case 'search': {
-      const size = 5;
-      const word = rng.pick(W45);
-      const grid: string[] = Array.from({ length: size * size }, () => 'abcdefghiklmnoprstuwy'[rng.int(21)]);
-      const horiz = rng.chance(0.5);
-      const fixed = rng.int(size);
-      const start = rng.int(size - word.length + 1);
-      for (let i = 0; i < word.length; i++) {
-        const r = horiz ? fixed : start + i;
-        const c = horiz ? start + i : fixed;
-        grid[r * size + c] = word[i];
+      // Two or three words hidden among common letters, about four in ten of them vowels, so other words turn up by luck too.
+      const size = 7, fill = 'eeeeaaaaiiiooouunnttssrrlldhmcpgb';
+      const grid: string[] = Array(size * size).fill('');
+      const hidden: string[] = [];
+      for (let tries = 0; tries < 60 && hidden.length < 3; tries++) {
+        const word = rng.pick(W46);
+        if (hidden.includes(word)) continue;
+        const across = rng.chance(0.5), fixed = rng.int(size), start = rng.int(size - word.length + 1);
+        const at = [...word].map((_, i) => (across ? fixed * size + start + i : (start + i) * size + fixed));
+        if (at.some((k, i) => grid[k] && grid[k] !== word[i])) continue;
+        at.forEach((k, i) => (grid[k] = word[i]));
+        hidden.push(word);
       }
+      const word = hidden[0];
+      for (let i = 0; i < grid.length; i++) grid[i] ||= fill[rng.int(fill.length)];
       const lines: string[] = [];
       for (let r = 0; r < size; r++) lines.push(grid.slice(r * size, r * size + size).join(''));
       for (let c = 0; c < size; c++) lines.push(Array.from({ length: size }, (_, r) => grid[r * size + c]).join(''));

@@ -15,7 +15,7 @@ const PLAIN: Record<string, Upgrade> = {
   skates: { shelf: 'crew', cost: 2, title: 'Roller skates', text: 'Your crew is 45% faster than on foot.', needs: 'shoes' },
   twin: { shelf: 'crew', cost: 1, title: 'Second driver', text: 'Both belts assemble instantly.' },
   chute: { shelf: 'crew', cost: 3, title: 'Dock chute', text: 'Finished toys with an order ship themselves.', needs: 'twin' },
-  jigs: { shelf: 'crew', cost: 3, title: 'Simple jigs', text: 'Every tool job takes fewer steps.' },
+  jigs: { shelf: 'crew', cost: 3, title: 'Simple jigs', text: 'Every tool job is down to one step.' },
   patience: { shelf: 'shop', cost: 1, title: 'Loyal customers', text: 'Orders wait 30 seconds longer.' },
   wrap: { shelf: 'shop', cost: 3, title: 'Gift wrap', text: 'The ★ oldest order pays +2 more.' },
   brand: { shelf: 'shop', cost: 3, title: 'Neon sign', text: 'Your toy line pays another +3.', needs: 'line' },
@@ -44,7 +44,8 @@ const ready = (f: Floor, key: string) => {
 };
 /** A machine's spots, a crew's speed and how simple its tools are all depend on what it has bought. */
 export const machineSpots = (f: Pick<Floor, 'perks'>) => (hasPerk(f, 'hopper') ? 3 : 2);
-export const easyTools = (f: Pick<Floor, 'perks' | 'set'>) => f.set === 0 || hasPerk(f, 'jigs');
+/** Steps in a tool job: three, or two in the first workshop, or just one with simple jigs. */
+export const toolSteps = (f: Pick<Floor, 'perks' | 'set'>) => (hasPerk(f, 'jigs') ? 1 : f.set === 0 ? 2 : 3);
 
 /** Tonight's shelves for a crew: two upgrades on each. `day` is tomorrow's workshop. */
 export function perkOffers(f: Floor, day: number, seed: number): string[] {

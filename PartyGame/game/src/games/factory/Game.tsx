@@ -22,7 +22,7 @@ import { Tool } from './Tasks';
 import { WorkshopSetup, SkipVote } from './Layout';
 import { BreakScreen, DayCard, Closing } from './Break';
 import { AtWork, ItemIcon } from './Items';
-import { easyTools, perkInfo, stationInfo, machines, rawStock, type Item, type Job } from '../../../shared/factory/sim';
+import { toolSteps, perkInfo, stationInfo, machines, rawStock, type Item, type Job } from '../../../shared/factory/sim';
 
 type Props = Omit<GameViewProps, 'view'> & { view: FactoryView };
 const glyph = {
@@ -335,7 +335,7 @@ function Controller(p: Props & { lag: number }) {
             key={tool.key}
             job={tool}
             round={v.round}
-            starter={easyTools(f)}
+            steps={toolSteps(f)}
             open
             onClose={() => open('')}
             onCommit={(work) => void send('interact', tool.key, work)}
@@ -353,7 +353,7 @@ function Controller(p: Props & { lag: number }) {
                     key={j.key}
                     data-op={j.op ?? 'build'}
                     onClick={() => {
-                      if (blueprint(j.key, v.round, easyTools(f))) open(j.key);
+                      if (blueprint(j.key, v.round, toolSteps(f))) open(j.key);
                       else void send('interact', j.key);
                     }}
                   >

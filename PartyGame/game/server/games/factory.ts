@@ -33,7 +33,7 @@ import {
   applyLayout,
   perkInfo,
   perkOffers,
-  easyTools,
+  toolSteps,
   lateCost,
   recipes,
   type Product,
@@ -156,7 +156,7 @@ export class Factory extends BaseGame {
     this.slot = 0;
     this.start = this.now();
     this.limit = 1000;
-    this.go('intro', this.tour.reduce((a, s) => a + s.secs, 0), () => this.open(), { fixed: true });
+    this.go('intro', this.tour.reduce((a, s, i) => a + BaseGame.sayLimit(s.secs, !i), 1), () => this.open(), { fixed: true });
     const seq = this.phaseSeq;
     // (Rules nobody wanted to see have already moved on by the time this runs.)
     queueMicrotask(() => {
@@ -167,12 +167,12 @@ export class Factory extends BaseGame {
   }
   private tourStep(k: number, seq: number) {
     if (this.phaseSeq !== seq) return;
+    if (k >= this.tour.length) return this.open();
     const step = this.tour[k];
     this.tourAt = k;
-    this.ctx.narrate?.(k ? step.say : 'Welcome to Toy Works. ' + step.say, k === 0);
+    this.sayThen(k ? step.say : 'Welcome to Toy Works. ' + step.say, step.secs, k === 0, () => this.tourStep(k + 1, seq));
     for (const f of this.floors) step.act?.forEach((list, n) => this.errands.set(f.ids[n], [...(this.errands.get(f.ids[n]) ?? []), ...list]));
     this.ctx.update();
-    if (k + 1 < this.tour.length) this.ctx.after(step.secs * 1000, () => this.tourStep(k + 1, seq));
   }
   private tourPulse(seq: number) {
     if (this.phaseSeq !== seq) return;
@@ -617,7 +617,7 @@ export class Factory extends BaseGame {
       if (type !== 'factory:interact') throw new GameError('Choose a station first.');
       const job = localChoices(f, id, this.slot).find((j) => j.key === data.key);
       if (!job) throw new GameError('That action is unavailable at this station.');
-      const result = checkWork(job.key, this.round + 1, data.work, easyTools(f));
+      const result = checkWork(job.key, this.round + 1, data.work, toolSteps(f));
       if (result === 'invalid') throw new GameError('Complete the tool steps first.');
       if (result === 'mistake') {
         f.feedback[id] = 'Misfit · check the tool settings';
@@ -660,7 +660,7 @@ export class Factory extends BaseGame {
     if (job && journey(projected, id, job, slot).arrival > this.limit && !(this.days && this.round + 1 < this.count))
       throw new GameError('Too far before closing.');
     if (key && !job) throw new GameError('That job changed. Pick again.');
-    const result = checkWork(key, this.round + 1, data.work, f.manual && f.set === 0);
+    const result = checkWork(key, this.round + 1, data.work, f.manual ? toolSteps(f) : 3);
     if (result === 'invalid') throw new GameError('Complete the blueprint first.');
     records[id] = {
       slot,

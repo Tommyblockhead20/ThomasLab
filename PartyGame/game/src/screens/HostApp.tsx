@@ -101,7 +101,7 @@ export function HostApp() {
         skipTimer = window.setTimeout(() => void getNet().host('skipNarration').catch(() => {}), 150);
         return;
       }
-      narrate(e.text, e.interrupt, e.hello, e.cue, e.game);
+      narrate(e.text, e.interrupt, e.hello, e.cue, e.game, () => void getNet().host('spoken', { id: e.id }).catch(() => {}));
     };
     net.onSfx = (n) => {
       playSfx(n);

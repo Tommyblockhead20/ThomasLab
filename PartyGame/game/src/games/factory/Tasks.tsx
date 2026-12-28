@@ -6,7 +6,7 @@ export function Tool({
   job,
   round,
   onCommit,
-  starter,
+  steps,
   onClose,
   open,
 }: {
@@ -15,10 +15,10 @@ export function Tool({
   onCommit: (s: string) => void;
   onClose: () => void;
   open: boolean;
-  starter: boolean;
+  steps: number;
 }) {
-  const pattern = blueprint(job.key, round, starter)!;
-  const [picked, set] = useState<number[]>([]);
+  const pattern = blueprint(job.key, round, steps)!;
+  const [picked, set] = useState<number[]>(() => ('given' in pattern ? pattern.marks.slice(0, pattern.given) : []));
   const [stroke, slide] = useState(0);
   const [back, reverse] = useState(false);
   const [angle, turn] = useState(1);
@@ -47,14 +47,14 @@ export function Tool({
         </svg>
           <Lever label="Bend angle" dir="up" min={1} max={6} value={angle} onChange={turn} grip={degrees(angle) + '°'} />
         </div>
-        <button onClick={() => set([...picked, angle])} disabled={picked.length === 3}>
+        <button onClick={() => set([...picked, angle])} disabled={picked.length >= pattern.marks.length}>
           Bend {degrees(angle)}°
         </button>
         <div className="tw-control">
           <button onClick={picked.length ? () => set(picked.slice(0, -1)) : onClose}>
             {picked.length ? 'Undo' : 'Back'}
           </button>
-          <button disabled={!open || picked.length !== 3} onClick={() => onCommit(picked.join(''))}>
+          <button disabled={!open || picked.length !== pattern.marks.length} onClick={() => onCommit(picked.join(''))}>
             Release
           </button>
         </div>
@@ -77,6 +77,7 @@ export function Tool({
           {profile.map((n, i) => (
             <button
               key={i}
+              disabled={'given' in pattern && i < pattern.given!}
               aria-label={`Section ${i + 1}, width ${n}`}
               onClick={() => set(profile.map((v, j) => (i === j ? (v % 3) + 1 : v)))}
             >

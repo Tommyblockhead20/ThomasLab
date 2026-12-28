@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { LEVELS, named, PICKS, stops } from '../../game/shared/mordred-maps';
-import { ahead, ALIASES, CAMP, canTrap, exits, fill, FOG, FOLK, hitsFor, ORDER, QUESTS, sidePath, SPLIT, WANDERERS, within } from '../../game/shared/mordred-rules';
+import { EASIER, EXTRA_TRAP_UP_TO, ahead, ALIASES, CAMP, canTrap, exits, fill, FOG, FOLK, hitsFor, ORDER, QUESTS, sidePath, SPLIT, WANDERERS, within } from '../../game/shared/mordred-rules';
 import { localArt } from '../../game/src/games/mordred/art/locals';
 import { TREASURE_ART } from '../../game/src/games/mordred/art/knights';
 import { findKey, makeRoom, runGame } from './harness';
@@ -142,6 +142,7 @@ function fair(before: { won: boolean; late: boolean; hits: number }[]) {
 test('Mordred: the maps get harder for whoever is running away with it', () => {
   const { room } = makeRoom(7, 5, 'mordred');
   room.start();
+  (room.game as any).advance(); // past the rules, which would go on reading themselves out
   const g = room.game as any, level = (outcomes: boolean[], close = [false, false, false]) => { g.outcomes = outcomes; g.close = close; return g.level().level; };
   assert.deepEqual([level([]), level([true]), level([false])], [50, 50, 50]);
   assert.deepEqual([level([true, true]), level([true, true], [true, false]), level([true, false]), level([false, true])], [20, 30, 50, 50]);
@@ -163,7 +164,7 @@ for (const n of [5, 7, 11])
       assert.deepEqual(quests.map((x) => x.won), r.game.outcomes);
       assert.deepEqual(quests.map((x) => x.level), quests.map((_, k) => fair(quests.slice(0, k))), 'as hard as the game so far calls for');
       for (const x of quests) {
-        assert.ok(PICKS[n][LEVELS.indexOf(x.level)].includes(x.map) && x.turns.length === x.stop && x.players === n, x.map);
+        assert.ok(PICKS[n][Math.min(LEVELS.length - 1, LEVELS.indexOf(x.level) + (n <= EXTRA_TRAP_UP_TO ? EASIER : 0))].includes(x.map) && x.turns.length === x.stop && x.players === n, x.map);
         assert.equal(x.turns.filter((t: any) => t.hit).length, x.hits);
         assert.equal(x.late, !x.won && !exits(named(x.map), r.game.history.filter((b: any) => b.quest === x.quest).at(-1).chosen).length);
       }
@@ -400,4 +401,25 @@ test('Mordred: a Minion who was away when the quest set off still gets a phone s
   g.endScout();
   assert.equal(g.q.reports.get(under[0]).length, 1);
   room.dispose();
+});
+
+test('Mordred: voting safe every time, or for traps as often as not, earns something', () => {
+  const { room, g, good } = atVote(7);
+  Object.assign(g.tally.get(good[0]), { votes: 6, right: 6, wrong: 0 });
+  Object.assign(g.tally.get(good[1]), { votes: 6, right: 3, wrong: 3 });
+  Object.assign(g.tally.get(good[2]), { votes: 4, right: 4, wrong: 0 });
+  let got: any;
+  g.ctx.finish = (x: any) => { got = x.achievements; };
+  g.winner = 'good';
+  g.end();
+  assert.deepEqual([got[good[0]][0].id, got[good[1]][0].id, got[good[2]]], ['mm_safe', 'mm_coin', undefined]);
+  room.dispose();
+});
+
+test('Mordred: small groups get one more trap between them', () => {
+  for (const [n, traps] of [[5, 3], [6, 3], [7, 2], [11, 3]]) {
+    const { room, g } = atVote(n);
+    assert.equal([...g.q.supply.values()].reduce((a: any, b: any) => a + b, 0), traps, String(n));
+    room.dispose();
+  }
 });

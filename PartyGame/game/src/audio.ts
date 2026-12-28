@@ -536,7 +536,7 @@ function parts(text: string): Line[] {
   return out;
 }
 
-export function narrate(text: string, interrupt = false, hello = false, cue?: NarrationCue, game?: GameId) {
+export function narrate(text: string, interrupt = false, hello = false, cue?: NarrationCue, game?: GameId, /** Called when the line itself has been said, before anybody adds to it. */ said?: () => void) {
   if (game) onAir = game;
   const duo = coHost();
   // Decided even when nobody is talking, because a guest may be seen as well as heard.
@@ -554,6 +554,7 @@ export function narrate(text: string, interrupt = false, hello = false, cue?: Na
     // The second half of a line for two is dropped rather than cut short.
     main = main.map((l, i) => (i ? { ...l, aside: true, half: true } : l));
   }
+  if (said && main.length) main[main.length - 1] = { ...main[main.length - 1], after: said };
   // Two hosts have mostly said it between them already, so there is less to add.
   const often = cue && OFTEN.has(cue) && Math.random() >= (main.length > 1 ? 0.45 : 0.6), asides = cue && NARRATORS[talker()].asides[cue];
   const extra: Line | null = cue === 'over' ? goodbye() : asides && !often ? { text: oneOf(rated(asides, BOLD[talker()]?.[cue!], AFTER_DARK[talker()]?.asides[cue!], rating)), aside: true } : null;

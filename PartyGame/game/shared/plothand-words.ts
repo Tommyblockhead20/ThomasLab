@@ -22,6 +22,7 @@ export const FUNCTION_WORDS = new Set(
   towards upon within against among during before after despite except like unlike via per throughout
   be am is are was were been being have has had having do does did done doing
   will would shall should can could may might must ought
+  go goes going gone went
   not never very quite rather just only even still again ever already soon now here there
   almost always often sometimes usually maybe perhaps really also away back
   yes no oh ah hey okay ok well please thanks hello goodbye wow uh um
@@ -127,9 +128,9 @@ const ADVERBS = w(`
   `);
 
 const MATURE = {
-  n: w('hangover tequila vodka bartender mistress ex butt boobs dick condom vibrator dildo lube nipple thong lingerie handcuffs whip stripper threesome orgy hookup nudes boner orgasm sex porn booty'),
-  v: w('seduce strip undress spank lick moan grind hook fondle fuck bang sext straddle grope cheat climax suck ride'),
-  a: w('drunk sexy shameless filthy naked horny kinky slutty sweaty steamy naughty sticky'),
+  n: w('hangover tequila vodka bartender mistress ex butt boobs dick condom vibrator dildo lube nipple thong lingerie handcuffs whip stripper threesome orgy hookup nudes boner orgasm sex porn booty shit bitch bastard ass asshole crap piss dumbass bullshit badass'),
+  v: w('seduce strip undress spank lick moan grind hook fondle fuck bang sext straddle grope cheat climax suck ride piss fart puke'),
+  a: w('drunk sexy shameless filthy naked horny kinky slutty sweaty steamy naughty sticky fucking goddamn shitty pissed bitchy damn'),
   r: w('shamelessly drunkenly naughtily passionately'),
 };
 

@@ -41,6 +41,8 @@ export const decoysFor = (n: number) => (n <= 4 ? 4 : n <= 8 ? 3 : n <= 12 ? 2 :
 export const liveArtistsFor = (n: number) => (n >= 9 ? 2 : 1);
 /** Seconds to pick for each drawing in the line-up. */
 const LINEUP_SECS = 20;
+/** Seconds each drawing has to itself when the answers come out, and then all of them together. A big room's go by a little quicker. */
+const showEach = (n: number) => (n > 9 ? 3.2 : 4), SHOW_ALL = 11;
 const TIERS = [100, 150, 200] as const;
 const GUESS_VALUE: Record<number, number> = { 100: 50, 150: 75, 200: 100 };
 const TRY_FACTOR = [1, 0.75, 0.5];
@@ -416,7 +418,7 @@ export class BarelyDrawn extends BaseGame {
     if (open.length > 1) this.ctx.narrate(`They were ${said}!`, true, hits ? 'good' : 'nobody');
     else this.ctx.narrate(`It was ${e.prompt.text}! ${e.correct.size ? `${e.correct.size} of ${e.eligible.length} got it.` : 'Nobody got it.'}`, true, !hits ? 'nobody' : e.correct.size * 2 >= e.eligible.length ? 'good' : undefined);
     this.ctx.sfx(hits ? 'reveal' : 'buzz');
-    this.go('reveal', 7, () => (this.mode === 'live' ? this.nextTurn() : this.nextDrawing()), { fixed: true });
+    this.go('reveal', 9, () => (this.mode === 'live' ? this.nextTurn() : this.nextDrawing()), { fixed: true });
   }
 
   // ---------- match (line-up) ----------
@@ -493,6 +495,7 @@ export class BarelyDrawn extends BaseGame {
   private nextLineup() {
     this.li++;
     if (!this.lineupCur) return this.endLineup();
+    this.ctx.sfx('swoosh');
     this.go('lineup', LINEUP_SECS, () => this.nextLineup());
   }
 
@@ -547,7 +550,7 @@ export class BarelyDrawn extends BaseGame {
     }
     this.ctx.narrate("Let's see how you did.");
     this.ctx.sfx('reveal');
-    this.go('lineupReveal', 6 + 2.5 * this.entries.length, () => this.endRound(), { fixed: true });
+    this.go('lineupReveal', SHOW_ALL + showEach(this.entries.length) * this.entries.length, () => this.endRound(), { fixed: true });
   }
 
   // ---------- live ----------
@@ -842,7 +845,7 @@ export class BarelyDrawn extends BaseGame {
           placed: Object.fromEntries([...this.matches].map(([g, m]) => [g, Object.keys(m).length])),
         };
       case 'lineupReveal':
-        return { ...base, drawings: this.entries.map((e) => this.entryPublic(e, true)), decoys: this.sets ? [] : this.lineupOptions.filter((p) => !this.entries.some((e) => e.prompt.key === p.key)).map((p) => p.text) };
+        return { ...base, each: showEach(this.entries.length), drawings: this.entries.map((e) => this.entryPublic(e, true)), decoys: this.sets ? [] : this.lineupOptions.filter((p) => !this.entries.some((e) => e.prompt.key === p.key)).map((p) => p.text) };
       case 'livePick':
         return { ...base, artist: this.liveArtist, artists: this.group, picked: [...this.picked.keys()], n: this.ti + 1, total: this.liveGroups.length };
       case 'liveDraw':

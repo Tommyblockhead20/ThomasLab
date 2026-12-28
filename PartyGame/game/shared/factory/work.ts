@@ -3,7 +3,7 @@ import { Rng } from '../rng';
 
 // Same blueprint on both crews. Independent of slot so a half-finished operation
 // survives a departure or a slow link. Order serials change the fastener pattern.
-export function blueprint(key: string, round: number, starter = false) {
+export function blueprint(key: string, round: number, steps = 3) {
   if (key.startsWith('run:')) key = 'make:' + key.split(':')[2];
   const fit = key.startsWith('build:');
   if (!fit && !key.startsWith('make:')) return null;
@@ -17,13 +17,15 @@ export function blueprint(key: string, round: number, starter = false) {
     return {
       size: 3,
       marks: key === 'make:boiler' ? [3, 3, 1] : key === 'make:blank' ? [2, 2, 1] : [2, 3, 2],
+      /** Sections that come ready-shaped. */
+      given: 3 - steps,
       ordered: true,
       title: 'Turn to profile',
       verb: 'Turn wood',
     };
   const marks = new Rng(seed).sample(
     Array.from({ length: size }, (_, i) => i + 1),
-    saw || starter ? 2 : 3,
+    saw ? Math.min(2, steps) : steps,
   );
   if (machine === 'Bender')
     return { size, marks, ordered: true, bender: true, title: 'Follow the bend sequence', verb: 'Bend metal' };
@@ -35,7 +37,7 @@ export function blueprint(key: string, round: number, starter = false) {
     ordered: fit || sewing,
     lever: machine === 'Press' || machine === 'Molder',
     bender: false,
-    title: fit ? 'Tighten in order' : saw ? 'Mark both cuts' : sewing ? 'Stitch in order' : 'Set the tool pins',
+    title: fit ? (steps > 1 ? 'Tighten in order' : 'Tighten it') : saw ? (steps > 1 ? 'Mark both cuts' : 'Mark the cut') : sewing ? (steps > 1 ? 'Stitch in order' : 'Stitch it') : steps > 1 ? 'Set the tool pins' : 'Set the tool pin',
     verb: fit
       ? 'Fasten'
       : saw
@@ -48,8 +50,8 @@ export function blueprint(key: string, round: number, starter = false) {
   };
 }
 
-export function checkWork(key: string, round: number, work: unknown, starter = false) {
-  const pattern = blueprint(key, round, starter);
+export function checkWork(key: string, round: number, work: unknown, steps = 3) {
+  const pattern = blueprint(key, round, steps);
   if (!pattern) return work === undefined ? 'ok' : 'invalid';
   if (
     typeof work !== 'string' ||

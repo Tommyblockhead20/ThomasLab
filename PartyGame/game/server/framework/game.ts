@@ -52,6 +52,8 @@ export interface GameContext {
   update(playerId?: string): void;
   /** `cue`: what just happened, for the host's own remark after the line. */
   narrate(text: string, interrupt?: boolean, cue?: NarrationCue): void;
+  /** Calls back once the TV has read the last narrated line to the end. It may never happen (no TV, no voice), so don't wait for it alone. */
+  spoken?(fn: () => void): void;
   sfx(name: SfxName, to?: string): void;
   pads: Pads;
   finish(info: FinishInfo): void;
@@ -144,6 +146,25 @@ export abstract class BaseGame implements Game {
     if (seconds && next) (opts.fixed ? this.ctx.fixedTimer : this.ctx.timer)(seconds, next, opts.label, opts.answers);
     this.ctx.update();
   }
+
+  /**
+   * Has a line read out, and moves on when the TV is done with it, so pictures and voice stay together: after `secs` at the
+   * soonest. A slow voice gets about twice that, and the first line of a game some more, because the host says hello first.
+   */
+  protected sayThen(text: string, secs: number, first: boolean, then: () => void) {
+    const seq = this.phaseSeq;
+    let early = true, said = !this.ctx.spoken, moved = false;
+    const go = () => {
+      if (moved || this.phaseSeq !== seq) return;
+      moved = true;
+      then();
+    };
+    this.ctx.narrate?.(text, first);
+    this.ctx.spoken?.(() => { said = true; if (!early) this.ctx.after(350, go); });
+    this.ctx.after(secs * 1000, () => { early = false; if (said) go(); });
+    this.ctx.after(BaseGame.sayLimit(secs, first) * 1000, go);
+  }
+  protected static sayLimit = (secs: number, first: boolean) => secs * 1.7 + (first ? 18 : 3);
 
   /** True when every active player is in `done`. Used to end phases early. */
   /**

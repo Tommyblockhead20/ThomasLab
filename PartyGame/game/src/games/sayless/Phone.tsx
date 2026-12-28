@@ -89,8 +89,8 @@ function Picker({ offered, note }: { offered: { key: string; name: string; cat: 
 
 function Guesser({ v, nm }: { v: any; nm: Name }) {
   const { send, busy, error } = useSend();
-  const recent = (v.sentences ?? []).slice(-2).reverse(), drafts = (v.drafts ?? []) as { by: string; bits: Bit[] }[];
-  const helpers = ((v.helpers ?? []) as any[]).filter((h) => h.line || h.draft);
+  const drafts = (v.drafts ?? []) as { by: string; bits: Bit[] }[];
+  const helpers = ((v.helpers ?? []) as any[]).filter((h) => h.draft);
   return (
     <div className="phone-task sl-phone">
       <p className="sl-cat">{CAT_ICON[v.cat]} {v.catName}</p>
@@ -99,15 +99,31 @@ function Guesser({ v, nm }: { v: any; nm: Name }) {
       <ErrorText error={error} />
       <ul className="sl-recent">
         {drafts.map((d) => <li key={d.by} className="latest"><Bits bits={d.bits} /></li>)}
-        {recent.map((s: any, k: number) => <li key={s.n} className={k === 0 && !drafts.length ? 'latest' : ''}><Bits bits={s.bits} /></li>)}
       </ul>
-      {!recent.length && !drafts.length && <p className="hint">Here comes the first sentence…</p>}
+      {!v.feed?.length && !drafts.length && <p className="hint">Here comes the first sentence…</p>}
       {helpers.length > 0 && (
         <ul className="sl-hotlist">
-          {helpers.map((h) => <li key={h.id}><small>{nm(h.id)} got it</small><Bits bits={h.draft ?? h.line.bits} /></li>)}
+          {helpers.map((h) => <li key={h.id}><small>{nm(h.id)} got it</small><Bits bits={h.draft} /></li>)}
         </ul>
       )}
+      <Said v={v} nm={nm} />
     </div>
+  );
+}
+
+/** Everything said so far, newest first, each with a heart to tap. */
+function Said({ v, nm }: { v: any; nm: Name }) {
+  const { send, busy } = useSend(), lines = ((v.feed ?? []) as { n: number; by: string; bits: Bit[]; likes: string[] }[]).slice().reverse();
+  if (!lines.length) return null;
+  return (
+    <ul className="sl-said">
+      {lines.map((s) => (
+        <li key={s.n}>
+          <span><small>{nm(s.by)}</small><Bits bits={s.bits} /></span>
+          <button className={s.likes.includes(v.me) ? 'on' : ''} disabled={busy || s.by === v.me} aria-pressed={s.likes.includes(v.me)} aria-label="Like this line" onClick={() => send('like', { n: s.n }, true)}>{s.likes.includes(v.me) ? '❤️' : '🤍'}{s.likes.length > 0 && <b>{s.likes.length}</b>}</button>
+        </li>
+      ))}
+    </ul>
   );
 }
 
@@ -115,8 +131,8 @@ function Thanks({ v, nm }: { v: any; nm: Name }) {
   const { send, busy, error } = useSend();
   return (
     <div className="phone-task sl-phone">
-      <p className="sl-got">You got it! <b>+{v.myPoints}</b></p>
-      <p className="phone-label">Whose clues helped you most?</p>
+      {v.secret ? <p className="sl-got">It was {v.secret} {v.myPoints > 0 && <b>+{v.myPoints}</b>}</p> : <p className="sl-got">You got it! <b>+{v.myPoints}</b></p>}
+      <p className="phone-label">{v.role === 'talker' ? 'Who helped them most?' : v.secret ? 'Whose clues were best?' : 'Whose clues helped you most?'}</p>
       <div className="choices">
         {(v.thankWho as string[]).map((id) => (
           <button key={id} className="choice" disabled={busy} onClick={() => send('thank', { id })}>
@@ -246,6 +262,7 @@ function Talker({ v, nm, hot, helping }: { v: any; nm: Name; hot?: string; helpi
         </>
       )}
       <ErrorText error={error} />
+      {helping && !tpl && reply == null && <Said v={v} nm={nm} />}
       {!tpl && reply == null && guesses.length > 0 && (
         <div className="sl-feed">
           {guesses.map((g) => (

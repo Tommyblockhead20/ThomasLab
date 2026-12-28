@@ -1,5 +1,5 @@
 // Minions of Mordred: who wins, by group size and how hard the maps are. Whole games on the real server code, played by smart bots.
-//   npx tsx extras/tools/mordred-balance.ts [games per number]
+//   npx tsx extras/tools/mordred-balance.ts [games per number] [only this many players]
 // Each cell is two numbers: heroes who work out the liars quickly, then heroes who are slow about it. Auto is what the game does unless
 // the host says otherwise. The bots argue by numbers, not by reading faces, so this compares settings rather than forecasting a real
 // night. For that, `npm run playtest:report` adds up the logs of real games.
@@ -10,7 +10,7 @@ import { runGame } from '../test/harness';
 
 const games = Number(process.argv[2]) || 150;
 console.log(`How often the heroes win: quick heroes / slow heroes, ${games} games each. Scouts wrong ${Math.round(FOG * 100)}%.`);
-for (let n = 5; n <= 11; n++) {
+for (let n = Number(process.argv[3]) || 5; n <= (Number(process.argv[3]) || 11); n++) {
   const cells: string[] = [];
   let extra = '', errors = 0;
   for (const level of [0, ...LEVELS]) {

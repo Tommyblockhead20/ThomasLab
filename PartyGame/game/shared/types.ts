@@ -255,6 +255,8 @@ export type SfxName =
 
 export type HostCommand =
   | 'skipNarration'
+  /** The TV has finished reading a line out: `id` is the narration it was. */
+  | 'spoken'
   | 'storyHeard'
   | 'pickNext'
   | 'playlist'

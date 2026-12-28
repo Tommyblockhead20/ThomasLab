@@ -209,7 +209,36 @@
 .mm-stand, .mm-traitor { width: clamp(80px, 8vw, 150px); aspect-ratio: 124 / 122; }
 .mm-face small { opacity: .8; }
 
+/* The rules, a picture at a time */
+.mm-tour { display: flex; align-items: center; justify-content: center; gap: 3vw; height: 42vh; animation: popin .5s both; }
+.mm-tour > img { width: clamp(90px, 13vw, 250px); animation: popin .5s both; }
+.mm-tour > img:nth-child(2) { animation-delay: .15s; } .mm-tour > img:nth-child(3) { animation-delay: .3s; } .mm-tour > img:nth-child(4) { animation-delay: .45s; } .mm-tour > img:nth-child(5) { animation-delay: .6s; }
+.mm-tour .big { width: clamp(180px, 21vw, 420px); }
+.mm-tour .loc { width: clamp(100px, 12vw, 230px); }
+.mm-tour .spot { position: relative; } .mm-tour .spot i { position: absolute; right: 0; bottom: 0; font-style: normal; font-size: clamp(2.4rem, 5vw, 6rem); }
+.mm-tour figure { margin: 0; padding: 1.4vh 1.4vw; border-radius: 18px; background: rgba(255, 255, 255, .1); }
+.mm-tour figure.good { background: rgba(79, 157, 105, .38); } .mm-tour figure.evil { background: rgba(200, 85, 61, .4); }
+.mm-tour figure > div { display: flex; flex-wrap: wrap; justify-content: center; max-width: 40vw; }
+.mm-tour figure img { width: clamp(70px, 8.4vw, 160px); }
+.mm-tour figure .off { opacity: .45; filter: grayscale(1); }
+.mm-tour .hearts { font-size: clamp(4rem, 9vw, 11rem); line-height: 1.2; }
+.mm-tour figcaption { text-align: center; font-family: var(--display); font-weight: 700; font-size: clamp(1.3rem, 2.1vw, 2.6rem); }
+.mm-tour .says { display: grid; gap: 1.2vh; font-size: clamp(1.2rem, 2vw, 2.4rem); }
+.mm-tour .says b { padding: .2em .8em; border-radius: 99px; color: #fff; background: #4f9d69; animation: popin .4s both; }
+.mm-tour .says b.bad { background: #c8553d; }
+.mm-tour .says b:nth-child(2) { animation-delay: .5s; } .mm-tour .says b:nth-child(3) { animation-delay: 1s; } .mm-tour .says b:nth-child(n + 4) { animation-delay: 1.5s; }
+.mm-told { max-width: 34em; margin: 0; min-height: 3.9em; text-align: center; text-wrap: balance; font-size: clamp(1.3rem, 2.1vw, 2.6rem); line-height: 1.3; font-weight: 600; }
+.mm-steps { display: flex; gap: 12px; } .mm-steps i { width: 14px; height: 14px; border-radius: 50%; background: #fff4; } .mm-steps i.on { background: #e9c46a; }
+.mm-scouts { padding: 9px 13px; font-size: clamp(.82rem, .95vw, 1.12rem); }
+.mm-scouts h3 { margin: 0 0 6px; text-align: center; font-family: var(--display); font-size: 1.25em; }
+.mm-scouts small { font-size: .92em; font-style: italic; text-align: right; }
+
 /* ---------------------------------------------------------------- phones */
+.mm-jobs { list-style: none; margin: 8px 0; padding: 0; display: grid; gap: 9px; }
+.mm-jobs li { display: flex; gap: 10px; align-items: center; line-height: 1.25; }
+.mm-jobs i { flex: none; width: 1.5em; text-align: center; font-style: normal; font-size: 1.5rem; }
+.mm-jobs b { display: block; font-size: 1.1rem; }
+.mm-odds { display: block; opacity: .8; }
 .mm-secret { text-align: left; }
 .mm-secret h3 { margin: 0 0 6px; }
 .mm-secret p { margin: 6px 0; }

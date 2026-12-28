@@ -1,13 +1,13 @@
 // Minions of Mordred presentation screen. Everybody can see who voted for what, though not whose votes were real.
 import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
-import { ALIASES, CAMP, cap, ending, HOMECOMING, lineTime, QUESTS, TRIP, type Split, type Spot } from '../../../shared/mordred-rules';
-import { GAME_BY_ID } from '../../../shared/games';
+import { ALIASES, CAMP, cap, ending, HOMECOMING, lineTime, QUESTS, SCOUTS, TRIP, type Split, type Spot } from '../../../shared/mordred-rules';
 import type { PlayerInfo } from '../../../shared/types';
 import { PlayerRow, plural, usePlayers } from '../../ui/common';
 import type { GameViewProps } from '../index';
 import { audience, farewell, gloat, Meeting, Portrait, Traitor, Unmasked } from './Locals';
 import { helmetUri, knightUri, sealUri, treasureUri } from './art/knights';
 import { paintAhead, QuestMap, type Marks } from './Map';
+import { MINION } from './art/locals';
 import { artUri, PLACE_ART } from './art/places';
 
 const sides = (s: Split) => `${plural(s.good, 'true knight')}, ${plural(s.undercover + s.roamers, 'Minion')} in borrowed armor. Each quest, ${s.roamers} of the Minions slip away.`;
@@ -37,8 +37,8 @@ export function MordredScreen({ snap, view }: GameViewProps) {
     return (
       <div className="screen-center mm-title">
         <h1 className="screen-title mm-logo">Minions of Mordred</h1>
-        <ul className="sa-rules">{GAME_BY_ID.mordred.rules.map((r) => <li key={r}>{r}</li>)}</ul>
-        {v.split && <p className="screen-sub">{sides(v.split)}</p>}
+        {v.text && <Tour key={v.step} v={v} n={inGame.length} />}
+        <div className="mm-steps" aria-hidden>{Array.from({ length: 6 }, (_, i) => <i key={i} className={i === v.step ? 'on' : ''} />)}</div>
       </div>
     );
   if (v.phase === 'roles')
@@ -80,7 +80,16 @@ export function MordredScreen({ snap, view }: GameViewProps) {
       break;
     case 'scout':
       head = 'Everyone, send out your scout';
-      side = <>{leads}<p className="mm-waiting">{v.out >= v.of ? 'Every scout is out' : `${v.out} of ${v.of} scouts are out`}</p></>;
+      side = (
+        <>
+          {leads}
+          <div className="mm-scouts">
+            <h3>{v.out >= v.of ? 'Every scout is out' : `${v.out} of ${v.of} scouts are out`}</h3>
+            {/* Never who is still busy: the last ones in are mostly roaming. */}
+            {(v.record ?? []).map((r: any) => <div key={r.id} className="mm-row"><Knight a={r.alias} name={get(r.id)?.name} /><small>{SCOUTS[r.alias]}</small></div>)}
+          </div>
+        </>
+      );
       break;
     case 'talk':
       head = meeting ? place(v.local.place) : 'Which way? Argue, then vote';
@@ -139,9 +148,26 @@ export function MordredScreen({ snap, view }: GameViewProps) {
       <QuestMap m={v.map} marks={marks} home={v.phase === 'questEnd' && v.won} near={v.phase === 'arrive' || meeting ? v.map.at : v.phase === 'brief' ? CAMP : null} knights={(v.record ?? []).map((r: any) => r.alias)} prize={v.phase === 'questEnd' ? null : prize} />
       <header className="mm-head"><h1>{head}</h1><Hearts lives={v.map.lives} hits={v.map.hits.length - (walking && v.hit ? 1 : 0)} /><Prizes outcomes={v.outcomes} quests={v.quests} /></header>
       <div className="mm-over-map">{over}</div>
-      <aside className={`mm-side ${meeting ? 'away' : ''}`}>{side}{!walking && !(crowd && v.phase === 'tally') && v.record?.some((r: any) => r.marks) && <Votes rows={v.record} name={(id) => get(id)?.name} />}</aside>
+      <aside className={`mm-side ${meeting ? 'away' : ''}`}>{side}{!walking && v.phase !== 'scout' && !(crowd && v.phase === 'tally') && v.record?.some((r: any) => r.marks) && <Votes rows={v.record} name={(id) => get(id)?.name} />}</aside>
     </div>
   );
+}
+
+/** The rules, one picture at a time, while the narrator reads them. */
+function Tour({ v, n }: { v: any; n: number }) {
+  const s: Split = v.split, evil = s.undercover + s.roamers, knights = (k: number, from = 0) => Array.from({ length: k }, (_, i) => <img key={i} src={knightUri[(from + i) % ALIASES.length]} alt="" />);
+  const place = (i: number) => artUri(PLACE_ART[0][i], undefined, 0), minion = (k: number) => Array.from({ length: k }, (_, i) => <span key={i} className="loc" dangerouslySetInnerHTML={{ __html: MINION }} />);
+  const wrong = v.fog ? Math.round(1 / v.fog) : 0, looks = wrong || 4;
+  const art = [
+    <>{Array.from({ length: v.quests }, (_, i) => <img key={i} src={treasureUri[i]} alt="" />)}</>,
+    <><figure className="good"><div>{knights(s.good)}</div><figcaption>{plural(s.good, 'true knight')}</figcaption></figure><figure className="evil"><div>{knights(evil, s.good)}</div><figcaption>{plural(evil, 'Minion')}</figcaption></figure></>,
+    // One place, the same scout, and how often to believe it.
+    <><img className="big" src={place(1)} alt="" /><div className="says">{Array.from({ length: looks }, (_, i) => <b key={i} className={wrong && i === looks - 1 ? 'bad' : 'fine'}>{wrong && i === looks - 1 ? '✕ wrong' : '✓ right'}</b>)}</div></>,
+    <><span className="spot"><img className="big" src={place(2)} alt="" /><i>🕳️</i></span>{minion(s.roamers)}<span className="spot"><img className="big" src={place(3)} alt="" /><i>🎭</i></span></>,
+    <><figure className="good"><div>{knights(n - s.roamers)}</div><figcaption>These votes count</figcaption></figure><figure className="evil"><div className="off">{knights(s.roamers, n - s.roamers)}</div><figcaption>These don’t</figcaption></figure></>,
+    <><figure><div className="hearts">❤️❤️</div><figcaption>Quest 1</figcaption></figure><figure><div className="hearts">❤️</div><figcaption>Every quest after</figcaption></figure></>,
+  ][v.step];
+  return <><div className={`mm-tour t${v.step}`}>{art}</div><p className="mm-told">{v.text}</p></>;
 }
 
 function Waiting({ players, done, brief }: { players: PlayerInfo[]; done: string[]; brief: boolean }) {

@@ -144,7 +144,7 @@ function Hand({ hand = [], custom, left }: { hand?: { word: string; pos: string 
 // ---------- tile picker ----------
 
 /** Free words, roughly most-used first; the rest of the free list follows alphabetically. */
-const COMMON = `the a and to of in is it you that he she was for on are with as I his they at be this have from or one had by but not what all were we
+const COMMON = `the a and to go into of in is it you that he she was for on are with as I his they at be this have from or one had by but not what all were we
 when your can there an which their if do will each about how up out them then many some so these would other into has more her two like him could no first
 been who now my over did down only may after where most through back much before also around another three must because does even here why again off away
 still should never under last us something nothing always our me very just too any those both between while without against during every really maybe almost
@@ -617,7 +617,7 @@ function Puzzle({ p, send, busy }: { p: any; send: Send; busy: boolean }) {
 }
 
 function Vote({ v, send, busy, error }: { v: any; send: Send; busy: boolean; error: string | null }) {
-  const [story, setStory] = useState<string | null>(null);
+  const [liked, setLiked] = useState<string[]>([]);
   const [sens, setSens] = useState<string[]>([]);
   if (v.kind === 'stars') {
     const s = v.stories?.[0];
@@ -637,24 +637,24 @@ function Vote({ v, send, busy, error }: { v: any; send: Send; busy: boolean; err
   }
   return (
     <div className="phone-task">
-      <p className="phone-label">Favorite story</p>
+      <p className="phone-label">Every story you liked</p>
       <div className="ph-options">
         {(v.stories ?? []).map((s: any) => (
-          <button key={s.id} className={`choice ${story === s.id ? 'picked' : ''}`} onClick={() => setStory(s.id)}>
-            <b>{s.title}</b>
+          <button key={s.id} className={`choice ${liked.includes(s.id) ? 'picked' : ''}`} aria-pressed={liked.includes(s.id)} onClick={() => setLiked((x) => (x.includes(s.id) ? x.filter((y) => y !== s.id) : [...x, s.id]))}>
+            <b>{liked.includes(s.id) ? '❤️ ' : ''}{s.title}</b>
           </button>
         ))}
       </div>
       {v.kind === 'sentences' && v.sentences?.length > 0 && (
         <>
-          <p className="phone-label">Funniest sentences (up to 2)</p>
+          <p className="phone-label">Funniest sentences (up to 3)</p>
           <div className="ph-sentences">
             {v.sentences.map((s: any) => (
               <button
                 key={s.id}
                 className={`ph-sentence ${sens.includes(s.id) ? 'picked' : ''}`}
                 disabled={s.own}
-                onClick={() => setSens((x) => (x.includes(s.id) ? x.filter((y) => y !== s.id) : x.length >= 2 ? [x[1], s.id] : [...x, s.id]))}
+                onClick={() => setSens((x) => (x.includes(s.id) ? x.filter((y) => y !== s.id) : x.length >= 3 ? [...x.slice(1), s.id] : [...x, s.id]))}
               >
                 {s.text}{s.own && <small> · Your line</small>}
               </button>
@@ -662,8 +662,8 @@ function Vote({ v, send, busy, error }: { v: any; send: Send; busy: boolean; err
           </div>
         </>
       )}
-      <button className="btn big dock" disabled={busy || !story} onClick={() => send('vote', { story, sentences: sens })}>
-        {story ? 'Vote' : 'Pick a story'}
+      <button className="btn big dock" disabled={busy || !liked.length} onClick={() => send('vote', { stories: liked, sentences: sens })}>
+        {liked.length > 1 ? `Vote for ${liked.length}` : liked.length ? 'Vote' : 'Pick at least one'}
       </button>
       <ErrorText error={error} />
     </div>

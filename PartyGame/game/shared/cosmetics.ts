@@ -85,6 +85,9 @@ export const COSMETICS: CosmeticDef[] = [
   { id: 'hearts', slot: 'aura', name: 'Floating Hearts', need: 'sl_crowd' },
   { id: 'broom', slot: 'back', name: 'Broomstick', need: 'sl_sweep' },
 
+  { id: 'compass', slot: 'neck', name: 'Brass Compass', need: 'mm_safe' },
+  { id: 'twoFace', slot: 'face', name: 'Two-Faced Mask', need: 'mm_coin' },
+
   { id: 'propeller', slot: 'hat', name: 'Propeller Cap', need: 'fc_foreman' },
   { id: 'giftHat', slot: 'hat', name: 'Special Delivery', need: 'fc_clean' },
   { id: 'lightning', slot: 'aura', name: 'Live Wire', need: 'fc_rush' },

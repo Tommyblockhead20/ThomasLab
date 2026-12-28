@@ -299,7 +299,7 @@ export function price(f: Floor, p: Product) {
   return recipes[p].value + (f.featured === p ? 1 : 0) + (f.line === p ? (hasPerk(f, 'brand') ? 6 : 3) : 0);
 }
 // Next day mode's overnight upgrades live in upgrades.ts; these are the places where they change the rules.
-export { perkInfo, perkOffers, hasPerk, ownedPerks, machineSpots, easyTools } from './upgrades';
+export { perkInfo, perkOffers, hasPerk, ownedPerks, machineSpots, toolSteps } from './upgrades';
 export function nextDay(f: Floor, limit: number, day: number) {
   for (const job of Object.values(f.trips)) {
     job.start -= limit;

@@ -10,7 +10,9 @@ import { Bits, CAT_ICON } from './Phone';
 import { TalkShowStage, useTalkShow } from './TalkShow';
 
 type Get = ReturnType<typeof usePlayers>;
-interface Line { n: number; by: string; text: string; bits: Bit[] }
+interface Line { n: number; by: string; text: string; bits: Bit[]; likes: string[] }
+/** The hearts a line has so far. */
+const Loved = ({ s }: { s?: Line | null }) => (s?.likes.length ? <em className="sl-loved" key={s.likes.length}>❤️ {s.likes.length}</em> : null);
 
 export function SayLessScreen({ snap, view }: GameViewProps) {
   const v = view ?? {}, get = usePlayers(snap), studio = useTalkShow(), now = useNow(200);
@@ -93,15 +95,15 @@ function Talk({ v, nm, pot }: { v: any; nm: (id?: string) => string; pot: number
           <span className="sl-chip">{CAT_ICON[v.cat]} {v.catName}</span>
           {!v.firstWins && <span className="sl-count">✓ {(v.solved ?? []).length} of {v.guesserCount}</span>}
         </div>
-        <div className="sl-older">{older.map((s) => <p key={s.n}>{v.sides?.length > 0 && <b className={sideClass(v, s.by)}>{nm(s.by)}: </b>}<Bits bits={s.bits} /></p>)}</div>
+        <div className="sl-older">{older.map((s) => <p key={s.n}>{v.sides?.length > 0 && <b className={sideClass(v, s.by)}>{nm(s.by)}: </b>}<Bits bits={s.bits} /> <Loved s={s} /></p>)}</div>
         <div className={`sl-bubble ${helpers.length > 2 ? 'small' : ''}`} key={`${lines.length}|${drafts[0]?.by ?? ''}`}>
           {talkers.length > 1 && <small className={sideClass(v, drafts[0]?.by ?? lines.at(-1)?.by)}>{nm(drafts[0]?.by ?? lines.at(-1)?.by)}</small>}
-          {main ? <Bits bits={main} /> : <span className="sl-empty">Hmm, how do I put this…</span>}
+          {main ? <><Bits bits={main} /> {!drafts.length && <Loved s={lines.at(-1)} />}</> : <span className="sl-empty">Hmm, how do I put this…</span>}
         </div>
         {drafts[1] && <div className="sl-bubble second"><small className={sideClass(v, drafts[1].by)}>{nm(drafts[1].by)}</small><Bits bits={drafts[1].bits} /></div>}
         {helpers.length > 0 && (
           <div className="sl-helpers">
-            {helpers.slice(-6).map((h) => <div key={h.id} className={h.draft ? 'writing' : ''}><small>{nm(h.id)} adds</small><Bits bits={h.draft ?? h.line!.bits} /></div>)}
+            {helpers.slice(-6).map((h) => <div key={h.id} className={h.draft ? 'writing' : ''}><small>{nm(h.id)} adds</small><Bits bits={h.draft ?? h.line!.bits} /> {!h.draft && <Loved s={h.line} />}</div>)}
           </div>
         )}
       </div>
@@ -140,6 +142,7 @@ function Reveal({ v, get, nm }: { v: any; get: Get; nm: (id?: string) => string 
           </li>
         ))}
       </ul>
+      {v.loved && <p className="sl-best">“<Bits bits={v.loved.bits} />” <small>{nm(v.loved.by)}</small> <Loved s={v.loved} /></p>}
       {v.thanks?.length > 0 && <p className="sl-thanks">{v.thanks.map((t: any) => <span key={t.from}>{nm(t.from)} thanks <b>{nm(t.to)}</b></span>)}</p>}
     </div>
   );

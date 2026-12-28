@@ -251,7 +251,14 @@ test('difficulty controls initial equipment and pools ramp up by round', () => {
   assert.equal(machinesFor(rotationFor(0, 'standard')).length, 4);
   assert.equal(machinesFor(rotationFor(0, 'expert')).length, 6);
   assert.deepEqual(sets[0].toys, ['sled', 'cart']);
-  assert.equal(blueprint('run:Press:wheels', 1, true)?.marks.length, 2);
+  assert.equal(blueprint('run:Press:wheels', 1, 2)?.marks.length, 2);
+  // Simple jigs leave one step in every tool there is, and the work that sends is accepted.
+  for (const key of ['run:Saw:chassis', 'run:Press:wheels', 'run:Bender:track', 'build:0:0']) {
+    const p = blueprint(key, 1, 1)!;
+    assert.equal(p.marks.length - (p.given ?? 0), 1, key);
+    assert.equal(checkWork(key, 1, p.marks.join(''), 1), 'ok', key);
+  }
+  assert.equal(blueprint('make:boiler', 1, 1)!.given, 2);
   assert.equal(blueprint('run:Press:wheels', 1)?.marks.length, 3);
 });
 test('two manual bots ship the opening sled and avoid recycling supply', () => {
@@ -346,7 +353,7 @@ test('the normal registry starts five and six with two complete manual crews', a
     let v = room.snapshot(null).view as FactoryView, sold = 0;
     assert.equal(v.phase, 'intro');
     await Promise.resolve();
-    for (let s = 0; s < 200 && v.phase === 'intro'; s++) {
+    for (let s = 0; s < 600 && v.phase === 'intro'; s++) {
       t.mock.timers.tick(500);
       v = room.snapshot(null).view as FactoryView;
       if (v.phase === 'intro') sold = Math.max(sold, v.floors[1].shipped.length);

@@ -2,7 +2,7 @@
 // on everyone in the room is saved under their name in that group. Players never type a password. A host can make
 // more groups (one password each) for different friend groups. Rooms with no group save on each phone only.
 import { randomBytes, scryptSync, timingSafeEqual } from 'node:crypto';
-import { existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, renameSync, unlinkSync, writeFileSync } from 'node:fs';
 import { ACHIEVEMENT_BY_ID, ACHIEVEMENT_NUMERIC_TARGET, ACHIEVEMENT_TARGETS, singleGameAchievements, type EarnedAchievement } from '../shared/achievements';
 import { cleanLook } from '../shared/cosmetics';
 import type { AccountAchievementEntry, AccountGameSummary, AccountHistoryItem, AccountView, GameId, StatRow } from '../shared/types';
@@ -98,6 +98,22 @@ export class AccountStore {
           history: Array.isArray(acc.history) ? acc.history.slice(0, MAX_HISTORY) : [],
         });
       }
+      this.giveAwards(filePath + '.awards');
+    }
+  }
+
+  /** Achievements to hand out for games played before they existed: a list of { name, id }, in a file that goes away once it has been read. */
+  private giveAwards(file: string) {
+    if (!existsSync(file)) return;
+    try {
+      for (const { name, id } of JSON.parse(readFileSync(file, 'utf8')) as { name: string; id: string }[]) {
+        const acc = [...this.accounts.values()].find((a) => a.name.toLowerCase() === name.toLowerCase());
+        if (acc && ACHIEVEMENT_BY_ID[id]) acc.achievements[id] ??= { at: Date.now() };
+      }
+      this.persist();
+      unlinkSync(file);
+    } catch (e) {
+      console.error('[accounts awards]', e);
     }
   }
 
