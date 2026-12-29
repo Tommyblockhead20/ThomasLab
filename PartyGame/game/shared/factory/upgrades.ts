@@ -72,7 +72,7 @@ export function perkOffers(f: Floor, day: number, seed: number): string[] {
 export function wages(clean: boolean, behind: boolean) {
   return [
     { why: 'Night shift', gears: 4 },
-    ...(clean ? [{ why: 'No late orders', gears: 1 }] : []),
+    ...(clean ? [{ why: 'No late fees', gears: 1 }] : []),
     ...(behind ? [{ why: 'Catching up', gears: 1 }] : []),
   ];
 }

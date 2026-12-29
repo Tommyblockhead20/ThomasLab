@@ -133,7 +133,7 @@ test('grace mode: mob times get the grace added, shown as a penalty', () => {
   const g = stubGame({ timing: 'grace', grace: 3 });
   assert.equal(play(g, choiceQ, { k: { value: 1, ms: 4000 }, a: { value: 1, ms: 2000 } }), 'survived');
   assert.equal(g.results.find((r: any) => r.id === 'a').penaltyMs, 3000);
-  assert.match(g.outcome.text, /\+3 s/);
+  assert.match(g.outcome.text, /3-second handicap/);
   assert.equal(play(stubGame({ timing: 'grace', grace: 3 }), choiceQ, { k: { value: 1, ms: 6000 }, a: { value: 1, ms: 2000 } }), 'dethroned');
 });
 

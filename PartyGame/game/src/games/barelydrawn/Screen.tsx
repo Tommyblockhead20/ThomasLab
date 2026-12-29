@@ -243,7 +243,7 @@ export function BarelyDrawnScreen({ snap, view }: GameViewProps) {
     }
     case 'lineup':
       body = (
-        <div className="bd-stage bd-up">
+        <div className="bd-stage">
           <div className="bd-head">
             <Round v={v} />
             <span className="bd-chip">
@@ -369,7 +369,7 @@ function LineupReveal({ v, get }: { v: any; get: ReturnType<typeof usePlayers> }
   }, [at]);
   if (d)
     return (
-      <div className="bd-stage bd-up">
+      <div className="bd-stage">
         <div className="bd-head"><span className="bd-chip">Drawing {at + 1} of {n}</span></div>
         <div className="bd-main bd-one" key={d.label}>
           <div className="bd-art">
@@ -387,11 +387,11 @@ function LineupReveal({ v, get }: { v: any; get: ReturnType<typeof usePlayers> }
         </div>
       </div>
     );
-  const across = n === 3 ? 3 : cols(n), rows = Math.ceil(n / across);
+  const across = n === 3 ? 3 : n > 12 ? Math.ceil(n / 3) : cols(n), rows = Math.ceil(n / across);
   return (
-    <div className="bd-stage bd-together" style={{ '--rows': rows, '--across': across, '--size': [1.6, 1.25, 1, 0.9][rows - 1] ?? 0.9 } as React.CSSProperties}>
+    <div className="bd-stage bd-together" style={{ '--rows': rows, '--across': across, '--size': [1.6, 1.1, 0.95, 0.9][rows - 1] ?? 0.9 } as React.CSSProperties}>
       {v.decoys?.length > 0 && <p className="bd-never">Never drawn: {v.decoys.join(', ')}</p>}
-      <div className="drawing-grid bd-fit" style={{ gridTemplateColumns: `repeat(${across}, auto)` }}>
+      <div className="drawing-grid bd-fit" style={{ gridTemplateColumns: `repeat(${across}, ${(across === 4 && rows < 3) || across > 5 ? 'minmax(0, 1fr)' : 'auto'})` }}>
         {v.drawings.map((x: any, i: number) => (
           <div key={x.label} className="bd-lineup-item revealed" style={{ animationDelay: `${i * 0.07}s` }}>
             <span className="bd-letter">{x.label}</span>

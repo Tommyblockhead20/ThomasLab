@@ -1,11 +1,11 @@
 // Say Less: one player (or a tag team at 7+) describes a secret using only fill-in sentences and offered words;
-// everyone else races to type the answer for what is left in the pot. Whoever gets it joins in with clues of their own, and each
-// later solver says who helped them most. It ends in the Hot Seat: everyone describes a secret of
+// everyone else races to type the answer for what is left in the pot. Whoever gets it joins in with clues of their own, and
+// afterwards everyone votes on whose clues helped most. It ends in the Hot Seat: everyone describes a secret of
 // their own at once, to whoever is furthest behind. With two teams, a talker from each side describes the same secret and the
 // first right answer takes the pot for its team. Templates and word lists live in sayless-content.ts, scoring in shared/.
 import { adultOk, adultOnly, type Rating } from '../../shared/types';
 import { typedMatches } from '../../shared/kingskill-rules';
-import { FIRST_BONUS, HOT, TALKER_SHARE, THANKS_BONUS, WARM_BONUS, hotSeats, hotSecs, potAt, type Bit } from '../../shared/sayless-rules';
+import { FIRST_BONUS, HOT, TALKER_SHARE, THANKS_BONUS, WARM_BONUS, HEART_BONUS, hotSeats, hotSecs, potAt, type Bit } from '../../shared/sayless-rules';
 import { ACHIEVEMENT_TARGETS, type EarnedAchievement } from '../../shared/achievements';
 import { botDumb } from '../framework/bots';
 import { BaseGame, GameError, assignTeams, teamSizes, winners, type GameContext, type GameModule } from '../framework/game';
@@ -32,7 +32,7 @@ interface Turn extends Desk {
   talkers: string[];
   /** Players who got it and now give clues too, each with their own hand of words. */
   helpers: Map<string, Desk>;
-  /** Solver -> who they said helped most, or null while they are still choosing. Absent if there was only one voice. */
+  /** Player -> who they said helped most, or null while they are still choosing. Absent if they had nobody to choose between. */
   thanks: Map<string, string | null>;
   guesses: Guess[];
   /** Guesser id -> ms after talking started when they got it. */
@@ -304,12 +304,25 @@ export class SayLess extends BaseGame {
         if (guessers.length >= 3 && solvers.length === guessers.length) s.crowd = true;
       }
     }
-    // Now that every clue is out, everyone gets a say in whose helped most, whether they got it or not.
-    if (!this.sides.length) for (const id of this.ctx.activeIds()) if (!t.thanks.has(id) && this.voices(t, id).length > (t.talkers.includes(id) ? 0 : 1)) t.thanks.set(id, null);
-    const asked = [...t.thanks.values()].includes(null);
-    this.go('reveal', asked ? 16 : 9, () => this.nextTurn(), { fixed: true });
+    this.go('reveal', 9, () => this.askThanks(), { fixed: true });
     this.ctx.sfx(solvers.length ? 'reveal' : 'lose');
     this.ctx.narrate(this.firstWins && solvers[0] ? `${this.ctx.name(solvers[0])} got it! ${t.secret!.name}.` : `It was ${t.secret!.name}.`, true, solvers.length ? 'good' : 'nobody');
+  }
+
+  /** Now that every clue is out, everyone says whose helped most, whether they got it or not. */
+  private askThanks() {
+    const t = this.t!;
+    if (!this.sides.length) for (const id of this.ctx.activeIds()) if (this.voices(t, id).length > 1) t.thanks.set(id, null);
+    if (!t.thanks.size) return this.nextTurn();
+    this.go('thanks', 25, () => this.showThanks(), { label: 'Best clues' });
+    this.ctx.sfx('whoosh');
+    this.ctx.narrate('Whose clues helped the most? Vote on your phones.', false, 'vote');
+  }
+  private showThanks() {
+    if (this.phase !== 'thanks') return;
+    if (![...this.t!.thanks.values()].some((x) => x)) return this.nextTurn();
+    this.go('thanked', 7, () => this.nextTurn(), { fixed: true });
+    this.ctx.sfx('coin');
   }
 
   // ---------- the Hot Seat ----------
@@ -506,34 +519,37 @@ export class SayLess extends BaseGame {
   private voices(t: Turn, not: string) {
     return [...new Set([...t.sentences, ...[...t.helpers.values()].flatMap((d) => d.sentences)].map((x) => x.by))].filter((x) => x !== not);
   }
-  /** A solver says whose clues helped most. */
   private thank(id: string, who: string) {
     const t = this.t;
-    if (!t || (this.phase !== 'talk' && this.phase !== 'reveal') || !t.thanks.has(id)) throw new GameError('Not now.');
+    if (!t || this.phase !== 'thanks' || !t.thanks.has(id)) throw new GameError('Not now.');
     if (t.thanks.get(id)) throw new GameError('You already picked.');
     if (who === id || !this.voices(t, id).includes(who)) throw new GameError('Pick someone who gave a clue.');
     t.thanks.set(id, who);
     t.points.set(who, (t.points.get(who) ?? 0) + THANKS_BONUS);
     this.ctx.addScore(who, THANKS_BONUS);
     this.st(who).thanked++;
-    this.ctx.sfx('coin');
-    const here = this.ctx.activeIds();
-    if (this.phase === 'reveal' && !here.some((x) => t.thanks.get(x) === null)) this.ctx.retime?.(4);
+    this.ctx.sfx('blip');
     this.ctx.update();
+    this.thanksIn();
+  }
+  private thanksIn() {
+    const t = this.t!, seq = this.phaseSeq;
+    if (!this.ctx.activeIds().some((x) => t.thanks.get(x) === null)) this.ctx.after(500, () => this.phaseSeq === seq && this.showThanks());
   }
   private lines(t: Turn) {
     return [...t.sentences, ...[...t.helpers.values()].flatMap((d) => d.sentences)].sort((a, b) => a.n - b.n);
   }
-  /** A heart for a clue, or taken back. Worth nothing but the glory. */
+  /** A heart for a clue, or taken back. It pays the author, but only once a secret from each person, so hearting everything they say is no use. */
   private like(id: string, n: number) {
     const t = this.t;
-    if (!t || (this.phase !== 'talk' && this.phase !== 'reveal') || !this.ctx.ids().includes(id)) throw new GameError('Not now.');
+    if (!t || this.phase !== 'talk' || !this.ctx.ids().includes(id)) throw new GameError('Not now.');
     const line = this.lines(t).find((x) => x.n === n);
     if (!line) throw new GameError('That line is gone.');
     if (line.by === id) throw new GameError('You said that one.');
-    const on = !line.likes.includes(id);
+    const on = !line.likes.includes(id), hearts = () => this.lines(t).some((x) => x.by === line.by && x.likes.includes(id)), had = hearts();
     line.likes = on ? [...line.likes, id] : line.likes.filter((x) => x !== id);
     this.st(line.by).likes += on ? 1 : -1;
+    if (!this.sides.length && hearts() !== had) this.pay(line.by, had ? -HEART_BONUS : HEART_BONUS, t.points);
     if (on) this.ctx.sfx('blip');
     this.ctx.update();
   }
@@ -568,8 +584,6 @@ export class SayLess extends BaseGame {
       if (t.sentences.length <= 1 && this.guessers().length >= 2) s.mind = true;
       this.ctx.sfx('correct');
       if (this.firstWins) return this.endTurn();
-      // With only the talker's word to go on, there is nobody to choose between. Teams share everything anyway.
-      if (!teams && this.voices(t, id).length > 1) t.thanks.set(id, null);
       const desk = this.newDesk([]);
       desk.secret = t.secret;
       this.buildOptions(desk, t.secret!);
@@ -611,7 +625,9 @@ export class SayLess extends BaseGame {
   advance() {
     if (this.phase === 'pick') this.choose(this.t!.offered[0].key);
     else if (this.phase === 'talk') this.endTurn();
-    else if (this.phase === 'reveal' || this.phase === 'intro') this.nextTurn();
+    else if (this.phase === 'reveal') this.askThanks();
+    else if (this.phase === 'thanks') this.showThanks();
+    else if (this.phase === 'thanked' || this.phase === 'intro') this.nextTurn();
     else if (this.phase === 'hotwrite') this.runHot();
     else if (this.phase === 'hot') this.endHot();
     else if (this.phase === 'hotreveal') this.end();
@@ -627,6 +643,7 @@ export class SayLess extends BaseGame {
       return;
     }
     const t = this.t;
+    if (t && this.phase === 'thanks') return this.thanksIn();
     if (!t || (this.phase !== 'pick' && this.phase !== 'talk')) return;
     const act = new Set(this.ctx.activeIds());
     const talkerLeft = !t.talkers.some((id) => act.has(id));
@@ -663,7 +680,7 @@ export class SayLess extends BaseGame {
       if (this.isTalker(id) && (this.picker() ?? id) === id) this.choose(rng.pick(t.offered).key);
       return;
     }
-    if (this.phase === 'reveal' && t.thanks.get(id) === null) return this.thank(id, rng.pick(this.voices(t, id)));
+    if (this.phase === 'thanks' && t.thanks.get(id) === null) return this.thank(id, rng.pick(this.voices(t, id)));
     if (this.phase !== 'talk') return;
     const secret = t.secret!;
     if (this.isTalker(id)) {
@@ -677,7 +694,6 @@ export class SayLess extends BaseGame {
     }
     if (!this.ctx.ids().includes(id)) return;
     if (t.solved.has(id)) {
-      if (t.thanks.get(id) === null) return this.thank(id, rng.pick(this.voices(t, id)));
       const mine = t.helpers.get(id)!;
       if (!rng.chance(0.25) || mine.sentences.length >= 6) return;
       const [tpl, words] = this.autoLine(id, mine, smart);
@@ -762,22 +778,26 @@ export class SayLess extends BaseGame {
   private board() {
     const t = this.t;
     if (!t) return null;
-    const reveal = this.phase === 'reveal';
+    const reveal = this.phase === 'reveal', votes = this.phase === 'thanks' || this.phase === 'thanked', over = reveal || votes;
     return {
       talkers: t.talkers,
       cat: t.secret ? t.secret.cat : null,
       catName: t.secret ? CAT_NAMES[t.secret.cat] : null,
       sentences: t.sentences,
       drafts: this.draftBits(t),
-      // Each helper's newest line, and the one they are writing.
-      helpers: [...t.helpers].map(([id, d]) => ({ id, line: d.sentences.at(-1) ?? null, draft: this.draftBits(d)[0]?.bits ?? null })),
-      thanks: [...t.thanks].flatMap(([from, to]) => (to ? [{ from, to }] : [])),
+      // Each helper's newest lines, and the one they are writing.
+      helpers: [...t.helpers].map(([id, d]) => ({ id, lines: d.sentences.slice(-3), draft: this.draftBits(d)[0]?.bits ?? null })),
+      // Who gave clues, and what they were, to vote on.
+      voices: votes ? this.voices(t, '').map((id) => ({ id, lines: this.lines(t).filter((x) => x.by === id) })) : null,
+      voted: votes ? [...t.thanks].filter(([, to]) => to).map(([from]) => from) : null,
+      voters: t.thanks.size,
+      thanks: this.phase === 'thanked' ? [...t.thanks].flatMap(([from, to]) => (to ? [{ from, to }] : [])) : null,
       guesses: t.guesses.slice(-40),
       solved: [...t.solved.keys()],
       won: Object.fromEntries(t.won),
       guesserCount: this.guessers().length,
       turnMs: this.talkSecs() * 1000,
-      secret: reveal ? t.secret!.name : null,
+      secret: over ? t.secret!.name : null,
       loved: reveal ? (this.lines(t).filter((x) => x.likes.length).sort((a, b) => b.likes.length - a.likes.length)[0] ?? null) : null,
       results: reveal ? [...t.points.entries()].map(([id, points]) => ({ id, points, ms: t.solved.get(id) ?? null, talker: t.talkers.includes(id) })) : null,
     };
@@ -838,7 +858,7 @@ export class SayLess extends BaseGame {
   playerView(id: string) {
     const t = this.t, h = this.hot;
     const base: any = { ...this.screenView(), me: id };
-    if (t && this.phase === 'talk') base.feed = this.lines(t).slice(-12);
+    if (t && this.phase === 'talk') base.feed = this.lines(t).slice(-60);
     if (h) {
       const d = h.desks.get(id);
       base.role = h.seats.includes(id) ? 'seat' : d ? 'describer' : 'watcher';
@@ -863,10 +883,8 @@ export class SayLess extends BaseGame {
       base.close = t.close.has(id);
       const helper = t.helpers.get(id);
       if (helper && this.phase === 'talk') Object.assign(base, this.deskView(id, helper));
-      // Still to say who helped: also open while the answer is up.
-      if (t.thanks.get(id) === null) base.thankWho = this.voices(t, id);
     }
-    if (this.phase === 'reveal' && t.thanks.get(id) === null) base.thankWho = this.voices(t, id);
+    if (this.phase === 'thanks' && t.thanks.get(id) === null) base.thankWho = this.voices(t, id);
     base.myPoints = t.points.get(id) ?? 0;
     return base;
   }

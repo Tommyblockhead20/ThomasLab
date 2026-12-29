@@ -106,6 +106,21 @@ export interface GameModule {
   create(ctx: GameContext): Game;
 }
 
+export const sayLimit = (secs: number, first: boolean) => secs * 1.7 + (first ? 18 : 3);
+/** See BaseGame.sayThen. */
+export function sayThen(ctx: GameContext, still: () => boolean, text: string, secs: number, first: boolean, then: () => void) {
+  let early = true, said = !ctx.spoken, moved = false;
+  const go = () => {
+    if (moved || !still()) return;
+    moved = true;
+    then();
+  };
+  ctx.narrate?.(text, first);
+  ctx.spoken?.(() => { said = true; if (!early) ctx.after(350, go); });
+  ctx.after(secs * 1000, () => { early = false; if (said) go(); });
+  ctx.after(sayLimit(secs, first) * 1000, go);
+}
+
 /** Convenience base with a phase field and a helper for timed phases. */
 export abstract class BaseGame implements Game {
   phase = 'intro';
@@ -153,18 +168,9 @@ export abstract class BaseGame implements Game {
    */
   protected sayThen(text: string, secs: number, first: boolean, then: () => void) {
     const seq = this.phaseSeq;
-    let early = true, said = !this.ctx.spoken, moved = false;
-    const go = () => {
-      if (moved || this.phaseSeq !== seq) return;
-      moved = true;
-      then();
-    };
-    this.ctx.narrate?.(text, first);
-    this.ctx.spoken?.(() => { said = true; if (!early) this.ctx.after(350, go); });
-    this.ctx.after(secs * 1000, () => { early = false; if (said) go(); });
-    this.ctx.after(BaseGame.sayLimit(secs, first) * 1000, go);
+    sayThen(this.ctx, () => this.phaseSeq === seq, text, secs, first, then);
   }
-  protected static sayLimit = (secs: number, first: boolean) => secs * 1.7 + (first ? 18 : 3);
+  protected static sayLimit = sayLimit;
 
   /** True when every active player is in `done`. Used to end phases early. */
   /**

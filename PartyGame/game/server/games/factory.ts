@@ -34,6 +34,7 @@ import {
   perkInfo,
   perkOffers,
   toolSteps,
+  hasPerk,
   lateCost,
   recipes,
   type Product,
@@ -93,7 +94,7 @@ export class Factory extends BaseGame {
     this.chosen.clear();
     const day = rotationFor(this.round + 1, this.ctx.settings.difficulty), top = Math.max(...this.floors.map((f) => f.score));
     this.floors.forEach((f, i) => {
-      const pay = wages(!this.shift.get(f)?.missed, f.score < top);
+      const pay = wages(!this.shift.get(f)?.missed || hasPerk(f, 'cover'), f.score < top);
       f.gears += pay.reduce((a, w) => a + w.gears, 0);
       this.shops.set(f, { cards: perkOffers(f, day, this.seed + this.round * 977 + i * 131), wages: pay, bought: [] });
     });

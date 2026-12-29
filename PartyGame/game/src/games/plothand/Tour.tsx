@@ -16,11 +16,11 @@ const LATER: TourSpot[] = ['line', 'plot', 'turn', 'puzzles'];
 
 function sample(at: TourSpot, mode: string, plotUses: number, turnCards: number) {
   const hand = [['spoon', 'n'], ['thunder', 'n'], ['steal', 'v'], ['wobble', 'v'], ['juggle', 'v'], ['pirate', 'n'], ['sticky', 'a'], ['enormous', 'a'], ['gently', 'r'], ['lighthouse', 'n']].map(([word, pos]) => ({ word, pos }));
-  const title = 'The Lighthouse Picnic';
+  const title = 'Story 2';
   if (at === 'vote')
     return mode === 'free'
       ? { phase: 'read', reading: true, title, text: 'The keeper packed a basket of soup. Then the gulls gently stole the enormous spoon.' }
-      : { phase: 'vote', kind: 'sentences', stories: [{ id: 'a', title }, { id: 'b', title: 'Grandma Goes to Space' }, { id: 'c', title: 'Who Ate the Trophy?' }], sentences: [{ id: '1', text: 'Then the gulls gently stole the enormous spoon.' }, { id: '2', text: 'Grandma juggled the moon.' }] };
+      : { phase: 'vote', kind: 'sentences', stories: [{ id: 'a', title: 'The keeper packed a basket of soup…' }, { id: 'b', title: 'Grandma flew to the moon with a…' }, { id: 'c', title: 'Somebody ate the trophy, and the…' }], sentences: [{ id: '1', text: 'Then the gulls gently stole the enormous spoon.' }, { id: '2', text: 'Grandma juggled the moon.' }] };
   const later = LATER.includes(at);
   return {
     phase: 'write',

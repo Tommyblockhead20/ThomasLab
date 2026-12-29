@@ -58,6 +58,9 @@ test('narrator: captions are tidied up for the voice', () => {
   assert.equal(sayable('“Let’s go” … 3× points vs. the TRUE witness'), 'Let’s go, 3 times points versus the True witness');
   assert.equal(sayable('🎉 Rock & roll · #1'), 'Rock and roll, number 1');
   assert.equal(sayable('The TV is on.'), 'The TV is on.');
+  assert.equal(sayable('You have 10s. Saved by 1 s!'), 'You have 10 seconds. Saved by 1 second!');
+  assert.equal(sayable('200 m at 70°F, 2.5 km/h, 12 lb'), '200 meters at 70 degrees, 2.5 kilometers an hour, 12 pounds');
+  assert.equal(sayable('The 90s, the 60s and 1980s songs, 4 in a row'), 'The 90s, the 60s and 1980s songs, 4 in a roe');
 });
 
 test('hosts: every game that asks for a word gets one from its own host', () => {

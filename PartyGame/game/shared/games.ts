@@ -347,7 +347,7 @@ export const GAMES: GameMeta[] = [
     rules: [
       'Pick a secret and describe it by filling in sentences.',
       'A right guess wins the pot. Every extra sentence shrinks it.',
-      'Got it? Now you give clues too.',
+      'Got it? Now you give clues too, and good ones earn hearts and votes.',
       'Hot Seat finale: whoever is behind faces everyone’s secrets at once, against the clock.',
     ],
     settings: [

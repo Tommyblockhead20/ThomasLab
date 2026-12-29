@@ -1,6 +1,6 @@
 // Minions of Mordred presentation screen. Everybody can see who voted for what, though not whose votes were real.
 import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
-import { ALIASES, CAMP, cap, ending, HOMECOMING, lineTime, QUESTS, SCOUTS, TRIP, type Split, type Spot } from '../../../shared/mordred-rules';
+import { ALIASES, CAMP, cap, ending, HOMECOMING, lineTime, QUESTS, TRIP, type Split, type Spot } from '../../../shared/mordred-rules';
 import type { PlayerInfo } from '../../../shared/types';
 import { PlayerRow, plural, usePlayers } from '../../ui/common';
 import type { GameViewProps } from '../index';
@@ -86,7 +86,7 @@ export function MordredScreen({ snap, view }: GameViewProps) {
           <div className="mm-scouts">
             <h3>{v.out >= v.of ? 'Every scout is out' : `${v.out} of ${v.of} scouts are out`}</h3>
             {/* Never who is still busy: the last ones in are mostly roaming. */}
-            {(v.record ?? []).map((r: any) => <div key={r.id} className="mm-row"><Knight a={r.alias} name={get(r.id)?.name} /><small>{SCOUTS[r.alias]}</small></div>)}
+            {(v.record ?? []).map((r: any) => <div key={r.id} className="mm-row"><Knight a={r.alias} name={get(r.id)?.name} /></div>)}
           </div>
         </>
       );

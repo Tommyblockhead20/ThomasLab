@@ -475,7 +475,7 @@ export class KingSkill extends BaseGame {
       if (survived) {
         this.ctx.addScore(solo, this.streakPts * 2);
         if (this.stats.has(solo) && this.n >= 3) this.stats.get(solo)!.donWins++;
-        this.outcome = { kind: 'don-win', text: `${nm(solo)} doubled it! +${this.streakPts * 2}${graceSaved ? ` Saved by the mob's +${grace / 1000} s.` : edgeSaved ? ' Close calls go to the king.' : ''}`, note: blocked };
+        this.outcome = { kind: 'don-win', text: `${nm(solo)} doubled it! +${this.streakPts * 2}.${graceSaved ? ` Saved by the mob's ${grace / 1000}-second handicap!` : edgeSaved ? ' Close calls go to the king.' : ''}`, note: blocked };
         this.ctx.sfx('win');
       } else {
         this.outcome = { kind: 'don-lose', by: firstMob, anim: anim(), text: `${nm(solo)} lost the jackpot${firstMob ? ` to ${nm(firstMob)}` : ''}.` };
@@ -490,7 +490,7 @@ export class KingSkill extends BaseGame {
       if (firstMob) this.stats.get(firstMob)!.dethrones++;
       return this.dethrone(nextFrom);
     }
-    this.outcome = { kind: 'survived', text: `${nm(solo)} survives! ${this.step + 1} in a row.${graceSaved ? ` Saved by the mob's +${grace / 1000} s.` : edgeSaved ? ' Close calls go to the king.' : ''}`, note: blocked };
+    this.outcome = { kind: 'survived', text: `${nm(solo)} survives! ${this.step + 1} in a row.${graceSaved ? ` Saved by the mob's ${grace / 1000}-second handicap!` : edgeSaved ? ' Close calls go to the king.' : ''}`, note: blocked };
     this.ctx.sfx('correct');
     this.ctx.narrate(this.outcome.text, false, 'good');
     this.go('reveal', 7, () => {

@@ -135,6 +135,7 @@ export class Room {
   ) {
     this.rng = new Rng(seed);
     this.scheduler = new Scheduler((e) => this.crashed(e));
+    this.scheduler.talking = () => this.screens.size > 0 && this.heardSeq < this.narrationSeq;
     this.pads = new Pads((id, owner) => {
       this.game?.onPadChange?.(id, owner);
       const update = { id, v: this.pads.get(id)!.v };
@@ -323,7 +324,7 @@ export class Room {
         room.scores.set(id, (room.scores.get(id) ?? 0) + pts);
       },
       timer: (s, fn, label) => room.scheduler.setPhase(s * 1000 * room.global.timerScale, fn, label, false, GRACE_MS),
-      fixedTimer: (s, fn, label, answers) => room.scheduler.setPhase(s * 1000, fn, label, true, answers ? GRACE_MS : 0),
+      fixedTimer: (s, fn, label, answers) => room.scheduler.setPhase(s * 1000, fn, label, true, answers ? GRACE_MS : 0, answers),
       clearTimer: () => room.scheduler.clearPhase(),
       introSeconds: (s) => {
         if (room.trial) return Math.min(s, 1);
@@ -521,6 +522,7 @@ export class Room {
   // ---------- host controls ----------
   host(cmd: HostCommand, data: any) {
     if (cmd === 'spoken') {
+      this.heardSeq = Math.max(this.heardSeq, Number(data?.id) || 0);
       const w = this.awaited;
       if (w && this.stage === 'playing' && Number(data?.id) === w.id) { this.awaited = undefined; w.fn(); }
       return;
@@ -649,6 +651,7 @@ export class Room {
         break;
       }
       case 'skipNarration': {
+        this.heardSeq = this.narrationSeq + this.screens.size;
         for (const s of this.screens) this.io.emitTo(s, 'narrate', { id: ++this.narrationSeq, game: this.gameId, text: '', skip: true });
         // An intro is only the narrator talking, so cutting the talk also moves on.
         const ph = (this.game as { phase?: string } | null)?.phase;
@@ -745,9 +748,12 @@ export class Room {
   // ---------- output ----------
   /** Whoever wants to know when the last line has been read out. */
   awaited?: { id: number; fn: () => void };
+  /** The newest line a TV has said it finished. */
+  private heardSeq = 0;
   narrate(text: string, interrupt = false, cue?: NarrationCue) {
     const ev = { id: ++this.narrationSeq, game: this.gameId, text, interrupt, cue, hello: this.helloNext || undefined };
     this.helloNext = false;
+    if (!this.screens.size) this.heardSeq = this.narrationSeq;
     for (const s of this.screens) this.io.emitTo(s, 'narrate', ev);
   }
 

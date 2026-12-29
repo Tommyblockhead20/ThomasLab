@@ -34,7 +34,7 @@ export function PlotHandScreen({ snap, view }: GameViewProps) {
       return (
         <div className="screen-center">
           {roundChip}
-          <h1 className="screen-title ph-prompt">{v.prompt || 'Pick your plot card'}</h1>
+          <h1 className="screen-title ph-prompt">Pick your plot card</h1>
           {v.teams ? <Teams teams={v.teams} get={get} done={v.done ?? []} /> : done(v.done)}
         </div>
       );
@@ -43,7 +43,6 @@ export function PlotHandScreen({ snap, view }: GameViewProps) {
         return (
           <div className="ph-stage">
             {roundChip}
-            <h1 className="ph-prompt">{v.prompt}</h1>
             {desks && <WritingRoom snap={snap} v={v} />}
             <div className={`ph-columns ${desks ? 'bays' : ''}`} style={desks ? { gridTemplateColumns: `repeat(${(v.teams ?? []).length}, minmax(0, 1fr))` } : undefined}>
               {(v.teams ?? []).map((t: any) => (
@@ -86,7 +85,6 @@ export function PlotHandScreen({ snap, view }: GameViewProps) {
           <span className="ph-chip">
             Story {v.idx} of {v.total}
           </span>
-          <h1 className="ph-prompt">{v.story?.title}</h1>
           {v.reader && <p className="ph-reader">🎤 {v.reader} is reading this one aloud</p>}
           <p className="ph-text">{v.story?.text}</p>
           {v.story?.team && (
@@ -160,13 +158,13 @@ export function PlotHandScreen({ snap, view }: GameViewProps) {
               <ol className="ph-winners">
                 {r.sentences.map((s: any, i: number) => (
                   <li key={i}>
-                    “{s.text}” <small>{s.votes} votes · {s.by.map((id: string) => get(id)?.name).join(', ')}</small>
+                    “{s.text}” <small>{s.votes} vote{s.votes === 1 ? '' : 's'} · {s.by.map((id: string) => get(id)?.name).join(', ')}</small>
                   </li>
                 ))}
               </ol>
               {r.favorite && (
                 <p className="screen-sub">
-                  Favorite story: <b>{r.favorite.title}</b> ({r.favorite.votes} votes)
+                  Favorite story: <b>{r.favorite.title}</b> ({r.favorite.votes} vote{r.favorite.votes === 1 ? '' : 's'})
                 </p>
               )}
               {r.owners && (

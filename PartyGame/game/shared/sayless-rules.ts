@@ -10,7 +10,9 @@ export function potAt(sentences: number, ms: number, turnMs: number): number {
 export const TALKER_SHARE = 1.5;
 export const FIRST_BONUS = 50;
 export const WARM_BONUS = 25;
-/** From a solver to whoever's clues helped them most. */
+/** For a clue's author when someone hearts it: once per secret from each person. */
+export const HEART_BONUS = 25;
+/** From each player to whoever's clues they say helped most. */
 export const THANKS_BONUS = 75;
 
 /** Hot Seat, the final round. */

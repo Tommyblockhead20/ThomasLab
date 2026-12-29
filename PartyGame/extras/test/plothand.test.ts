@@ -36,8 +36,8 @@ test('unscramble accepts shorter words that fit and excludes free words', () => 
 });
 
 test('sentence ballots include single-word sentences and unfinished tails from both stories', () => {
-  const first = sentencesOf({ id: 'a', title: 'First', text: 'Run. A goose escaped', lines: [{ by: 'A', chunk: 'Run.' }, { by: 'B', chunk: ' A goose escaped' }] });
-  const second = sentencesOf({ id: 'b', title: 'Second', text: 'The train left', lines: [{ by: 'C', chunk: 'The train left' }] });
+  const first = sentencesOf({ id: 'a', text: 'Run. A goose escaped', lines: [{ by: 'A', chunk: 'Run.' }, { by: 'B', chunk: ' A goose escaped' }] });
+  const second = sentencesOf({ id: 'b', text: 'The train left', lines: [{ by: 'C', chunk: 'The train left' }] });
   assert.deepEqual([...first, ...second].map(s => s.text), ['Run.', 'A goose escaped', 'The train left']);
 });
 

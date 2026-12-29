@@ -1,4 +1,4 @@
-import { GameError, type Game, type GameContext, type GameModule } from '../framework/game';
+import { GameError, sayLimit, sayThen, type Game, type GameContext, type GameModule } from '../framework/game';
 import { ACHIEVEMENT_TARGETS, type EarnedAchievement } from '../../shared/achievements';
 import { blockDistance, boardingTag, canDisembark, hexDistance, isLand, makeAtlas, makeTown, MODES, routeTable, targetTimes, townRoute,
   laterStops, walkingLeg, continueWalk, regionalModeSpeed, type Atlas, type Link, type Mode, type Route, type Site, type Town } from '../../shared/seektopia-atlas';
@@ -195,7 +195,7 @@ export class Seektopia implements Game {
   private startTour(seconds: number) {
     this.phase = 'intro';
     this.timerEnd = null;
-    this.ctx.fixedTimer(seconds, () => this.endTour());
+    this.ctx.fixedTimer(seconds <= 1 ? seconds : this.tourSteps.reduce((a, s, i) => a + sayLimit(s.secs, !i), 1), () => this.endTour());
     // The narrator waits for the game to exist.
     queueMicrotask(() => this.tourStep(0));
   }
@@ -220,9 +220,13 @@ export class Seektopia implements Game {
       const pick = spots.sort((a, b) => Math.abs(a.route!.legs.length - 5) - Math.abs(b.route!.legs.length - 5))[0];
       if (pick) this.tour = { ...this.tour, town, block: pick.b.id, route: squeeze(pick.route!, now + real * .15, real * .65) };
     }
-    this.ctx.narrate(k ? say : 'Welcome to Seektopia. ' + say, k === 0);
+    // Each step stays up until the voice is done with it.
+    sayThen(this.ctx, () => this.phase === 'intro' && !this.dead && this.tour?.step === k, k ? say : 'Welcome to Seektopia. ' + say, secs, k === 0, () => {
+      if (k + 1 < this.tourSteps.length) return this.tourStep(k + 1);
+      this.ctx.clearTimer();
+      this.endTour();
+    });
     this.ctx.update();
-    if (k + 1 < this.tourSteps.length) this.ctx.after(secs * 1000, () => this.tourStep(k + 1));
   }
   /** Somewhere a few stops away on a train, boat or coach, with the timetable hurried up to fit the telling. */
   private exampleRide(nth: number, now: number, seconds: number): Route | null {

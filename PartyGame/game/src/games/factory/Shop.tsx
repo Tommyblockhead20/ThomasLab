@@ -49,7 +49,7 @@ export function Shop({ v, f, n, host, lag }: { v: FactoryView; f: Floor; n: numb
               return (
                 <button key={key} disabled={host || short || busy === key} aria-pressed={!!got} className={short ? 'short' : ''} onClick={() => void tap(key, !got)}>
                   <PerkIcon perk={key} />
-                  <b>{info.title}</b>
+                  <b>{!got && f.line && key.startsWith('line:') ? 'Swap to ' + info.title : info.title}</b>
                   <span>{info.text}</span>
                   <i className="tw-cost">{info.cost}<Gear /></i>
                   {got && <em style={{ '--by': buyer?.color ?? '#ffd05a' } as React.CSSProperties}>{host ? 'Sold' : 'Tap to return'}</em>}

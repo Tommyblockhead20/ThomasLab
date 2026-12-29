@@ -24,7 +24,8 @@ export function blueprint(key: string, round: number, steps = 3) {
       verb: 'Turn wood',
     };
   const marks = new Rng(seed).sample(
-    Array.from({ length: size }, (_, i) => i + 1),
+    // The Bender's first setting is flat, so a sheet is never asked to bend that much.
+    Array.from({ length: size }, (_, i) => i + 1).slice(machine === 'Bender' ? 1 : 0),
     saw ? Math.min(2, steps) : steps,
   );
   if (machine === 'Bender')

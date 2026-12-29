@@ -98,6 +98,7 @@ export function HostApp() {
       // server ignores this outside an intro phase, so mid-game lines are simply dropped.
       if (audioPrefs.narrator === 'skip') {
         clearTimeout(skipTimer);
+        void net.host('spoken', { id: e.id }).catch(() => {});
         skipTimer = window.setTimeout(() => void getNet().host('skipNarration').catch(() => {}), 150);
         return;
       }

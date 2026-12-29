@@ -83,6 +83,8 @@ export class Mordred extends BaseGame {
   alias = new Map<string, number>();
   cards = new Map<string, CardId>();
   used = new Set<string>();
+  /** What people call their own scouts. Only ever sent back to them. */
+  scoutNames = new Map<string, string>();
   /** Whose card is new this quest. */
   private dealt = new Set<string>();
   /** Loose Helmet: who each player has looked at. */
@@ -519,6 +521,10 @@ export class Mordred extends BaseGame {
         this.ctx.update();
         if (this.allIn(this.ready)) this.soon(500, () => this.advance());
         return;
+      case 'scoutName':
+        this.scoutNames.set(id, String(data?.name ?? '').replace(/\s+/g, ' ').trim().slice(0, 24));
+        this.ctx.update(id);
+        return;
       case 'scout': {
         if (this.phase !== 'scout') throw new GameError('The scouts are already out.');
         // A scout can be sent somewhere else until everyone's are out, which gives people something to do while the roamers are busy.
@@ -758,7 +764,7 @@ export class Mordred extends BaseGame {
     const base: Record<string, unknown> = { phase: this.phase, no: this.no, quests: this.quests };
     if (this.phase === 'intro' || !this.roles.has(id)) return base;
     const evil = this.evil(id), card = this.cards.get(id);
-    const me: Record<string, unknown> = { ...base, alias: this.alias.get(id), evil, card: card ?? null, cardUsed: this.used.has(id), locked: card === 'helmet' && !this.loose, seen: [...(this.seen.get(id) ?? [])].map((x) => ({ id: x, minion: this.evil(x) })) };
+    const me: Record<string, unknown> = { ...base, alias: this.alias.get(id), scoutName: this.scoutNames.get(id) ?? '', evil, card: card ?? null, cardUsed: this.used.has(id), locked: card === 'helmet' && !this.loose, seen: [...(this.seen.get(id) ?? [])].map((x) => ({ id: x, minion: this.evil(x) })) };
     if (evil) me.team = this.ctx.ids().filter((x) => x !== id && this.evil(x)).map((x) => ({ id: x }));
     if (this.phase === 'roles') return { ...me, ready: this.ready.has(id) };
     const q = this.q, roaming = q.roamers.has(id);

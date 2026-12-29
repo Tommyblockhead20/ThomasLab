@@ -81,7 +81,7 @@ Picked | {name} takes the hill in {category}.
 Higher or lower | Higher or lower, {4} in a row. {question}
 Nobody got it | Nobody got that one. New question, same level.
 Survived | {name} survives! {3} in a row.
-Survived thanks to the mob’s wrong guesses | Saved by the mob’s +{2} s.
+Survived thanks to the mob’s wrong guesses | Saved by the mob’s {2}-second handicap!
 Jackpot offer | Five in a row! {name}, take the jackpot of {points}, or go double or nothing?
 Double or nothing, won | {name} doubled it! +{points}
 Double or nothing, lost | {name} lost the jackpot to {name}.
@@ -247,15 +247,16 @@ Tour, teams | Vote for your favorite. More cards played and more votes mean more
 Tour, secret owners | Stories pass around the room, and one of them is secretly yours.
 Tour, secret owners | Your secret story scores for its votes, and the funniest sentences score too.
 Tour, no scores | No votes and no scores. Just enjoy them.
-New round | Round {1}. Pick your plot card.
-New round, teams | Round {1}. Your story: {prompt}. Pick your plot card.
+New round | Round {1}. Write about anything you like. Pick your plot card.
 Writing | Start writing! Add up to {two cards} to the story in front of you, and as many small words as you like.
 Writing, teams | Start writing! Up to {two cards} a turn, and as many small words as you like.
-A player reads | {name}, read “{title}” out loud!
-Vote | Pick your favorite story, and up to two of the funniest lines.
+A player reads | {name}, read this one out loud!
+Read aloud, teams | By {name} and {name}. {their story}
+Read aloud | Story {2}. {the story}
+Vote | Vote for your favorite story, and up to two of the funniest lines.
 Vote, simple | Vote for your favorite!
 Vote, two teams | Rate the other team’s story.
-Vote, more teams | Pick your favorite of the other teams’ stories!`)] },
+Vote, more teams | Vote for your favorite story, as long as it isn’t yours!`)] },
   { id: 'factory', title: 'Toy Works', code: 'T', fixed: [['Welcome', 'Welcome to Toy Works. (Then the tour.)'], ...factoryTour(false).map((s): Row => [`Tour: ${s.title}`, s.say]), ['Tour, shop between days', factoryTour(true).at(-1)!.say], ['Tour, three crews or more', factoryTour(false, 3).at(-1)!.say], ...list(`
 Arranging | Move your machines around on your phone, or leave them. This one works.
 Arranging, later | A bigger workshop! Move things around if you like.
@@ -294,6 +295,7 @@ Welcome, tag teams | Say Less! Tag teams describe, everyone else guesses.
 Welcome, teams | Say Less, in teams! Both talkers have the same secret. Get your own team to say it first.
 Answer, first one wins | {name} got it! {secret}.
 Answer | It was {secret}.
+Vote | Whose clues helped the most? Vote on your phones.
 Hot Seat | The Hot Seat! {name}, everyone has a secret for you. Get as many as you can.
 Hot Seat, all solved | All {8}! A perfect Hot Seat.
 Hot Seat, some missed | {5} out of {8}. Here is what got away.`) },

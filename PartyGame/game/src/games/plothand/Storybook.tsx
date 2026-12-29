@@ -20,12 +20,12 @@ const nameTag = (p: PlayerInfo, note = ''): Tag => ({ id: p.id, node: <div class
 
 /** The story on its page, with the book above it. Things in the story pop up at about the pace it is being read. */
 export function StoryTime({ snap, v }: { snap: Snapshot; v: any }) {
-  const title: string = v.story?.title ?? '', text: string = v.story?.text ?? '', team: string[] = v.story?.team ?? [];
-  const bits = useMemo(() => illustrate(text), [text]), place = useMemo(() => placeOf(title, text), [title, text]);
+  const text: string = v.story?.text ?? '', team: string[] = v.story?.team ?? [];
+  const bits = useMemo(() => illustrate(text), [text]), place = useMemo(() => placeOf('', text), [text]);
   const now = useNow(200), page = useRef<HTMLParagraphElement>(null), calm = document.documentElement.classList.contains('calm');
   const total = snap.timer?.total ?? 1, left = snap.timer ? (snap.timer.remaining ?? snap.timer.endsAt - now) : 0;
-  // The title is read first, and the clock leaves a little over at the end.
-  const lead = 1200 + title.split(/\s+/).length * 330, at = Math.floor(((total - left - lead) / Math.max(1, total * 0.95 - lead)) * bits.length);
+  // Whose story it is comes first, and the clock leaves a little over at the end.
+  const lead = 1500 + team.length * 400, at = Math.floor(((total - left - lead) / Math.max(1, total * 0.95 - lead)) * bits.length);
   // Never backwards, even if the clock is given more time.
   const [reached, setReached] = useState(-1);
   useEffect(() => setReached(-1), [v.idx]);
@@ -42,7 +42,6 @@ export function StoryTime({ snap, v }: { snap: Snapshot; v: any }) {
       <Book.Stage cast height={text.length < 320 ? 52 : 42} state={{ id: `${v.round}|${v.idx}`, place, cover: BOOKS[(v.idx - 1) % BOOKS.length], pics, players }} tags={players.map((p) => nameTag(p, team.includes(p.id) ? '✍️ ' : ''))}>
         <span className="ph-chip">Story {v.idx} of {v.total}</span>
       </Book.Stage>
-      <h1 className="ph-prompt">{title}</h1>
       {v.reader && <p className="ph-reader">🎤 {v.reader} is reading this one aloud</p>}
       <p className={`ph-page ${text.length > 700 ? 'long' : ''}`} ref={page}>
         {bits.map((b, i) => <span key={i} className={b.pic ? (i <= reached ? 'pic seen' : 'pic') : undefined}>{b.text}</span>)}
@@ -62,6 +61,6 @@ export function WritingRoom({ snap, v }: { snap: Snapshot; v: any }) {
 }
 
 export function StoryShelf({ v }: { v: any }) {
-  const books = (v.stories ?? []).map((s: any) => ({ id: s.id, title: s.title, words: s.words, pic: coverPic(v.mode === 'teams' ? v.prompt : s.title) }));
+  const books = (v.stories ?? []).map((s: any) => ({ id: s.id, title: s.title, words: s.words, pic: coverPic(s.text ?? s.title) }));
   return <Rack.Stage height={46} state={{ books }} tags={books.map((b: any) => ({ id: b.id, node: <span className="ph-shelf-tag">{countOne(`${b.words} words`)}</span> }))} />;
 }

@@ -20,7 +20,6 @@ export function PlotHandPhone({ snap, view }: GameViewProps) {
     case 'custom':
       return (
         <div className="phone-task">
-          {v.prompt && <p className="phone-label">Story: {v.prompt}</p>}
           {v.team && <p className="hint">Team: {v.team.map((id: string) => get(id)?.name).join(', ')}</p>}
           {v.custom ? (
             <p className="ph-note">
@@ -62,7 +61,7 @@ export function PlotHandPhone({ snap, view }: GameViewProps) {
       if (v.reading)
         return (
           <div className="phone-task">
-            <p className="phone-label">Read “{v.title}” out loud!</p>
+            <p className="phone-label">Read your story out loud!</p>
             <div className="ph-story ph-script">{v.text}</div>
             <button className="btn" disabled={busy} onClick={() => send('readdone')}>
               Done reading
@@ -297,7 +296,7 @@ function Write({ v, send, busy, error, get }: { v: any; send: Send; busy: boolea
   return (
     <div className="phone-task ph-write">
       <p className="phone-label">
-        {v.title}
+        {teams ? 'Your team’s story' : v.title}
         {!teams && <span className="hint"> · turn {v.turn}/{v.turns}</span>}
       </p>
       {teams && (
@@ -617,13 +616,13 @@ function Puzzle({ p, send, busy }: { p: any; send: Send; busy: boolean }) {
 }
 
 function Vote({ v, send, busy, error }: { v: any; send: Send; busy: boolean; error: string | null }) {
-  const [liked, setLiked] = useState<string[]>([]);
+  const [story, setStory] = useState<string | null>(null);
   const [sens, setSens] = useState<string[]>([]);
   if (v.kind === 'stars') {
     const s = v.stories?.[0];
     return (
       <div className="phone-task">
-        <p className="phone-label">Rate “{s?.title}”</p>
+        <p className="phone-label">Rate the story by {s?.title}</p>
         <div className="ph-stars">
           {[1, 2, 3, 4, 5].map((n) => (
             <button key={n} className="choice" disabled={busy} onClick={() => send('vote', { stars: n })}>
@@ -637,24 +636,24 @@ function Vote({ v, send, busy, error }: { v: any; send: Send; busy: boolean; err
   }
   return (
     <div className="phone-task">
-      <p className="phone-label">Every story you liked</p>
+      <p className="phone-label">Favorite story</p>
       <div className="ph-options">
         {(v.stories ?? []).map((s: any) => (
-          <button key={s.id} className={`choice ${liked.includes(s.id) ? 'picked' : ''}`} aria-pressed={liked.includes(s.id)} onClick={() => setLiked((x) => (x.includes(s.id) ? x.filter((y) => y !== s.id) : [...x, s.id]))}>
-            <b>{liked.includes(s.id) ? '❤️ ' : ''}{s.title}</b>
+          <button key={s.id} className={`choice ${story === s.id ? 'picked' : ''}`} aria-pressed={story === s.id} onClick={() => setStory(s.id)}>
+            <b>{s.title}</b>
           </button>
         ))}
       </div>
       {v.kind === 'sentences' && v.sentences?.length > 0 && (
         <>
-          <p className="phone-label">Funniest sentences (up to 3)</p>
+          <p className="phone-label">Funniest sentences (up to 2)</p>
           <div className="ph-sentences">
             {v.sentences.map((s: any) => (
               <button
                 key={s.id}
                 className={`ph-sentence ${sens.includes(s.id) ? 'picked' : ''}`}
                 disabled={s.own}
-                onClick={() => setSens((x) => (x.includes(s.id) ? x.filter((y) => y !== s.id) : x.length >= 3 ? [...x.slice(1), s.id] : [...x, s.id]))}
+                onClick={() => setSens((x) => (x.includes(s.id) ? x.filter((y) => y !== s.id) : x.length >= 2 ? [x[1], s.id] : [...x, s.id]))}
               >
                 {s.text}{s.own && <small> · Your line</small>}
               </button>
@@ -662,8 +661,8 @@ function Vote({ v, send, busy, error }: { v: any; send: Send; busy: boolean; err
           </div>
         </>
       )}
-      <button className="btn big dock" disabled={busy || !liked.length} onClick={() => send('vote', { stories: liked, sentences: sens })}>
-        {liked.length > 1 ? `Vote for ${liked.length}` : liked.length ? 'Vote' : 'Pick at least one'}
+      <button className="btn big dock" disabled={busy || !story} onClick={() => send('vote', { story, sentences: sens })}>
+        {story ? 'Vote' : 'Pick a story'}
       </button>
       <ErrorText error={error} />
     </div>

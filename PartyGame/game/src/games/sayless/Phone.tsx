@@ -1,7 +1,7 @@
 // Say Less phone: talkers build sentences from the words on offer, one tap at a time, and answer guesses by tapping them;
 // guessers type answers, and once they have it they give clues too. The Hot Seat uses the same two halves.
 import { useEffect, useMemo, useState } from 'react';
-import type { Bit } from '../../../shared/sayless-rules';
+import { HEART_BONUS, THANKS_BONUS, type Bit } from '../../../shared/sayless-rules';
 import { ErrorText, LookAtTV, TextEntry, usePlayers, useSend } from '../../ui/common';
 import type { GameViewProps } from '../index';
 
@@ -46,9 +46,15 @@ export function SayLessPhone({ snap, view }: GameViewProps) {
     case 'talk':
       if (v.role === 'talker') return <Talker v={v} nm={nm} />;
       if (v.role !== 'guesser') return <LookAtTV text={`${who} ${talkers.length > 1 ? 'are' : 'is'} describing`} />;
-      return v.thankWho ? <Thanks v={v} nm={nm} /> : v.gotIt ? <Talker v={v} nm={nm} helping /> : <Guesser v={v} nm={nm} />;
-    case 'reveal':
+      return v.gotIt ? <Talker v={v} nm={nm} helping /> : <Guesser v={v} nm={nm} />;
+    case 'thanks':
       if (v.thankWho) return <Thanks v={v} nm={nm} />;
+      return <LookAtTV text={(v.voted ?? []).includes(v.me) ? 'Vote counted!' : 'The votes are coming in'} />;
+    case 'thanked': {
+      const n = (v.thanks ?? []).filter((t: any) => t.to === v.me).length;
+      return <LookAtTV text={n ? `+${n * THANKS_BONUS}` : 'The votes are in'} sub={n ? `${(v.thanks as any[]).filter((t) => t.to === v.me).map((t) => nm(t.from)).join(', ')} liked your clues best` : undefined} />;
+    }
+    case 'reveal':
       return <LookAtTV text={`It was ${v.secret}`} sub={v.myPoints ? `+${v.myPoints}` : v.role === 'talker' ? 'Nobody got it' : 'Missed it'} />;
     case 'hotwrite':
       if (v.role === 'seat') return <LookAtTV text="You’re in the Hot Seat" />;
@@ -115,12 +121,14 @@ function Guesser({ v, nm }: { v: any; nm: Name }) {
 function Said({ v, nm }: { v: any; nm: Name }) {
   const { send, busy } = useSend(), lines = ((v.feed ?? []) as { n: number; by: string; bits: Bit[]; likes: string[] }[]).slice().reverse();
   if (!lines.length) return null;
+  // A heart pays once per person, so it only says so until then.
+  const paid = new Set(lines.filter((s) => s.likes.includes(v.me)).map((s) => s.by));
   return (
     <ul className="sl-said">
       {lines.map((s) => (
         <li key={s.n}>
           <span><small>{nm(s.by)}</small><Bits bits={s.bits} /></span>
-          <button className={s.likes.includes(v.me) ? 'on' : ''} disabled={busy || s.by === v.me} aria-pressed={s.likes.includes(v.me)} aria-label="Like this line" onClick={() => send('like', { n: s.n }, true)}>{s.likes.includes(v.me) ? '❤️' : '🤍'}{s.likes.length > 0 && <b>{s.likes.length}</b>}</button>
+          <button className={s.likes.includes(v.me) ? 'on' : ''} disabled={busy || s.by === v.me} aria-pressed={s.likes.includes(v.me)} aria-label="Like this line" onClick={() => send('like', { n: s.n }, true)}>{s.likes.includes(v.me) ? '❤️' : '🤍'}{!v.sides?.length && s.by !== v.me && !paid.has(s.by) && <i className="sl-paid">+{HEART_BONUS}</i>}{s.likes.length > 0 && <b>{s.likes.length}</b>}</button>
         </li>
       ))}
     </ul>
@@ -131,13 +139,12 @@ function Thanks({ v, nm }: { v: any; nm: Name }) {
   const { send, busy, error } = useSend();
   return (
     <div className="phone-task sl-phone">
-      {v.secret ? <p className="sl-got">It was {v.secret} {v.myPoints > 0 && <b>+{v.myPoints}</b>}</p> : <p className="sl-got">You got it! <b>+{v.myPoints}</b></p>}
-      <p className="phone-label">{v.role === 'talker' ? 'Who helped them most?' : v.secret ? 'Whose clues were best?' : 'Whose clues helped you most?'}</p>
-      <div className="choices">
+      <p className="phone-label">Whose clues helped most?</p>
+      <div className="choices sl-vote">
         {(v.thankWho as string[]).map((id) => (
           <button key={id} className="choice" disabled={busy} onClick={() => send('thank', { id })}>
-            {nm(id)}
-            <small>+75 for them</small>
+            <b>{nm(id)}</b>
+            {((v.voices ?? []) as { id: string; lines: { n: number; bits: Bit[] }[] }[]).find((x) => x.id === id)?.lines.slice(-4).map((s) => <span key={s.n}><Bits bits={s.bits} /></span>)}
           </button>
         ))}
       </div>

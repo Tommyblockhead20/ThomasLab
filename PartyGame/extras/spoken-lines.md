@@ -15,10 +15,10 @@ Every line has a number, so you can say “change K12 to …” or “cut D40”
 - **Barely Drawn** (D): Inka Little, 22 fixed, 53 flavor
 - **Chain of Custody** (C): Inspector Link, 20 fixed, 71 flavor
 - **Sketchy Alibi** (A): Mr. Diddit, 23 fixed, 68 flavor
-- **Plotpourri** (P): Chef Al Fabet, 23 fixed, 50 flavor
+- **Plotpourri** (P): Chef Al Fabet, 24 fixed, 50 flavor
 - **Toy Works** (T): Robo Rita, 22 fixed, 54 flavor
 - **Seektopia** (S): Margo Polo, 26 fixed, 69 flavor
-- **Say Less** (L): Curt, 8 fixed, 62 flavor
+- **Say Less** (L): Curt, 9 fixed, 66 flavor
 - **Minions of Mordred** (M): Merle Lynn, 62 fixed, 50 flavor
 - **Silent Witness** (H): Marcel Hush, 16 fixed, 28 flavor
 - **Zoning Out** (Z): Robo Rita, 17 fixed, 0 flavor
@@ -260,7 +260,7 @@ Her story and solo extras are under Toy Works.
 - **K9** *Higher or lower:* Higher or lower, {4} in a row. {question}
 - **K10** *Nobody got it:* Nobody got that one. New question, same level.
 - **K11** *Survived:* {name} survives! {3} in a row.
-- **K12** *Survived thanks to the mob’s wrong guesses:* Saved by the mob’s +{2} s.
+- **K12** *Survived thanks to the mob’s wrong guesses:* Saved by the mob’s {2}-second handicap!
 - **K13** *Jackpot offer:* Five in a row! {name}, take the jackpot of {points}, or go double or nothing?
 - **K14** *Double or nothing, won:* {name} doubled it! +{points}
 - **K15** *Double or nothing, lost:* {name} lost the jackpot to {name}.
@@ -969,94 +969,95 @@ The questions themselves aren’t here: they’re read out as written. The final
 - **P12** *Tour, secret owners:* Stories pass around the room, and one of them is secretly yours.
 - **P13** *Tour, secret owners:* Your secret story scores for its votes, and the funniest sentences score too.
 - **P14** *Tour, no scores:* No votes and no scores. Just enjoy them.
-- **P15** *New round:* Round {1}. Pick your plot card.
-- **P16** *New round, teams:* Round {1}. Your story: {prompt}. Pick your plot card.
-- **P17** *Writing:* Start writing! Add up to {two cards} to the story in front of you, and as many small words as you like.
-- **P18** *Writing, teams:* Start writing! Up to {two cards} a turn, and as many small words as you like.
-- **P19** *A player reads:* {name}, read “{title}” out loud!
-- **P20** *Vote:* Pick your favorite story, and up to two of the funniest lines.
-- **P21** *Vote, simple:* Vote for your favorite!
-- **P22** *Vote, two teams:* Rate the other team’s story.
-- **P23** *Vote, more teams:* Pick your favorite of the other teams’ stories!
+- **P15** *New round:* Round {1}. Write about anything you like. Pick your plot card.
+- **P16** *Writing:* Start writing! Add up to {two cards} to the story in front of you, and as many small words as you like.
+- **P17** *Writing, teams:* Start writing! Up to {two cards} a turn, and as many small words as you like.
+- **P18** *A player reads:* {name}, read this one out loud!
+- **P19** *Read aloud, teams:* By {name} and {name}. {their story}
+- **P20** *Read aloud:* Story {2}. {the story}
+- **P21** *Vote:* Vote for your favorite story, and up to two of the funniest lines.
+- **P22** *Vote, simple:* Vote for your favorite!
+- **P23** *Vote, two teams:* Rate the other team’s story.
+- **P24** *Vote, more teams:* Vote for your favorite story, as long as it isn’t yours!
 
 ### Chef Al Fabet
 
 *The very first hello*
 
-- **P24** Welcome to my kitchen! Chef Al Fabet. Today’s special is word soup. Yesterday’s was too.
+- **P25** Welcome to my kitchen! Chef Al Fabet. Today’s special is word soup. Yesterday’s was too.
 
 *Hello again*
 
-- **P25** Al Fabet, fresh pot! Nobody ask what’s in it.
-- **P26** Chef Al again! I washed the vowels.
-- **P27** Chef Al! I made extra! You’ll have to take some! Please!
-- **P28** It’s Al! I burned the salad, but come in!
-- **P29** Chef Al! Ignore the apron! There’s nothing under it, but ignore it! 🔞
+- **P26** Al Fabet, fresh pot! Nobody ask what’s in it.
+- **P27** Chef Al again! I washed the vowels.
+- **P28** Chef Al! I made extra! You’ll have to take some! Please!
+- **P29** It’s Al! I burned the salad, but come in!
+- **P30** Chef Al! Ignore the apron! There’s nothing under it, but ignore it! 🔞
 
 *Extras: a round gets going*
 
-- **P30** Stir well, and don’t chew the consonants.
-- **P31** A pinch of nonsense. No. More than that.
-- **P32** If it sticks to the pan, call it a twist ending.
-- **P33** No recipe! That’s how I do it, and hardly anybody’s been ill! 🧸
-- **P34** Throw it all in! The story, I mean. Leave my spoons.
-- **P35** You’re all cooking now! Mind your sleeves!
-- **P36** If you run out of ideas, add cheese.
-- **P37** My lawyer says I have to tell you the pot’s not clean! 🌶️
-- **P38** Go on, ruin it! I ruin one every day! 🌶️
-- **P39** Make it filthy! I’ll wash the pot! 🔞
-- **P40** Spicy tonight! So spicy you’ll feel it twice! 🔞
-- **P41** Don’t be shy! Whip it out! The story! 🔞
+- **P31** Stir well, and don’t chew the consonants.
+- **P32** A pinch of nonsense. No. More than that.
+- **P33** If it sticks to the pan, call it a twist ending.
+- **P34** No recipe! That’s how I do it, and hardly anybody’s been ill! 🧸
+- **P35** Throw it all in! The story, I mean. Leave my spoons.
+- **P36** You’re all cooking now! Mind your sleeves!
+- **P37** If you run out of ideas, add cheese.
+- **P38** My lawyer says I have to tell you the pot’s not clean! 🌶️
+- **P39** Go on, ruin it! I ruin one every day! 🌶️
+- **P40** Make it filthy! I’ll wash the pot! 🔞
+- **P41** Spicy tonight! So spicy you’ll feel it twice! 🔞
+- **P42** Don’t be shy! Whip it out! The story! 🔞
 
 *Extras: a vote*
 
-- **P42** Compliments to the chef are also accepted.
-- **P43** Taste them all before you decide.
-- **P44** There’s no accounting for taste. I tried. It’s in the red.
-- **P45** They’re all my favorite! That one more than the others!
-- **P46** Vote with your belly! It’s never been wrong. It’s been loud.
-- **P47** I laughed so hard I dropped a ladle in one.
-- **P48** No bribes! Unless it’s sausages! 🌶️
-- **P49** If mine doesn’t win, I’m crying in the big fridge! I haven’t entered! I’ll still cry! 🌶️
-- **P50** Which one got you hot? I mean spicy hot! I don’t mean that either! 🔞
-- **P51** Some of those need a warning label! And a shower! 🔞
+- **P43** Compliments to the chef are also accepted.
+- **P44** Taste them all before you decide.
+- **P45** There’s no accounting for taste. I tried. It’s in the red.
+- **P46** They’re all my favorite! That one more than the others!
+- **P47** Vote with your belly! It’s never been wrong. It’s been loud.
+- **P48** I laughed so hard I dropped a ladle in one.
+- **P49** No bribes! Unless it’s sausages! 🌶️
+- **P50** If mine doesn’t win, I’m crying in the big fridge! I haven’t entered! I’ll still cry! 🌶️
+- **P51** Which one got you hot? I mean spicy hot! I don’t mean that either! 🔞
+- **P52** Some of those need a warning label! And a shower! 🔞
 
 *Extras: the last round or question*
 
-- **P52** Last course! Loosen your belts.
+- **P53** Last course! Loosen your belts.
 
 *Extras: the very end, once their story is all told*
 
-- **P53** Kitchen’s closed! Take your leftover words home.
-- **P54** Who’s washing up? Not the chef.
-- **P55** You’re my best customers! You’re my only customers!
-- **P56** Everybody gets a spoon! That’s the prize! It’s a good spoon!
-- **P57** That’s the dirtiest pot I’ve ever had, and I’m so bloody proud! 🔞
-- **P58** I’m full, I’m sweaty, and I’ve lost my trousers! Best night in years! 🔞
+- **P54** Kitchen’s closed! Take your leftover words home.
+- **P55** Who’s washing up? Not the chef.
+- **P56** You’re my best customers! You’re my only customers!
+- **P57** Everybody gets a spoon! That’s the prize! It’s a good spoon!
+- **P58** That’s the dirtiest pot I’ve ever had, and I’m so bloody proud! 🔞
+- **P59** I’m full, I’m sweaty, and I’ve lost my trousers! Best night in years! 🔞
 
 *Extras: most people got it*
 
-- **P59** Chef’s kiss!
-- **P60** Now that’s well seasoned.
+- **P60** Chef’s kiss!
+- **P61** Now that’s well seasoned.
 
 *The story: one chapter a game, in order. The first part opens the game, the second follows the winner.*
 
-- **P61** Chapter 1: “My grandmother gave me her soup recipe. Al, she said, open the tin. I’ve never told anybody that last part.”
-- **P62** Chapter 2: “Soup’s on! It’s been on since Tuesday.” … “The butler sent my soup back. He said it was spelled wrong. How can soup be spelled wrong? I had to go outside and shout at a potato.”
-- **P63** Chapter 2, other ending: “The butler sent my soup back. He said it was spelled wrong. I said, I’ll spell something for you, you smug bastard! And then I couldn’t. So I had to go outside and shout at a potato.” 🔞
-- **P64** Chapter 3: “Chef Al! Three stars! From three different people!” … “Can I tell you something? I can’t read. An alphabet chef! I know! I thought they were little pasta animals.”
-- **P65** Chapter 4: “Chef Al! Today’s soup has a smell. That’s new.” … “My soup keeps making shapes. The same five, every night. The robot took a photo and went very quiet. She said, interesting. She won’t tell me what it says.”
-- **P66** Chapter 5: “Come in, come in! The special is whatever’s in the bowl.” … “Here’s what my soup keeps making. Two mountains. A tent. A man kicking. A hook. And a hole. Always in that order. Does that mean anything to any of you?”
-- **P67** Chapter 6: “I’m taking reading lessons! I’ve done A. It’s the tent.” … “The quiet fella is teaching me. Curt. He only does the short words. I can read ham now. I cried on the ham.”
-- **P68** Chapter 7: “I read a menu today! My own! It’s full of mistakes!” … “I read the soup! It says Margo! All these years my soup’s been shouting for Margo! So I made her a bowl of it. She lost it.”
-- **P69** Chapter 8: “Chef Al Fabet! And now I know why that’s funny!” … “I wrote down my grandmother’s recipe, all by myself. It’s two words. Open tin. She’d be so proud.”
+- **P62** Chapter 1: “My grandmother gave me her soup recipe. Al, she said, open the tin. I’ve never told anybody that last part.”
+- **P63** Chapter 2: “Soup’s on! It’s been on since Tuesday.” … “The butler sent my soup back. He said it was spelled wrong. How can soup be spelled wrong? I had to go outside and shout at a potato.”
+- **P64** Chapter 2, other ending: “The butler sent my soup back. He said it was spelled wrong. I said, I’ll spell something for you, you smug bastard! And then I couldn’t. So I had to go outside and shout at a potato.” 🔞
+- **P65** Chapter 3: “Chef Al! Three stars! From three different people!” … “Can I tell you something? I can’t read. An alphabet chef! I know! I thought they were little pasta animals.”
+- **P66** Chapter 4: “Chef Al! Today’s soup has a smell. That’s new.” … “My soup keeps making shapes. The same five, every night. The robot took a photo and went very quiet. She said, interesting. She won’t tell me what it says.”
+- **P67** Chapter 5: “Come in, come in! The special is whatever’s in the bowl.” … “Here’s what my soup keeps making. Two mountains. A tent. A man kicking. A hook. And a hole. Always in that order. Does that mean anything to any of you?”
+- **P68** Chapter 6: “I’m taking reading lessons! I’ve done A. It’s the tent.” … “The quiet fella is teaching me. Curt. He only does the short words. I can read ham now. I cried on the ham.”
+- **P69** Chapter 7: “I read a menu today! My own! It’s full of mistakes!” … “I read the soup! It says Margo! All these years my soup’s been shouting for Margo! So I made her a bowl of it. She lost it.”
+- **P70** Chapter 8: “Chef Al Fabet! And now I know why that’s funny!” … “I wrote down my grandmother’s recipe, all by myself. It’s two words. Open tin. She’d be so proud.”
 
 ### Guests, in about one game in seven
 
-- **P70** **Robo Rita:** Hi, chef! It’s Rita! I’m in the fridge! I’m being the fridge! **Chef Al Fabet:** That’s my fridge! She’s very supportive! *(a round gets going)*
-- **P71** **Robo Rita:** It’s Rita, in the fridge! Your vowels are nearly out of date! **Chef Al Fabet:** Shh! They’ll want to smell them! *(a round gets going)*
-- **P72** **Robo Rita:** I loved every story! I’ve stuck them all on my own door! **Chef Al Fabet:** She does that! I can’t find the milk! *(a vote)*
-- **P73** **Robo Rita:** Can I vote for all of them? I’ve got the magnets! **Chef Al Fabet:** One each, Rita! You’re a fridge! *(a vote)*
+- **P71** **Robo Rita:** Hi, chef! It’s Rita! I’m in the fridge! I’m being the fridge! **Chef Al Fabet:** That’s my fridge! She’s very supportive! *(a round gets going)*
+- **P72** **Robo Rita:** It’s Rita, in the fridge! Your vowels are nearly out of date! **Chef Al Fabet:** Shh! They’ll want to smell them! *(a round gets going)*
+- **P73** **Robo Rita:** I loved every story! I’ve stuck them all on my own door! **Chef Al Fabet:** She does that! I can’t find the milk! *(a vote)*
+- **P74** **Robo Rita:** Can I vote for all of them? I’ve got the magnets! **Chef Al Fabet:** One each, Rita! You’re a fridge! *(a vote)*
 
 ---
 
@@ -1347,97 +1348,105 @@ Everything the talkers build, and every guess, is read aloud too.
 - **L3** *Welcome, teams:* Say Less, in teams! Both talkers have the same secret. Get your own team to say it first.
 - **L4** *Answer, first one wins:* {name} got it! {secret}.
 - **L5** *Answer:* It was {secret}.
-- **L6** *Hot Seat:* The Hot Seat! {name}, everyone has a secret for you. Get as many as you can.
-- **L7** *Hot Seat, all solved:* All {8}! A perfect Hot Seat.
-- **L8** *Hot Seat, some missed:* {5} out of {8}. Here is what got away.
+- **L6** *Vote:* Whose clues helped the most? Vote on your phones.
+- **L7** *Hot Seat:* The Hot Seat! {name}, everyone has a secret for you. Get as many as you can.
+- **L8** *Hot Seat, all solved:* All {8}! A perfect Hot Seat.
+- **L9** *Hot Seat, some missed:* {5} out of {8}. Here is what got away.
 
 ### Curt
 
 *The very first hello*
 
-- **L9** Curt. Hi.
+- **L10** Curt. Hi.
 
 *Hello again*
 
-- **L10** Curt. Still.
-- **L11** Me again.
-- **L12** Oh. You.
-- **L13** Curt. Sit.
-- **L14** Back. Great.
-- **L15** Curt. Get on with it, assholes. 🔞
+- **L11** Curt. Still.
+- **L12** Me again.
+- **L13** Oh. You.
+- **L14** Curt. Sit.
+- **L15** Back. Great.
+- **L16** Curt. Get on with it, assholes. 🔞
+
+*Extras: a vote*
+
+- **L17** Pick the short one.
+- **L18** Be honest. Be brief.
+- **L19** Not all of them. One.
+- **L20** Somebody helped. Apparently.
 
 *Extras: the last round or question*
 
-- **L16** Nearly done.
-- **L17** Last bit. Hooray.
-- **L18** Climax. 🔞
+- **L21** Nearly done.
+- **L22** Last bit. Hooray.
+- **L23** Climax. 🔞
 
 *Extras: the very end, once their story is all told*
 
-- **L19** Fun. Bye.
-- **L20** That’s it.
-- **L21** Go home. 🧸
-- **L22** You talk too much. Come again. 🧸
-- **L23** I’ve had worse. Once. 🌶️
-- **L24** Leave the snacks. 🌶️
-- **L25** Get out. 🔞
-- **L26** That was good for me. 🔞
+- **L24** Fun. Bye.
+- **L25** That’s it.
+- **L26** Go home. 🧸
+- **L27** You talk too much. Come again. 🧸
+- **L28** I’ve had worse. Once. 🌶️
+- **L29** Leave the snacks. 🌶️
+- **L30** Get out. 🔞
+- **L31** That was good for me. 🔞
 
 *Extras: most people got it*
 
-- **L27** Nice.
-- **L28** Good.
-- **L29** Yep.
-- **L30** Quick. I like quick.
-- **L31** Fine.
-- **L32** Finally.
-- **L33** Took you long enough. 🧸
-- **L34** Not bad. Not good.
-- **L35** Lucky.
-- **L36** Don’t smile. It’s one point. 🌶️
-- **L37** Stop celebrating. 🌶️
-- **L38** Hell yes. 🔞
-- **L39** Quick. That’s what she said. 🔞
-- **L40** Damn. 🔞
+- **L32** Nice.
+- **L33** Good.
+- **L34** Yep.
+- **L35** Quick. I like quick.
+- **L36** Fine.
+- **L37** Finally.
+- **L38** Took you long enough. 🧸
+- **L39** Not bad. Not good.
+- **L40** Lucky.
+- **L41** Don’t smile. It’s one point. 🌶️
+- **L42** Stop celebrating. 🌶️
+- **L43** Hell yes. 🔞
+- **L44** Quick. That’s what she said. 🔞
+- **L45** Damn. 🔞
 
 *Extras: nobody got it*
 
-- **L41** Oof.
-- **L42** Awkward.
-- **L43** Nope.
-- **L44** Too many words.
-- **L45** Wow. No.
-- **L46** Painful. 🧸
-- **L47** I felt that.
-- **L48** Really? Nobody?
-- **L49** Let’s never speak of it.
-- **L50** I’ve met smarter chairs. 🌶️
-- **L51** That cost me words. 🌶️
-- **L52** I had hopes. Briefly. 🌶️
-- **L53** Shit. 🔞
-- **L54** Fuck me. Nobody? 🔞
-- **L55** Useless. All of you. 🔞
+- **L46** Oof.
+- **L47** Awkward.
+- **L48** Nope.
+- **L49** Too many words.
+- **L50** Wow. No.
+- **L51** Painful. 🧸
+- **L52** I felt that.
+- **L53** Really? Nobody?
+- **L54** Let’s never speak of it.
+- **L55** I’ve met smarter chairs. 🌶️
+- **L56** That cost me words. 🌶️
+- **L57** I had hopes. Briefly. 🌶️
+- **L58** Shit. 🔞
+- **L59** Fuck me. Nobody? 🔞
+- **L60** Useless. All of you. 🔞
 
 *Extras: somebody wins*
 
-- **L56** Wow. That’s a speech, for me.
-- **L57** Show-offs. 🧸
-- **L58** All right. That was good.
-- **L59** I almost felt something. 🌶️
-- **L60** Holy shit. 🔞
+- **L61** Wow. That’s a speech, for me.
+- **L62** Show-offs. 🧸
+- **L63** All right. That was good.
+- **L64** I almost felt something. 🌶️
+- **L65** Holy shit. 🔞
 
 *The story: one chapter a game, in order. The first part opens the game, the second follows the winner.*
 
-- **L61** Chapter 1: “I used to talk. On the radio. Fourteen hours a day. Then I ran out.”
-- **L62** Chapter 2: “Curt. Again.” … “Doctor counted. Nine hundred words left. Fewer now.”
-- **L63** Chapter 3: “You again.” … “People say I’m rude. I’m not rude. I’m on a budget.”
-- **L64** Chapter 3, other ending: “People say I’m an asshole. I’m not. I’m on a budget. Fine. Both.” 🔞
-- **L65** Chapter 4: “Fine. Let’s go.” … “That missing queen? I know where she is. Nobody’s asked.”
-- **L66** Chapter 5: “Shh. Saving up.” … “Inspector came by. Asked if I’d seen anything. I said yes. He said thanks, and left.”
-- **L67** Chapter 6: “Long day. Two conversations.” … “Teaching the chef to read. He’s good. Don’t tell him.”
-- **L68** Chapter 7: “Curt. Low on words.” … “Told Margo she’s the queen. She said, of what? Couldn’t afford the answer.”
-- **L69** Chapter 7, other ending: “Told Margo she’s the queen. She said, of what? Shit. Couldn’t afford the answer.” 🔞
-- **L70** Chapter 8: “Curt. Feeling chatty. Kidding.” … “Doctor recounted. He’d missed a zero. I’ve got thousands left. I like the quiet, though. Good night, friends.”
+- **L66** Chapter 1: “I used to talk. On the radio. Fourteen hours a day. Then I ran out.”
+- **L67** Chapter 2: “Curt. Again.” … “Doctor counted. Nine hundred words left. Fewer now.”
+- **L68** Chapter 3: “You again.” … “People say I’m rude. I’m not rude. I’m on a budget.”
+- **L69** Chapter 3, other ending: “People say I’m an asshole. I’m not. I’m on a budget. Fine. Both.” 🔞
+- **L70** Chapter 4: “Fine. Let’s go.” … “That missing queen? I know where she is. Nobody’s asked.”
+- **L71** Chapter 5: “Shh. Saving up.” … “Inspector came by. Asked if I’d seen anything. I said yes. He said thanks, and left.”
+- **L72** Chapter 6: “Long day. Two conversations.” … “Teaching the chef to read. He’s good. Don’t tell him.”
+- **L73** Chapter 7: “Curt. Low on words.” … “Told Margo she’s the queen. She said, of what? Couldn’t afford the answer.”
+- **L74** Chapter 7, other ending: “Told Margo she’s the queen. She said, of what? Shit. Couldn’t afford the answer.” 🔞
+- **L75** Chapter 8: “Curt. Feeling chatty. Kidding.” … “Doctor recounted. He’d missed a zero. I’ve got thousands left. I like the quiet, though. Good night, friends.”
 
 ---
 

@@ -5,7 +5,7 @@
 //     Function words ("the", "was", "with"…), punctuation and inflections ("ran", "raccoons") are free.
 //  2. Writing. A turn adds up to `turnCards` (2) content words (hand cards, which are spent, or the custom word)
 //     plus any free words. Waiting players earn more cards from 3–10 second minigames.
-//     - Team stories (6+ players only): always at least 3 teams of 2–4 that share a prompt and a writing
+//     - Team stories (6+ players only): always at least 3 teams of 2–4 that share a writing
 //       clock; teammates alternate turns. A turn passes on after idleSkip seconds (default 30); the stalled
 //       player keeps their draft and can add it on their next turn. Story length: short 6 / medium 10 /
 //       long 15 minutes (long is always a single round).
@@ -22,14 +22,14 @@
 //       did not write alone. The top sentences (up to 5, fewer for short games) pay 300 to each contributor.
 //     - Owners: as pass-along, plus the owner gets 1000 × story votes / eligible voters.
 import { plotTour, stepSeconds, type TourStep } from '../../shared/plothand-tour';
-import { adultOk, adultOnly, type Rating } from '../../shared/types';
+import { andList } from '../../shared/text';
+import { adultOk } from '../../shared/types';
 import type { Rng } from '../../shared/rng';
 import { checkTurn, cardPool, joinText, looksLikeWord, isFree, blockedWord, wordCount, type Card, type HandCard, type Pos } from '../../shared/plothand-words';
 import { ACHIEVEMENT_TARGETS, type EarnedAchievement } from '../../shared/achievements';
 import { GRACE_MS } from '../framework/scheduler';
 import { BaseGame, GameError, assignTeams, clampInt, teamSizes, type GameContext, type GameModule } from '../framework/game';
 import { botGood, botSkill, botWeighted } from '../framework/bots';
-import { PROMPTS_FAMILY, PROMPTS_MATURE } from './plothand-content';
 let POS_MAP: Map<string, Pos> | null = null;
 function posOfWord(w: string): Pos | undefined {
   if (!POS_MAP) { POS_MAP = new Map(); for (const c of cardPool(true)) if (!POS_MAP.has(c.word)) POS_MAP.set(c.word, c.pos); }
@@ -80,7 +80,6 @@ function lineWords(l: Line): { w: string; kind: 'card' | 'plot' }[] {
 }
 interface Story {
   id: string;
-  title: string;
   text: string;
   lines: Line[];
   team?: string[];
@@ -121,8 +120,7 @@ interface Sentence {
   by: string[];
 }
 interface Ballot {
-  /** Every story they liked: as many as they want. */
-  stories?: string[];
+  story?: string;
   stars?: number;
   sentences?: string[];
 }
@@ -170,8 +168,6 @@ export class PlotHand extends BaseGame {
   pool: Card[];
   ps = new Map<string, PState>();
   stories: Story[] = [];
-  prompt = '';
-  usedPrompts = new Set<string>();
   // pass-along
   turn = 0;
   turns = 0;
@@ -312,7 +308,7 @@ export class PlotHand extends BaseGame {
       of: scores.length,
       team: team ? { kind: r.kind, words: team.words, votes: team.votes, eligible: team.eligible, stars: team.stars, pts: team.pts } : owned ? { votes: owned.votes, pts: owned.pts } : null,
       sentences: (r.sentences ?? []).filter((x: any) => x.by?.includes(id)).map((x: any) => x.text),
-      title: team ? this.readable().find((st) => st.id === team.id)?.title ?? null : owned?.title ?? null,
+      title: owned?.title ?? null,
     };
   }
 
@@ -338,42 +334,18 @@ export class PlotHand extends BaseGame {
     this.seats = ids.length;
     // Pass-along: half as many stories as players (rounded up), so everyone gets every other turn off to win words.
     const nStories = this.mode === 'teams' ? 1 : this.mode === 'rotate' ? Math.ceil(ids.length / 2) : ids.length;
-    const prompts = this.pickPrompts(nStories);
     if (this.mode === 'teams') {
-      this.prompt = prompts[0];
       // At least 3 teams so everyone has 2+ other stories to choose between: 6 → 2/2/2, 8 → 3/3/2, 12 → 4/4/4.
       const sizes = teamSizes(ids.length, 2, 4, Math.max(MIN_TEAMS, Math.ceil(ids.length / 4)));
       const teams = assignTeams(ids, sizes, this.rng(), this.ctx.teamHistory, this.ctx.forcedTeams);
-      this.stories = teams.map((team, i) => ({ id: `t${i}`, title: this.prompt, text: '', lines: [], team, turn: team[(this.round - 1) % team.length] }));
+      this.stories = teams.map((team, i) => ({ id: `t${i}`, text: '', lines: [], team, turn: team[(this.round - 1) % team.length] }));
     } else {
-      this.prompt = '';
       const order = this.rng().shuffle(ids.map((_, i) => i));
       this.ownerIdx = order;
-      this.stories = prompts.map((title, i) => ({ id: `s${i}`, title, text: '', lines: [], owner: this.mode === 'owners' ? ids[order[i]] : undefined }));
+      this.stories = Array.from({ length: nStories }, (_, i) => ({ id: `s${i}`, text: '', lines: [], owner: this.mode === 'owners' ? ids[order[i]] : undefined }));
     }
-    this.ctx.narrate(this.mode === 'teams' ? `Round ${this.round}. Your story: ${this.prompt}. Pick your plot card.` : `Round ${this.round}. Pick your plot card.`);
+    this.ctx.narrate(`Round ${this.round}. Write about anything you like. Pick your plot card.`);
     this.go('custom', CUSTOM_TIME, () => this.startWrite());
-  }
-
-  private pickPrompts(k: number): string[] {
-    const r = this.rng();
-    const rating = this.ctx.global.rating;
-    // 18+ only rooms write only 18+ stories while there are enough of them for this round.
-    const all = adultOnly(rating) && PROMPTS_MATURE.length >= k * 2 ? [...PROMPTS_MATURE] : [...PROMPTS_FAMILY, ...(adultOk(rating) ? PROMPTS_MATURE : [])];
-    const used = this.ctx.used('plothand');
-    let fresh = all.filter((p) => !used.has(p) && !this.usedPrompts.has(p));
-    if (fresh.length < k) {
-      // This group has written them all: start over.
-      for (const p of all) used.delete(p);
-      fresh = all.filter((p) => !this.usedPrompts.has(p));
-    }
-    if (fresh.length < k) fresh = all;
-    const out = r.sample(fresh, k);
-    for (const p of out) {
-      used.add(p);
-      this.usedPrompts.add(p);
-    }
-    return out;
   }
 
   startWrite() {
@@ -483,14 +455,17 @@ export class PlotHand extends BaseGame {
     this.startRead();
   }
 
-  /** A name voters can tell apart: the title, or (when stories share a prompt) the team or the opening words. */
+  /** Stories have no titles, so they go by their team or their opening words. */
   private label(s: Story): string {
-    if (this.stories.filter((x) => x.title === s.title).length < 2) return s.title;
     if (s.team?.length) return s.team.map((id) => this.ctx.name(id)).join(' & ');
     const words = s.text.trim().split(/\s+/).filter(Boolean);
-    return words.length ? words.slice(0, 7).join(' ') + (words.length > 7 ? '…' : '') : s.title;
+    return words.length ? words.slice(0, 7).join(' ') + (words.length > 7 ? '…' : '') : this.number(s);
   }
 
+  /** While it's being written, its opening words are still a secret. */
+  private number(s: Story) {
+    return `Story ${this.stories.indexOf(s) + 1}`;
+  }
   private readable() {
     return this.stories.filter((s) => s.lines.length > 0);
   }
@@ -509,8 +484,8 @@ export class PlotHand extends BaseGame {
     const words = wordCount(s.text);
     const reader = this.readerOf(s);
     this.tally = null;
-    if (reader) this.ctx.narrate(`${this.ctx.name(reader)}, read “${s.title}” out loud!`);
-    else this.ctx.narrate(`${s.title}. ${s.text}`, true);
+    if (reader) this.ctx.narrate(`${this.ctx.name(reader)}, read this one out loud!`);
+    else this.ctx.narrate(`${s.team ? `By ${andList(s.team.map((id) => this.ctx.name(id)))}` : `Story ${this.readIdx + 1}`}. ${s.text}`, true);
     // Human readers get a bit more time and can tap Done (advance) when finished.
     const secs = Math.max(8, Math.min(90, 5 + words * (reader ? 0.55 : 0.42)));
     this.go('read', secs, () => this.startScore(), { fixed: !reader });
@@ -551,13 +526,13 @@ export class PlotHand extends BaseGame {
     }
     if (this.free) {
       // Free play: skip the vote, just show the stories again.
-      this.lastResult = { free: true, stories: list.map((s) => ({ id: s.id, title: s.title, text: s.text, by: [...new Set(s.lines.map((l) => l.by))] })) };
+      this.lastResult = { free: true, stories: list.map((s, i) => ({ id: s.id, title: `Story ${i + 1}`, text: s.text, by: [...new Set(s.lines.map((l) => l.by))] })) };
       const longest = list.slice().sort((a, b) => wordCount(b.text) - wordCount(a.text))[0];
-      this.history.push({ round: this.round, best: { title: longest.title, text: longest.text, by: [...new Set(longest.lines.map((l) => l.by))] } });
+      this.history.push({ round: this.round, best: { title: this.label(longest), text: longest.text, by: [...new Set(longest.lines.map((l) => l.by))] } });
       this.ctx.sfx('drum');
       return this.go('results', RESULTS_TIME, () => this.afterResults());
     }
-    this.ctx.narrate(this.voteKind() === 'stars' ? "Rate the other team's story." : this.mode === 'teams' ? "Vote for every story you liked, as long as it isn't yours!" : this.voteKind() === 'sentences' ? 'Vote for every story you liked, and up to three of the funniest lines.' : 'Vote for every one you liked!', false, 'vote');
+    this.ctx.narrate(this.voteKind() === 'stars' ? "Rate the other team's story." : this.mode === 'teams' ? "Vote for your favorite story, as long as it isn't yours!" : this.voteKind() === 'sentences' ? 'Vote for your favorite story, and up to two of the funniest lines.' : 'Vote for your favorite!', false, 'vote');
     this.go('vote', this.scaled(VOTE_TIME, 4), () => this.endVote());
   }
 
@@ -567,7 +542,7 @@ export class PlotHand extends BaseGame {
     const kind = this.voteKind();
     const result: any = { kind };
     const counts = new Map<string, number>();
-    for (const b of this.ballots.values()) for (const s of b.stories ?? []) counts.set(s, (counts.get(s) ?? 0) + 1);
+    for (const b of this.ballots.values()) if (b.story) counts.set(b.story, (counts.get(b.story) ?? 0) + 1);
     this.storyVotes = counts;
     if (this.mode === 'teams') {
       result.teams = list.map((s) => {
@@ -596,7 +571,7 @@ export class PlotHand extends BaseGame {
       if (bs && best && best.pts > 0 && (kind === 'pick' ? best.votes > 0 && (sortedTeams.length < 2 || best.pts > sortedTeams[1].pts) : best.stars >= ACHIEVEMENT_TARGETS.ph_stars_min)) {
         for (const id of bs.team!) this.bestsellers.add(id);
       }
-      this.history.push({ round: this.round, best: bs ? { title: bs.title, text: bs.text, by: bs.team! } : null });
+      this.history.push({ round: this.round, best: bs ? { title: this.label(bs), text: bs.text, by: bs.team! } : null });
     } else {
       const sv = new Map<string, number>();
       for (const b of this.ballots.values()) for (const x of b.sentences ?? []) sv.set(x, (sv.get(x) ?? 0) + 1);
@@ -621,7 +596,7 @@ export class PlotHand extends BaseGame {
         for (const id of ranked[0].by) this.bestsellers.add(id);
       }
       const contributors = fav ? [...new Set(fav.lines.map((l) => l.by))] : [];
-      this.history.push({ round: this.round, best: result.favorite ? { title: fav.title, text: fav.text, by: contributors } : null });
+      this.history.push({ round: this.round, best: result.favorite ? { title: this.label(fav), text: fav.text, by: contributors } : null });
     }
     this.lastResult = result;
     this.ctx.sfx('drum');
@@ -668,7 +643,7 @@ export class PlotHand extends BaseGame {
       }),
     );
     this.ctx.finish({
-      headline: this.free ? 'Free play complete' : best ? `Best story: “${best.title}”` : 'No story got a vote',
+      headline: this.free ? 'Free play complete' : best ? (this.mode === 'teams' ? `Best story: ${best.title}` : `Best story: “${best.title}”`) : 'No story got a vote',
       unranked: this.free,
       awards,
       stats,
@@ -836,12 +811,12 @@ export class PlotHand extends BaseGame {
           if (!stars) throw new GameError('Pick 1–5 stars.');
           b.stars = stars;
         } else {
-          const liked: string[] = [...new Set<string>((Array.isArray(data?.stories) ? data.stories : [data?.story ?? '']).map(String))];
-          if (!liked.length || liked.some((x) => !ids.has(x))) throw new GameError('Pick a story.');
-          if (liked.some((x) => own.includes(x))) throw new GameError("You can't vote for your own story.");
-          b.stories = liked;
+          const story = String(data?.story ?? '');
+          if (!ids.has(story)) throw new GameError('Pick a story.');
+          if (own.includes(story)) throw new GameError("You can't vote for your own story.");
+          b.story = story;
           if (kind === 'sentences') {
-            const sel = Array.isArray(data?.sentences) ? [...new Set(data.sentences.map(String))].slice(0, 3) : [];
+            const sel = Array.isArray(data?.sentences) ? [...new Set(data.sentences.map(String))].slice(0, 2) : [];
             for (const x of sel) {
               const sen = this.sentences.find((y) => y.id === x);
               if (!sen) throw new GameError('Unknown sentence.');
@@ -902,10 +877,10 @@ export class PlotHand extends BaseGame {
 
   // ---------- views ----------
   private storyCard(s: Story) {
-    return { id: s.id, title: this.label(s), words: wordCount(s.text), team: s.team };
+    return { id: s.id, title: this.phase === 'write' && !s.team ? this.number(s) : this.label(s), words: wordCount(s.text), team: s.team };
   }
   screenView() {
-    const base = { phase: this.phase, mode: this.mode, free: this.free, round: this.round, rounds: this.rounds, prompt: this.prompt };
+    const base = { phase: this.phase, mode: this.mode, free: this.free, round: this.round, rounds: this.rounds };
     const ids = this.ctx.ids();
     switch (this.phase) {
       case 'intro':
@@ -924,7 +899,7 @@ export class PlotHand extends BaseGame {
         const s = list[this.readIdx];
         // Pass-along/owner stories do not show authors (ownership is secret in owners mode).
         const reader = s && this.readerOf(s);
-        return { ...base, idx: this.readIdx + 1, total: list.length, reader: reader ? this.ctx.name(reader) : null, story: s && { title: s.title, text: s.text, team: s.team } };
+        return { ...base, idx: this.readIdx + 1, total: list.length, reader: reader ? this.ctx.name(reader) : null, story: s && { text: s.text, team: s.team } };
       }
       case 'score': {
         const list = this.readable();
@@ -933,12 +908,12 @@ export class PlotHand extends BaseGame {
           ...base,
           idx: this.readIdx + 1,
           total: list.length,
-          story: s && { title: s.title },
+          story: s && { title: this.label(s) },
           tally: this.tally && { total: this.tally.total, words: this.tally.words.map((x) => ({ ...x, by: this.mode === 'owners' ? undefined : this.ctx.name(x.by) })) },
         };
       }
       case 'vote':
-        return { ...base, kind: this.voteKind(), done: [...this.ballots.keys()], stories: this.readable().map((s) => this.storyCard(s)) };
+        return { ...base, kind: this.voteKind(), done: [...this.ballots.keys()], stories: this.readable().map((s) => ({ ...this.storyCard(s), text: s.text })) };
       case 'results':
         return { ...base, result: this.lastResult, deltas: this.deltas, stories: this.readable().map((s) => this.storyCard(s)) };
       default:
@@ -970,7 +945,7 @@ export class PlotHand extends BaseGame {
     });
     switch (this.phase) {
       case 'custom':
-        return { ...base, ...kit(), readSelf: this.readSelf.has(id), prompt: this.prompt || undefined, team: this.mode === 'teams' ? this.stories.find((x) => x.team!.includes(id))?.team : undefined };
+        return { ...base, ...kit(), readSelf: this.readSelf.has(id), team: this.mode === 'teams' ? this.stories.find((x) => x.team!.includes(id))?.team : undefined };
       case 'write': {
         const story = this.myStory(id);
         if (!story) {
@@ -990,13 +965,13 @@ export class PlotHand extends BaseGame {
           return { ...base, ...kit(), offTurn: true, turn: this.turn + 1, turns: this.turns, nextIn };
         }
         if (this.mode === 'teams')
-          return { ...base, ...kit(), title: story.title, text: story.text, myTurn: story.turn === id, turnPlayer: story.turn, next: this.nextWriter(story), ...this.turnClock(story), team: story.team };
+          return { ...base, ...kit(), text: story.text, myTurn: story.turn === id, turnPlayer: story.turn, next: this.nextWriter(story), ...this.turnClock(story), team: story.team };
         const sens = splitForView(story.text);
         const own = this.mode === 'owners' && story.owner === id;
         return {
           ...base,
           ...kit(),
-          title: story.title,
+          title: own ? 'Your secret story' : this.number(story),
           own,
           // You only see the previous finished sentence and the one in progress (owners see their whole story).
           previous: own ? sens.done.join(' ') : (sens.done.at(-1) ?? ''),
@@ -1011,7 +986,7 @@ export class PlotHand extends BaseGame {
       case 'score': {
         const list = this.readable();
         const st = list[this.readIdx];
-        return { ...base, ...kit(), readSelf: this.readSelf.has(id), reading: !!st && this.readerOf(st) === id, text: st && this.readerOf(st) === id ? st.text : undefined, title: st?.title };
+        return { ...base, ...kit(), readSelf: this.readSelf.has(id), reading: !!st && this.readerOf(st) === id, text: st && this.readerOf(st) === id ? st.text : undefined };
       }
       case 'vote': {
         const b = this.ballots.get(id);
@@ -1088,7 +1063,7 @@ export class PlotHand extends BaseGame {
       mode: this.mode,
       round: `${this.round}/${this.rounds}`,
       turn: this.mode === 'teams' ? undefined : `${this.turn + 1}/${this.turns}`,
-      stories: this.stories.map((s) => ({ title: s.title, owner: s.owner && this.ctx.name(s.owner), team: s.team?.map((x) => this.ctx.name(x)), turn: s.turn && this.ctx.name(s.turn), text: s.text })),
+      stories: this.stories.map((s) => ({ title: this.label(s), owner: s.owner && this.ctx.name(s.owner), team: s.team?.map((x) => this.ctx.name(x)), turn: s.turn && this.ctx.name(s.turn), text: s.text })),
       hands: Object.fromEntries([...this.ps].map(([id, p]) => [this.ctx.name(id), `${p.custom ?? '—'} | ${p.hand.map((h) => h.word).join(' ')}`])),
     };
   }

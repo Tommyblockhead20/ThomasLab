@@ -54,8 +54,6 @@
 .sl-results { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 14px; }
 .sl-results li { display: flex; align-items: center; gap: 8px; background: rgba(255, 255, 255, .1); padding: 5px 12px; border-radius: 14px; }
 .sl-results li b { color: #7ef0a8; }
-.sl-thanks { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 18px; font-size: 1.15rem; }
-.sl-thanks b { color: #ffd23f; }
 
 /* the Hot Seat */
 .sl-hot-title { color: #ff7a3c; text-shadow: 0 4px 0 #5b1500, 0 0 40px #ff5a1c; }
@@ -134,3 +132,15 @@ small.side0, small.side1 { opacity: 1 !important; } .sl-bubble .side0 { color: #
 .sl-said button { flex: none; min-width: 48px; min-height: 44px; border: 0; border-radius: 12px; background: rgba(0, 0, 0, .22); color: inherit; font: inherit; font-size: 1.15rem; cursor: pointer; } .sl-said button.on { background: rgba(255, 93, 143, .35); } .sl-said button:disabled { opacity: .5; } .sl-said button b { margin-left: 3px; font-size: .8em; }
 .sl-loved { display: inline-block; font-style: normal; font-size: .62em; vertical-align: middle; white-space: nowrap; animation: popin .3s both; }
 .sl-best { font-size: clamp(1.1rem, 1.7vw, 1.7rem); font-weight: 700; } .sl-best small { opacity: .7; }
+
+/* A helper's earlier lines sit above their newest one. */
+.sl-helpers p { margin: 0; opacity: .62; font-size: .88em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* The vote for the best clues. */
+.sl-best-of { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; width: 100%; }
+.sl-best-of > div { flex: 1 1 26%; max-width: 32%; padding: 12px 18px; border-radius: 20px; background: rgba(255, 255, 255, .1); border: 3px solid rgba(255, 210, 63, .45); font-size: clamp(1rem, 1.5vw, 1.5rem); font-weight: 700; line-height: 1.25; animation: popin .35s both; }
+.sl-best-of.many > div { flex-basis: 18%; max-width: 24%; padding: 8px 12px; font-size: clamp(.9rem, 1.15vw, 1.15rem); }
+.sl-top .sl-best-of p { margin: 4px 0 0; } .sl-best-of .sl-bit { color: #ffd23f; }
+.sl-best-of .top { border-color: #ffd23f; background: rgba(255, 210, 63, .2); } .sl-best-of .none { opacity: .45; }
+.sl-plus { display: block; color: #7ef0a8; font-size: 1.8em; line-height: 1.2; } .sl-best-of small { opacity: .8; }
+.sl-vote .choice { display: block; text-align: left; } .sl-vote .choice > b { display: block; font-size: 1.15em; } .sl-vote .choice > span { display: block; margin-top: 4px; font-size: .88rem; font-weight: 600; opacity: .85; }
+.sl-paid { display: block; color: #7ef0a8; font-style: normal; font-size: .72rem; font-weight: 800; line-height: 1; }

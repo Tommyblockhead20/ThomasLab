@@ -15,12 +15,23 @@ export class Scheduler {
   private seq = 0;
   paused = false;
   /** The single visible phase timer. */
-  phase: { id: number; total: number; label?: string; fixed?: boolean; /** Part of its time that the clock on screen doesn't show. */ grace: number } | null = null;
+  phase: { id: number; total: number; label?: string; fixed?: boolean; /** Part of its time that the clock on screen doesn't show. */ grace: number; /** People are still answering, so it ends on time. */ answers?: boolean } | null = null;
+
+  /** Whether the TV is still reading a line out. A fixed clock that runs out then stays at zero until it's done, or this long at most. */
+  talking?: () => boolean;
+  static MAX_WAIT_MS = 15_000;
+  private waited = 0;
 
   constructor(private onError: (e: unknown) => void) {}
 
   private arm(t: Task) {
     t.handle = setTimeout(() => {
+      if (this.phase?.id === t.id && this.phase.fixed && !this.phase.answers && this.waited < Scheduler.MAX_WAIT_MS && this.talking?.()) {
+        this.waited += 200;
+        this.phase.grace += 200;
+        t.due = Date.now() + 200;
+        return this.arm(t);
+      }
       this.tasks.delete(t.id);
       if (this.phase?.id === t.id) this.phase = null;
       try {
@@ -45,13 +56,14 @@ export class Scheduler {
     if (this.phase?.id === id) this.phase = null;
   }
 
-  setPhase(ms: number, fn: () => void, label?: string, fixed?: boolean, grace = 0) {
+  setPhase(ms: number, fn: () => void, label?: string, fixed?: boolean, grace = 0, answers = false) {
     this.clearPhase();
     let id = 0;
     const cancel = this.after(ms + grace, fn);
     id = this.seq;
     void cancel;
-    this.phase = { id, total: ms, label, fixed, grace };
+    this.waited = 0;
+    this.phase = { id, total: ms, label, fixed, grace, answers };
   }
 
   clearPhase() {

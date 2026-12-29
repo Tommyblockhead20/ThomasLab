@@ -894,7 +894,7 @@ export function manualBotChoice(f: Floor, id: string, slot: number, reserved: Jo
   // With nowhere to put something down, throw it away rather than stand there with it.
   const drop = counter ?? options.find((j) => j.op === 'trash');
   if (held && held in recipes)
-    return ordered(held) ? options.find((j) => j.op === 'deliver') : options.find((j) => j.op === 'trash');
+    return ordered(held) || hasPerk(f, 'window') ? options.find((j) => j.op === 'deliver') : options.find((j) => j.op === 'trash');
   const ready = options.find((j) => j.op === 'pick' && ordered(j.cargo));
   if (ready) return ready;
 

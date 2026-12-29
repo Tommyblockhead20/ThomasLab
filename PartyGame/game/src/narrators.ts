@@ -180,6 +180,7 @@ export const NARRATORS: Record<NarratorId, Narrator> = {
     back: ['Curt. Still.', 'Me again.', 'Oh. You.', 'Curt. Sit.', 'Back. Great.'],
     asides: {
       good: ['Nice.', 'Good.', 'Yep.', 'Quick. I like quick.', 'Fine.', 'Finally.', 'Took you long enough.', 'Not bad. Not good.', 'Lucky.'],
+      vote: ['Pick the short one.', 'Be honest. Be brief.', 'Not all of them. One.', 'Somebody helped. Apparently.'],
       nobody: ['Oof.', 'Awkward.', 'Nope.', 'Too many words.', 'Wow. No.', 'Painful.', 'I felt that.', 'Really? Nobody?', 'Let’s never speak of it.'],
       win: ['Wow. That’s a speech, for me.', 'Show-offs.', 'All right. That was good.'],
       last: ['Nearly done.', 'Last bit. Hooray.'],

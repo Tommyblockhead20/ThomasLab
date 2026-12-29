@@ -2,7 +2,7 @@
 // down and the wrong guesses, above the talk-show studio. Then the Hot Seat, with everyone's secret up at once.
 import { useEffect } from 'react';
 import { GAME_BY_ID } from '../../../shared/games';
-import { potAt, type Bit } from '../../../shared/sayless-rules';
+import { potAt, THANKS_BONUS, type Bit } from '../../../shared/sayless-rules';
 import { Avatar, Star, useNow, usePlayers } from '../../ui/common';
 import { callout } from '../../ui/fx';
 import type { GameViewProps } from '../index';
@@ -19,7 +19,7 @@ export function SayLessScreen({ snap, view }: GameViewProps) {
   // The pot as it stands this moment, by the same sum the server pays out with.
   const left = snap.timer ? (snap.timer.remaining ?? snap.timer.endsAt - now) : 0;
   const pot = v.phase === 'talk' ? potAt((v.sentences ?? []).length, (snap.timer?.total ?? 0) - left, v.turnMs ?? 1) : v.phase === 'reveal' ? 0 : 500;
-  const height: Record<string, number> = { intro: 38, pick: 52, talk: 37, reveal: 46, hotwrite: 50, hot: (v.desks?.length ?? 0) > 6 ? 23 : 34, hotreveal: 32 };
+  const height: Record<string, number> = { intro: 38, pick: 52, talk: 37, reveal: 46, thanks: 30, thanked: 34, hotwrite: 50, hot: (v.desks?.length ?? 0) > 6 ? 23 : 34, hotreveal: 32 };
   if (!v.phase || !(v.phase in height)) return null;
   return (
     <div className={`sl-show ${studio ? 'studio' : ''}`}>
@@ -67,6 +67,9 @@ function Body({ v, get, pot, studio }: { v: any; get: Get; pot: number; studio: 
       return <Talk v={v} nm={nm} pot={pot} />;
     case 'reveal':
       return <Reveal v={v} get={get} nm={nm} />;
+    case 'thanks':
+    case 'thanked':
+      return <Best v={v} get={get} nm={nm} />;
     case 'hotwrite':
       return (
         <div className="sl-top center">
@@ -85,7 +88,9 @@ const sideClass = (v: any, id?: string) => { const i = ((v.sides ?? []) as strin
 function Talk({ v, nm, pot }: { v: any; nm: (id?: string) => string; pot: number }) {
   const talkers = v.talkers as string[], lines = (v.sentences ?? []) as Line[], drafts = (v.drafts ?? []) as { by: string; bits: Bit[] }[];
   const main = drafts[0]?.bits ?? lines.at(-1)?.bits, older = (drafts.length ? lines : lines.slice(0, -1)).slice(-3);
-  const helpers = ((v.helpers ?? []) as { id: string; line: Line | null; draft: Bit[] | null }[]).filter((h) => h.line || h.draft);
+  const helpers = ((v.helpers ?? []) as { id: string; lines: Line[]; draft: Bit[] | null }[]).filter((h) => h.lines.length || h.draft).slice(-6);
+  // What they said before stays up for as long as there's room.
+  const before = helpers.length > 3 ? 1 : 2;
   const guesses = ((v.guesses ?? []) as any[]).slice(-12).reverse();
   return (
     <div className="sl-top sl-talk">
@@ -103,7 +108,16 @@ function Talk({ v, nm, pot }: { v: any; nm: (id?: string) => string; pot: number
         {drafts[1] && <div className="sl-bubble second"><small className={sideClass(v, drafts[1].by)}>{nm(drafts[1].by)}</small><Bits bits={drafts[1].bits} /></div>}
         {helpers.length > 0 && (
           <div className="sl-helpers">
-            {helpers.slice(-6).map((h) => <div key={h.id} className={h.draft ? 'writing' : ''}><small>{nm(h.id)} adds</small><Bits bits={h.draft ?? h.line!.bits} /> {!h.draft && <Loved s={h.line} />}</div>)}
+            {helpers.map((h) => {
+              const now = h.draft ? null : h.lines.at(-1), old = (h.draft ? h.lines : h.lines.slice(0, -1)).slice(-before);
+              return (
+                <div key={h.id} className={h.draft ? 'writing' : ''}>
+                  <small>{nm(h.id)} adds</small>
+                  {old.map((s) => <p key={s.n}><Bits bits={s.bits} /> <Loved s={s} /></p>)}
+                  <Bits bits={h.draft ?? now!.bits} /> <Loved s={now} />
+                </div>
+              );
+            })}
           </div>
         )}
       </div>
@@ -143,7 +157,30 @@ function Reveal({ v, get, nm }: { v: any; get: Get; nm: (id?: string) => string 
         ))}
       </ul>
       {v.loved && <p className="sl-best">“<Bits bits={v.loved.bits} />” <small>{nm(v.loved.by)}</small> <Loved s={v.loved} /></p>}
-      {v.thanks?.length > 0 && <p className="sl-thanks">{v.thanks.map((t: any) => <span key={t.from}>{nm(t.from)} thanks <b>{nm(t.to)}</b></span>)}</p>}
+    </div>
+  );
+}
+
+/** Everyone who gave clues, with what they said, while the room votes. Then who voted for whom. */
+function Best({ v, get, nm }: { v: any; get: Get; nm: (id?: string) => string }) {
+  const over = v.phase === 'thanked', all = (v.voices ?? []) as { id: string; lines: Line[] }[], thanks = (v.thanks ?? []) as { from: string; to: string }[];
+  const from = (id: string) => thanks.filter((t) => t.to === id).map((t) => t.from), most = Math.max(1, ...all.map((x) => from(x.id).length));
+  const show = all.length > 6 ? 1 : all.length > 3 ? 2 : 4;
+  return (
+    <div className="sl-top center">
+      <h1 className="screen-title">Whose clues helped most?</h1>
+      <div className={`sl-best-of ${all.length > 6 ? 'many' : ''}`}>
+        {all.map((x) => {
+          const votes = from(x.id);
+          return (
+            <div key={x.id} className={over ? (votes.length === most ? 'top' : votes.length ? '' : 'none') : ''}>
+              <header><Avatar p={get(x.id)} size="sm" /></header>
+              {over ? votes.length > 0 && <><b className="sl-plus">+{votes.length * THANKS_BONUS}</b><small>{votes.map(nm).join(', ')}</small></> : x.lines.slice(-show).map((s) => <p key={s.n}><Bits bits={s.bits} /></p>)}
+            </div>
+          );
+        })}
+      </div>
+      {!over && <h2>{(v.voted ?? []).length} of {v.voters} votes in</h2>}
     </div>
   );
 }

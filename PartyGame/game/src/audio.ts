@@ -411,8 +411,21 @@ function pickVoice(): SpeechSynthesisVoice | null {
   return voices.sort((a, b) => rank(b) - rank(a))[0] ?? null;
 }
 /** What the voice is given to say: the caption without the marks it would stumble over or read out loud. */
+const UNITS: [RegExp, string, string][] = [
+  [/secs?|s/, 'second', 'seconds'], [/mins?/, 'minute', 'minutes'], [/hrs?/, 'hour', 'hours'], [/m/, 'meter', 'meters'], [/km/, 'kilometer', 'kilometers'], [/cm/, 'centimeter', 'centimeters'],
+  [/ft/, 'foot', 'feet'], [/mi/, 'mile', 'miles'], [/mph/, 'mile an hour', 'miles an hour'], [/km\/h/, 'kilometer an hour', 'kilometers an hour'],
+  [/lbs?/, 'pound', 'pounds'], [/kg/, 'kilo', 'kilos'], [/pts?/, 'point', 'points'], [/°\s?F?/, 'degree', 'degrees'], [/°\s?C/, 'degree Celsius', 'degrees Celsius'],
+];
+/** "10 s" is ten seconds, but "the 90s" and "1980s" are years. */
+const units = (text: string) => text.replace(/(\bthe\s+)?(?<![\d.,])(\d[\d,]*(?:\.\d+)?)(\s?)(km\/h|mph|secs?|mins?|hrs?|km|cm|kg|lbs?|pts?|ft|mi|m|s|°\s?[FC]?)(?![\p{L}\d'’])/gu, (all, the, n, gap, unit) => {
+  if (unit === 's' && !gap && (the || /^(\d{4}|[2-9]0)$/.test(n) && !/^[1-6]0$/.test(n))) return all;
+  const u = UNITS.find(([re]) => re.exec(unit)?.[0] === unit);
+  return u ? `${the ?? ''}${n} ${n === '1' ? u[1] : u[2]}` : all;
+});
 export function sayable(text: string) {
-  return text
+  return units(text)
+    // Reginald rhymes "in a row" with "cow".
+    .replace(/\brow(s?)\b/g, 'roe$1')
     // Ratings like "7/10" are read as fractions ("seven tenths"), so the voice says just the number; captions keep "/10".
     .replace(/(\d+(?:\.\d+)?)\s*\/\s*10(?!\d)/g, '$1')
     .replace(/(^|\s)\+(\d)/g, '$1plus $2')

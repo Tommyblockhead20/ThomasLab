@@ -1,9 +1,10 @@
 // Minions of Mordred phone controller. Heroes and Minions get the same screens, except that somebody roaming has more to do with a
 // scout. The TV never says who is still busy with that, and everybody else can keep changing their mind meanwhile.
-import { useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { Snapshot } from '../../../shared/types';
 import { ALIASES, CAMP, cap, CARDS, FOLK, NOT_ROAMING, QUESTS, SCOUTS, trust, type CardId, type Spot } from '../../../shared/mordred-rules';
 import { ChoiceList, ErrorText, LookAtTV, usePlayers, useSend, Waiting } from '../../ui/common';
+import { getNet } from '../../net';
 import type { GameViewProps } from '../index';
 import { artUri, CASTLE_ART, cloudUri, PLACE_ART } from './art/places';
 import { Portrait } from './Locals';
@@ -73,11 +74,24 @@ function Jobs({ v }: { v: any }) {
     ['👂', 'Listen for hints', 'Only the ones roaming know where the traps are.'],
     ['🎭', 'Look noble', 'Say your scout saw whatever suits you.'],
   ] : [
-    ['🔭', 'Send your scout', `${SCOUTS[v.alias]} looks at one way at every stop.`],
+    ['🔭', 'Send your scout', `${scoutOf(v)} looks at one way at every stop.`],
     ['🗳️', 'Vote for a safe way', 'Your vote counts.'],
     ['🤨', 'Watch the others', 'Who keeps voting for traps?'],
   ];
   return <ul className="mm-jobs">{jobs.map(([icon, what, how]) => <li key={what}><i>{icon}</i><span><b>{what}</b>{how}</span></li>)}</ul>;
+}
+
+/** Whatever they called theirs, or the one it came with. Nobody else ever sees it. */
+const scoutOf = (v: any): string => v.scoutName || SCOUTS[v.alias];
+/** Saved as they type, so running out of time loses nothing. */
+function ScoutName({ v }: { v: any }) {
+  const [name, setName] = useState(scoutOf(v)), saved = useRef(name);
+  useEffect(() => {
+    if (name === saved.current) return;
+    const t = setTimeout(() => { saved.current = name; getNet().act('scoutName', { name }).catch(() => {}); }, 350);
+    return () => clearTimeout(t);
+  }, [name]);
+  return <input className="mm-scout-name" value={name} placeholder={SCOUTS[v.alias]} maxLength={24} onChange={(e) => setName(e.target.value)} onFocus={(e) => e.target.select()} onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()} autoComplete="off" spellCheck={false} aria-label="Name your scout" />;
 }
 
 function Role({ v, snap }: { v: any; snap: Snapshot }) {
@@ -87,7 +101,7 @@ function Role({ v, snap }: { v: any; snap: Snapshot }) {
       <h3>{v.evil ? '🐍 You’re a Minion of Mordred' : '🛡️ You’re a true knight'}</h3>
       <p>{v.evil ? 'The armor’s borrowed. Lead the party into traps, and look noble doing it.' : 'Bring Arthur’s treasures home. You don’t know who else is a true knight.'}</p>
       {v.evil && <Team v={v} snap={snap} />}
-      <div className="mm-me"><img src={knightUri[v.alias]} alt="" /><p>You ride as <b>{k.name}</b>. Your scout is <b>{SCOUTS[v.alias]}</b>.</p></div>
+      <div className="mm-me"><img src={knightUri[v.alias]} alt="" /><p>You ride as <b>{k.name}</b>. Your scout is {v.phase === 'roles' ? <ScoutName v={v} /> : <><b>{scoutOf(v)}</b>.</>}</p></div>
       <Seen v={v} snap={snap} />
       {card && <p>Your secret card, good for one use: <b>{card.icon} {card.name}</b>. {card.what}</p>}
     </div>
@@ -120,7 +134,7 @@ function Scout({ v, act, busy, error, snap }: Bit) {
   if (place === null)
     return (
       <div className="phone-task">
-        <p className="phone-label">{sent !== null ? `${v.roaming ? 'You’re off to' : `${SCOUTS[v.alias]} is off to look at`} ${spotAt(v, sent)?.place === undefined ? 'somewhere ' : ''}${nameAt(v, sent)}` : v.behind ? 'The party went another way. Where to?' : v.roaming ? 'Where are you going?' : `Where should ${SCOUTS[v.alias]} look?`}</p>
+        <p className="phone-label">{sent !== null ? `${v.roaming ? 'You’re off to' : `${scoutOf(v)} is off to look at`} ${spotAt(v, sent)?.place === undefined ? 'somewhere ' : ''}${nameAt(v, sent)}` : v.behind ? 'The party went another way. Where to?' : v.roaming ? 'Where are you going?' : `Where should ${scoutOf(v)} look?`}</p>
         {sent !== null && !v.roaming && <p className="hint">{v.sure ? '🔍 They can’t be wrong this time.' : 'Tap another way to change your mind.'}</p>}
         <PhoneMap v={v} open={v.roaming && sent !== null ? [] : v.reach} busy={busy} onPick={(n) => (!v.roaming ? send({ place: n, deed: 'search', ...(card && { card: true }) }) : v.behind ? send({ place: n, deed: 'search' }) : setPlace(n))} />
         {sharp && <button className={`mm-card ${card ? 'on' : ''}`} onClick={() => (sent !== null ? send({ place: sent, deed: 'search', card: true }) : setCard(!card))} aria-pressed={card} disabled={busy}><b>{CARDS.sharp.icon} {CARDS.sharp.name}</b><small>{card ? 'Goes with your scout. Tap to take it back.' : CARDS.sharp.what}</small></button>}
@@ -237,9 +251,9 @@ function Vote({ v, act, busy, error, snap }: Bit) {
           </>
         ) : v.reports.length ? (
           v.reports.map((r: any, i: number) => (
-            r.deed === 'raven' ? <p key={i} className="heard"><Portrait who="the raven" /><span>{cap(name(r.place))} is {state(r.clear)}. The raven’s sure.</span></p> : <p key={i}>{SCOUTS[v.alias]} says {name(r.place)} is {state(r.clear)}.{!v.evil || !v.roaming ? <small className="mm-odds">{r.sure ? '🔍 Can’t be wrong this time' : `${LAND[spotAt(v, r.place)?.land ?? 'none']}${cap(trust(r.fog))}`}</small> : null}</p>
+            r.deed === 'raven' ? <p key={i} className="heard"><Portrait who="the raven" /><span>{cap(name(r.place))} is {state(r.clear)}. The raven’s sure.</span></p> : <p key={i}>{scoutOf(v)} says {name(r.place)} is {state(r.clear)}.{!v.evil || !v.roaming ? <small className="mm-odds">{r.sure ? '🔍 Can’t be wrong this time' : `${LAND[spotAt(v, r.place)?.land ?? 'none']}${cap(trust(r.fog))}`}</small> : null}</p>
           ))
-        ) : <p>{SCOUTS[v.alias]} has nothing to report.</p>}
+        ) : <p>{scoutOf(v)} has nothing to report.</p>}
         {v.evil && !v.roaming && v.tip && <p className="mm-tip">Try: “I had a look at {name(v.tip.place)}. {v.tip.clear ? 'All clear.' : 'It’s trapped.'}”</p>}
         <Seen v={v} snap={snap} />
       </div>
