@@ -135,8 +135,93 @@ export const WEAR: Record<string, (w: Worn) => void> = {
     for (const s of sides) ball(p, s > 0 ? '#ff006e' : '#ffbe0b', [s * 0.2, 0, 0], [0.2, 0.025, 0.08]);
     w.tick.push((t) => (p.rotation.y = t * 9));
   },
+  boa: (w) => {
+    for (let i = 0; i < 22; i++) {
+      const a = (i / 22) * PI * 2;
+      ball(w.body, i % 2 ? '#ff5fb7' : '#ff8fd0', [Math.cos(a) * 0.38, 0.84 + (i % 3) * 0.02, Math.sin(a) * 0.42], 0.11 + (i % 2) * 0.02);
+    }
+    for (const s of sides) for (let i = 0; i < 5; i++) ball(w.body, i % 2 ? '#ff5fb7' : '#ff8fd0', [s * (0.2 + i * 0.015), 0.74 - i * 0.11, 0.46 - i * 0.005], 0.1);
+  },
+  nameTag: (w) => {
+    const g = group(w.body, [0.02, 0.58, 0.46], [-0.1, 0, 0.06]);
+    box(g, '#e63946', [0, 0, 0], [0.5, 0.32, 0.03]);
+    box(g, '#fff', [0, -0.04, 0.01], [0.46, 0.18, 0.03]);
+    box(g, '#fff', [0, 0.105, 0.015], [0.24, 0.035, 0.015]);
+    // Whatever is written there, nobody else can read it.
+    for (let i = 0; i < 5; i++) rod(g, INK, [-0.16 + i * 0.065, i % 2 ? -0.08 : 0, 0.03], [-0.095 + i * 0.065, i % 2 ? 0 : -0.08, 0.03], 0.012);
+  },
+  knightHelm: (w) => {
+    const steel = mat('#b9c3d0', { metal: true, glow: 0.08 });
+    dome(w.head, steel, [0, 0.12, -0.02], [0.63, 0.6, 0.63]);
+    ring(w.head, '#8a95a5', [0, 0.17, -0.02], 0.615, 0.045, FLAT);
+    // The visor, pushed up so the face still shows.
+    ball(w.head, steel, [0, 0.42, 0.42], [0.45, 0.14, 0.26], [-0.5, 0, 0]);
+    for (const x of [-2, -1, 0, 1, 2]) box(w.head, INK, [x * 0.1, 0.46, 0.65], [0.05, 0.03, 0.05], [-0.5, 0, 0]);
+    for (let i = 0; i < 6; i++) ball(w.head, i % 2 ? '#d8262e' : '#f04a50', [0, 0.78 + Math.sin((i / 5) * PI) * 0.14, 0.2 - i * 0.14], [0.08, 0.15, 0.12], [-i * 0.3, 0, 0]);
+  },
 
   // ---------- takes some doing ----------
+  thirdEye: (w) => {
+    const g = group(w.head, [0, 0.36, 0.5], [-0.55, 0, 0]);
+    ball(g, mat('#b388ff', { glow: 0.5 }), [0, 0, -0.03], [0.2, 0.135, 0.05]);
+    ball(g, '#fff', [0, 0, 0], [0.16, 0.1, 0.05]);
+    const p = group(g, [0, 0, 0.045]);
+    ball(p, mat('#8a2be2', { glow: 0.6 }), [0, 0, 0], [0.07, 0.075, 0.02]);
+    ball(p, INK, [0, 0, 0.015], [0.03, 0.055, 0.015]);
+    const lid = ball(g, '#7a4fc9', [0, 0, 0.012], [0.17, 0.11, 0.065]);
+    w.tick.push((t) => {
+      p.position.x = Math.sin(t * 0.9) * 0.05;
+      lid.visible = t % 3.4 > 3.25;
+    });
+  },
+  speech: (w) => {
+    const g = group(w.aura, [0.78, 2.05, 0]);
+    ball(g, '#fff', [0, 0, 0], [0.36, 0.24, 0.07]);
+    cone(g, '#fff', [-0.2, -0.25, 0], 0.08, 0.24, [0, 0, 2.5], 0.6);
+    const dots = [-1, 0, 1].map((i) => ball(g, INK, [i * 0.15, 0, 0.07], 0.045));
+    w.tick.push((t) => {
+      dots.forEach((d, i) => (d.position.y = Math.max(0, Math.sin(t * 4 - i * 0.8)) * 0.07));
+      g.position.y = 2.05 + Math.sin(t * 1.5) * 0.04;
+    });
+  },
+  arrow: (w) => {
+    const g = group(w.head, [0, 0.36, 0], [0, 0, 0.12]);
+    for (const s of sides) rod(g, '#a8703c', [s * 0.4, 0, 0], [s * 0.95, 0, 0], 0.03);
+    cone(g, mat('#aeb8c4', { metal: true }), [1.02, 0, 0], 0.1, 0.22, [0, 0, -PI / 2]);
+    for (let i = 0; i < 3; i++) for (const k of sides) box(g, i === 1 ? '#fff' : '#e63946', [-0.74 - i * 0.09, k * 0.07, 0], [0.08, 0.14, 0.02], [0, 0, k * 0.5]);
+  },
+  heartGlasses: (w) => {
+    for (const s of sides) {
+      cutout(w.head, 'heart', mat('#ff3d7f', { glow: 0.25 }), [s * 0.23, 0.08, 0.6], 0.2);
+      cutout(w.head, 'heart', '#7a1239', [s * 0.23, 0.085, 0.625], 0.135);
+    }
+    box(w.head, '#ff3d7f', [0, 0.1, 0.61], [0.1, 0.04, 0.04]);
+    temples(w.head, '#ff3d7f');
+  },
+  lifeRing: (w) => {
+    const g = group(w.body, [0, 0.6, 0.02], [0.08, 0, 0]);
+    for (let i = 0; i < 8; i++) ring(g, i % 2 ? '#fff' : '#f2542d', [0, 0, 0], 0.56, 0.13, [PI / 2, 0, (i * PI) / 4 + PI / 8], PI / 4);
+  },
+  shoppingBag: (w) => {
+    ([[-0.62, '#ff5d8f', 0.5], [0.62, '#2ec4b6', 0.42]] as const).forEach(([x, c, h], i) => {
+      const g = group(w.body, [x, 0.3, -0.12], [0, i ? -0.25 : 0.25, 0]);
+      box(g, c, [0, 0, 0], [0.4, h, 0.22]);
+      for (const z of sides) ring(g, '#fff', [0, h / 2, z * 0.08], 0.1, 0.016, [0, 0, 0], PI);
+      if (i) cutout(g, 'star', '#fff', [0, 0, 0.12], 0.11);
+      else cutout(g, 'heart', '#fff', [0, 0, 0.12], 0.1);
+      // Tissue paper, or something nobody needed.
+      for (const k of sides) cone(g, i ? '#ffe066' : '#d9f3ff', [k * 0.09, h / 2 + 0.04, 0], 0.08, 0.16, [0, 0, -k * 0.3]);
+      w.tick.push((t) => (g.rotation.z = Math.sin(t * 2 + i * 2) * 0.05));
+    });
+  },
+  nightcap: (w) => {
+    cap(w.head, '#5b6fd6');
+    ring(w.head, '#fff', [0, 0.29, -0.02], 0.55, 0.08, FLAT);
+    const g = group(w.head, [0.1, 0.6, 0]);
+    for (let i = 0; i < 7; i++) ball(g, i % 2 ? '#fff' : '#5b6fd6', [i * 0.1, 0.1 + Math.sin(i * 0.52) * 0.2 - i * i * 0.01, 0], 0.27 - i * 0.025);
+    ball(g, '#fff', [0.66, -0.36, 0], 0.13);
+    w.tick.push((t) => (g.rotation.z = Math.sin(t * 1.6) * 0.05));
+  },
   backpack: (w) => {
     box(w.body, '#2a9d8f', [0, 0.6, -0.48], [0.92, 0.72, 0.28]);
     box(w.body, '#21867a', [0, 0.45, -0.66], [0.4, 0.26, 0.1]);
@@ -408,6 +493,41 @@ export const WEAR: Record<string, (w: Worn) => void> = {
       beam.rotation.y = t * 5;
       m.color.set(Math.floor(t * 3) % 2 ? '#2e6bff' : '#ff2e3e');
       m.emissive.copy(m.color);
+    });
+  },
+  camera: (w) => {
+    ring(w.body, INK, [0, 0.84, 0.02], 0.32, 0.03, FLAT);
+    const g = group(w.body, [0, 0.58, 0.5], [-0.1, 0, 0]);
+    box(g, '#2b2d3a', [0, 0, 0], [0.46, 0.28, 0.16]);
+    box(g, '#c9ced8', [0, 0.1, 0.005], [0.47, 0.08, 0.17]);
+    box(g, '#2b2d3a', [0, 0.18, 0], [0.18, 0.1, 0.14]);
+    tube(g, '#15161f', [0, -0.03, 0.12], 0.12, 0.11, 0.12, FLAT);
+    ball(g, mat('#6fb7ff', { glow: 0.4 }), [0, -0.03, 0.18], [0.08, 0.08, 0.03]);
+    const bulb = ball(g, mat('#fffbe0', { glow: 0.5 }), [0, 0.18, 0.09], [0.07, 0.035, 0.02]);
+    const flash = cutout(g, 'star', mat('#fffde8', { glow: 1.6 }), [0, 0.18, 0.16], 0.3, undefined, 0.05);
+    w.tick.push((t) => {
+      const p = t % 2.4;
+      flash.visible = p > 0.5 && p < 0.72;
+      flash.scale.setScalar(0.32 - Math.abs(p - 0.61) * 1.6);
+      bulb.scale.x = flash.visible ? 0.09 : 0.07;
+    });
+  },
+  raven: (w) => {
+    const g = group(w.aura, [0, 0, 0]), black = mat('#2a2b3d', { glow: 0.12 });
+    ball(g, black, [0, 0, 0], [0.13, 0.13, 0.24]);
+    ball(g, black, [0, 0.13, 0.2], 0.12);
+    cone(g, '#8b8f9c', [0, 0.11, 0.36], 0.045, 0.16, FLAT);
+    for (const s of sides) ball(g, mat('#ff2e4d', { glow: 1.3 }), [s * 0.085, 0.16, 0.27], 0.028);
+    cone(g, black, [0, 0, -0.28], 0.1, 0.24, FLAT, 0.4);
+    const wings = sides.map((s) => {
+      const wing = group(g, [s * 0.08, 0.05, 0]);
+      for (let i = 0; i < 3; i++) ball(wing, i ? '#3a3c55' : black, [s * (0.2 + i * 0.03), 0, 0.04 - i * 0.09], [0.24 - i * 0.03, 0.02, 0.075], [0, s * i * 0.25, 0]);
+      return wing;
+    });
+    w.tick.push((t) => {
+      wings.forEach((x, i) => (x.rotation.z = sides[i] * (0.25 + Math.sin(t * 10) * 0.6)));
+      g.position.set(-0.78 + Math.sin(t * 0.9) * 0.14, 1.95 + Math.sin(t * 1.8) * 0.1, 0.05);
+      g.rotation.y = 0.45 + Math.sin(t * 0.9) * 0.35;
     });
   },
   jetpack: (w) => {

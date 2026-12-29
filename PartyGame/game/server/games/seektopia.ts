@@ -610,7 +610,9 @@ export class Seektopia implements Game {
     const achievements = Object.fromEntries(this.ctx.ids().map(id => {
       const earned: EarnedAchievement[] = [];
       if (this.roundsLog.length > 1 && winners.includes(id)) earned.push('sk_win');
-      for (const { result } of this.roundsLog) {
+      for (const { result, metrics } of this.roundsLog) {
+        const cast = Object.entries(metrics.curses).reduce((n, [key, k]) => n + (key.endsWith(':cast') ? k : 0), 0);
+        if (result.hider === id && cast >= ACHIEVEMENT_TARGETS.sk_curses) earned.push({ id: 'sk_curse', value: cast });
         if (result.hider === id && result.score >= ACHIEVEMENT_TARGETS.sk_long_hide_score) earned.push({ id: 'sk_long_hide', value: result.score });
         if (result.hider !== id && result.found && result.total <= ACHIEVEMENT_TARGETS.sk_fast_find_mins * 60) earned.push({ id: 'sk_fast_find', value: result.total });
       }

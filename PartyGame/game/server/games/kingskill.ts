@@ -28,6 +28,7 @@ import { seen } from '../seen';
 import { BANK, CATEGORIES, CATEGORY_NAMES, answerText, closestError, dealRun, describeMiss, hiloMarks, hiloQuestion, hiloTruth, inUnits, km, topicsFor, typedMatches, type Difficulty, type HiLo, type KQuestion } from '../../shared/kingskill-rules';
 import { anonymous } from '../framework/playtest';
 import { ACHIEVEMENT_TARGETS, type EarnedAchievement } from '../../shared/achievements';
+import { KM_PER_MILE } from '../../shared/units';
 import { GRACE_MS } from '../framework/scheduler';
 import { BaseGame, GameError, clampInt, winners, type GameContext, type GameModule } from '../framework/game';
 
@@ -104,6 +105,9 @@ export class KingSkill extends BaseGame {
   /** Asked in this game: never repeated within it, even when the pool below starts over. */
   private asked = new Set<string>();
   stats = new Map<string, { best: number; dethrones: number; donWins: number }>();
+
+  /** Who has got a number exactly right, or pinned a map as good as perfectly. */
+  private bullseyes = new Set<string>();
 
   constructor(ctx: GameContext) {
     super(ctx);
@@ -376,7 +380,10 @@ export class KingSkill extends BaseGame {
     if (q.type === 'closest') {
       // Out of time partway through a run: what they got right still counts, but only a finished run can win on speed.
       if (q.kind === 'hilo') for (const [id, picks] of this.picks) if (!this.answers.has(id)) this.answers.set(id, { value: picks, ms: this.openMs, at: this.clock() });
-      for (const a of this.answers.values()) a.err = closestError(q, a.value);
+      for (const [id, a] of this.answers) {
+        a.err = closestError(q, a.value);
+        if (q.kind === 'location' ? km(q.answer, a.value) <= ACHIEVEMENT_TARGETS.ks_pin_miles * KM_PER_MILE : q.kind !== 'hilo' && q.kind !== 'order' && a.value === q.answer) this.bullseyes.add(id);
+      }
       const soloErr = sa ? sa.err! * (1 - this.edge()) : Infinity;
       const mobRank = mob.filter((id) => this.answers.has(id)).sort((a, b) => this.answers.get(a)!.err! - this.answers.get(b)!.err! || this.answers.get(a)!.ms - this.answers.get(b)!.ms);
       const best = mobRank[0];
@@ -565,6 +572,7 @@ export class KingSkill extends BaseGame {
         if (ids.length >= 3 && s.best >= T.ks_ladder) list.push({ id: 'ks_five', value: s.best });
         if (ids.length >= 3 && s.donWins >= 1) list.push('ks_double');
         if (s.dethrones) list.push('ks_first');
+        if (this.bullseyes.has(id)) list.push('ks_exact');
         if (s.dethrones >= T.ks_slayer_dethrones) list.push({ id: 'ks_slayer', value: s.dethrones });
         return [id, list];
       }),

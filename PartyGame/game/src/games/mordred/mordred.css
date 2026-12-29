@@ -300,4 +300,7 @@ html.calm :is(.mm, .mm-pmap, .mm-scene, .mm-folk, .mm-news) *, html.calm .bk-mor
 html.calm .mm-sheet { transition: none; }
 html.calm .mm-birds, html.calm .mm-smoke, html.calm .mm-traitor .was { display: none; }
 html.calm .mm-end * { animation: none !important; }
+form.mm-card { order: -1; }
+.mm-name-row .btn:not(.ghost) { background: #2a2110; color: #fff; }
+.mm-name-row { display: flex; gap: 8px; justify-content: flex-end; }
 .mm-scout-name { width: 100%; margin: 4px 0; padding: 8px 10px; border: 2px dashed currentColor; border-radius: 10px; background: rgba(255, 255, 255, .35); color: inherit; font: inherit; font-size: 1rem; font-weight: 800; }

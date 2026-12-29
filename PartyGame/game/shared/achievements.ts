@@ -12,11 +12,15 @@ export const ACHIEVEMENT_TARGETS = {
   pk_big_room: 8,
   pk_last_room: 4,
   pk_collection: 25,
+  /** Players, and how close second place has to be (as a share of the winner's score), for a photo finish. */
+  pk_photo_room: 3,
+  pk_photo_pct: 98,
   /** Players needed before winning a game counts for that game's "win it" achievement. */
   win_min_players: 3,
 
   sk_long_hide_score: 1000,
   sk_fast_find_mins: 6,
+  sk_curses: 3,
 
   wk_coop_pct: 75,
   wk_sharp_pct: 70,
@@ -36,11 +40,13 @@ export const ACHIEVEMENT_TARGETS = {
 
   /** Votes in one game of Mordred before a voting record means anything. */
   mm_min_votes: 6,
+  mm_traitor_traps: 2,
 
   ph_stars_min: 4,
   ph_line_min_votes: 2,
   ph_puzzler_solved: 5,
   ph_wordy_words: 80,
+  ph_quotable_lines: 4,
 
   zo_tycoon_cash: 60,
   zo_shark_auctions: 3,
@@ -51,10 +57,14 @@ export const ACHIEVEMENT_TARGETS = {
 
   ks_ladder: 5,
   ks_slayer_dethrones: 3,
+  ks_pin_miles: 25,
   sl_sweep_turns: 4,
+  sl_hearts: 8,
+  sl_thanks: 3,
 
   fc_min_shifts: 3,
   fc_rush_revenue: 20,
+  fc_shop_upgrades: 5,
 } as const;
 
 const T = ACHIEVEMENT_TARGETS;
@@ -75,6 +85,12 @@ export const ACHIEVEMENT_NUMERIC_TARGET: Partial<Record<string, { target: number
   bd_eye: { target: T.bd_eye_pct },
   sa_escape: { target: T.sa_escape_max_votes, lowerIsBetter: true },
   sa_detective: { target: T.sa_detective_cases },
+  sk_curse: { target: T.sk_curses },
+  mm_traitor: { target: T.mm_traitor_traps },
+  ph_lines: { target: T.ph_quotable_lines },
+  sl_hearts: { target: T.sl_hearts },
+  sl_thanked: { target: T.sl_thanks },
+  fc_shop: { target: T.fc_shop_upgrades },
   ph_puzzler: { target: T.ph_puzzler_solved },
   ph_wordy: { target: T.ph_wordy_words },
   zo_tycoon: { target: T.zo_tycoon_cash },
@@ -115,11 +131,14 @@ export const ACHIEVEMENTS: AchievementDef[] = [
   { id: 'pk_streak', game: 'pack', title: 'On Fire', hint: 'Don’t let it go out.', desc: `Win ${T.pk_streak_wins} ranked games in a row.`, icon: '🔥', tier: 3 },
   { id: 'pk_fifty', game: 'pack', title: 'Party Animal', hint: 'Never go home.', desc: `Finish ${T.pk_veteran_games} games.`, icon: '🛸', tier: 3 },
   { id: 'pk_collector', game: 'pack', title: 'Overachiever', hint: 'Collect nearly everything else.', desc: `Earn ${T.pk_collection} other achievements.`, icon: '🌈', tier: 3 },
+  { id: 'pk_dressed', game: 'pack', title: 'Fashion Statement', hint: 'Leave nothing in the closet.', desc: 'Finish a game wearing something in every slot.', icon: '👗', tier: 1 },
+  { id: 'pk_photo', game: 'pack', title: 'Photo Finish', hint: 'Win by a whisker.', desc: `Win a ${T.pk_photo_room}+ player game with second place within ${100 - T.pk_photo_pct}% of your score.`, icon: '📸', tier: 3 },
 
   // Seektopia
   { id: 'sk_win', game: 'seektopia', title: 'Master of Disguise', hint: 'Win a game.', desc: 'Win a game of Seektopia.', icon: '🧭', tier: 1 },
   { id: 'sk_long_hide', game: 'seektopia', title: 'Needle in a Haystack', hint: 'Hide really, really well.', desc: `Score ${T.sk_long_hide_score.toLocaleString()}+ hiding points in a single round.`, icon: '🌫️', tier: 3 },
   { id: 'sk_fast_find', game: 'seektopia', title: 'Bloodhound', hint: 'Sniff someone out fast.', desc: `As a seeker, find the hider in under ${T.sk_fast_find_mins} minutes of search time.`, icon: '🐕', tier: 2 },
+  { id: 'sk_curse', game: 'seektopia', title: 'Evil Eye', hint: 'Make the seekers miserable.', desc: `As the hider, cast ${T.sk_curses}+ curses in a single round.`, icon: '🧿', tier: 2 },
 
   // Who Knew?
   { id: 'wk_win', game: 'whoknew', title: 'Mind Reader', hint: 'Know the room best.', desc: `Win Who Knew? against 2+ rivals, or score ${T.wk_coop_pct}%+ in co-op mode.`, icon: '🔮', tier: 1 },
@@ -152,6 +171,7 @@ export const ACHIEVEMENTS: AchievementDef[] = [
   { id: 'ph_author', game: 'plothand', title: 'Bestseller', hint: 'Write the room’s favorite.', desc: `Win a voted story round (${T.ph_stars_min}+ stars in 2-team mode) or write the top-voted pass-along line.`, icon: '📖', tier: 2 },
   { id: 'ph_puzzler', game: 'plothand', title: 'Card Shark', hint: 'Have a way with word cards.', desc: `Solve ${T.ph_puzzler_solved} or more word-card minigames in one game.`, icon: '🧩', tier: 2 },
   { id: 'ph_wordy', game: 'plothand', title: 'Page Turner', hint: 'Have plenty to say.', desc: `Write ${T.ph_wordy_words} or more words across a game of Plotpourri.`, icon: '✒️', tier: 1 },
+  { id: 'ph_lines', game: 'plothand', title: 'Quotable', hint: 'Be funny more than once.', desc: `Have ${T.ph_quotable_lines}+ of your lines voted among the best in a single round.`, icon: '💬', tier: 2 },
 
   // Zoning Out
   { id: 'zo_tycoon', game: 'zoning', title: 'Town Tycoon', hint: 'Finish rich.', desc: `Finish a game of Zoning Out with $${T.zo_tycoon_cash}M or more.`, icon: '🏙️', tier: 1 },
@@ -170,19 +190,29 @@ export const ACHIEVEMENTS: AchievementDef[] = [
   { id: 'ks_five', game: 'kingskill', title: 'Undisputed Reign', hint: 'Climb the whole ladder.', desc: `Survive all ${T.ks_ladder} ladder questions in a single turn on the hill (3+ players).`, icon: '👑', tier: 3 },
   { id: 'ks_double', game: 'kingskill', title: 'High Roller', hint: 'Take the gamble and win it.', desc: 'Win a Double-or-Nothing jackpot question on the hill (3+ players).', icon: '🎲', tier: 2 },
   { id: 'ks_slayer', game: 'kingskill', title: 'Regicide', hint: 'Make a habit of toppling kings.', desc: `Dethrone ${T.ks_slayer_dethrones} or more kings in a single game.`, icon: '🗡️', tier: 3 },
+  { id: 'ks_exact', game: 'kingskill', title: 'Bullseye', hint: 'Don’t just get close.', desc: `Get a number question exactly right, or drop a map pin within ${T.ks_pin_miles} miles.`, icon: '🎯', tier: 2 },
   { id: 'sl_mindreader', game: 'sayless', title: 'Mind Reader', hint: 'Need hardly any words.', desc: 'Guess a Say Less secret after a single sentence.', icon: '🔮', tier: 2 },
   { id: 'sl_crowd', game: 'sayless', title: 'Crowd Pleaser', hint: 'Get through to everybody.', desc: 'As talker, get every guesser to the answer (4+ players).', icon: '🗣️', tier: 2 },
   { id: 'sl_sweep', game: 'sayless', title: 'Clean Sweep', hint: 'Miss nothing.', desc: `Guess every secret you heard in a game (${T.sl_sweep_turns}+ secrets).`, icon: '🧹', tier: 2 },
   { id: 'ks_first', game: 'kingskill', title: 'Pretender to the Throne', hint: 'Take the crown.', desc: 'Dethrone a king.', icon: '⚔️', tier: 1 },
   { id: 'ks_win', game: 'kingskill', title: 'Long Live the King', hint: 'Win a game.', desc: `Win King of the Skill (${T.win_min_players}+ players).`, icon: '🏰', tier: 1 },
   { id: 'sl_win', game: 'sayless', title: 'Good Listener', hint: 'Win a game.', desc: `Win Say Less (${T.win_min_players}+ players).`, icon: '🎧', tier: 1 },
+  { id: 'sl_hearts', game: 'sayless', title: 'Heartthrob', hint: 'Be loved for your words.', desc: `Get ${T.sl_hearts}+ hearts on your clues in one game.`, icon: '💘', tier: 2 },
+  { id: 'sl_thanked', game: 'sayless', title: 'Lifesaver', hint: 'Be the one who saved them.', desc: `Have ${T.sl_thanks}+ people pick your clues as the best on one secret.`, icon: '🛟', tier: 2 },
 
-  // Toy Works
+  // Minions of Mordred
   { id: 'mm_safe', game: 'mordred', title: 'The Straight and Narrow', hint: 'Never vote for a trap.', desc: `Vote for a safe way every single time in Minions of Mordred, at least ${T.mm_min_votes} times.`, icon: '🧭', tier: 2 },
   { id: 'mm_coin', game: 'mordred', title: 'Both Sides Now', hint: 'Keep them guessing.', desc: `Vote for traps exactly as often as safe ways in a game of Minions of Mordred, with at least ${T.mm_min_votes} votes.`, icon: '⚖️', tier: 2 },
+  { id: 'mm_win', game: 'mordred', title: 'Knight in Shining Armor', hint: 'Do Arthur proud.', desc: 'Win Minions of Mordred as a true knight.', icon: '🛡️', tier: 1 },
+  { id: 'mm_traitor', game: 'mordred', title: 'Bird of Ill Omen', hint: 'Be the reason they lost.', desc: `Win as a Minion of Mordred with the party walking into ${T.mm_traitor_traps}+ of your traps.`, icon: '🐦‍⬛', tier: 3 },
+  { id: 'mm_scout', game: 'mordred', title: 'Name Dropper', hint: 'Get to know your scout.', desc: 'Play the card that names your scout.', icon: '🏷️', tier: 1 },
+
+  // Toy Works
   { id: 'fc_foreman', game: 'factory', title: 'Shift Foreman', hint: 'Win a game.', desc: 'Win a series of Toy Works outright.', icon: '🏭', tier: 1 },
   { id: 'fc_clean', game: 'factory', title: 'Zero Late Fees', hint: 'Never keep a customer waiting.', desc: `Finish a ${T.fc_min_shifts}+ shift series with positive revenue every shift and zero expired orders.`, icon: '📦', tier: 2 },
   { id: 'fc_rush', game: 'factory', title: 'Peak Output', hint: 'Have one huge shift.', desc: `Earn ${T.fc_rush_revenue} or more revenue on your floor in a single shift.`, icon: '⚡', tier: 3 },
+  { id: 'fc_shop', game: 'factory', title: 'Shopaholic', hint: 'Spend it while you’ve got it.', desc: `Finish a Next day series owning ${T.fc_shop_upgrades}+ upgrades.`, icon: '🛍️', tier: 2 },
+  { id: 'fc_comeback', game: 'factory', title: 'Burning the Midnight Oil', hint: 'Turn it around overnight.', desc: 'Win a Next day series after going into the last day behind.', icon: '🌙', tier: 2 },
 ];
 
 export const ACHIEVEMENT_BY_ID: Record<string, AchievementDef> = Object.fromEntries(ACHIEVEMENTS.map((a) => [a.id, a]));

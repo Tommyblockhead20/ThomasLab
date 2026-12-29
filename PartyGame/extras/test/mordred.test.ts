@@ -404,7 +404,7 @@ test('Mordred: a Minion who was away when the quest set off still gets a phone s
 });
 
 test('Mordred: voting safe every time, or for traps as often as not, earns something', () => {
-  const { room, g, good } = atVote(7);
+  const { room, g, good, under } = atVote(7);
   Object.assign(g.tally.get(good[0]), { votes: 6, right: 6, wrong: 0 });
   Object.assign(g.tally.get(good[1]), { votes: 6, right: 3, wrong: 3 });
   Object.assign(g.tally.get(good[2]), { votes: 4, right: 4, wrong: 0 });
@@ -412,7 +412,11 @@ test('Mordred: voting safe every time, or for traps as often as not, earns somet
   g.ctx.finish = (x: any) => { got = x.achievements; };
   g.winner = 'good';
   g.end();
-  assert.deepEqual([got[good[0]][0].id, got[good[1]][0].id, got[good[2]]], ['mm_safe', 'mm_coin', undefined]);
+  assert.deepEqual([got[good[0]][0].id, got[good[1]][0].id, got[good[2]], got[under[0]]], ['mm_safe', 'mm_coin', ['mm_win'], []]);
+  g.tally.get(under[0]).sprung = 3;
+  g.winner = 'evil';
+  g.end();
+  assert.deepEqual([got[good[2]], got[under[0]].at(-1).id], [[], 'mm_traitor']);
   room.dispose();
 });
 
@@ -422,4 +426,17 @@ test('Mordred: small groups get one more trap between them', () => {
     assert.equal([...g.q.supply.values()].reduce((a: any, b: any) => a + b, 0), traps, String(n));
     room.dispose();
   }
+});
+
+test('Mordred: a scout can be named once, on the way out, and only its owner hears of it', () => {
+  const { room, g, good } = atVote(7);
+  assert.throws(() => g.action(good[0], 'scoutName', { name: 'Biscuit' }), /Not now/);
+  g.phase = 'scout';
+  assert.throws(() => g.action(good[0], 'scoutName', { name: '  ' }), /Type a name/);
+  g.action(good[0], 'scoutName', { name: ' Sir  Biscuit ' });
+  assert.throws(() => g.action(good[0], 'scoutName', { name: 'Toast' }), /already/);
+  const mine = g.playerView(good[0]);
+  assert.deepEqual([mine.scoutName, mine.canName, g.playerView(good[1]).canName], ['Sir Biscuit', false, true]);
+  assert.ok(!JSON.stringify([g.screenView(), g.playerView(good[1])]).includes('Biscuit'));
+  room.dispose();
 });

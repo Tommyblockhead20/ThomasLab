@@ -187,6 +187,8 @@ export class PlotHand extends BaseGame {
   /** Per-player counters at the start of the current story, for the phone's end-of-story stats. */
   roundStart: Record<string, { words: number; cards: number; solved: number; earned: number }> = {};
   bestsellers = new Set<string>();
+  /** The most lines each player has had among the best of one round. */
+  private quoted = new Map<string, number>();
   history: { round: number; best: { title: string; text: string; by: string[] } | null }[] = [];
   feedbackSeq = 0;
   token = 0;
@@ -580,6 +582,7 @@ export class PlotHand extends BaseGame {
       const cut = ranked.length > k ? sv.get(ranked[k - 1].id)! : 0;
       const winners = ranked.filter((s, i) => i < k || sv.get(s.id) === cut);
       for (const s of winners) for (const id of s.by) this.award(id, SENTENCE_PRIZE);
+      for (const id of ids) this.quoted.set(id, Math.max(this.quoted.get(id) ?? 0, winners.filter((s) => s.by.includes(id)).length));
       result.sentences = winners.map((s) => ({ text: s.text, votes: sv.get(s.id), by: s.by }));
       if (this.mode === 'owners')
         result.owners = list.map((s) => {
@@ -637,6 +640,8 @@ export class PlotHand extends BaseGame {
       ids.map((id) => {
         const list: EarnedAchievement[] = [];
         if (this.bestsellers.has(id)) list.push('ph_author');
+        const quoted = this.quoted.get(id) ?? 0;
+        if (quoted >= T.ph_quotable_lines) list.push({ id: 'ph_lines', value: quoted });
         if (this.st(id).solved >= T.ph_puzzler_solved) list.push({ id: 'ph_puzzler', value: this.st(id).solved });
         if (this.st(id).words >= T.ph_wordy_words) list.push({ id: 'ph_wordy', value: this.st(id).words });
         return [id, list];

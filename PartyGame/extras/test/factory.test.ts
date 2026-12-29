@@ -972,3 +972,19 @@ test('skip ahead closes the shift early, charges nobody, and the next one runs i
   assert.ok(view().remaining > (full - 3) * 6000);
   room.dispose();
 });
+test('next day: a crew that was behind on the last night and wins has burned the midnight oil', (t) => {
+  t.mock.timers.enable({ apis: ['Date', 'setTimeout'], now: 10000 });
+  const { room, players } = setup(4, 3, 2, 'days');
+  const g = room.game as any, [a, b] = g.floors;
+  a.score = 3;
+  b.score = 9;
+  g.openShops();
+  a.perks = ['hopper', 'shoes', 'skates', 'cover', 'wrap'];
+  for (const p of players) g.points[p.id] = a.ids.includes(p.id) ? 12 : 10;
+  let got: any;
+  g.ctx.finish = (x: any) => { got = x.achievements; };
+  g.finish();
+  assert.deepEqual(got[a.ids[0]].map((x: any) => x.id ?? x), ['fc_foreman', 'fc_shop', 'fc_comeback']);
+  assert.deepEqual(got[b.ids[0]], []);
+  room.dispose();
+});

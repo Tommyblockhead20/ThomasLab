@@ -39,6 +39,7 @@ import {
   recipes,
   type Product,
   type Floor,
+  ownedPerks,
 } from '../../shared/factory/sim';
 
 export interface Plan {
@@ -88,11 +89,14 @@ export class Factory extends BaseGame {
   private shops = new Map<Floor, { cards: string[]; wages: ReturnType<typeof wages>; bought: { key: string; line?: Product; by: string }[] }>();
   private shopped = new Set<string>();
   private chosen = new Map<Floor, string[]>();
+  /** Crews that went into the last day behind. */
+  private trailing = new Set<Floor>();
   private openShops() {
     this.shops.clear();
     this.shopped.clear();
     this.chosen.clear();
     const day = rotationFor(this.round + 1, this.ctx.settings.difficulty), top = Math.max(...this.floors.map((f) => f.score));
+    this.trailing = new Set(this.floors.filter((f) => f.score < top));
     this.floors.forEach((f, i) => {
       const pay = wages(!this.shift.get(f)?.missed || hasPerk(f, 'cover'), f.score < top);
       f.gears += pay.reduce((a, w) => a + w.gears, 0);
@@ -514,8 +518,10 @@ export class Factory extends BaseGame {
     const minPts = Math.min(...vals);
     const achievements = Object.fromEntries(
       this.ids.map((id) => {
-        const list: EarnedAchievement[] = [];
-        if (topPts > minPts && (this.points[id] ?? 0) === topPts) list.push('fc_foreman');
+        const list: EarnedAchievement[] = [], f = this.floors.find((x) => x.ids.includes(id)), won = topPts > minPts && (this.points[id] ?? 0) === topPts;
+        if (won) list.push('fc_foreman');
+        if (this.days && f && ownedPerks(f).length >= T.fc_shop_upgrades) list.push({ id: 'fc_shop', value: ownedPerks(f).length });
+        if (this.days && won && f && this.trailing.has(f)) list.push('fc_comeback');
         if (this.count >= T.fc_min_shifts && (this.cleanShifts.get(id) ?? 0) >= this.count) list.push('fc_clean');
         const peak = this.bestShiftRev.get(id) ?? 0;
         if (peak >= T.fc_rush_revenue) list.push({ id: 'fc_rush', value: peak });

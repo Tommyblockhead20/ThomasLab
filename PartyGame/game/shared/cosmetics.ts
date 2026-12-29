@@ -40,10 +40,13 @@ export const COSMETICS: CosmeticDef[] = [
   { id: 'stars', slot: 'aura', name: 'Orbiting Stars', need: 'pk_ten_wins' },
   { id: 'ufo', slot: 'aura', name: 'Pet UFO', need: 'pk_fifty' },
   { id: 'rainbow', slot: 'aura', name: 'Rainbow Rings', need: 'pk_collector' },
+  { id: 'boa', slot: 'neck', name: 'Feather Boa', need: 'pk_dressed' },
+  { id: 'camera', slot: 'neck', name: 'Flash Camera', need: 'pk_photo' },
 
   { id: 'safari', slot: 'hat', name: 'Safari Hat', need: 'sk_fast_find' },
   { id: 'fog', slot: 'aura', name: 'Personal Raincloud', need: 'sk_long_hide' },
   { id: 'groucho', slot: 'face', name: 'Perfect Disguise', need: 'sk_win' },
+  { id: 'thirdEye', slot: 'face', name: 'Third Eye', need: 'sk_curse' },
 
   { id: 'gradCap', slot: 'hat', name: 'Graduation Cap', need: 'wk_sharp' },
   { id: 'ninjaMask', slot: 'face', name: 'Ninja Mask', need: 'wk_enigma' },
@@ -66,6 +69,7 @@ export const COSMETICS: CosmeticDef[] = [
   { id: 'bubblePipe', slot: 'face', name: 'Bubble Pipe', need: 'ph_wordy' },
   { id: 'quillCap', slot: 'hat', name: 'Feathered Cap', need: 'ph_author' },
   { id: 'cardRuff', slot: 'neck', name: 'Card Collar', need: 'ph_puzzler' },
+  { id: 'speech', slot: 'aura', name: 'Speech Bubble', need: 'ph_lines' },
 
   { id: 'hardHat', slot: 'hat', name: 'Hard Hat', need: 'bt_win' },
   { id: 'windupKey', slot: 'back', name: 'Wind-Up Key', need: 'bt_stock' },
@@ -79,18 +83,26 @@ export const COSMETICS: CosmeticDef[] = [
   { id: 'dice', slot: 'hat', name: 'Lucky Dice', need: 'ks_double' },
   { id: 'gemCrown', slot: 'hat', name: 'Floating Crown', need: 'ks_five' },
   { id: 'demonWings', slot: 'back', name: 'Demon Wings', need: 'ks_slayer' },
+  { id: 'arrow', slot: 'hat', name: 'Arrow Through the Head', need: 'ks_exact' },
 
   { id: 'tape', slot: 'face', name: 'Taped Shut', need: 'sl_mindreader' },
   { id: 'headphones', slot: 'hat', name: 'Headphones', need: 'sl_win' },
   { id: 'hearts', slot: 'aura', name: 'Floating Hearts', need: 'sl_crowd' },
   { id: 'broom', slot: 'back', name: 'Broomstick', need: 'sl_sweep' },
+  { id: 'heartGlasses', slot: 'face', name: 'Heart Shades', need: 'sl_hearts' },
+  { id: 'lifeRing', slot: 'neck', name: 'Life Ring', need: 'sl_thanked' },
 
   { id: 'compass', slot: 'neck', name: 'Brass Compass', need: 'mm_safe' },
   { id: 'twoFace', slot: 'face', name: 'Two-Faced Mask', need: 'mm_coin' },
+  { id: 'knightHelm', slot: 'hat', name: 'Knight’s Helm', need: 'mm_win' },
+  { id: 'raven', slot: 'aura', name: 'Pet Raven', need: 'mm_traitor' },
+  { id: 'nameTag', slot: 'neck', name: 'Name Tag', need: 'mm_scout' },
 
   { id: 'propeller', slot: 'hat', name: 'Propeller Cap', need: 'fc_foreman' },
   { id: 'giftHat', slot: 'hat', name: 'Special Delivery', need: 'fc_clean' },
   { id: 'lightning', slot: 'aura', name: 'Live Wire', need: 'fc_rush' },
+  { id: 'shoppingBag', slot: 'back', name: 'Shopping Bags', need: 'fc_shop' },
+  { id: 'nightcap', slot: 'hat', name: 'Nightcap', need: 'fc_comeback' },
 ];
 export const COSMETIC_BY_ID: Record<string, CosmeticDef> = Object.fromEntries(COSMETICS.map((c) => [c.id, c]));
 /** Achievement id → what it unlocks. */

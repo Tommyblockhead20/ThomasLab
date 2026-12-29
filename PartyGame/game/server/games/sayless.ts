@@ -84,7 +84,7 @@ export class SayLess extends BaseGame {
   private lastGuess = new Map<string, number>();
   private gidSeq = 0;
   private lineSeq = 0;
-  private stat = new Map<string, { correct: number; hot: number; thanked: number; heard: number; fastest: number; guessedTurns: number; talkPts: number; warms: number; likes: number; mind: boolean; crowd: boolean }>();
+  private stat = new Map<string, { correct: number; hot: number; thanked: number; heard: number; fastest: number; guessedTurns: number; talkPts: number; warms: number; likes: number; /** The most people to pick their clues as best on one secret. */ picked: number; mind: boolean; crowd: boolean }>();
 
   constructor(ctx: GameContext) {
     super(ctx);
@@ -123,7 +123,7 @@ export class SayLess extends BaseGame {
   }
   private st(id: string) {
     let s = this.stat.get(id);
-    if (!s) this.stat.set(id, (s = { correct: 0, hot: 0, thanked: 0, heard: 0, fastest: 0, guessedTurns: 0, talkPts: 0, warms: 0, likes: 0, mind: false, crowd: false }));
+    if (!s) this.stat.set(id, (s = { correct: 0, hot: 0, thanked: 0, heard: 0, fastest: 0, guessedTurns: 0, talkPts: 0, warms: 0, likes: 0, picked: 0, mind: false, crowd: false }));
     return s;
   }
   private sideOf(id: string) {
@@ -528,6 +528,7 @@ export class SayLess extends BaseGame {
     t.points.set(who, (t.points.get(who) ?? 0) + THANKS_BONUS);
     this.ctx.addScore(who, THANKS_BONUS);
     this.st(who).thanked++;
+    this.st(who).picked = Math.max(this.st(who).picked, [...t.thanks.values()].filter((x) => x === who).length);
     this.ctx.sfx('blip');
     this.ctx.update();
     this.thanksIn();
@@ -759,6 +760,8 @@ export class SayLess extends BaseGame {
         if (s(id).mind) list.push('sl_mindreader');
         if (ids.length >= 4 && s(id).crowd) list.push('sl_crowd');
         if (s(id).heard >= T.sl_sweep_turns && s(id).correct >= s(id).heard) list.push({ id: 'sl_sweep', value: s(id).correct });
+        if (s(id).likes >= T.sl_hearts) list.push({ id: 'sl_hearts', value: s(id).likes });
+        if (s(id).picked >= T.sl_thanks) list.push({ id: 'sl_thanked', value: s(id).picked });
         return [id, list];
       }),
     );

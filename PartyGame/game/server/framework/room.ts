@@ -11,7 +11,7 @@ import { GRACE_MS, Scheduler } from './scheduler';
 import type { PlaytestLog } from './playtest';
 import type { AccountStore } from '../accounts';
 import { ACHIEVEMENT_BY_ID, ACHIEVEMENT_TARGETS, singleGameAchievements, WIN_ACHIEVEMENT, type EarnedAchievement } from '../../shared/achievements';
-import { cleanLook, COSMETICS } from '../../shared/cosmetics';
+import { cleanLook, COSMETIC_SLOTS, COSMETICS } from '../../shared/cosmetics';
 import { MODULES } from '../games';
 import { botProfile, cleanProfile, type Profile } from '../games/whoknew-profile';
 
@@ -441,6 +441,9 @@ export class Room {
       const earned: EarnedAchievement[] = [...(info.achievements?.[s.id] ?? [])];
       const winId = WIN_ACHIEVEMENT[this.gameId];
       if (winId && s.rank === 1 && standings.length >= ACHIEVEMENT_TARGETS.win_min_players && standings.some((o) => o.rank > 1)) earned.push(winId);
+      if ((p.look?.length ?? 0) >= COSMETIC_SLOTS.length) earned.push('pk_dressed');
+      const [first, second] = standings;
+      if (s === first && first.rank === 1 && second?.rank === 2 && standings.length >= ACHIEVEMENT_TARGETS.pk_photo_room && first.score > 0 && second.score >= (first.score * ACHIEVEMENT_TARGETS.pk_photo_pct) / 100) earned.push('pk_photo');
       const ids = [...new Set(earned.map((e) => (typeof e === 'string' ? e : e.id)))].filter((id) => {
         const def = ACHIEVEMENT_BY_ID[id];
         return def && (def.game === this.gameId || def.game === 'pack');

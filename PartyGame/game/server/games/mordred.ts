@@ -83,7 +83,7 @@ export class Mordred extends BaseGame {
   alias = new Map<string, number>();
   cards = new Map<string, CardId>();
   used = new Set<string>();
-  /** What people call their own scouts. Only ever sent back to them. */
+  /** What people call their own scouts: a card everybody has, good for one use. Only ever sent back to them. */
   scoutNames = new Map<string, string>();
   /** Whose card is new this quest. */
   private dealt = new Set<string>();
@@ -498,9 +498,12 @@ export class Mordred extends BaseGame {
     ]]));
     const enough = ACHIEVEMENT_TARGETS.mm_min_votes, achievements: Record<string, EarnedAchievement[]> = {};
     for (const id of ids) {
-      const { right, wrong, votes } = t(id);
-      if (votes >= enough && !wrong) achievements[id] = [{ id: 'mm_safe', value: right }];
-      else if (votes >= enough && right === wrong) achievements[id] = [{ id: 'mm_coin', value: wrong }];
+      const { right, wrong, votes, sprung } = t(id), list: EarnedAchievement[] = (achievements[id] = []);
+      if (votes >= enough && !wrong) list.push({ id: 'mm_safe', value: right });
+      else if (votes >= enough && right === wrong) list.push({ id: 'mm_coin', value: wrong });
+      if (good && !this.evil(id)) list.push('mm_win');
+      if (!good && this.evil(id) && sprung >= ACHIEVEMENT_TARGETS.mm_traitor_traps) list.push({ id: 'mm_traitor', value: sprung });
+      if (this.scoutNames.has(id)) list.push('mm_scout');
     }
     this.ctx.finish({
       achievements,
@@ -521,10 +524,15 @@ export class Mordred extends BaseGame {
         this.ctx.update();
         if (this.allIn(this.ready)) this.soon(500, () => this.advance());
         return;
-      case 'scoutName':
-        this.scoutNames.set(id, String(data?.name ?? '').replace(/\s+/g, ' ').trim().slice(0, 24));
+      case 'scoutName': {
+        const name = String(data?.name ?? '').replace(/\s+/g, ' ').trim().slice(0, 24);
+        if (this.phase !== 'scout' || this.ctx.settings.cards === false) throw new GameError('Not now.');
+        if (this.scoutNames.has(id)) throw new GameError('Your scout has a name already.');
+        if (!name) throw new GameError('Type a name first.');
+        this.scoutNames.set(id, name);
         this.ctx.update(id);
         return;
+      }
       case 'scout': {
         if (this.phase !== 'scout') throw new GameError('The scouts are already out.');
         // A scout can be sent somewhere else until everyone's are out, which gives people something to do while the roamers are busy.
@@ -764,7 +772,7 @@ export class Mordred extends BaseGame {
     const base: Record<string, unknown> = { phase: this.phase, no: this.no, quests: this.quests };
     if (this.phase === 'intro' || !this.roles.has(id)) return base;
     const evil = this.evil(id), card = this.cards.get(id);
-    const me: Record<string, unknown> = { ...base, alias: this.alias.get(id), scoutName: this.scoutNames.get(id) ?? '', evil, card: card ?? null, cardUsed: this.used.has(id), locked: card === 'helmet' && !this.loose, seen: [...(this.seen.get(id) ?? [])].map((x) => ({ id: x, minion: this.evil(x) })) };
+    const me: Record<string, unknown> = { ...base, alias: this.alias.get(id), scoutName: this.scoutNames.get(id) ?? '', canName: this.ctx.settings.cards !== false && !this.scoutNames.has(id), evil, card: card ?? null, cardUsed: this.used.has(id), locked: card === 'helmet' && !this.loose, seen: [...(this.seen.get(id) ?? [])].map((x) => ({ id: x, minion: this.evil(x) })) };
     if (evil) me.team = this.ctx.ids().filter((x) => x !== id && this.evil(x)).map((x) => ({ id: x }));
     if (this.phase === 'roles') return { ...me, ready: this.ready.has(id) };
     const q = this.q, roaming = q.roamers.has(id);

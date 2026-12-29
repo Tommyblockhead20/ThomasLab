@@ -60,6 +60,25 @@ test('pack achievements: first game, wooden spoon, streaks and totals', () => {
   assert.deepEqual(play(2), ['pk_ten']);
 });
 
+test('a photo finish needs a close second and no tie, and a full outfit counts', () => {
+  const run = (scores: number[]) => {
+    const room = new Room('TEST', { emitTo: () => {} }, false, 4);
+    const ps = scores.map((_, i) => room.addPlayer(`P${i}`, `s${i}`));
+    room.gameId = 'kingskill';
+    room.start();
+    ps.forEach((p, i) => room.scores.set(p.id, scores[i]));
+    room.players.get(ps[1].id)!.look = ['beanie', 'glasses', 'scarf', 'balloon', 'stars'];
+    room.finish({ headline: '', awards: [] });
+    const got = ps.map((p) => (room.results!.unlocked ?? []).filter((u) => u.playerId === p.id && /photo|dressed/.test(u.achievementId)).map((u) => u.achievementId));
+    room.dispose();
+    return got;
+  };
+  assert.deepEqual(run([1000, 985, 10]), [['pk_photo'], ['pk_dressed'], []]);
+  assert.deepEqual(run([1000, 900, 10])[0], []);
+  assert.deepEqual(run([1000, 1000, 10])[0], []);
+  assert.deepEqual(run([1000, 990])[0], []);
+});
+
 test('winning a game counts for guests too, but not in a two-player room or a full tie', () => {
   const run = (n: number, scores: number[]) => {
     const room = new Room('TEST', { emitTo: () => {} }, false, 4);
